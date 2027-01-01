@@ -719,8 +719,12 @@ describe("what an earlier Melian left", () => {
 		await expect(adapter.left()).rejects.toThrow(message);
 	});
 
-	it("asks nothing of a machine that is not Melian's, whatever its shape", async () => {
-		const { adapter } = await holding([{ id: "database" }, owned("melian-ws-dead", by(dead))]);
+	it("lists no machine that is not Melian's, whatever its shape, nor one that names no owner", async () => {
+		const { adapter } = await holding([
+			{ id: "database" },
+			labelled("melian-ws-1", {}),
+			owned("melian-ws-dead", by(dead)),
+		]);
 		expect(await adapter.left()).toHaveLength(1);
 	});
 
@@ -730,6 +734,7 @@ describe("what an earlier Melian left", () => {
 	])("still ends the machines when the networks %s", async (_, answer) => {
 		const { tool, adapter, removals } = await holding([owned("melian-ws-dead", by(dead))]);
 		tool.answers.set("network list --format json", answer);
+		expect(await adapter.left()).toHaveLength(1);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
 	});
@@ -740,7 +745,7 @@ describe("what an earlier Melian left", () => {
 		const failed = { code: 1, stdout: "", stderr: "failed to delete one or more containers\n" };
 		tool.answers.set("delete --force melian-ws-1", failed);
 		tool.answers.set("delete --force melian-ws-2", failed);
-		tool.answers.set("ls -a --format json", list([owned("melian-ws-2", by(dead))]));
+		tool.answers.set("ls -a --format json", list([{ id: "database" }, owned("melian-ws-2", by(dead))]));
 		await first!.end();
 		await expect(second!.end()).rejects.toThrow("the machine melian-ws-2 could not be deleted");
 		tool.answers.set("ls -a --format json", { code: 1, stdout: "", stderr: "XPC error\n" });

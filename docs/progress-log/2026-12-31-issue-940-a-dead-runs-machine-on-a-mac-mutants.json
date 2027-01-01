@@ -1,0 +1,2200 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "34e69d461c4382adc0699ad648b19b6e9a2513c2",
+		"head": "1f976d53c33b27c5a7f95a3324a4cf727920722f"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/container-workspace.ts",
+		"packages/pipeline/src/workspace-sweep.ts",
+		"packages/pipeline/src/docker-workspace.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "c113e2ef95560f3084929d7ab13b65d82348e15931cd7ca9b2f5c80cfd1e0896",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 183,
+			"column": 49,
+			"endLine": 183,
+			"endColumn": 115,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ad90f200fd8669907488da589451717d090bc7f6e4c599b9476b5071bcc2277f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 203,
+			"column": 46,
+			"endLine": 203,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f493ca149707b1eafe3c8485b9a7d17c512c0f5fd7102cec9b109c7df126a564"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 322,
+			"column": 45,
+			"endLine": 322,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8f8135a706e83e705ca36851095deec9c8e1805c764d16218e46ab92fa9ebdfe"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 50,
+			"column": 14,
+			"endLine": 50,
+			"endColumn": 101,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "49660f9d23967019a46888e2999231eb6ea92d8dbbe31539dbc8bcdc62e2ff6f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 50,
+			"column": 25,
+			"endLine": 50,
+			"endColumn": 54,
+			"mutatorName": "Regex",
+			"replacement": "/melian-ws-[a-z0-9-]{1,64}$/",
+			"status": "generated",
+			"id": "e1ae14e4dc8aae3c9bfd2baeccc3ce6b51a0ce8d6f8836371619f315ab6673d9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"leaves a machine with a name that holds one Melian gives, and ends the dead run's beside it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 50,
+			"column": 25,
+			"endLine": 50,
+			"endColumn": 54,
+			"mutatorName": "Regex",
+			"replacement": "/^melian-ws-[a-z0-9-]{1,64}/",
+			"status": "generated",
+			"id": "eeb399d96a8af39e964b14d3cb26d73fdf441565388b394c774a1b5db5d387d8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"leaves a machine with a name past the length Melian gives, and ends the dead run's beside it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 50,
+			"column": 25,
+			"endLine": 50,
+			"endColumn": 54,
+			"mutatorName": "Regex",
+			"replacement": "/^melian-ws-[a-z0-9-]$/",
+			"status": "generated",
+			"id": "a992896a1b751c5a15d6708da399c8b66c929b040678b61bdec20702a5f668bd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 50,
+			"column": 25,
+			"endLine": 50,
+			"endColumn": 54,
+			"mutatorName": "Regex",
+			"replacement": "/^melian-ws-[^a-z0-9-]{1,64}$/",
+			"status": "generated",
+			"id": "8672c5df70c5a49dad7c46a1f0bf8e6bd2a5f9b0d6bfd7a1dc156bfbfdf29992",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 50,
+			"column": 65,
+			"endLine": 50,
+			"endColumn": 99,
+			"mutatorName": "Regex",
+			"replacement": "/melian-prepare-[a-z0-9-]{1,64}$/",
+			"status": "generated",
+			"id": "4771abc31719c0347418143b422814c26821708149ec6f6191f716c64143bb4d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"refuses the network name \"user-melian-prepare-1\", which Melian would not give"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 50,
+			"column": 65,
+			"endLine": 50,
+			"endColumn": 99,
+			"mutatorName": "Regex",
+			"replacement": "/^melian-prepare-[a-z0-9-]{1,64}/",
+			"status": "generated",
+			"id": "82bed13d10f0e2fbb44410dcfc7a2ec188a86e81a0cdab764c97fefaf3763b53",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"leaves a network with a name past the length Melian gives"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 50,
+			"column": 65,
+			"endLine": 50,
+			"endColumn": 99,
+			"mutatorName": "Regex",
+			"replacement": "/^melian-prepare-[a-z0-9-]$/",
+			"status": "generated",
+			"id": "a81dedd18e87b1a48d3406f844b7033f7c1c555465c967155a4c0d3c40a474d3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 50,
+			"column": 65,
+			"endLine": 50,
+			"endColumn": 99,
+			"mutatorName": "Regex",
+			"replacement": "/^melian-prepare-[^a-z0-9-]{1,64}$/",
+			"status": "generated",
+			"id": "d98efe8a3a39fab3b66d9f87e4f74419310027bd82d89ec461613ae91fa9e1a2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 69,
+			"column": 114,
+			"endLine": 80,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b972ddf361253ac840908e9b136203ed18287ff1573e75a8288238a61a46dc77",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 70,
+			"column": 8,
+			"endLine": 72,
+			"endColumn": 36,
+			"mutatorName": "MethodExpression",
+			"replacement": "entries.map(entry => ({\n  id: entry.id as string,\n  configuration: entry.configuration\n}))",
+			"status": "generated",
+			"id": "5f909b255c082cb49ed25f4f6befa06139a5e6817adab26442a14c0d2d5e8d4b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"leaves a machine with a name Melian gives no machine, and ends the dead run's beside it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 71,
+			"column": 7,
+			"endLine": 71,
+			"endColumn": 82,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "49a54730b16fc05716e51c3f7fe798edbe1e573377ceb0fcde6bf26183ac9baa",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 71,
+			"column": 19,
+			"endLine": 71,
+			"endColumn": 81,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a84a170ef16a917834591cb85801fc456efaea2e953bd58515b6241ca645e912",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 72,
+			"column": 10,
+			"endLine": 72,
+			"endColumn": 35,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ea3862c6664db24fdc4697cc09c4e5f07b9aaac646e447d0a46638cffea9f9f6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 73,
+			"column": 38,
+			"endLine": 79,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3ee5252a291eca57a6620603bc01fee8230d01f4d9af4bea7212d507d0b2f036",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 74,
+			"column": 18,
+			"endLine": 74,
+			"endColumn": 84,
+			"mutatorName": "OptionalChaining",
+			"replacement": "(configuration as {\n  labels?: unknown;\n} | null | undefined).labels",
+			"status": "generated",
+			"id": "09eb5dbd4b67fe54a685e4b3d8cab42116cbb345b4d6096461b4c8400bedc86b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"rejects when a machine of Melian's has no configuration, so no folder reads as free"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 75,
+			"column": 7,
+			"endLine": 75,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0d8d942db69645873a51fa55a05bd49f778aa2491f5a299561498396fabaa866",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 75,
+			"column": 7,
+			"endLine": 75,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "910c58f25accd441055f13be8f937277fd48fea0054ea61c23715d96ae5507ec",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"rejects when a machine of Melian's has no configuration, so no folder reads as free"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 75,
+			"column": 7,
+			"endLine": 75,
+			"endColumn": 52,
+			"mutatorName": "LogicalOperator",
+			"replacement": "typeof labels !== \"object\" && labels === null",
+			"status": "generated",
+			"id": "a91a0864d3567cd047e79cd583152dcc759827093edcee868b573e38f30e08a0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"rejects when a machine of Melian's has no configuration, so no folder reads as free"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 75,
+			"column": 7,
+			"endLine": 75,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ab488ecfd49c5acbf9a40636c47b9beec2a6cb89aada81a7d71b7b3bf3874df8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"rejects when a machine of Melian's has no configuration, so no folder reads as free"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 75,
+			"column": 7,
+			"endLine": 75,
+			"endColumn": 33,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof labels === \"object\"",
+			"status": "generated",
+			"id": "110e83db005f03cab24e35039ebce40a0763ddced316b07a3577c78881e7a151",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 75,
+			"column": 25,
+			"endLine": 75,
+			"endColumn": 33,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5359d487d2401bacfa0c256909785f9a9d9df8787a8441cfd29b799da82eb230"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 75,
+			"column": 37,
+			"endLine": 75,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9ae9d8d1597b756b79b58eafd324587e2a8aeac16dc96541eb53b31476635e96",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"rejects when a machine of Melian's has null labels, so no folder reads as free"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 75,
+			"column": 37,
+			"endLine": 75,
+			"endColumn": 52,
+			"mutatorName": "EqualityOperator",
+			"replacement": "labels !== null",
+			"status": "generated",
+			"id": "a8b07c128531fc8d8fbbb88b74deed401b1f2d6183e2df825cfe0f14d40acc91",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 76,
+			"column": 4,
+			"endLine": 76,
+			"endColumn": 84,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "a592b5c8e44e047814e9f603a64ca4c2d5100af6832872d9a9306dfa253b4b27",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"rejects when a machine of Melian's has no configuration, so no folder reads as free"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 76,
+			"column": 20,
+			"endLine": 76,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1ccd5369bad362802040788ce18d8d70d12ad04a1d76da218a0b6dd6ef8e631e"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 78,
+			"column": 10,
+			"endLine": 78,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "67b3daded018cd277522ef59224c24f09f5107ec8b8a33810f499da14b89357c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"leaves a machine with an owner that is not text, and ends the dead run's beside it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 78,
+			"column": 10,
+			"endLine": 78,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c829df6297ecbf7ba01d0bfc0439d1a394baa40074cc3f7c5f81995e309a5eff",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 78,
+			"column": 10,
+			"endLine": 78,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof owner !== \"string\"",
+			"status": "generated",
+			"id": "3fbfa1ec0af0ce8fb2d2cc02862a496f94167bd13e19a828c25f90d09a1d5f89",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 78,
+			"column": 27,
+			"endLine": 78,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "26c0c9fa58a876016b7efa616ec0c286d01f5d7d80b92a9f6001bbfacb3ae705"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 78,
+			"column": 38,
+			"endLine": 78,
+			"endColumn": 53,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "ad9962a4775000dfed7c6e833d193c42e65a6a9fd5854653bc799fa418c6f07e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 78,
+			"column": 39,
+			"endLine": 78,
+			"endColumn": 52,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2f3b0aa9f792c5d2b3420d82bed460ae481e9e98d08753477eb9f9fd859fc220",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 78,
+			"column": 56,
+			"endLine": 78,
+			"endColumn": 58,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "db48cf62bb937df5fa8b58cf0d409dde67524c29a8e4211e5d87cdb1f2d2829a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"lists no machine that is not Melian's, whatever its shape, nor one that names no owner"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 110,
+			"column": 30,
+			"endLine": 112,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5e1fc87e54c3c533943275f381053f6dc57ed2bb7494f9c7cf520bfcc7ab1742",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"ends what the adapter's own labels name, once their maker is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 111,
+			"column": 8,
+			"endLine": 111,
+			"endColumn": 64,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "a4907b48cbdc0d4a93e4e765824b793c6fa244e6ff7903635c88824b3153e9d3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"ends what the adapter's own labels name, once their maker is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 111,
+			"column": 9,
+			"endLine": 111,
+			"endColumn": 18,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9684c54c6760be901294a84a1d235eacb5fc242cdc6edb32062121b39b4f2aaf"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 111,
+			"column": 20,
+			"endLine": 111,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1698c7b8454be8613a6dec7d0c50d6edd9ab20c0f54835a173704c99b9ebbab4"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 111,
+			"column": 37,
+			"endLine": 111,
+			"endColumn": 61,
+			"mutatorName": "LogicalOperator",
+			"replacement": "ownedName() && \"unknown\"",
+			"status": "generated",
+			"id": "f9eadce560c28352d19f505ee1ad4df890cb3d1fe6fb74aad4f3dbe61a0c3b3f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"ends what the adapter's own labels name, once their maker is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 111,
+			"column": 52,
+			"endLine": 111,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ec82f0d50b2526013ec10967749ebf0188ce78e8a4b6aee03d798c9800169cbc"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 223,
+			"column": 47,
+			"endLine": 247,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7924b990fcc8d88a76d3caec9e9f33b03b4c3ffba7b58b61b4d462a396a98d16",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 225,
+			"column": 6,
+			"endLine": 225,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "50a3fd4198eaa3212547480a92d182f4f84f423547aebc4d6ee1e0caddd8482b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 225,
+			"column": 6,
+			"endLine": 225,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6e2fdcfd84fb53be0bc67b639de935e6eac6c1b05e02e70f1fe5c2f6b42a1f61",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"rejects with no tool to ask, off macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 225,
+			"column": 6,
+			"endLine": 225,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "tool !== undefined",
+			"status": "generated",
+			"id": "f3be1562326e2f6d74bcbbab99f2ac7cd1446ffd6f6216b4e6f0966efe52db32",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 225,
+			"column": 26,
+			"endLine": 225,
+			"endColumn": 79,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "c6707b486f92409f6c21c633abed1b2ac9f7846cf3c8f4c250c14e2717a7ce72",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"rejects with no tool to ask, off macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 225,
+			"column": 42,
+			"endLine": 225,
+			"endColumn": 77,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cdae3c8e033418f1ab7f44380c6d0f317e83dd884738c453869742942631366d"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 228,
+			"column": 9,
+			"endLine": 228,
+			"endColumn": 58,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "62761926a6237b4171997007e285e3f4ce827cb414c5811974e062dc3e918e54",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 229,
+			"column": 10,
+			"endLine": 229,
+			"endColumn": 18,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "afbd49f7fc4038d9c0fed465bd200013c035271c9be04ccfdb16c9eacba9bf61",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"still ends the machines when the networks cannot be listed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 229,
+			"column": 16,
+			"endLine": 229,
+			"endColumn": 18,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "d19c486e4ae88cbf234200825057a46b6314a15aa78aadc510ce0afae5dc5b80",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"still ends the machines when the networks cannot be listed"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 230,
+			"column": 9,
+			"endLine": 246,
+			"endColumn": 3,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "80a3723256e75ef0607a7374f0f36f8eb7d56f0553a27d694cd8c2fa8a81814a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 231,
+			"column": 19,
+			"endLine": 239,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a73611896eb7a57efa7a3a0ed201f6cb7ae13f8f12bbb15fe9873ade37632967",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 231,
+			"column": 39,
+			"endLine": 239,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7e19b06ed0fe7c202f45635a76ab0beda68c96e30cd1d3fda3d80b26b2fbaa37",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 233,
+			"column": 21,
+			"endLine": 238,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "07a2cf5b069770a1b98a1af0d9f3380f7dfaab8868c0d70e2cf888be5afb7d49",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 234,
+			"column": 44,
+			"endLine": 234,
+			"endColumn": 69,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f5245800fea181c079e5c982314e990a441527c0ae88564cbc03695de2e84af3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 234,
+			"column": 45,
+			"endLine": 234,
+			"endColumn": 53,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0ce75bd252ab8c2d6328a681d5766182fd68f533a6a634ead1bf3427d95ceac2"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 234,
+			"column": 55,
+			"endLine": 234,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ccfaeff50b017ac2afaa13ee2fa9f4e0b1113a9e19d9880c0526ffc232759f95"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 236,
+			"column": 9,
+			"endLine": 236,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fd534b5b94b43777d81450139a748e784823b862cf2dd7a8589b1a9aceedf982",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"takes a machine another Melian deleted first as ended, and rejects for one the tool still lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 236,
+			"column": 9,
+			"endLine": 236,
+			"endColumn": 92,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "947ec672c178fe5d4b31a006b88f8d177e945d1f749c9e3318db8fff524567f8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"takes a machine another Melian deleted first as ended, and rejects for one the tool still lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 236,
+			"column": 9,
+			"endLine": 236,
+			"endColumn": 92,
+			"mutatorName": "LogicalOperator",
+			"replacement": "deleted.code !== 0 || (await this.#machines(tool)).some(entry => entry.id === id)",
+			"status": "generated",
+			"id": "1147a8e5526bf8961a214bea19836dc32c65baee4520649390b4545b86dbfbd0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"takes a machine another Melian deleted first as ended, and rejects for one the tool still lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 236,
+			"column": 9,
+			"endLine": 236,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3cf2568c4dbf77e88eb37c824f9718ca85555a816a2b2d4311c0384155d18e1a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"does not ask again about a machine the tool deleted"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 236,
+			"column": 9,
+			"endLine": 236,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "deleted.code === 0",
+			"status": "generated",
+			"id": "d777047447acce8f24dbbb2f386787c0a150c971a4ea087e819c3a44603cff7d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"takes a machine another Melian deleted first as ended, and rejects for one the tool still lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 236,
+			"column": 31,
+			"endLine": 236,
+			"endColumn": 92,
+			"mutatorName": "MethodExpression",
+			"replacement": "(await this.#machines(tool)).every(entry => entry.id === id)",
+			"status": "generated",
+			"id": "fe7c4a2b5b35b065b57f256784e8e5dac78cb16756f5ec5f6c64c27d1a853d6f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"takes a machine another Melian deleted first as ended, and rejects for one the tool still lists"
+					]
+				}
+			},
+			"survivorClasses": [
+				"some-every"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 236,
+			"column": 65,
+			"endLine": 236,
+			"endColumn": 91,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ce2f6e09e268ab9a28ab8ee1cd9cd2e288732cebfd35c430932ef55b3dc6217a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"takes a machine another Melian deleted first as ended, and rejects for one the tool still lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 236,
+			"column": 76,
+			"endLine": 236,
+			"endColumn": 91,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c1179411f3a3371870470ad832ed23c6f352f7828d4dfa789a589ae0cd8b2145",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"takes a machine another Melian deleted first as ended, and rejects for one the tool still lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 236,
+			"column": 76,
+			"endLine": 236,
+			"endColumn": 91,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d96edd754539165c18944ca60c5dd261221d7e2df672e137f77ed3f1958a657f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"takes a machine another Melian deleted first as ended, and rejects for one the tool still lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 236,
+			"column": 76,
+			"endLine": 236,
+			"endColumn": 91,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry.id !== id",
+			"status": "generated",
+			"id": "791d72c3935f9b6ea57d6ce7e5cf5cefbb95b81a6f7fef8de0aad9ca8fd99c20",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"takes a machine another Melian deleted first as ended, and rejects for one the tool still lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 237,
+			"column": 6,
+			"endLine": 237,
+			"endColumn": 64,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "0447b08bd2038a19909d396b52b56fab7ed4865ec121d19274890e3a664ed47f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"takes a machine another Melian deleted first as ended, and rejects for one the tool still lists"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 237,
+			"column": 22,
+			"endLine": 237,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e9fec0439fc5cf4490847719171d8a8d191a35f625c8a7b7832381321574fd61"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 240,
+			"column": 19,
+			"endLine": 245,
+			"endColumn": 5,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "57040f6f9a89bad4680b33caec4638cba73174da412a759837147bdd199b2cbc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 240,
+			"column": 39,
+			"endLine": 245,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "300aac1128a9d41ea13aa25d531d9b6cd30687b2cf30f533f72a5441fa8accbe",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 242,
+			"column": 21,
+			"endLine": 244,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9484f6084511d3e299679a2caf28636c1eb0482f3325a4fabddb7b08ad3b1546",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 243,
+			"column": 28,
+			"endLine": 243,
+			"endColumn": 53,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f5d093fe01e44e7f06c55762fa4f2c458373ca97a36f1114e1be65c3c2a50188",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 243,
+			"column": 29,
+			"endLine": 243,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "473749ff46f073432a5288ec04e395931d9356b6a1c3e67d73a71101fbbf8530"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 243,
+			"column": 40,
+			"endLine": 243,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "08b4c218ade7164e9f7c65147159325cc8b40232c461cbc7ebbc4415d0de1761"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 249,
+			"column": 67,
+			"endLine": 254,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "020a0337ca80219a22bddca14be70fd76cc185f817ea7c3c63c8b67663c19c2d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 251,
+			"column": 26,
+			"endLine": 251,
+			"endColumn": 58,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "8caa3f497a969b7ea0b49425fd1b73155f1bb98f198b29ef1a3f8aa0b03aba1f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 251,
+			"column": 27,
+			"endLine": 251,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cc05408e7cdf8dd362e1b9377d556dcb116b069dbfbbdc83ff9308e8e26f4521"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 251,
+			"column": 33,
+			"endLine": 251,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "67e09695d6e229c0caaa13f4e153af0e7fb9c360199fdcd6614c2431db6231af"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 251,
+			"column": 39,
+			"endLine": 251,
+			"endColumn": 49,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "22c9cbc4539a0098b3056d53c796e884f8a4e00d7c4d46b7bf71da108b8cdad0"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 251,
+			"column": 51,
+			"endLine": 251,
+			"endColumn": 57,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a4e447dd5bcf02338a299624ac4edb2a9edbfd083df7c1d2615c5421237198d8"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 252,
+			"column": 3,
+			"endLine": 252,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "11c24b2ca4844149030120365f2252f16e260b4d3718f5c31851b1822a3ccc09"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 256,
+			"column": 67,
+			"endLine": 261,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "db9aa069760ef6baa4b7ffd5e8839c81564f65ad9ce1a6e805cbadd74dc1196c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 258,
+			"column": 26,
+			"endLine": 258,
+			"endColumn": 65,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2f14254cbffc98e4fe20f0c9dd44906dce30f13987a7adb812cffc8b27eb6309",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"is ended by the next sweep, each network after the machines, and a live Melian's stays"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 258,
+			"column": 27,
+			"endLine": 258,
+			"endColumn": 36,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a5def3997d671938b3297fcee30aeb462ea975468e35c38d77be8f1eb7053ab5"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 258,
+			"column": 38,
+			"endLine": 258,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "df32916d53a1b1cde4d499d1c97df601bc3fbf9c79550581e73245f62be15aea"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 258,
+			"column": 46,
+			"endLine": 258,
+			"endColumn": 56,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "10946e83523cd71f9d7366ac032c1041dd78beb7a7c715e2023177ff684c71ed"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 258,
+			"column": 58,
+			"endLine": 258,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d5c5adfd544bdb5f5c3d09c0af7679d2951a0ac02974c893993c8de53078f6a2"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 259,
+			"column": 3,
+			"endLine": 259,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a56dc0e98f844ddd61326a95fc3b3097a67c8935f0f9231ddb4181f0154d9766"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 271,
+			"column": 6,
+			"endLine": 271,
+			"endColumn": 34,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "given.network.test(network)",
+			"status": "generated",
+			"id": "e3636188c6ebd8ce7147a1f4900d1c9ce7bafe15e5d6139edd10aeb28bc101d1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"ends what the adapter's own labels name, once their maker is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 271,
+			"column": 6,
+			"endLine": 271,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "226e77036ee03576130fe6963559fc687d9708d106dbfe162ee67f46468e08d2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"ends what the adapter's own labels name, once their maker is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 271,
+			"column": 6,
+			"endLine": 271,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8fa9b0edc746f5212a1c3b66abc2c5ae4abe17efdf3737dd45e49719ede4a3ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"refuses the network name \"default\", which Melian would not give"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 275,
+			"column": 3,
+			"endLine": 275,
+			"endColumn": 48,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "110cf7ddca4bfdae074ec2b9a0887513982f5bb9d4d8154a23731d0821060403",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"ends what the adapter's own labels name, once their maker is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 275,
+			"column": 4,
+			"endLine": 275,
+			"endColumn": 13,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c377ac0bdbec5c34bba369e5dfe1670da882b55627a8a478f1b097186f654499"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 275,
+			"column": 15,
+			"endLine": 275,
+			"endColumn": 23,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ecd4ddce931e8924d2bdd365251566e82b21fa40e8a5acdc4f70c9785ea484ef"
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 297,
+			"column": 8,
+			"endLine": 297,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "964e68a79af61fefc242bd60a5928c254c6d97969521fba26ae7c2bbef03c17f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"takes a network the tool no longer lists as deleted, though its delete failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 297,
+			"column": 8,
+			"endLine": 297,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "943057819b529d36b0dd3a40f8be5ae3a199f6688b701cc6c00de1b859809bc1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 297,
+			"column": 8,
+			"endLine": 297,
+			"endColumn": 65,
+			"mutatorName": "EqualityOperator",
+			"replacement": "networks?.some(entry => entry.id === network) === false",
+			"status": "generated",
+			"id": "520748d944e6ba450ba45e977490e6d22a0a94dcd98d65366ce0b100705107f4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 297,
+			"column": 8,
+			"endLine": 297,
+			"endColumn": 55,
+			"mutatorName": "MethodExpression",
+			"replacement": "networks?.every(entry => entry.id === network)",
+			"status": "generated",
+			"id": "ec60e807a1e5b636b955a41175b2529bbd26bc1c6302286761654a3eb260f4d3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 297,
+			"column": 8,
+			"endLine": 297,
+			"endColumn": 22,
+			"mutatorName": "OptionalChaining",
+			"replacement": "networks.some",
+			"status": "generated",
+			"id": "649c4f224f10b9f211ca8aedc8b0b369e651370fd67bfe80abf0d04ba0b79da8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool cannot list its networks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 297,
+			"column": 23,
+			"endLine": 297,
+			"endColumn": 54,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "8f2c2387b7a4802ffa7c03e6d154b4f49c4377339a5c73d471c590e5ebe24d2b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 297,
+			"column": 34,
+			"endLine": 297,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1303c103c04000908c45204c5a3521c954225ccdf02ed0fe5ad109ec27e52736",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"takes a network the tool no longer lists as deleted, though its delete failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 297,
+			"column": 34,
+			"endLine": 297,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f10cd7c26b9d2a180d63d3f3ad974ef2b10cb4638c977e594c12b8c29ecc594f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 297,
+			"column": 34,
+			"endLine": 297,
+			"endColumn": 54,
+			"mutatorName": "EqualityOperator",
+			"replacement": "entry.id !== network",
+			"status": "generated",
+			"id": "2054804d41c972be294566e055c28bb17f64689770fb4f01d865d025bc02246d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"takes a network the tool no longer lists as deleted, though its delete failed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 297,
+			"column": 60,
+			"endLine": 297,
+			"endColumn": 65,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "10c89f9fe46a50dbe41556830b10d1dbb0d5bfe785b59d8f2abb1855ea1fb8ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"prepare",
+						"says which network it could not delete, and how, when the tool still lists it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 314,
+			"column": 6,
+			"endLine": 314,
+			"endColumn": 31,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "given.machine.test(name)",
+			"status": "generated",
+			"id": "272352200ef818561b8fb48d7789bff680dba3b749cd882a9dd15d286a9bf2a0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"ends what the adapter's own labels name, once their maker is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 314,
+			"column": 6,
+			"endLine": 314,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "20f832b93f4fc0efadbc1cf356a5982ace7552f60fcb67a0f799fb5e46817336",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"what an earlier Melian left",
+						"ends what the adapter's own labels name, once their maker is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/container-workspace.ts",
+			"line": 314,
+			"column": 6,
+			"endLine": 314,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f3c1f37ea8fbdd0db47a7c6f5f4f58c2269e5c5569a7f857061daa3decf3afa8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/container-workspace.test.ts",
+					"path": [
+						"start",
+						"refuses the machine name \"user-database\", which Melian would not give"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/workspace-sweep.ts",
+			"line": 21,
+			"column": 26,
+			"endLine": 21,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e53b1ea4b5bb1af7eef9152ad62f85e6ff9e0fc5dee881f67cfe72e3c687ab7b"
+		}
+	],
+	"total": 110,
+	"omitted": 0,
+	"unmutated": []
+}
