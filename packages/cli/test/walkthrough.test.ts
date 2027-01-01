@@ -441,7 +441,8 @@ describe("CLI publish walkthrough settings", { timeout: 60_000 }, () => {
 
 	it.each([false, true])("publishes with committed base writer trust %s", async (trustedWriters) => {
 		await published(
-			`trust: { writers: ${trustedWriters} }\n`,
+			// Written out as true, the shared records decide the status, which dismiss-shared.test.ts holds.
+			trustedWriters ? "" : "trust: { writers: false }\n",
 			{},
 			trustedWriters ? undefined : "trust: { writers: true }\n",
 			{ publish: true },

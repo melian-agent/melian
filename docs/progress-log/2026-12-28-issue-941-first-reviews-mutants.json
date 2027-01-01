@@ -1,0 +1,3664 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "d12e0d62fd3bd86250fc199ece115d845ed5485f",
+		"head": "d090d229265c31600d78cf482d969c4abfa3ffa0"
+	},
+	"claimsIn": [
+		"packages/cli/src/commands.ts",
+		"packages/cli/src/review-status.ts",
+		"packages/pipeline/src/publish.ts",
+		"packages/pipeline/src/recorded-round.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "889815dbc411ef48e0448956f77f1baf18c27b6d038a6145e3794865414a9654",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 712,
+			"column": 2,
+			"endLine": 712,
+			"endColumn": 57,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "50ff218d0fa7a6b262ad9659bdffa85660ebe7956c2e02579694f1e5d1c1320d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"sets the status from this machine's review alone for a pull request into another branch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 712,
+			"column": 2,
+			"endLine": 712,
+			"endColumn": 57,
+			"mutatorName": "EqualityOperator",
+			"replacement": "pullRequest.base.ref !== pullRequest.base.defaultBranch",
+			"status": "generated",
+			"id": "5d3587fd422e69f6a57b136309d350732ed0ca860e6dd9adc9a270b566f4f70c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 714,
+			"column": 2,
+			"endLine": 714,
+			"endColumn": 68,
+			"mutatorName": "MethodExpression",
+			"replacement": "`${from.repository?.owner}/${from.repository?.name}`.toUpperCase()",
+			"status": "generated",
+			"id": "544190b8493348a25e018b19dfbadcbd6d7fdb80180218a41ad3dbfe8bc0d439",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 714,
+			"column": 2,
+			"endLine": 714,
+			"endColumn": 54,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bc352904a3ce22ae6352688845a0cb079e2eab54837eff0805a5b357230f2802"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 714,
+			"column": 5,
+			"endLine": 714,
+			"endColumn": 27,
+			"mutatorName": "OptionalChaining",
+			"replacement": "from.repository.owner",
+			"status": "generated",
+			"id": "d87d9a1962b87dd21a44022ebdb4a14c326804b570a9b5500b2353621f8f391a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"sets the status from this machine's review alone where the head's repository is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 714,
+			"column": 31,
+			"endLine": 714,
+			"endColumn": 52,
+			"mutatorName": "OptionalChaining",
+			"replacement": "from.repository.name",
+			"status": "generated",
+			"id": "7649999c8d7b2df65f069662ec43cf485dd5b5a20476118a372750035786aa90",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"sets the status from this machine's review alone where the head's repository is gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 720,
+			"column": 2,
+			"endLine": 726,
+			"endColumn": 14,
+			"mutatorName": "LogicalOperator",
+			"replacement": "shared?.over(posting, () => own!.publishable().reviewStatus(), status => {\n  decided = status;\n}) && posting",
+			"status": "generated",
+			"id": "307aa69cd2fc63c8f81c0c8883a5d091f07b79c37bee3abf23121e91911cdfc8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 720,
+			"column": 2,
+			"endLine": 720,
+			"endColumn": 14,
+			"mutatorName": "OptionalChaining",
+			"replacement": "shared.over",
+			"status": "generated",
+			"id": "d16d63559f875d258e970daf78eda42359df1f6fed0acf105bdfff75be416ecb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"sets the status from this machine's review alone for a pull request into another branch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 722,
+			"column": 3,
+			"endLine": 722,
+			"endColumn": 42,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f442b18a87b43e353cc74492001ba724acbd7716e8cd40e3835bb81eff88af39",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 723,
+			"column": 15,
+			"endLine": 725,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "73997591523dbb6a3dc479cdf246abd98f672bd7ce2285cc7e70364ff52aa8d9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 737,
+			"column": 18,
+			"endLine": 738,
+			"endColumn": 84,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e2611cb9a6f72571ab3234bfae5707a4dba1324c85436abfe72ba2acabe0621f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 738,
+			"column": 3,
+			"endLine": 738,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "85b0f8ee9255c204ca4fffb9be3414da7b95cc03b37e199bec54d5f7b313e324",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 738,
+			"column": 3,
+			"endLine": 738,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "180d09c569de50c9289f4f179ad185415be71f8fc30d79d643fae4bd80b6902f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 738,
+			"column": 3,
+			"endLine": 738,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "verdict !== undefined",
+			"status": "generated",
+			"id": "c716d292b6d8a043d1eabce2eb66c1d2e646d704cccc96932d95b97eb6a26237",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 738,
+			"column": 27,
+			"endLine": 738,
+			"endColumn": 29,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "9fcfe816acca00399a80dd0f40765ba9fb161acbd332ade8046e5697ecf14be9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 738,
+			"column": 33,
+			"endLine": 738,
+			"endColumn": 83,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(await shared?.unshared(changeset, verdict)) && []",
+			"status": "generated",
+			"id": "894b0db50267887047ab85c8718b7bed36dc67d3a95e2a96db067947d385f448",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 738,
+			"column": 40,
+			"endLine": 738,
+			"endColumn": 56,
+			"mutatorName": "OptionalChaining",
+			"replacement": "shared.unshared",
+			"status": "generated",
+			"id": "dd1d438b50914cabe0cd26582d299933db053489db5536dd8b5fd402d4870572",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"sets the status from this machine's review alone for a pull request into another branch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 738,
+			"column": 81,
+			"endLine": 738,
+			"endColumn": 83,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "0769b8c99c406e26db84c1eadd493aeee47f05b5ecff9464cde5a5ea9b44a0ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"sets the status from this machine's review alone for a pull request into another branch"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 740,
+			"column": 6,
+			"endLine": 740,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8134499da9560016418aebfe982ab6b4fb5049f474f354ceba7b83734162a3b2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 740,
+			"column": 6,
+			"endLine": 740,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1a721f754b1ac2d1b3d25e1c27ff58f7807b486b8584e1fbb7ef42e2d6d00eaf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 740,
+			"column": 6,
+			"endLine": 740,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "alone.length >= 0",
+			"status": "generated",
+			"id": "a865dcb9dad0a195df5b8e3b70ff700a3dacb36c8afdab8cf065b7870db4ad92",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 740,
+			"column": 6,
+			"endLine": 740,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "alone.length <= 0",
+			"status": "generated",
+			"id": "095882b4eb8700e6ddce554ebfbf20d8946df2bedaf938984071f76aef2e9495",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 740,
+			"column": 24,
+			"endLine": 749,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9a94110a130b1238846a5cf30f583af2fa47bcac4db6da30bbdebc583a356ace",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 743,
+			"column": 4,
+			"endLine": 747,
+			"endColumn": 6,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5df27f18f3b2988cccd62672eda53d56017e8c3061e0b57c58ef91555c07849a"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 743,
+			"column": 92,
+			"endLine": 743,
+			"endColumn": 106,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "369df61f6ab3178a1b7507fbf390293a647d2ff4ae0f65695e2243710c48819f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 743,
+			"column": 113,
+			"endLine": 743,
+			"endColumn": 117,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e03ed65ed86c665575eaf257906f09a10109852d4ac3e276bff6298031534139"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 743,
+			"column": 175,
+			"endLine": 743,
+			"endColumn": 193,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "49e55ea17fe55dc0da6c09996eaea1e451eb9fbebe3c1f27cfbf0aaf2cf73186",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"names every finding it refuses for, one that blocks and one to read alike"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 743,
+			"column": 175,
+			"endLine": 743,
+			"endColumn": 193,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0ad0c8a48274220b13dd33f2c5e6172a10d1e94022b328e767e84865970a801f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 743,
+			"column": 175,
+			"endLine": 743,
+			"endColumn": 193,
+			"mutatorName": "EqualityOperator",
+			"replacement": "alone.length !== 1",
+			"status": "generated",
+			"id": "9e4188e6ce468a092f04760c556f2b21a9cc44df14f721766b2ce3a14b443947",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 743,
+			"column": 196,
+			"endLine": 743,
+			"endColumn": 200,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5d3b32ae78fb1a44c716f8344a59202827d12fc926815ed1ed72d2b0a85a6e11"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 743,
+			"column": 203,
+			"endLine": 743,
+			"endColumn": 209,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a1cea16cd42980c04dc91fb479defcb110596aa6df8c0ff91e5c28e45fb7e4bb"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 745,
+			"column": 8,
+			"endLine": 745,
+			"endColumn": 340,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "33a36c0e84a50d1de04a7e33938c690241fe0092a15e6c08bbe1b0e5a7d4b080"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 746,
+			"column": 8,
+			"endLine": 746,
+			"endColumn": 124,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4d9b5c906869ae48116b51541764bfceef6e608d37d96ef098cbf1ba51460eca"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 751,
+			"column": 6,
+			"endLine": 751,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bd852922af1326249432f72d82bf36b1f49fee4ae4a5d48f030cefc8241ffd4e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 751,
+			"column": 6,
+			"endLine": 751,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b8dfd6104b0966642db1b265744b9c92c88f280ec12b9ef7d4ebc6ade6754436",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding that an earlier publication, cut off before it posted, still holds"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 751,
+			"column": 6,
+			"endLine": 751,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left.length >= 0",
+			"status": "generated",
+			"id": "6395158cef16711b9f8d4fce40a48d77be62647cc15f998edf145ec636a84588",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 751,
+			"column": 6,
+			"endLine": 751,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "left.length <= 0",
+			"status": "generated",
+			"id": "e53bb3a11b98508d567db52cfb7294cbfbf1c626a9fb4b1a4711ccc91790cab7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 753,
+			"column": 4,
+			"endLine": 753,
+			"endColumn": 278,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a046132d43a348eff6b0be4b8cf91df917d93404595fa8f2964106d0201f45d2"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 753,
+			"column": 119,
+			"endLine": 753,
+			"endColumn": 133,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "393dc873e0769abce5399a83778e8c7c135c695685eebd6d1c7a1bfbc4498d92",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding that an earlier publication, cut off before it posted, still holds"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 753,
+			"column": 140,
+			"endLine": 753,
+			"endColumn": 144,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a33f7e9f26a5b1b945fc27fad1083d4e58ff0086f6e397067ed6024c82701f8c"
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 82,
+			"column": 12,
+			"endLine": 82,
+			"endColumn": 17,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cceb8fa381f54b42153c73f5474eedbfb437ede3f6774d49bc3752be9ee1091b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"sets an error for a review with nothing to post where the shared records cannot be read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 106,
+			"column": 55,
+			"endLine": 109,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d945adca89cdeba326d85fb1fc454bb9d716cd923a441795bac08fc209ed94e3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 107,
+			"column": 8,
+			"endLine": 107,
+			"endColumn": 40,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "isDeepStrictEqual(given, own())",
+			"status": "generated",
+			"id": "09d986ba302dd8443a5a8f291790ecf00df107acaf560b87aa698285d4053279",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 107,
+			"column": 8,
+			"endLine": 107,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0303e38b2b6e1a9882a615126ed2a00d4672bc155ddb6aa1eaa26d1e7317989b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 107,
+			"column": 8,
+			"endLine": 107,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dd0108841289052d0069a7fc54eec54af5fde76b9c84fb011eff15132ddad533",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"shows the error a publication ends in, over what the shared reviews decide"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 108,
+			"column": 25,
+			"endLine": 108,
+			"endColumn": 32,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1097c5ad4044c85f1aef0a2eaf091dd2916f45a1bed92be4e38938624c3d6bdb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"links the status to the ledger, as a publication of a repository that shares nothing does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 136,
+			"column": 38,
+			"endLine": 136,
+			"endColumn": 64,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f4af8164caa9c65f773aa12f2475db5fbcd9ab85cf87fdbf5b76e20cab2b3db7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 137,
+			"column": 37,
+			"endLine": 137,
+			"endColumn": 67,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b7d115aaf485c81f1978698165cd1fc436d594fc0e874e741088ca902ef2eccd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding of which the shared reviews hold only one of two merged reports"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 142,
+			"column": 66,
+			"endLine": 142,
+			"endColumn": 79,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "4cb9d12d2890afb9896570c85062a9b85422020364d79454e490d68e06ac420f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 147,
+			"column": 5,
+			"endLine": 158,
+			"endColumn": 7,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "reportsOf(finding).every(({\n  id,\n  severity\n}) => {\n  if (held.has(id)) return true;\n  if (id === finding.id) return closing(finding).length > 0;\n  return dismissed.filter(each => each.reportIds().includes(finding.id)).flatMap(reportsOf).some(each => {\n    // A report of an unknown severity could have been the mildest there and the worst here.\n    const answered = each.severity ?? \"nit\";\n    return each.id === id && stricter(answered, severity ?? \"P0\") === answered;\n  });\n})",
+			"status": "generated",
+			"id": "96bc075fea8f5d7cb635a8cb7d283b079a21a1546724e3e0d0cd6cbbac0b53c7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 147,
+			"column": 6,
+			"endLine": 158,
+			"endColumn": 7,
+			"mutatorName": "MethodExpression",
+			"replacement": "reportsOf(finding).some(({\n  id,\n  severity\n}) => {\n  if (held.has(id)) return true;\n  if (id === finding.id) return closing(finding).length > 0;\n  return dismissed.filter(each => each.reportIds().includes(finding.id)).flatMap(reportsOf).some(each => {\n    // A report of an unknown severity could have been the mildest there and the worst here.\n    const answered = each.severity ?? \"nit\";\n    return each.id === id && stricter(answered, severity ?? \"P0\") === answered;\n  });\n})",
+			"status": "generated",
+			"id": "6a0f42723e756d6ea2662a4ab09a2170faaffce11f7e6aaae3db005ff1cd371e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding of which the shared reviews hold only one of two merged reports"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 147,
+			"column": 53,
+			"endLine": 158,
+			"endColumn": 6,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "616b9e14e2c14de48410d93184de187d4748d24578164a7bdcd968126e606114",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 148,
+			"column": 10,
+			"endLine": 148,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f3b208fbabe322a7eae2ba1e28c1636a7ba7e23898625f731bbbb17955c90a8b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 148,
+			"column": 10,
+			"endLine": 148,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "23c8f49256a7ee7f1d001d2f6ba1fa7c6623e99417c7c969b8a343372739b4b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 148,
+			"column": 31,
+			"endLine": 148,
+			"endColumn": 35,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f4ffec8ce9bf36e321e449b156e49762de56b310f863de9dc57f7112b019c92a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 149,
+			"column": 10,
+			"endLine": 149,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "559443ac333a5e67df73bff6cab03aa2888962c23156244dbda82fc0523ea61d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it as a milder one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 149,
+			"column": 10,
+			"endLine": 149,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0ba8a49969a656eff87a37ed5ce4a17f1553a69562f4ef0a4ee497eed0efafc5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding whose dismissal is of other lines"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 149,
+			"column": 10,
+			"endLine": 149,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "id !== finding.id",
+			"status": "generated",
+			"id": "653866c3c7d837875b0ea6df324e550a5d4c2398e8f76eef7ab6a1677733a9e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it as a milder one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 149,
+			"column": 36,
+			"endLine": 149,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ce76633ea07eee4bd1786a9b35e3a4fb753242d9f665e7a95c2e8525937ef6c5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 149,
+			"column": 36,
+			"endLine": 149,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c74826b738397b912fdf0af2b569c9dbc0ae732beb61dda1868b1da40511e2a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it, and no milder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 149,
+			"column": 36,
+			"endLine": 149,
+			"endColumn": 63,
+			"mutatorName": "EqualityOperator",
+			"replacement": "closing(finding).length >= 0",
+			"status": "generated",
+			"id": "8ef4096959aefbaa32b5141661e6a5902c287ff3c101f7a6e86dcef827cbaff7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 149,
+			"column": 36,
+			"endLine": 149,
+			"endColumn": 63,
+			"mutatorName": "EqualityOperator",
+			"replacement": "closing(finding).length <= 0",
+			"status": "generated",
+			"id": "03ef047e4f6b9be3133149c1f2c164bbf727cc14c51f634c94edcb6a434b558c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 150,
+			"column": 13,
+			"endLine": 157,
+			"endColumn": 9,
+			"mutatorName": "MethodExpression",
+			"replacement": "dismissed.filter(each => each.reportIds().includes(finding.id)).flatMap(reportsOf).every(each => {\n  // A report of an unknown severity could have been the mildest there and the worst here.\n  const answered = each.severity ?? \"nit\";\n  return each.id === id && stricter(answered, severity ?? \"P0\") === answered;\n})",
+			"status": "generated",
+			"id": "28f4a262ec492661e6df51e8a021489d0e133cb968fed89ddcb26b46fbb25b67",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding of which the shared reviews hold only one of two merged reports"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 150,
+			"column": 13,
+			"endLine": 151,
+			"endColumn": 63,
+			"mutatorName": "MethodExpression",
+			"replacement": "dismissed",
+			"status": "generated",
+			"id": "80cb2797e09820574147ee800ef8191d7994748ae6f7fa8446a2e91f4ff1c631",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed apart from it, on other lines"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 151,
+			"column": 15,
+			"endLine": 151,
+			"endColumn": 62,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "81c4a154af259ee42f7197f4953584deec4b420555350d543cec882574f0a769",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it, and no milder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 153,
+			"column": 23,
+			"endLine": 157,
+			"endColumn": 8,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fe6c2c0d0b617980e3e797b70a6a323eaf98a1ec8ea94ae6bc3fc5b85236ba47",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it, and no milder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 155,
+			"column": 25,
+			"endLine": 155,
+			"endColumn": 47,
+			"mutatorName": "LogicalOperator",
+			"replacement": "each.severity && \"nit\"",
+			"status": "generated",
+			"id": "b4904c4716269947de383b6fd4aa690697cf74fb91b23388632956d452101fb7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it, and no milder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 155,
+			"column": 42,
+			"endLine": 155,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d1b9d4b3321f0b4a4642510c2f0f4086652c25f9148dea3768c1a60827e74848"
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 156,
+			"column": 15,
+			"endLine": 156,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0f771529bc180597623c59ac6384bb0bdf30a3b20535474b9eaf475c272fc821",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it as a milder one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 156,
+			"column": 15,
+			"endLine": 156,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "67678bbbb18e71a7c0c068d61f948deb87a3f42ae9f0d8c7156aa44c212bc1e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it, and no milder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 156,
+			"column": 15,
+			"endLine": 156,
+			"endColumn": 82,
+			"mutatorName": "LogicalOperator",
+			"replacement": "each.id === id || stricter(answered, severity ?? \"P0\") === answered",
+			"status": "generated",
+			"id": "72c3ae31680f7928ab1fde97c19f75474fc0ef398458dd54e5883276c3d61d1d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it as a milder one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 156,
+			"column": 15,
+			"endLine": 156,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4a3089536348490d397e7aedbaa40297ce04e952cbb4a607b1d7afc7fdeb24f4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it as a milder one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 156,
+			"column": 15,
+			"endLine": 156,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "each.id !== id",
+			"status": "generated",
+			"id": "388e49b5b36dcfad72e67204dac8586ccceaa6ce857d01fb2333e1e097628513",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it as a milder one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 156,
+			"column": 33,
+			"endLine": 156,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0c21b103e580ea92d5ac631d3cda498dbfdbb8040ca8df5206c210851e7623b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it as a milder one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 156,
+			"column": 33,
+			"endLine": 156,
+			"endColumn": 82,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stricter(answered, severity ?? \"P0\") !== answered",
+			"status": "generated",
+			"id": "6e260792a411028ace702025c7ec5b27e0806bb699842a0c01ecc028b9f3ae62",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it, and no milder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 156,
+			"column": 52,
+			"endLine": 156,
+			"endColumn": 68,
+			"mutatorName": "LogicalOperator",
+			"replacement": "severity && \"P0\"",
+			"status": "generated",
+			"id": "45fd4bedb0b77b80c252ddee056b44114e6860984c2f13438edbc774f6148f60",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it, and no milder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 156,
+			"column": 64,
+			"endLine": 156,
+			"endColumn": 68,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "108e84136001d08d4dbddc4bea27e94978d03ab1f1932b8470f7041cbce8b6ff"
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 177,
+			"column": 14,
+			"endLine": 177,
+			"endColumn": 102,
+			"mutatorName": "LogicalOperator",
+			"replacement": "link && `https://github.com/${repository.owner}/${repository.name}/pull/${this.#number}`",
+			"status": "generated",
+			"id": "35a45f330e1f316f659991daf5c0a5a5493393a7302ca773239bab899f4a76ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"links the status to the ledger, as a publication of a repository that shares nothing does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 177,
+			"column": 22,
+			"endLine": 177,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d7521fb570f5c2d8671c19cf99088035da0714e0308b7a93ca53e37b6b3134a5"
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 197,
+			"column": 18,
+			"endLine": 200,
+			"endColumn": 1,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "edd31d323dd849b0a9e943d540d3c3d00600f3db7fe812991a975b8f7aa55100",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 197,
+			"column": 109,
+			"endLine": 200,
+			"endColumn": 1,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "7281842a3c3be7b1f80fbb26f379ac8e70f742b8982ee11c3cddc8b14e50c883",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 198,
+			"column": 1,
+			"endLine": 198,
+			"endColumn": 49,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "11387b66041073d6deb3bacb63a62c2afd991a8d62a5521cdc5bcc0229db19d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"names every finding it refuses for, one that blocks and one to read alike"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 199,
+			"column": 4,
+			"endLine": 199,
+			"endColumn": 89,
+			"mutatorName": "MethodExpression",
+			"replacement": "finding.properties.alsoReportedAs ?? []",
+			"status": "generated",
+			"id": "7a290aa21877a5c856d5a9f11e70a2dbb830916db9ef0d2a2378b023d68dff36",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"asks nothing of a dismissed report that a finding only lists beside itself"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 199,
+			"column": 5,
+			"endLine": 199,
+			"endColumn": 44,
+			"mutatorName": "LogicalOperator",
+			"replacement": "finding.properties.alsoReportedAs && []",
+			"status": "generated",
+			"id": "dd7d648e5e63f1e021be89a2cd6b854b50ac355de0947eadd69f41becc8a0cff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a P1 finding no shared review holds, and posts it once one does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 199,
+			"column": 42,
+			"endLine": 199,
+			"endColumn": 44,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "c4f85534fd44e0350ae8db9c2b0ec77b83241c86ae0d9be19bcb3af3a9268c2b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"posts a finding that a shared record holds, though no round names that record yet"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 199,
+			"column": 53,
+			"endLine": 199,
+			"endColumn": 88,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d7a419cb01a3cb7ab1188be0c41e9196c90c39cc3fc0fdbc5b99d8a5b95f43b3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding of which the shared reviews hold only one of two merged reports"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 199,
+			"column": 64,
+			"endLine": 199,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "956d411e4b870cdc628250de61806d90fb744a680a3528170867e1bac8bb3887",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"asks nothing of a dismissed report that a finding only lists beside itself"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 199,
+			"column": 64,
+			"endLine": 199,
+			"endColumn": 88,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cbd9dc3a78d63bf8a88f7f26760b5744d4f6b9bc8b0de1bc1d1e4bf2f9eeec7c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding of which the shared reviews hold only one of two merged reports"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 199,
+			"column": 64,
+			"endLine": 199,
+			"endColumn": 88,
+			"mutatorName": "EqualityOperator",
+			"replacement": "other.dismissed === true",
+			"status": "generated",
+			"id": "56a8132d045affdc5d458f842e1fd4efff785dbfa6134235a52acf748f5c8a70",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding of which the shared reviews hold only one of two merged reports"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 199,
+			"column": 84,
+			"endLine": 199,
+			"endColumn": 88,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "489d0e47a8aaa4f8677adacf3b678b52121299495c8f7049f257654f6ff802e3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"asks nothing of a dismissed report that a finding only lists beside itself"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 260,
+			"column": 15,
+			"endLine": 260,
+			"endColumn": 104,
+			"mutatorName": "LogicalOperator",
+			"replacement": "rounds.find(({\n  read\n}) => read.owed.length > 0 || read.waits !== undefined) && rounds[0]!",
+			"status": "generated",
+			"id": "17ffd8a5b68feea4cb9aa9cf049c2ab735fa78f9c19441a59ee9f3526ddf086e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"weighs a report merged into a dismissed finding: dismissed with it, and no milder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 260,
+			"column": 27,
+			"endLine": 260,
+			"endColumn": 89,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9ce4db806e792e8f715473829ce9dac3304a9bd345b1e17e267264d0f0d3c44c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 260,
+			"column": 41,
+			"endLine": 260,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "82e7942b31b6b44b5eda9ccc92f8f5070aa34b1838a3192a3f0ed1d6fe8e07e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 260,
+			"column": 41,
+			"endLine": 260,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c105ed1725e62fac525b7427c93250fbb82addffb4e2c75f63c77fab5c4dcc97",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 260,
+			"column": 41,
+			"endLine": 260,
+			"endColumn": 89,
+			"mutatorName": "LogicalOperator",
+			"replacement": "read.owed.length > 0 && read.waits !== undefined",
+			"status": "generated",
+			"id": "ba058d3864c23d5cf5f31f734eb3ed99e8f22d4711442e1b798692065d51f91f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 260,
+			"column": 41,
+			"endLine": 260,
+			"endColumn": 61,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0376c4432259c24814f7e917b48e40911de521c49fdcd79ecbc5225c43b3fc08",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"says why, and what is owed, from a round that owes files before one its own records refuse"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 260,
+			"column": 41,
+			"endLine": 260,
+			"endColumn": 61,
+			"mutatorName": "EqualityOperator",
+			"replacement": "read.owed.length >= 0",
+			"status": "generated",
+			"id": "a8c09542f007edae2208b44f81c28913486882691fda6d4ffbbc224fedd62af7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 260,
+			"column": 41,
+			"endLine": 260,
+			"endColumn": 61,
+			"mutatorName": "EqualityOperator",
+			"replacement": "read.owed.length <= 0",
+			"status": "generated",
+			"id": "4b1b404ca04e9b88669ed3069e6f4384f8344f52a83f2fc7fc7b3e8c38235238",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 260,
+			"column": 65,
+			"endLine": 260,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5e1dda33ee6e6bce936858e6606662871156c2cdab00a8f5b822ced10bea9e48",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 260,
+			"column": 65,
+			"endLine": 260,
+			"endColumn": 89,
+			"mutatorName": "EqualityOperator",
+			"replacement": "read.waits === undefined",
+			"status": "generated",
+			"id": "1e21bf72f1c4730fb1e2c8867819431b914702ec654404423b2bcba4468149a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 268,
+			"column": 6,
+			"endLine": 268,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "32ed66311c18175063e27cd9d52fc1ed62328e27194b3eb974f1e6963a71d73a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 268,
+			"column": 6,
+			"endLine": 268,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c3cf1480f988d9f32a343c523a2bfade7807496686cc640c65efed072b167228",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 268,
+			"column": 6,
+			"endLine": 268,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "waits !== undefined",
+			"status": "generated",
+			"id": "01294854eebf0c05c4d3c9f3e71d3e04b64478da291db71ecc0c993a4008097f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/review-status.ts",
+			"line": 268,
+			"column": 33,
+			"endLine": 268,
+			"endColumn": 42,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9c1b870ccf99e75702321bea31a18083eb96e4b7ea3533a89584b2e9ae2c5926",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/review-status.test.ts",
+					"path": [
+						"the status several rounds give together",
+						"names the findings only a person can close, from the round that waits for them"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 265,
+			"column": 37,
+			"endLine": 265,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9c1bf52ffad2e70406d18f8e27fbd45cf28676d9e99f1b69003d44abe2a0cf41"
+		},
+		{
+			"file": "packages/pipeline/src/publish.ts",
+			"line": 236,
+			"column": 32,
+			"endLine": 239,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4175a194fcf23f4ae35ce899683e267311b3c0b691458e8e3dd51f08a6fd4ca0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding that an earlier publication, cut off before it posted, still holds"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/publish.ts",
+			"line": 237,
+			"column": 17,
+			"endLine": 237,
+			"endColumn": 114,
+			"mutatorName": "OptionalChaining",
+			"replacement": "(await reader.snapshot(PublishedDocument, rootConversationId, context))?.revisions[head].pending",
+			"status": "generated",
+			"id": "8d7f237bdced0da203159ac4601886931e2d628f8d5e4b54b1962a2266e3a430",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/publish.test.ts",
+					"path": [
+						"finds no interrupted publication where nothing was published yet, nor one of another revision"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/publish.ts",
+			"line": 237,
+			"column": 17,
+			"endLine": 237,
+			"endColumn": 99,
+			"mutatorName": "OptionalChaining",
+			"replacement": "(await reader.snapshot(PublishedDocument, rootConversationId, context)).revisions",
+			"status": "generated",
+			"id": "16b61896e2e9b37087cd1c47c74a6e5e5b922cbf98a01e3cac8918698111479b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/publish.ts",
+			"line": 238,
+			"column": 8,
+			"endLine": 238,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "72bd32e98ad250c5f28ecbcc207880f8ccc3e2b816856f0c9bed79f8a09aed70",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/publish.ts",
+			"line": 238,
+			"column": 8,
+			"endLine": 238,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "767e532d28c9b9ef63b3d6acc234f09ba79db47139decf494d9256d9c01fb103",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"refuses a finding that an earlier publication, cut off before it posted, still holds"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/publish.ts",
+			"line": 238,
+			"column": 8,
+			"endLine": 238,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "pending?.revision !== revision",
+			"status": "generated",
+			"id": "a141716cf6a6d40db07e7321a592db2295bdf6134f841908215203f603bc0d7f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/publish.ts",
+			"line": 238,
+			"column": 8,
+			"endLine": 238,
+			"endColumn": 25,
+			"mutatorName": "OptionalChaining",
+			"replacement": "pending.revision",
+			"status": "generated",
+			"id": "074887450813048c89d8a6dcc3ec373e175103b78dd27bf87c48a569289c2126",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/dismiss-shared.test.ts",
+					"path": [
+						"melian publish where reviews are shared",
+						"stays red over a blocking shared review this machine's clean one never saw, and posts the comments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 720,
+			"column": 17,
+			"endLine": 722,
+			"endColumn": 2,
+			"mutatorName": "MethodExpression",
+			"replacement": "answer.findings",
+			"status": "generated",
+			"id": "bca95fc862745f6385d26fae92af6e654e34d43f1b312a4235e5cc5df9c7ccc7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 2,
+			"endLine": 721,
+			"endColumn": 81,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "10959b5f19ed1ca22d591931d7e91c06791daab7b94b4f47029c8c721ba8daeb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 18,
+			"endLine": 721,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ae138fc96c6e852b120bf91a9038bb353558cb827fedc29e15ac6dcb976ef86e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 18,
+			"endLine": 721,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6a5ea288687cef43e2ba97b1bceb237508c4014e5103067d6a82663c6dbc6c42",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 18,
+			"endLine": 721,
+			"endColumn": 81,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(awaits === \"person\" || awaits === \"undo\") && awaits === \"change\"",
+			"status": "generated",
+			"id": "86b0bac3769198797328e7b8ed74ad7ab314dca08c85006555a005b0a9b3d2c2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 18,
+			"endLine": 721,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c53e83574dd3027b0f89c48c44ccfdc30a394c638db141e80cdf3034c8b5bd1e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 18,
+			"endLine": 721,
+			"endColumn": 58,
+			"mutatorName": "LogicalOperator",
+			"replacement": "awaits === \"person\" && awaits === \"undo\"",
+			"status": "generated",
+			"id": "1e745fe2c178e06ff77e6e7125ef1dc26f4a09b3e3d5891f6a17dce51ac2bc19",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 18,
+			"endLine": 721,
+			"endColumn": 37,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "987ab1253c568592b7ad6854432b3d77648ce9e063f95dc18a2b7fa62586fe28",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 18,
+			"endLine": 721,
+			"endColumn": 37,
+			"mutatorName": "EqualityOperator",
+			"replacement": "awaits !== \"person\"",
+			"status": "generated",
+			"id": "69195ba7ea1c9f6d7a67113fe520dc30a70437ee2efd8f1ae1479f0527b34cf9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 29,
+			"endLine": 721,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ea5c032c03c7e9f7c0f1b1dc130043030e5c3b279dd9c7cdf5eae0a325f39f0e"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 41,
+			"endLine": 721,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "edff2b1fd810fca507f4bd592921782bd4dcaf1676100070eb8b6e3afd962ca0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting undo holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 41,
+			"endLine": 721,
+			"endColumn": 58,
+			"mutatorName": "EqualityOperator",
+			"replacement": "awaits !== \"undo\"",
+			"status": "generated",
+			"id": "8ed957350e1916eb7447370063eab55bd75826f5dd36c318849a03add194b895",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 52,
+			"endLine": 721,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c01b05166de67ce610f6100e7678b2f2bf13c2731add1d3760cd24e66e9f6594"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 62,
+			"endLine": 721,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2bd6d18f9fa1e065c205791046ea8ee0b564f9dfc181e579840957f3b486b0da",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting change holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 62,
+			"endLine": 721,
+			"endColumn": 81,
+			"mutatorName": "EqualityOperator",
+			"replacement": "awaits !== \"change\"",
+			"status": "generated",
+			"id": "004228fef29dba1cf730a8ebb53a3c29ad3bb99ee8db778847a126dc37035666",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 721,
+			"column": 73,
+			"endLine": 721,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f8c6a840513b65541e3092a29c616125494156ef6342568ba2cfd5e784e2d262"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 723,
+			"column": 17,
+			"endLine": 727,
+			"endColumn": 3,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "797d762c332d0e4afb1a81da8351acf23e90a3ae72a07bdaae7f7dea5838c9da",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"RecordedRound.read at a round's basis",
+						"reads a round whose answer at its basis holds a row still owed not reviewed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 724,
+			"column": 2,
+			"endLine": 727,
+			"endColumn": 3,
+			"mutatorName": "MethodExpression",
+			"replacement": "waiting",
+			"status": "generated",
+			"id": "f26b598410124e05b81442a5c85c315192ee63b3d4bfe268c171fb637668ab65",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 725,
+			"column": 3,
+			"endLine": 726,
+			"endColumn": 102,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ec673143d95a3a4d02ba387804bdee97a7e2786bb7badee5c45777361a93944f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 726,
+			"column": 4,
+			"endLine": 726,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5e160a6c683497016caadfdeb4f4e4276e1912d43d0dd1a9418cda9d26e8cc21",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 726,
+			"column": 4,
+			"endLine": 726,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e853ed53295f3da997e2bb8ead9150fa87af69b43f1cd793346ffa6dc971e7a8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 726,
+			"column": 4,
+			"endLine": 726,
+			"endColumn": 102,
+			"mutatorName": "LogicalOperator",
+			"replacement": "owes.includes(key) || open.some(({\n  record\n}) => records.changedFinding?.includes(record) === true)",
+			"status": "generated",
+			"id": "0949f2940fa88650071fe7b6d99b4bf812d1d696c17015e5bb334cfe0303bf83",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 726,
+			"column": 26,
+			"endLine": 726,
+			"endColumn": 102,
+			"mutatorName": "MethodExpression",
+			"replacement": "open.every(({\n  record\n}) => records.changedFinding?.includes(record) === true)",
+			"status": "generated",
+			"id": "dbff20f70a544e3182df7a783a8581e0805a1bb9afcb382c447189fa2638c8e1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 726,
+			"column": 36,
+			"endLine": 726,
+			"endColumn": 101,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1bd29bdebb5d8c9a8987f0d65ea7e33510dd76cb118637732add78426886eb7d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 726,
+			"column": 52,
+			"endLine": 726,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "70b45359d05ce5d83a3667dd586214a3e1f6c8cf48ab250d825a716dc06726f0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 726,
+			"column": 52,
+			"endLine": 726,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "395b4ec686aa7c678fab43b928cc2a45260f4abd6ced94d291c98061354ac652",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 726,
+			"column": 52,
+			"endLine": 726,
+			"endColumn": 101,
+			"mutatorName": "EqualityOperator",
+			"replacement": "records.changedFinding?.includes(record) !== true",
+			"status": "generated",
+			"id": "2b337d30f0087736c68267275ffff0c8322d0874e7c52f1b0987203ec5969dfd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 726,
+			"column": 52,
+			"endLine": 726,
+			"endColumn": 84,
+			"mutatorName": "OptionalChaining",
+			"replacement": "records.changedFinding.includes",
+			"status": "generated",
+			"id": "f3986a4bbb4204bc630472f3ca07cfaed7b8d7018b08b10aab5d7822f203d904",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 726,
+			"column": 97,
+			"endLine": 726,
+			"endColumn": 101,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7f2fe9f24343d4a11615548c112aee6695cbb49d12b0e4848d8d586ad8126d0b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 728,
+			"column": 14,
+			"endLine": 728,
+			"endColumn": 52,
+			"mutatorName": "MethodExpression",
+			"replacement": "answer.rows",
+			"status": "generated",
+			"id": "417b5c0d68ed2388a9da40099be283c6ae6d54864d5fe9ba56f6b25f8ed78a88",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"names each file still owed once, and none while no review counts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 728,
+			"column": 33,
+			"endLine": 728,
+			"endColumn": 51,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7ec22604b2c7799c2d3d581cc12bf4b246ee58dcd0ae2315c0346149a318e500",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"names each file still owed once, and none while no review counts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 729,
+			"column": 15,
+			"endLine": 729,
+			"endColumn": 70,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "980e6456d2ea8995c907430520f7a13fe3e0b75fd914d67d1475fbb877cc5bd2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 729,
+			"column": 53,
+			"endLine": 729,
+			"endColumn": 67,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "17b879bb837f2ed081b36cff3d1c8f03a6397278621b829e4d122baeb9f9e91d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 730,
+			"column": 8,
+			"endLine": 733,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5c5ba3347f0aa93706ade0c6b52b5f12251d1ce2c71c34661535a0314cc66571",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"counts the static reports of a full round that its account names a producer for, and no other"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 731,
+			"column": 8,
+			"endLine": 731,
+			"endColumn": 91,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e933a63c590ef043135d70259f9c5471a659530d54ca53d35246a293fdb577e6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"names each file still owed once, and none while no review counts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 731,
+			"column": 20,
+			"endLine": 731,
+			"endColumn": 67,
+			"mutatorName": "MethodExpression",
+			"replacement": "rows",
+			"status": "generated",
+			"id": "350ae41349348c13e887098d250b187167dace02040ab261136fbde75ee66b61",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 731,
+			"column": 32,
+			"endLine": 731,
+			"endColumn": 66,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ca0ace1df532486007384a76d394bdf5e23ee821c2bf28e536f6514732c8ec82",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"names each file still owed once, and none while no review counts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 731,
+			"column": 41,
+			"endLine": 731,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dea5a3443a71fed3c9d19244c0aaa01f4a1b4dd0dc159e465de633e785458c2e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 731,
+			"column": 41,
+			"endLine": 731,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c611b3e382d0e830530ba0bd62ea1475afa74da1f0e33ac7406f0c22d5ab4935",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"names each file still owed once, and none while no review counts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 731,
+			"column": 41,
+			"endLine": 731,
+			"endColumn": 66,
+			"mutatorName": "EqualityOperator",
+			"replacement": "holding(row).length !== 0",
+			"status": "generated",
+			"id": "c99b311d321a7b6cb3fc1a28781968d816cc637a9a356f46246831c47c522bde",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"names each file still owed once, and none while no review counts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 731,
+			"column": 72,
+			"endLine": 731,
+			"endColumn": 88,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9da7c2de1fdec90a55c9deaabb0d1eb3b76474046e773bd518834fcdcda22baa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"names each file still owed once, and none while no review counts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 732,
+			"column": 6,
+			"endLine": 732,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "af413741fb3822ac43aabde51d4ba56c920fad636ad33dd3ac374480fb166495",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 732,
+			"column": 6,
+			"endLine": 732,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1f2414f9a3cfa855497b70d809eeb1ef19be693806e8b46a53655a63167cd501",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting verifier holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 732,
+			"column": 6,
+			"endLine": 732,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "waits.length !== 0",
+			"status": "generated",
+			"id": "0b77f7c29095cdcdb081dcc260ca117cd9f9c73c709846cfae9848b0f7077ea7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 732,
+			"column": 32,
+			"endLine": 732,
+			"endColumn": 41,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a32feec57148df7b2dcb73eba48399ea67f7d947fc5937c4520a68fb3256213e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"tells a file that a finding awaiting person holds from one a review can read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 5,
+			"endLine": 220,
+			"endColumn": 209,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "06269be26c10be658f734fa9d851b78d31a46ee22e0915caefbb452f00c7eb03"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 40,
+			"endLine": 220,
+			"endColumn": 54,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c4b0e55ee1577bb52051233a57785e87f7860b6e33f3f4b580ffdc7d4c3116b7"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 75,
+			"endLine": 220,
+			"endColumn": 119,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "28bf62805b11323e8f547c50574ebf189e1d9fa94fc3b37cc44c20630c9eed7f"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 75,
+			"endLine": 220,
+			"endColumn": 119,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d26220b613792d131a20dbf1a9497b8370c4ca4f86ade57c2aae97151a910e81"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 75,
+			"endLine": 220,
+			"endColumn": 119,
+			"mutatorName": "LogicalOperator",
+			"replacement": "read < changed || status.state === \"success\"",
+			"status": "generated",
+			"id": "6d0448b3317115de116ab6f3fb15a5bd1d4750cc2d8614f60031f9617cd6a267"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 75,
+			"endLine": 220,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e73a0e40757aa89efd00007f4662db96db0b612c7350504bb41898a64f7e51c0"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 75,
+			"endLine": 220,
+			"endColumn": 89,
+			"mutatorName": "EqualityOperator",
+			"replacement": "read <= changed",
+			"status": "generated",
+			"id": "6f693d821939bca2ba531a4ae52b2bbcfff7b90b6bff30c9fcf507d6c6fe9803"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 75,
+			"endLine": 220,
+			"endColumn": 89,
+			"mutatorName": "EqualityOperator",
+			"replacement": "read >= changed",
+			"status": "generated",
+			"id": "79ea99ead2d0a0dc0f176ef3ba8a516ef73ae6aa535c1441adbb231ae88ae296"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 93,
+			"endLine": 220,
+			"endColumn": 119,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "724e3d01409eb4817c93fc2f21f5882ee5dadac364e910f6fcfc72bb76b825e9"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 93,
+			"endLine": 220,
+			"endColumn": 119,
+			"mutatorName": "EqualityOperator",
+			"replacement": "status.state !== \"success\"",
+			"status": "generated",
+			"id": "a486dc0854b81b7b320816a75fa35a9be2c699691be2611bf937a70a18c99757"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 110,
+			"endLine": 220,
+			"endColumn": 119,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "deb10f860cf797fef802c6997477b7c3fa4a18f599aa5ad6b2ef514276e02c53"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 122,
+			"endLine": 220,
+			"endColumn": 202,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "514390ea877cd57fbc3bbdb42f2234441d6c543fef8fb304a47641307a748758"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 220,
+			"column": 205,
+			"endLine": 220,
+			"endColumn": 207,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d7c0000abda27fc4c0fc5d3c821bd0b1e668134c53b7c7478ff6666b96b710ba"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 222,
+			"column": 23,
+			"endLine": 222,
+			"endColumn": 50,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2cac5455b5e77c6e60460b6c0e8812cbb8626be4e04b89db4d600d72ed16e213"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 222,
+			"column": 55,
+			"endLine": 223,
+			"endColumn": 78,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "24cf1a3b03df515de1cf5565521f3b64dacda95fc7545250f9d3b281ebe30d33"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 223,
+			"column": 25,
+			"endLine": 223,
+			"endColumn": 73,
+			"mutatorName": "MethodExpression",
+			"replacement": "given",
+			"status": "generated",
+			"id": "48492f88063a384e1086931fcd3a08981c010a51a77b0edc72fd79c781b2cfd2"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 223,
+			"column": 38,
+			"endLine": 223,
+			"endColumn": 72,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "452de85f73bab9731bbdc5f1ab90724ed3862a19bc6f01e908916e1f9b154528"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 223,
+			"column": 48,
+			"endLine": 223,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d1a30d6f45e0b5025848680fa93712c94238d6446b243cddebce4a083b507862"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 223,
+			"column": 48,
+			"endLine": 223,
+			"endColumn": 72,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7dee19b87560a939dac9c03dadc77f3dc629467c914b0d2cd8fbcfa757d95250"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 223,
+			"column": 48,
+			"endLine": 223,
+			"endColumn": 72,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof each !== \"string\"",
+			"status": "generated",
+			"id": "bfabd3088f6c450854ca206269c1181517e173d953e8cdfb11ea02ca3a5fea93"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 223,
+			"column": 64,
+			"endLine": 223,
+			"endColumn": 72,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4c674421c2f4cdb3e5ba31a7e4c52b98e5d1b053b7221d152dd5d766b974f0cc"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 223,
+			"column": 76,
+			"endLine": 223,
+			"endColumn": 78,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "72de805e3a8708d8ab6e548ca94f1b09982f6c6be5760cff2166b18e87c6005b"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 225,
+			"column": 26,
+			"endLine": 228,
+			"endColumn": 3,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a2c7e24e6ea3eee3907e6a7782a190d567ef70a7b763ca53597445cb7cfa43de"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 227,
+			"column": 3,
+			"endLine": 227,
+			"endColumn": 177,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b0136f4ca6b90f1131ca780da06378f26d5590344dedb55f73b484cbae414087"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 238,
+			"column": 8,
+			"endLine": 245,
+			"endColumn": 2,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "fdeee41d9cab84f814a8de5e1fef70b16443e2b1b0b6293bdd48fb58893b4665"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 239,
+			"column": 10,
+			"endLine": 239,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5c9132b2de3cf9481b80265442f89b252ad37f31ea7e5700f9b4394be76ed4d1"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 243,
+			"column": 2,
+			"endLine": 243,
+			"endColumn": 4,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f503cf4255385d76df56cd84b2d2e59f4e06b67e968c47d09f7e7dc455f60c49"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 244,
+			"column": 2,
+			"endLine": 244,
+			"endColumn": 21,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3569d1a8edb2cbb705349af627be2c3989e8717b67ad4e2916cf19aac3058d87"
+		}
+	],
+	"total": 185,
+	"omitted": 0,
+	"unmutated": []
+}
