@@ -23,3 +23,12 @@ This also holds the four small edits [the review of record of pull request #972]
 Pull request [#988](https://github.com/melian-agent/melian/pull/988) then reached `main` and was merged in here. Five files conflicted, two of them source. Since it changed files this proof covers, all 500 ran again at c3a57c443, with the same result: 494 killed, and the same six equivalent.
 
 That pull request has every review write its records to the machine it ran on. So a test now holds what such a review does with a kept script. Without `--owed-from` it runs none, and it closes no earlier finding.
+
+Four first reviews of pull request [#984](https://github.com/melian-agent/melian/pull/984) then ran on one head, 881ce8872. Each of these fixes has a test that failed first:
+
+- 46d053d5a: a token straight after a newline or a tab passed the check that keeps tokens out of a stored script. The containment check of a round's probes shares the patterns, and missed it too.
+- bd81b7c85: a verifier could not call a proved finding a false alarm at its own commit once an earlier verifier had failed.
+- 0818eeb9e: `melian coverage` did not say what a probe did when its finding closed over unchanged code.
+- b3028d09b: a repeat reused a probe's run after its environment changed, two reviews could overwrite each other's run, and earlier probes were shown outside the verifier's evidence budget. A probe that also passes where it was found no longer counts as passed.
+
+The inventory now holds 562 mutants: 555 killed and seven equivalent. The fixes' own pass ran 477 at b3028d09b. It left 19 more than the known equivalents. A simpler helper, three tests and two test files the runner had left out answered those, and 181 ran again at c8fa14bf0. The other 381 keep their result, on lines no fix changed.
