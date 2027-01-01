@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import { LocalRecords } from "../src/local-records.ts";
 import { main } from "../src/main.ts";
 import * as targets from "../src/target.ts";
 
@@ -751,6 +752,39 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 
 		expect((await review([], "--records", team())).verdict.status).toBe("passed");
 	});
+
+	it.each(["the text", "another finding"])("makes no second record when it dismisses %s there", async (what) => {
+		const { id, ordinary: other } = await review([planted, ordinary], "--records", team());
+		rmSync(join(folder(), "scripted/records"), { recursive: true });
+		push({ "a.ts": thirty("a", { 5: "a five" }) });
+		const removed = ["removed", "--head", head(), "--records", team()] as const;
+		if (what === "another finding") {
+			const mine = join(outside, "mine");
+			renameSync(join(outside, "state"), mine);
+			await dismiss(id!, ...removed);
+			rmSync(join(outside, "state"), { recursive: true });
+			renameSync(mine, join(outside, "state"));
+			await dismiss(other!, "false-positive", "--records", team());
+		} else await dismiss(id!, ...removed);
+
+		expect((await review([], "--records", team())).verdict.status).toBe("passed");
+	});
+
+	it.each([true, false])(
+		"says the answer is recorded when what still waits cannot be read, reviewed: %s",
+		async (reviewed) => {
+			const { ordinary: id } = await review([ordinary], "--records", team());
+			if (!reviewed) rmSync(join(outside, "state"), { recursive: true });
+			vi.spyOn(LocalRecords.prototype, "waiting").mockRejectedValue(new Error("git failed"));
+
+			expect(await dismiss(id!, "false-positive", "--records", team())).toMatchObject({
+				code: 1,
+				stdout: expect.stringContaining("Dismissed"),
+				stderr:
+					"melian: the dismissal is recorded, and what still waits on this machine could not be read: git failed\n",
+			});
+		},
+	);
 
 	it("refuses an ordinary finding here on a machine that reviewed nothing", async () => {
 		const { ordinary: id } = await review([ordinary], "--records", team());

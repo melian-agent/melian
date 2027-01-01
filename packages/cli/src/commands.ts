@@ -1398,9 +1398,11 @@ export async function dismiss(
 	const reviewed = existsSync(path);
 	const planted = reviewed ? await plantedHere(io, stored, path) : [];
 	const local = await LocalRecords.of(changeset.repoRoot, io.env);
-	await local.complete(changeset, planted).catch((error: unknown) => {
-		throw storeFailed(undefined, error);
-	});
+	// A named store's own record of a report is copied here with the answer, and a second one would want its own answer.
+	if (options.records === undefined)
+		await local.complete(changeset, planted).catch((error: unknown) => {
+			throw storeFailed(undefined, error);
+		});
 	const dismissal = {
 		reason,
 		at: new Date().toISOString(),
@@ -1475,7 +1477,11 @@ export async function dismiss(
 				),
 		);
 	}
-	const waiting = await local.waiting(changeset, planted);
+	const waiting = await local.waiting(changeset, planted).catch((error: unknown) => {
+		throw new CliError(
+			`the dismissal is recorded, and what still waits on this machine could not be read: ${visibleText(error instanceof Error ? error.message : String(error))}`,
+		);
+	});
 	for (const warning of waiting.warnings()) io.stderr(`melian: ${warning}\n`);
 	if (recorded === undefined) {
 		io.stdout(
