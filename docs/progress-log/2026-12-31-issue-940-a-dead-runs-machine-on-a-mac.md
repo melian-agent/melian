@@ -21,6 +21,10 @@ The round on `fc3226e9e` found one cause in three places: a thing Melian could n
 
 The round on `a72d4e98f` found that a machine without a name of Melian's was not looked at, so a folder it mounts could go. `8321c4134` keeps the folder and never ends such a machine. It also takes away an option that only tests used, to set the limit on a call. A machine still being made for a command stays a limit, which the decision states.
 
+## Homebrew's copy of the tool
+
+Melian looked for the tool only where Apple's installer puts it, so a Mac with Homebrew's copy opened no workspace. The maintainer ruled "Trust Homebrew" on 1 January 2027, in the coordinator's session. `0b9c3f482` adds that place, second. Before it, the real tests skipped on such a Mac unless they were handed the path. Now they find the tool as Melian does, and all 20 pass. The enumerator finds nothing to prove in that commit: its change is two strings in a list, which one test holds word for word and failed without.
+
 ## Runs
 
 Each test came first. Against the stand-in tool, the next open deleted nothing. On a real Mac, with `main`'s adapter, the dead run's machine was still listed, in prepare and after it. For the reviews, 19 tests failed at `154f57c2d`, and on the real Mac a machine with no label ran on. For the next round, 20 failed at `fc3226e9e`. The test that the last listing can fail alone passed there, since that code was right; it fails on `154f57c2d`, which listed once.
