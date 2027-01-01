@@ -752,7 +752,7 @@ export async function publish(
 	const local = await LocalRecords.of(changeset.repoRoot, io.env);
 	const refuseWhileWaiting = async (planted: readonly PlantedReport[], done: string) => {
 		const waiting = await local.waiting(changeset, planted);
-		if (waiting.findings.length === 0 || stale) return;
+		if (waiting.findings.length === 0 || stale) return waiting;
 		// The shared reviews decide the status where there are any, and hold the same wait if the report is theirs.
 		if (!shares) {
 			const description = "Not reviewed: planted text waits for a person";
@@ -787,7 +787,8 @@ export async function publish(
 		const { head } = changeset.revision;
 		own = await readVerdict(harness, root, Revision.key(changeset.revision), context);
 		const planted = () => plantedReports(harness, root, changeset, context);
-		await refuseWhileWaiting(await planted(), "nothing is published");
+		const clear = await refuseWhileWaiting(await planted(), "nothing is published");
+		for (const warning of clear.warnings()) io.stderr(`melian: ${warning}\n`);
 		const interrupted = await interruptedVerdict(harness, root, head, Revision.key(changeset.revision), context);
 		// Sharing a stale review is no way to publish it.
 		const lacking = async (verdict: Verdict | undefined) =>
@@ -1491,7 +1492,9 @@ export async function dismiss(
 		return 0;
 	}
 	const { verdict: stands } = recorded;
-	const verdict = (await local.waiting(changeset, planted)).over(stands);
+	const waiting = await local.waiting(changeset, planted);
+	for (const warning of waiting.warnings()) io.stderr(`melian: ${warning}\n`);
+	const verdict = waiting.over(stands);
 	io.stdout(`Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`);
 	if (options.records === undefined)
 		io.stdout(

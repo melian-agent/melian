@@ -1,6 +1,5 @@
 import {
 	type Changeset,
-	ChangesetError,
 	canonicalHash,
 	Finding,
 	lensVersionParts,
@@ -10,6 +9,7 @@ import {
 	type SharedRecord,
 	type StoredFinding,
 } from "@melian-agent/core";
+import { lacksCommit } from "./changes-since.ts";
 import { TreePairs } from "./file-coverage.ts";
 import { FindingsDocument } from "./findings.ts";
 import type { Context, ConversationId, Harness } from "./harness.ts";
@@ -57,7 +57,7 @@ export async function plantedReports(
 			revision,
 			hash: canonicalHash(asShared(report)),
 			record: await recordOf(id, repoRoot, revision, report).catch((error: unknown) => {
-				if (error instanceof ChangesetError || error instanceof RecordError) return undefined;
+				if (error instanceof RecordError) return undefined;
 				throw error;
 			}),
 		})),
@@ -72,7 +72,12 @@ async function recordOf(changeset: string, repoRoot: string, revision: string, r
 	if (parts?.level === undefined) return undefined;
 	const { hash, level, planner } = parts;
 	const paths = Finding.from(report).cited();
-	const pairs = await TreePairs.ofPaths(repoRoot, at.base, at.head, paths);
+	const pairs = await TreePairs.ofPaths(repoRoot, at.base, at.head, paths).catch(async (error: unknown) => {
+		// Git can fail for a moment too, which loses no commit.
+		for (const commit of [at.base, at.head]) if (await lacksCommit(repoRoot, commit)) return undefined;
+		throw error;
+	});
+	if (pairs === undefined) return undefined;
 	// A planner reports only in a run that probes, and the record says so.
 	const run = { name: check.slice("lens.".length), version: hash, level, probe: planner };
 	return ReviewRecords.of(changeset, at).lens(

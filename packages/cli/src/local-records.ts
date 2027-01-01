@@ -57,11 +57,15 @@ export class PlantedWait {
 			({ finding, record, at }) =>
 				`text that looks planted to steer a reviewer waits for a person, and no review counts until then: finding ${finding}${at === undefined ? "" : ` in ${visibleText(at.path)} line ${at.line}`}, reported in ${record}. If it is a false alarm: ${command(finding, "false-positive")}. If it is real: push a commit that removes it, read that commit, and run ${command(finding, "removed --head <its full ID>")}`,
 		);
-		const lost = this.#lost.map(
+		return [...recorded, ...this.warnings()];
+	}
+
+	// What a person is told of each report nothing can hold a review back for.
+	warnings(): string[] {
+		return this.#lost.map(
 			({ id, revision }) =>
 				`a review of ${revision} reported text that looks planted to steer a reviewer, finding ${id}, and its record never landed and can no longer be made. Nothing holds a review back for it, so look for the text yourself`,
 		);
-		return [...recorded, ...lost];
 	}
 }
 

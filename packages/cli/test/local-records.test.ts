@@ -136,6 +136,19 @@ function failing(root: string, refuses: (records: readonly { kind: string }[]) =
 		return store;
 	});
 }
+// Pull request #7 of this branch. A scripted review is never published, so what it wrote moves to where a real one writes.
+async function onGitHub() {
+	cpSync(join(folder(), "scripted"), folder(), { recursive: true });
+	const state = pullRequestState();
+	const changeset = await Changeset.resolve(repo, range);
+	moveTo(state, changeset);
+	const { owner, repo: name } = state;
+	const provider = createGitHubProvider({ owner, repo: name, token: "test-token", fetch: fakeGitHub(state) });
+	vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
+	vi.spyOn(targets, "pullRequestChangeset").mockResolvedValue(changeset);
+	vi.spyOn(targets, "currentBase").mockResolvedValue(changeset.revision.base);
+	return state;
+}
 const waits = (id: string) => ({
 	name: "records",
 	status: "failed",
@@ -368,12 +381,20 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 			gitIn(repo, "reflog", "expire", "--expire=now", "--expire-unreachable=now", "--all");
 			gitIn(repo, "update-ref", "-d", "ORIG_HEAD");
 			gitIn(repo, "gc", "--quiet", "--prune=now");
-			const { stderr } = await review();
-			return stderr.includes(`..${was} reported text that looks planted to steer a reviewer, finding ${id}`);
+			const other = (await review([ordinary])).ordinary!;
+			const warns = [await melian(["review", range], [ordinary]), await melian(["findings", range])];
+			await onGitHub();
+			const publish = vi.spyOn(pipeline, "publishReview").mockRejectedValue(new Error("GitHub is down"));
+			warns.push(await melian(["publish", "#7"], [], false), await dismiss(other, "wont-fix"));
+			// One whose record landed still waits, so nothing is published over it.
+			expect(publish).toHaveBeenCalledTimes(refuses === none ? 1 : 0);
+			vi.restoreAllMocks();
+			const said = `..${was} reported text that looks planted to steer a reviewer, finding ${id}`;
+			return [...new Set(warns.map(({ stderr }) => stderr.includes(said)))];
 		};
-		expect(await reviewed(none)).toBe(true);
+		expect(await reviewed(none)).toEqual([true]);
 		rmSync(join(outside, "state"), { recursive: true });
-		expect(await reviewed(round)).toBe(false);
+		expect(await reviewed(round)).toEqual([false]);
 	});
 
 	it("keeps a report whatever the base says of a store's writers", async () => {
@@ -598,15 +619,7 @@ it.each([
 	rmSync(join(folder(), "scripted/records"), { recursive: true });
 	forgetReviews();
 	expect((await review()).verdict.status).toBe("passed");
-	cpSync(join(folder(), "scripted"), folder(), { recursive: true });
-	const state = pullRequestState();
-	const changeset = await Changeset.resolve(repo, range);
-	moveTo(state, changeset);
-	const { owner, repo: name } = state;
-	const provider = createGitHubProvider({ owner, repo: name, token: "test-token", fetch: fakeGitHub(state) });
-	vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
-	vi.spyOn(targets, "pullRequestChangeset").mockResolvedValue(changeset);
-	vi.spyOn(targets, "currentBase").mockResolvedValue(changeset.revision.base);
+	const state = await onGitHub();
 	// Another review's report lands once this one is posted.
 	vi.spyOn(pipeline, "publishReview").mockImplementation(async () => {
 		cpSync(late, join(folder(), "records"), { recursive: true });
@@ -737,7 +750,7 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 
 	it("writes nothing to the store it names when this machine's own fails, and says which did", async () => {
 		const { id } = await review([planted], "--records", team());
-		const open = failing("scripted/records");
+		const open = failing("scripted/records", (records) => records.some(({ kind }) => kind === "dismissal"));
 		expect(await dismiss(id!, "wont-fix", "--records", team())).toMatchObject({
 			code: 1,
 			stderr: expect.stringContaining("because this machine's record store failed: the disk is full"),

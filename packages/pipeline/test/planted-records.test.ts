@@ -1,8 +1,16 @@
-import { canonicalHash, type LensPayload, Revision, type StoredFinding } from "@melian-agent/core";
+import {
+	ChangesetError,
+	canonicalHash,
+	type LensPayload,
+	RecordError,
+	Revision,
+	type StoredFinding,
+} from "@melian-agent/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TreePairs } from "../src/file-coverage.ts";
 import { type ConversationId, backgroundContext as context } from "../src/harness.ts";
 import { plantedReports } from "../src/planted-records.ts";
+import { ReviewRecords } from "../src/review-records.ts";
 import { change, close, finding, open, pairsOf, run } from "./fixtures/naming-dismissals.ts";
 
 // Issue #915: a machine makes the record of a stored report of planted text whose own never landed.
@@ -88,16 +96,24 @@ it("gives no record, and still its hash, where git lacks the commit or the recor
 		record: undefined,
 	});
 	const report = planted();
-	const source = { ...report.properties.source, version: "none Melian writes" };
-	const [refused] = await reading([{ ...report, properties: { ...report.properties, source } }]);
-	expect(refused!.record).toBeUndefined();
+	vi.spyOn(ReviewRecords.prototype, "lens").mockImplementationOnce(() => {
+		throw new RecordError("invalidRecord", "a record is at most 4194304 bytes");
+	});
+	const [refused] = await reading([report]);
+	expect([refused!.id, refused!.record]).toEqual([report.properties.id, undefined]);
+	const old = { ...report.properties.source, version: "none Melian writes" };
+	const [unread] = await reading([{ ...report, properties: { ...report.properties, source: old } }]);
+	expect(unread!.record).toBeUndefined();
 });
 
-it("hides no other failure", async () => {
-	vi.spyOn(TreePairs, "ofPaths").mockRejectedValue(new Error("out of memory"));
-	await expect(reading([planted()])).rejects.toThrow("out of memory");
-	vi.restoreAllMocks();
-});
+it.each([new Error("out of memory"), new ChangesetError("gitUnavailable", "git could not be started")])(
+	"takes no passing failure for a lost commit: %s",
+	async (error) => {
+		vi.spyOn(TreePairs, "ofPaths").mockRejectedValue(error);
+		await expect(reading([planted()])).rejects.toBe(error);
+		vi.restoreAllMocks();
+	},
+);
 
 it("gives nothing where nothing was stored", async () => {
 	const reader = { snapshot: async () => undefined };
