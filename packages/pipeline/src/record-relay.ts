@@ -142,7 +142,7 @@ export type RelayRun = {
 	/**
 	 * The lenses that owe nothing by the answer `melian/state` gives at `commit` under the policy at `policy`, read from
 	 * that state alone; `undefined` when `commit` is off the branch's history, or the changeset's records there are not
-	 * the tip's leaving out `batch`, the batch's own record IDs. Without it, no skip as covered relays.
+	 * the tip's leaving out `batch`, the batch's own record IDs, and each dismissal that landed since and names its reports. Without it, no skip as covered relays.
 	 */
 	readonly covered?: (basis: CoveredBasis) => Promise<readonly string[] | undefined>;
 };

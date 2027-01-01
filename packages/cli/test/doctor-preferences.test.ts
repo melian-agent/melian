@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as pipeline from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
-import { GitRecordStore } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn, isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
@@ -26,7 +25,6 @@ function directory(prefix: string): string {
 beforeEach(() => {
 	vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
 	vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
-	vi.spyOn(GitRecordStore.prototype, "strays").mockResolvedValue([]);
 	const fake = createFakeModels({ models: [{ id: "finder" }, { id: "claude" }] });
 	vi.spyOn(pipeline, "createReviewModels").mockReturnValue(fake.review);
 	committed = `${fake.ref("finder").provider}/finder`;
