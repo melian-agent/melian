@@ -1,0 +1,362 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "d7c7cef8049d412be7c361993b9a53bf31733c5d",
+    "head": "4c02cc4d991d9e41df1f5b5f98b793f1b42b1da7"
+  },
+  "claimsIn": [
+    "packages/cli/src/commands.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "35424a1d1df09461d486a9f5d270afd8a2f6229022f068f438818b8c5b41732a",
+  "mutants": [
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1416,
+      "column": 14,
+      "endLine": 1416,
+      "endColumn": 95,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "f2df4d43df15d81b9bfc7234dda990b3092acbc92f0282c3a33b90d8d3ce0b29",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "makes nothing here for a machine that reviewed nothing"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1416,
+      "column": 14,
+      "endLine": 1416,
+      "endColumn": 95,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "6be3b984d2b7338725e0d19b538fd72ad143812ab72475ddb4d7c0730033eabd",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "names the command that lists what still waits here, once one of two reports is closed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1416,
+      "column": 14,
+      "endLine": 1416,
+      "endColumn": 95,
+      "mutatorName": "LogicalOperator",
+      "replacement": "options.records !== undefined && shared?.told.finding.injectionAttempt() === true",
+      "status": "generated",
+      "id": "e6ba9022fa85e4b7e090928a03fca6e80a66c22e5036d4bfabab92c03133a1e7",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "names the command that lists what still waits here, once one of two reports is closed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1416,
+      "column": 14,
+      "endLine": 1416,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "5e68a1b429502d601d171dbe0a614ce27b3c91beb4643226ba0af4b5a0aa89b9",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "refuses an ordinary finding here on a machine that reviewed nothing"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1416,
+      "column": 14,
+      "endLine": 1416,
+      "endColumn": 43,
+      "mutatorName": "EqualityOperator",
+      "replacement": "options.records === undefined",
+      "status": "generated",
+      "id": "130e7128cdba4afdf487bf25efbc618b3c8d97902b36ffb26e5d5ddd8b0fd1f3",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "makes nothing here for a machine that reviewed nothing"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1416,
+      "column": 47,
+      "endLine": 1416,
+      "endColumn": 95,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c5d86132ccbb504f1ec64631e6eb674ea3af4f9d77f45304837df255e238d059",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "names the command that lists what still waits here, once one of two reports is closed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1416,
+      "column": 47,
+      "endLine": 1416,
+      "endColumn": 95,
+      "mutatorName": "EqualityOperator",
+      "replacement": "shared?.told.finding.injectionAttempt() !== true",
+      "status": "generated",
+      "id": "250e4c920391dad65666d9547d6e8ed06e80ac90dae6a89d7786721f12ccbf89",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "names the command that lists what still waits here, once one of two reports is closed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1416,
+      "column": 47,
+      "endLine": 1416,
+      "endColumn": 59,
+      "mutatorName": "OptionalChaining",
+      "replacement": "shared.told",
+      "status": "generated",
+      "id": "309df531982e3ec0a1c68440d3d9f47ca87add315917e2a9f46f395a258a280c",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "makes nothing here for a machine that reviewed nothing"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1416,
+      "column": 91,
+      "endLine": 1416,
+      "endColumn": 95,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c1784e11f942def923ca2305d4cedca2b0e479e7bedbc6c8f0616576b1514f62",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "names the command that lists what still waits here, once one of two reports is closed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1417,
+      "column": 5,
+      "endLine": 1417,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "21439f64f83a079e9c980adf1b4f5f753bfbff748ebc91984e733c581df44529",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "counts again once a person calls it a false alarm"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1417,
+      "column": 5,
+      "endLine": 1417,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "dc9cb817d123f3bcb1cbf7d794173a07caf7a99898081abfa549f24026cfb8d4",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "makes nothing here for a machine that reviewed nothing"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1417,
+      "column": 5,
+      "endLine": 1417,
+      "endColumn": 23,
+      "mutatorName": "LogicalOperator",
+      "replacement": "!reviewed || !read",
+      "status": "generated",
+      "id": "de07ef31d9c733d25d83f8e101db3edafc51a6c16fa5a149012e587f415cae83",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "still waits once a person dismisses an ordinary finding on its line"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1417,
+      "column": 5,
+      "endLine": 1417,
+      "endColumn": 14,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "reviewed",
+      "status": "generated",
+      "id": "d8db5518f91953e80a3c4db6e18d484533726e45f3feee464a22a3502433ab1f",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "still waits once a person dismisses an ordinary finding on its line"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1417,
+      "column": 18,
+      "endLine": 1417,
+      "endColumn": 23,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "read",
+      "status": "generated",
+      "id": "0266d07c77083133f9fbdb3cbc72289b1ab2df716c9a1a0a6b339304be7befaa",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "makes nothing here for a machine that reviewed nothing"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1479,
+      "column": 43,
+      "endLine": 1479,
+      "endColumn": 77,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "4e0470ee35cbbc04701476ab9d8f8daabd289857db01f52ab2986f28e25924e6",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review whose records did not all land",
+            "says so where the commit of a report whose record never landed is gone, and not where it landed"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1479,
+      "column": 53,
+      "endLine": 1479,
+      "endColumn": 75,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "a0839dc658ea6b3441e1227f6c08675512e5f1ff7b2591a4fd8d5d0c9d8bf65b"
+    }
+  ],
+  "total": 16,
+  "omitted": 0,
+  "unmutated": []
+}
