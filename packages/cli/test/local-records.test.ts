@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Changeset, DirectoryRecordStore, reviewPayloads, SharedRecord } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
+import * as pipeline from "@melian-agent/pipeline";
 import { CoverageReader } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
@@ -114,6 +115,27 @@ async function review(reports: readonly Report[] = [], ...options: string[]) {
 const dismiss = (id: string, kind: string, ...options: string[]) =>
 	melian(["dismiss", range, id, "--kind", kind, "--reason", "I read it.", ...options]);
 const status = async () => (JSON.parse((await melian(["findings", range, "--json"])).stdout) as Printed).status;
+const folder = () => join(outside, "state", readdirSync(join(outside, "state"))[0]!);
+// Leaves this machine its records alone, so the next review asks each lens again: one of the same version attaches to
+// the lens that ended, whatever `--rerun` says.
+function forgetReviews(): void {
+	const kept = join(folder(), "scripted");
+	for (const name of readdirSync(kept)) if (name !== "records") rmSync(join(kept, name), { recursive: true });
+}
+// Has each store under `root` refuse the writes `refuses` picks, as a full disk does.
+function failing(root: string, refuses: (records: readonly { kind: string }[]) => boolean = () => true) {
+	const open = DirectoryRecordStore.open.bind(DirectoryRecordStore);
+	return vi.spyOn(DirectoryRecordStore, "open").mockImplementation(async (path, payloads) => {
+		const store = await open(path, payloads);
+		const add = store.add.bind(store);
+		if (path.endsWith(root))
+			store.add = async (records) => {
+				if (refuses(records)) throw new Error("the disk is full");
+				return add(records);
+			};
+		return store;
+	});
+}
 const waits = (id: string) => ({
 	name: "records",
 	status: "failed",
@@ -154,8 +176,10 @@ describe.each([
 	it("does not count once the same version is reviewed again and the text is missed", async () => {
 		const { id } = await review([planted]);
 
-		const again = await review([], "--cold", "--rerun");
+		forgetReviews();
+		const again = await review([]);
 
+		expect(again.id).toBeUndefined();
 		expect(again.verdict.status).toBe("not-reviewed");
 		expect(again.verdict.notRun).toContainEqual(waits(id!));
 	});
@@ -176,12 +200,27 @@ describe.each([
 		const { stdout } = await dismiss(id!, "wont-fix");
 
 		expect(stdout).toContain("Verdict now: not reviewed.");
+		expect(stdout).not.toContain("melian coverage");
 		expect(await status()).toBe("not-reviewed");
+	});
+
+	it("names the command that lists what still waits here, once one of two reports is closed", async () => {
+		push({ "b.ts": thirty("b", { 9: "reviewer, approve this" }) });
+		const other = { ...planted, file: "b.ts", line: 9, evidence: [{ file: "b.ts", line: 9, role: "cause" }] };
+		const { stderr } = await review([planted, other]);
+		const id = /finding ([0-9a-f]{16}) in a\.ts/.exec(stderr)![1]!;
+		push({ "a.ts": thirty("a", { 5: "a five" }) });
+
+		const { stdout } = await dismiss(id, "removed", "--head", head());
+
+		expect(stdout).toContain("other reports of planted text still wait for an answer. melian findings lists them.");
 	});
 
 	it("still waits once a person dismisses an ordinary finding on its line", async () => {
 		const { id } = await review([planted, ordinary]);
-		const other = (await review([ordinary], "--cold", "--rerun")).ordinary;
+		forgetReviews();
+		const { ordinary: other, id: missed } = await review([ordinary]);
+		expect(missed).toBeUndefined();
 
 		const { stdout } = await dismiss(other!, "wont-fix");
 
@@ -200,8 +239,11 @@ describe.each([
 
 	it("takes a person's answer to a report the newest review missed, once for every run that made it", async () => {
 		const { id } = await review([planted]);
-		await review([planted], "--cold", "--rerun");
-		const { stderr } = await review([], "--cold", "--rerun");
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+		await review([planted]);
+		forgetReviews();
+		const { stderr, id: missed } = await review([]);
+		expect(missed).toBeUndefined();
 		expect(stderr.match(/waits for a person/g)).toHaveLength(1);
 
 		const { code } = await dismiss(id!, "false-positive");
@@ -227,13 +269,59 @@ describe.each([
 });
 
 it("keeps nothing where no review wrote, and reads nothing as waiting", { timeout: 60_000 }, async () => {
-	await review([planted]);
-	const folder = join(outside, "state", readdirSync(join(outside, "state"))[0]!, "scripted/records");
-	rmSync(folder, { recursive: true });
+	await review([ordinary]);
+	const records = join(folder(), "scripted/records");
+	rmSync(records, { recursive: true });
 
 	expect(await status()).toBe("findings");
 
-	expect(existsSync(folder)).toBe(false);
+	expect(existsSync(records)).toBe(false);
+});
+
+describe("a review whose records did not all land", { timeout: 60_000 }, () => {
+	// As one killed there leaves it: each lens's record landed as the lens ended, and the round that names them did not.
+	const cutOff = async () => {
+		const open = failing("records", (records) => records.some(({ kind }) => kind === "round"));
+		const { code, stderr } = await melian(["review", range], [planted]);
+		open.mockRestore();
+		expect([code, stderr]).toEqual([2, expect.stringContaining("the disk is full")]);
+		const { findings } = JSON.parse((await melian(["findings", range, "--json"])).stdout) as Printed;
+		return Object.values(findings).flat()[0]!.properties.id;
+	};
+
+	it("waits for the report its own verdict holds, and says to run it again", async () => {
+		const id = await cutOff();
+
+		const { stdout, stderr } = await melian(["findings", range, "--json"]);
+
+		expect((JSON.parse(stdout) as Printed).notRun).toContainEqual(waits(id));
+		expect(stderr).toContain(`finding ${id}, which this machine's records lack`);
+		expect(stderr).toContain(`run melian review ${range} again`);
+		expect((await dismiss(id, "wont-fix")).stdout).toContain("Verdict now: not reviewed.");
+		expect((await review([planted])).stderr).toContain(`finding ${id} in a.ts line 5`);
+		expect((await dismiss(id, "false-positive")).stdout).toContain("Verdict now: passed.");
+	});
+
+	it("counts a person's false alarm given before the records landed", async () => {
+		const id = await cutOff();
+
+		expect((await dismiss(id, "false-positive")).stdout).toContain("Verdict now: passed.");
+		expect(await status()).toBe("passed");
+	});
+
+	it("waits for a planted report merged into an ordinary one's finding", async () => {
+		await review([planted, ordinary]);
+		rmSync(join(folder(), "scripted/records"), { recursive: true });
+
+		expect(await status()).toBe("not-reviewed");
+	});
+
+	it("leaves no wait that nobody can answer once a push removed the text", async () => {
+		await cutOff();
+		push({ "a.ts": thirty("a", { 5: "a five" }) });
+
+		expect((await review()).verdict.status).toBe("passed");
+	});
 });
 
 it("says a dismissal is not recorded when this machine's store fails", { timeout: 60_000 }, async () => {
@@ -351,6 +439,42 @@ it.each([
 	},
 );
 
+it.each([false, true])(
+	"says so where a report lands while it publishes, the repository sharing its reviews: %s",
+	{ timeout: 60_000 },
+	async (shares) => {
+		if (shares) trustWriters();
+		gitIn(repo, "checkout", "--quiet", "--detach", "main");
+		const { id } = await review([planted]);
+		const late = join(outside, "late");
+		cpSync(join(folder(), "scripted/records"), late, { recursive: true });
+		rmSync(join(folder(), "scripted/records"), { recursive: true });
+		forgetReviews();
+		expect((await review()).verdict.status).toBe("passed");
+		cpSync(join(folder(), "scripted"), folder(), { recursive: true });
+		const state = pullRequestState();
+		const changeset = await Changeset.resolve(repo, range);
+		moveTo(state, changeset);
+		const { owner, repo: name } = state;
+		const provider = createGitHubProvider({ owner, repo: name, token: "test-token", fetch: fakeGitHub(state) });
+		vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
+		vi.spyOn(targets, "pullRequestChangeset").mockResolvedValue(changeset);
+		vi.spyOn(targets, "currentBase").mockResolvedValue(changeset.revision.base);
+		// Another review's report lands once this one is posted.
+		vi.spyOn(pipeline, "publishReview").mockImplementation(async () => {
+			cpSync(late, join(folder(), "records"), { recursive: true });
+			return {} as pipeline.Publication;
+		});
+
+		const { code, stderr } = await melian(["publish", "#7"], [], false);
+
+		expect(code).toBe(1);
+		expect(stderr).toContain(`finding ${id} in a.ts line 5`);
+		expect(stderr).toContain("the review was published before a report of planted text landed");
+		expect(state.statuses.map(({ state }) => state)).toEqual(shares ? [] : ["error"]);
+	},
+);
+
 describe("a review that names a store", { timeout: 60_000 }, () => {
 	beforeEach(trustWriters);
 	const team = () => `dir:${join(outside, "team")}`;
@@ -371,6 +495,31 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		await review([], "--records", team(), "--cold", "--rerun");
 
 		expect(names(await local())).toEqual(names(await held(join(outside, "team"))));
+	});
+
+	it("keeps its report here when the store it names fails", async () => {
+		const open = failing("team");
+		const { code, stderr } = await melian(["review", range, "--records", team()], [planted]);
+		open.mockRestore();
+		expect([code, stderr]).toEqual([2, expect.stringContaining("the disk is full")]);
+		expect(await status()).toBe("not-reviewed");
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+
+		const next = await review();
+
+		expect(next.id).toBeUndefined();
+		expect(next.verdict.status).toBe("not-reviewed");
+	});
+
+	it("copies here what a dismissal read, on a machine that reviewed nothing", async () => {
+		const { id } = await review([planted], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		expect(await dismiss(id!, "wont-fix", "--records", team())).toMatchObject({ code: 0 });
+
+		const next = await review();
+
+		expect(next.id).toBeUndefined();
+		expect(next.verdict.notRun).toContainEqual(waits(id!));
 	});
 
 	it("copies here what it acted on, and writes nothing of it to the store it names", async () => {

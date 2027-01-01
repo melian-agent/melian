@@ -576,7 +576,7 @@ export async function review(
 		const indexWarning = DecisionIndexWarning.from(decisionIndexWarning, [...(verdict.ran ?? []), ...verdict.notRun]);
 		spans.step("output");
 		// Read once every record of the review is written, so a report of planted text it made, or one it missed, holds it.
-		const waiting = await local.waiting(changeset);
+		const waiting = await local.waiting(changeset, verdict);
 		verdict = waiting.over(verdict);
 		const outcome = new ReviewOutcome(verdict, argument);
 		const timings = await reviewTimings(reviewHarness, storage, spans, Revision.key(changeset.revision), beganAt, io);
@@ -742,9 +742,11 @@ export async function publish(
 		);
 	}
 	const shares = ours && ref === defaultBranch && written;
-	const waiting = await (await LocalRecords.of(changeset.repoRoot, io.env)).waiting(changeset);
-	// A head that moved has a review of its own to make, which publishReview says.
-	if (waiting.open && pullRequest.head.sha === changeset.revision.head) {
+	const local = await LocalRecords.of(changeset.repoRoot, io.env);
+	const refuseWhileWaiting = async (held: Verdict | undefined, done: string) => {
+		const waiting = await local.waiting(changeset, held);
+		// A head that moved has a review of its own to make, which publishReview says.
+		if (waiting.findings.length === 0 || pullRequest.head.sha !== changeset.revision.head) return;
 		// The shared reviews decide the status where there are any, and hold the same wait if the report is theirs.
 		if (!shares) {
 			const description = "Not reviewed: planted text waits for a person";
@@ -752,9 +754,9 @@ export async function publish(
 			await posting.setStatus(head, { state: "error", description }, pullRequest.url, base);
 		}
 		throw new CliError(
-			`nothing is published${shares ? "" : ", and melian/review says so"}: ${waiting.lines(argument).join("\n")}`,
+			`${done}${shares ? "" : ", and melian/review says so"}: ${waiting.lines(argument).join("\n")}`,
 		);
-	}
+	};
 	const at = { base: pullRequest.base.sha, head: pullRequest.head.sha };
 	const shared = shares ? PullRequestStatus.of(io, target.number, "git:origin", { at }) : undefined;
 	let own: Verdict | undefined;
@@ -776,6 +778,7 @@ export async function publish(
 		const root = (await harness.root(context)).id;
 		const { head } = changeset.revision;
 		own = await readVerdict(harness, root, Revision.key(changeset.revision), context);
+		await refuseWhileWaiting(own, "nothing is published");
 		const interrupted = await interruptedVerdict(harness, root, head, Revision.key(changeset.revision), context);
 		// publishReview refuses a review of another head or base, and says to review again, which sharing this one is no way to.
 		const stale = head !== pullRequest.head.sha || changeset.revision.base !== (base ?? pullRequest.base.sha);
@@ -812,6 +815,8 @@ export async function publish(
 			},
 			readRun: (roundId) => reviewRun(storage, roundId, io),
 		});
+		// Another review can report planted text while this one is posted.
+		await refuseWhileWaiting(own, "the review was published before a report of planted text landed");
 		const parts = [
 			`${published.posted} new ${published.posted === 1 ? "finding" : "findings"}`,
 			...(published.stillOpen > 0 ? [`${published.stillOpen} still open`] : []),
@@ -1088,7 +1093,7 @@ export async function findings(
 		const revision = Revision.key(changeset.revision);
 		const stands = await readVerdict(harness, root, revision, context);
 		if (stands === undefined) throw missing;
-		const waiting = await (await LocalRecords.of(changeset.repoRoot, io.env)).waiting(changeset);
+		const waiting = await (await LocalRecords.of(changeset.repoRoot, io.env)).waiting(changeset, stands);
 		const verdict = waiting.over(stands);
 		for (const line of waiting.lines(argument)) io.stderr(`melian: ${line}\n`);
 		// The plan the review ran under, as stored with its verdict, never one resolved now: routes or credentials may have
@@ -1462,9 +1467,9 @@ export async function dismiss(
 		);
 		return 0;
 	}
-	const verdict = (await (await LocalRecords.of(changeset.repoRoot, io.env)).waiting(changeset)).over(
-		recorded.verdict,
-	);
+	const { verdict: stands } = recorded;
+	const local = await LocalRecords.of(changeset.repoRoot, io.env);
+	const verdict = (await local.waiting(changeset, stands)).over(stands);
 	io.stdout(`Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`);
 	if (options.records === undefined)
 		io.stdout(

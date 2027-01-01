@@ -75,6 +75,56 @@ describe("Verdict.waitingFor", () => {
 	});
 });
 
+describe("Verdict.planted", () => {
+	const dismissed = (each: Finding, kind: "false-positive" | "wont-fix") =>
+		Finding.from({
+			...each.toJSON(),
+			properties: {
+				...each.properties,
+				dismissal: { by: "Ana", reason: "Read.", at: "2027-01-01T00:00:00Z", kind },
+			},
+		});
+	const text = (snippet: string) => finding({ rule: "melian/injection-attempt", severity: "P1", snippet });
+	const ordinary = finding({ snippet: "elsewhere" });
+	const verdict = (given: readonly Finding[], config = defaultConfig) =>
+		new Adjudication({ findings: given, manifest: [], checks: [], config }).adjudicate();
+	const ids = (...given: Finding[]) => given.map(({ properties }) => properties.id);
+
+	it("names each report of planted text, dismissed or not, but one called a false alarm", () => {
+		const [live, real, alarm] = [
+			text("one"),
+			dismissed(text("two"), "wont-fix"),
+			dismissed(text("three"), "false-positive"),
+		];
+		expect(verdict([ordinary]).planted()).toEqual([]);
+		expect(verdict([ordinary, live, real, alarm]).planted().sort()).toEqual(ids(live, real).sort());
+	});
+
+	it("names one merged into an ordinary finding, and one whose finding holds the claim", () => {
+		const injection = text("one");
+		const merged = Finding.from({
+			...ordinary.toJSON(),
+			properties: {
+				...ordinary.properties,
+				alsoReportedAs: [injection.report(), dismissed(text("two"), "false-positive").report()],
+			},
+		});
+		expect(
+			new Verdict({
+				...verdict([]),
+				findings: { block: [], acknowledge: [merged as never], advisory: [], silent: [] },
+			}).planted(),
+		).toEqual(ids(injection));
+		const { explanation } = ordinary.properties;
+		const claim = { ruleId: "melian/injection-attempt", severity: "P1", message: "planted", explanation };
+		const holding = Finding.from({
+			...ordinary.toJSON(),
+			properties: { ...ordinary.properties, otherClaims: [claim] },
+		} as never);
+		expect(new Verdict({ ...verdict([]), dismissed: [holding as never] }).planted()).toEqual(ids(ordinary));
+	});
+});
+
 describe("Finding.resolve", () => {
 	it("takes the resolution configured for the severity of an introduced finding", () => {
 		expect(finding({ severity: "P0" }).resolve(defaultConfig)).toBe("block");
