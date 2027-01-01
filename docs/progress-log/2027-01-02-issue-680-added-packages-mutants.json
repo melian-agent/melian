@@ -1,0 +1,3463 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "58f38bb69487a60afdb61fc1f4788a7d2aa360fc",
+		"head": "1aa7fe583e72a622776c03662901f3f81737490b"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/added-packages.ts",
+		"packages/core/src/static.ts",
+		"packages/core/src/dependencies.ts",
+		"packages/core/src/findings.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "e9fab575a333cddd59e336a7ac9af048d5753447e4c3916cd7895800f887b329",
+	"mutants": [
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 241,
+			"column": 116,
+			"endLine": 252,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "547fff6b63dba2ed7c69426ecd0ca499fd1bdfd46ebcf8a56f483a4c338efdf9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"lists each folder of the commit's own package-lock.json, a workspace's link included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 242,
+			"column": 50,
+			"endLine": 245,
+			"endColumn": 2,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "3b9ff53de48e785536e2d8af5fff2eb65f560d68cee9ae2720611a5abdd80c4c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"lists each folder of the commit's own package-lock.json, a workspace's link included"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 243,
+			"column": 28,
+			"endLine": 243,
+			"endColumn": 49,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "28968c9eecbc8e28bfad1b17f56fb5b091fa7beb42274440cb058207421e1d15"
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 244,
+			"column": 28,
+			"endLine": 244,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "21c67970cbdaff165640b51be773a40efc85bcf5cbf1efca4b75b0c2e9e39755"
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 245,
+			"column": 30,
+			"endLine": 248,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c71a875db61151a43acc9691184b3d03c717f8795dbb3b21506a2ec21b1c6ca0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"answers nothing where it is a folder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 246,
+			"column": 6,
+			"endLine": 246,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "67b1886c9c83d924a33ffd5869af5e409059190e2c31fcabe03d4576ae7c25a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"fails where git itself cannot run, rather than read no lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 246,
+			"column": 6,
+			"endLine": 246,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a32e2232f6c78e5575a95287d6fb30d5d4d940f1afb6bf0a3015c4f840f71b6a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"answers nothing where it is a folder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 246,
+			"column": 45,
+			"endLine": 246,
+			"endColumn": 47,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "ebdaf8ea4f232ebde8471151650c53927e9315a80339415514bf04daf73513fe",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The catch gives a list with no lockfile in it. With one string there, the shrinkwrap is defined, so the next line still answers undefined."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 249,
+			"column": 5,
+			"endLine": 249,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e3312cb41ce624fa40746b586f54dbbaef393ba3efdb6890fc7a3e2f7b14d9c6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"lists each folder of the commit's own package-lock.json, a workspace's link included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 249,
+			"column": 5,
+			"endLine": 249,
+			"endColumn": 77,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "e99a70a99351fb1e6df14659aee56d55cb77be64dd7cd9138094234abbed367a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"answers nothing where there is none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 249,
+			"column": 5,
+			"endLine": 249,
+			"endColumn": 77,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(shrinkwrap !== undefined || lockfile === undefined) && lockfile.truncated",
+			"status": "generated",
+			"id": "7d9b3855fc7c775b7703eac66ab91f6e40b72ed51d54206dfc2dc3bdab198e40",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"answers nothing where there is none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 249,
+			"column": 5,
+			"endLine": 249,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b663ea59fc2804e595ea54699b9a6ef22d00e4ecc1af805dacbab2e70def1d1d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"answers nothing where there is none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 249,
+			"column": 5,
+			"endLine": 249,
+			"endColumn": 55,
+			"mutatorName": "LogicalOperator",
+			"replacement": "shrinkwrap !== undefined && lockfile === undefined",
+			"status": "generated",
+			"id": "113feb1f4d6febc3dc12edc8c0585e27f1963b0552ccd04d46afe9fa37f2d0cb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"answers nothing where there is none"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 249,
+			"column": 5,
+			"endLine": 249,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f8503afd752f576e3fc3bb9e8ab6eeed22ecd70053b4fdca37a4dd67ab78789a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"answers nothing where npm would read a shrinkwrap"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 249,
+			"column": 5,
+			"endLine": 249,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "shrinkwrap === undefined",
+			"status": "generated",
+			"id": "b5fbb2d6930c199101be970db4973dbdefb9e57334b897c60aecd7aa294c3c45",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"lists each folder of the commit's own package-lock.json, a workspace's link included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 249,
+			"column": 33,
+			"endLine": 249,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "555c43562e64daac486d0114342c8b39b0aee342343daa4543cf9127d9dccdf4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"answers nothing where there is none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 249,
+			"column": 33,
+			"endLine": 249,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lockfile !== undefined",
+			"status": "generated",
+			"id": "bb7c3339ea3912dc5215455ac814544181d4788c16bbb81757857008017bb163",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"npmLockfilePlaces",
+						"lists each folder of the commit's own package-lock.json, a workspace's link included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 251,
+			"column": 8,
+			"endLine": 251,
+			"endColumn": 21,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1845f80e93db370969b046c08f66debdfd7f44b6a9f71c11380661bfa5348e83"
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 257,
+			"column": 5,
+			"endLine": 257,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ba554a6538bfcca86504eaa731ca22b38d48e94180fc49a793f7c798ada310b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 257,
+			"column": 5,
+			"endLine": 257,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c5f08068d2ef6d5f1cb80e764cd865a6eaf2b819325ea75ace92700a61b23bb2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"refuses lockfile version 1 as a kind it cannot read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 257,
+			"column": 5,
+			"endLine": 257,
+			"endColumn": 18,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0950681f23f8ecc09f2d5de3dd9ad82d7c6182d2af0731348ff242e7a30a1439"
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 281,
+			"column": 96,
+			"endLine": 291,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4781a18322964d820aada04526947bb25c334d36d9eb1a286c9aeecb4575a37c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 283,
+			"column": 5,
+			"endLine": 285,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4f94758ce1c004dbcdb30ea71508231d84dfa260deb83f46e9321726dec6b49d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 285,
+			"column": 9,
+			"endLine": 287,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "27c5ecbc24ef4012c957c37c056fd1c949dbcf2d30fc2b3e0049ef1de28177bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads text that is not JSON, or has no packages, as unreadable"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 286,
+			"column": 9,
+			"endLine": 286,
+			"endColumn": 46,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9e284f2f2f27fbdadf3eb2d4081a4558d7ef30efea44760c9577fe007d2210ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads text that is not JSON, or has no packages, as unreadable"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 286,
+			"column": 24,
+			"endLine": 286,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bf6b200ad615e4802cf57b56a222cbbd8d78c0870002247f9d42934f46e2eff0"
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 288,
+			"column": 5,
+			"endLine": 288,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5cf6d4e33a3ff578cd6ad090077911cee2219957282ed833f22e321e91121b65",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 288,
+			"column": 5,
+			"endLine": 288,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1b79c117bf783283447d3cccdaaa78bec0f5ecedc52074d5ed5562aeed2a5486",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"refuses lockfile version 1 as a kind it cannot read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 288,
+			"column": 5,
+			"endLine": 288,
+			"endColumn": 65,
+			"mutatorName": "LogicalOperator",
+			"replacement": "parsed.lockfileVersion !== 2 || parsed.lockfileVersion !== 3",
+			"status": "generated",
+			"id": "2c4c41fdbdbcf02a85f3ed57ec93a0e71fdb2b3484ac2c85c3a73ab0fd0e46f0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 288,
+			"column": 5,
+			"endLine": 288,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ead4fdf5ce0e6b9d970ad7ebe814d9ad1736c94d931e5a710341e4f9cc4047ae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 288,
+			"column": 5,
+			"endLine": 288,
+			"endColumn": 33,
+			"mutatorName": "EqualityOperator",
+			"replacement": "parsed.lockfileVersion === 2",
+			"status": "generated",
+			"id": "d2d8c34c76536d34d554b2f7f669f17a132b5586e5425bf23bc034b2ca58d1a0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 288,
+			"column": 37,
+			"endLine": 288,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3765d857ac860f27a8a22fa60b829cdbd3b85751357cd0ef89acb18fee35fb91",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 3"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 288,
+			"column": 37,
+			"endLine": 288,
+			"endColumn": 65,
+			"mutatorName": "EqualityOperator",
+			"replacement": "parsed.lockfileVersion === 3",
+			"status": "generated",
+			"id": "4b539e4a51b91a776a2d8a839c8a5a72685d5071415b25808d1c299efb7d0397",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 3"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 288,
+			"column": 74,
+			"endLine": 288,
+			"endColumn": 112,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2c738e1e1b54bfc712ecf6157805a5ca8baa90fd20ecf376f375b91f4ef29e00",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"refuses lockfile version 1 as a kind it cannot read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 288,
+			"column": 89,
+			"endLine": 288,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d21b37c0883841b2e503ce8fe3aa585916fc0a470d08d0a41d09fa08ffa68d59"
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 289,
+			"column": 5,
+			"endLine": 289,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2a06822ea621ea72f02d971310d0205f67153dd00f3acb5208616e027613530d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 289,
+			"column": 5,
+			"endLine": 289,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "8d17693086cf55d6eb0a855bf2824bdc9b94ee98a7c3382c42387f8f83787d3a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads text that is not JSON, or has no packages, as unreadable"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 289,
+			"column": 5,
+			"endLine": 289,
+			"endColumn": 68,
+			"mutatorName": "LogicalOperator",
+			"replacement": "typeof parsed.packages !== \"object\" && parsed.packages === null",
+			"status": "generated",
+			"id": "f2acc9f891300f7465b7db6582ab39093c9e27d7752674999990141405c5d7b3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads text that is not JSON, or has no packages, as unreadable"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 289,
+			"column": 5,
+			"endLine": 289,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "99c879f6e34e109d2f3533a8425d0f827ec041fc562e803f739ad3909151822b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads text that is not JSON, or has no packages, as unreadable"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 289,
+			"column": 5,
+			"endLine": 289,
+			"endColumn": 40,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof parsed.packages === \"object\"",
+			"status": "generated",
+			"id": "cbc672a57862cd68838fcdbfa755d366eb36d8ada8889d1cda9a9b9cdb83a661",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 289,
+			"column": 32,
+			"endLine": 289,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4f27f23dd6883ce5939afb568001a9ec4768258fd5bd1b5cd34633e634d0aead"
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 289,
+			"column": 44,
+			"endLine": 289,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "18d51ccd9f6ebd0b411e8198b2ca07e5c86b3d1b715b169db789f5a8831f84d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads text that is not JSON, or has no packages, as unreadable"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 289,
+			"column": 44,
+			"endLine": 289,
+			"endColumn": 68,
+			"mutatorName": "EqualityOperator",
+			"replacement": "parsed.packages !== null",
+			"status": "generated",
+			"id": "cc04a45933abd6e25ccb8331b1d4c93beee3469813619006fa397ad15b475d32",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 289,
+			"column": 77,
+			"endLine": 289,
+			"endColumn": 114,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e80c69e4fccb14fab6638bd0dd92a8a282a83827c869c0bf126a3c7961cc0870",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads text that is not JSON, or has no packages, as unreadable"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 289,
+			"column": 92,
+			"endLine": 289,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3086747b61a5e3e016603c04ccca207b29bd5c3c3b6b5a8e9da7f242cbd0d2a4"
+		},
+		{
+			"file": "packages/core/src/dependencies.ts",
+			"line": 290,
+			"column": 8,
+			"endLine": 290,
+			"endColumn": 65,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "95a7d531900d02c1dfbfe060bad896dab49c4e665758ae479cfef84ca0dc6375",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/dependencies.test.ts",
+					"path": [
+						"the npm lockfile",
+						"reads the exact version and hash of each pin from lockfile version 2"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 950,
+			"column": 35,
+			"endLine": 950,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "acfa4fef7d7a0011103f1706f4a5c5d6a04a8c75965def24dea8b3cff63d86a6"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 956,
+			"column": 110,
+			"endLine": 971,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "49206eb7ecb31b2e27f002f7406f7d4cbf89770c2816338efc06b09930f788e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 957,
+			"column": 5,
+			"endLine": 957,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a9452106affab7dbf79cd03fa8b12441a8478cea832673c31b4ce9a4bf800b6a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 957,
+			"column": 5,
+			"endLine": 957,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c99976faef3607b0aad5ce1f9cb9fbbd292eda4ffeaffd5bd37ba944880ccb6e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"says why a package only the install lacks does not block, whether the change or the base imports it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 957,
+			"column": 5,
+			"endLine": 957,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "rule !== `tsc/${packageNotInstalled}`",
+			"status": "generated",
+			"id": "88a9c1f5c86f6ae19bfe5fb72401c66303b871a9a9bdb83d798f90e823348c7a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 957,
+			"column": 14,
+			"endLine": 957,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "25ab9563cfa0e0a07ddcf8a0edcc82d733f852756186114654af663a7cf3a55a"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 958,
+			"column": 9,
+			"endLine": 963,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "18a2775fb281a80b8204d8c623cdbc270599b1180999ae70f5d4676c0ee1fbf1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"says why a package only the install lacks does not block, whether the change or the base imports it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 960,
+			"column": 4,
+			"endLine": 960,
+			"endColumn": 140,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c02f3080a692620ae1389eeca64c514d8ef50fb0c0806009e780e63a85267e88"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 962,
+			"column": 4,
+			"endLine": 962,
+			"endColumn": 135,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f9e404b0992cc4b3b36560eaab923ff5aa3ad4d9d4df7c1d80a9097a04100791"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 964,
+			"column": 8,
+			"endLine": 970,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "38d7792724de24361540021c91a4bf39846494ccf4243f02d8a251b7d6b7882f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 966,
+			"column": 3,
+			"endLine": 966,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fe36ca61d084c1d6b1ccfadaa79faa0d5cd819ec4db728a7d7dddf18b965ff75",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"words a pre-existing result as one the base has too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 966,
+			"column": 3,
+			"endLine": 966,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3b1f62637d47616b3a99f53633c192ddc0aaffefca6fd5eae462404b89ed5592",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 966,
+			"column": 3,
+			"endLine": 966,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "cause !== \"introduced\"",
+			"status": "generated",
+			"id": "84f4aa93ab3ca9a78ceb4caf38bbdaec4edc214f295b3e10a884ce96f2d899fd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 966,
+			"column": 13,
+			"endLine": 966,
+			"endColumn": 25,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "71f4b810b62dc7ca7f7dd45f0707f50d8871be632f6a3cdddc49b72df84aed03"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 967,
+			"column": 6,
+			"endLine": 967,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c2f3238acfc29a025cc0420c64914f578379e6c719ebe3e608c67fc66453b6f0"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 968,
+			"column": 6,
+			"endLine": 968,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fa8cbf9d57938b06a8b36cf32b39b7f2e24bbc901758304430e33529648ded9d"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 969,
+			"column": 12,
+			"endLine": 969,
+			"endColumn": 67,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "403a4a719a3276e39828b9f24b0786f5745a14a8db08d6e9471ec84404586196"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 978,
+			"column": 5,
+			"endLine": 978,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fb0500c74a83053b92b7ed6de533b8fc57556b5ff5e6f03c0552e734f4732ffa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"explains a pre-existing result as one the base has too, and keeps a result's own advice for Enola alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 978,
+			"column": 5,
+			"endLine": 978,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "134bf49321eaf673ac5d8817a657b97123461d0474b891edf761135d06faf7a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"says why a package only the install lacks does not block, whether the change or the base imports it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 978,
+			"column": 5,
+			"endLine": 978,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "rule !== `tsc/${packageNotInstalled}`",
+			"status": "generated",
+			"id": "f0691066bef14277bcb5139073238f435e351b2a39f094d88f833dfa836c6c74",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"says why a package only the install lacks does not block, whether the change or the base imports it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 978,
+			"column": 14,
+			"endLine": 978,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4939d41707d0df8624ef228dad7659cd9dc65d458d506ae2864bdb54fe73b9a0"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 979,
+			"column": 9,
+			"endLine": 979,
+			"endColumn": 153,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "61cc04ac79c64fffc7b52cca8a9480c6ea34d64c8040e45873184fce11553f5d"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 317,
+			"column": 5,
+			"endLine": 317,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "96acc8defbe79a0391c04fe6221f16fedd146b89522655800783f7ae51a2664d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/static.test.ts",
+					"path": [
+						"staticSeverity",
+						"maps Biome's levels and every tsc error, unless configuration overrides the rule"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 317,
+			"column": 5,
+			"endLine": 317,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "50adad6c590171781e8c3aac562ffcdfc4dcc5a9174225efd0e0353cee88e556",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/static.test.ts",
+					"path": [
+						"staticSeverity",
+						"does not block on a package only the install lacks, unless configuration says so"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 317,
+			"column": 5,
+			"endLine": 317,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "rule !== `tsc/${packageNotInstalled}`",
+			"status": "generated",
+			"id": "0df7da674984a1827d556dfeec736404645c798f58ccdd55ba88aaeb6a1703b4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/static.test.ts",
+					"path": [
+						"staticSeverity",
+						"maps Biome's levels and every tsc error, unless configuration overrides the rule"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 317,
+			"column": 14,
+			"endLine": 317,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b42338fbe00c0027ad7a80df554ba0410c5b8434ba0083dbff4bd9666b124926"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 317,
+			"column": 51,
+			"endLine": 317,
+			"endColumn": 74,
+			"mutatorName": "LogicalOperator",
+			"replacement": "overrides[rule] && \"P3\"",
+			"status": "generated",
+			"id": "86f51fb8e585ede1fb251a7c9be63ca72927e32892ba046174336b8ec7b94bdf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/static.test.ts",
+					"path": [
+						"staticSeverity",
+						"does not block on a package only the install lacks, unless configuration says so"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 317,
+			"column": 70,
+			"endLine": 317,
+			"endColumn": 74,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3bbc651a476fb00eb61d4681c48ded4599acff482110c18ea07fc8df580435f3"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 495,
+			"column": 9,
+			"endLine": 495,
+			"endColumn": 67,
+			"mutatorName": "LogicalOperator",
+			"replacement": "each.result.advice && staticAdvice(tool, each.rule, cause)",
+			"status": "generated",
+			"id": "71884382675fb641397cb7297cb6a2bbd91a641f6100a7b82cb94c4076dbd4a5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"matches results across revisions by identity, so a moved result stays pre-existing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 15,
+			"column": 52,
+			"endLine": 15,
+			"endColumn": 82,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "202655bd399bc69f0e446cfd1d3ba66b2e48f519aa3dbcaac8998571f3452bf1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 15,
+			"column": 53,
+			"endLine": 15,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "43f74a0af994e60d852c1094acfb3a0ed98258a13fc41397d5530211b5e4dce3"
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 15,
+			"column": 63,
+			"endLine": 15,
+			"endColumn": 71,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e2b056ffc1f22d6bb0665282cb6354cb2feec907a422f8cd5909277422585f31"
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 15,
+			"column": 73,
+			"endLine": 15,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3410547f560d1f5db734e0e9846e840699b37a32bebbbb21c13774f635f6abe4"
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 23,
+			"column": 97,
+			"endLine": 27,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c8926ba33f3a1afb3f516a6283cea156060d92b7113f2e60d25266ba8646dd76",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 30,
+			"column": 97,
+			"endLine": 34,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ff75e99ce0c66e46983785994af9d80c51ceb13435602c703d6fd4e46e05037d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 31,
+			"column": 44,
+			"endLine": 31,
+			"endColumn": 114,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "dffea1ae0a93eb7daaa247047fe58b7a1b2291480f74dafa5f7d94d95042c3fb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 32,
+			"column": 6,
+			"endLine": 32,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cb033216fc74c16e964254cf6eb5513e8c3bc4b86d9ba854e657c61bd8fd29aa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 32,
+			"column": 6,
+			"endLine": 32,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5a581ad3496a521a999e5fdfa29a74a06f362cf4458e9cf4fa6eb00ce0176795",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the base has no lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 32,
+			"column": 6,
+			"endLine": 32,
+			"endColumn": 49,
+			"mutatorName": "LogicalOperator",
+			"replacement": "before === undefined && after === undefined",
+			"status": "generated",
+			"id": "3b68d1a0592ae0a006dbff34765945070118ce496798ce4571efc67cdedd5728",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the base has no lockfile"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 32,
+			"column": 6,
+			"endLine": 32,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4b0de0effc7b2baee9a20a21484868be93fe54da7d2d6218fc64cb0e965b7990",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the base has no lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 32,
+			"column": 6,
+			"endLine": 32,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "before !== undefined",
+			"status": "generated",
+			"id": "cbe613bfa64f1a36873ebeb9c6c7e4b907c1f8f7aad185471a9990a7c3e44325",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 32,
+			"column": 30,
+			"endLine": 32,
+			"endColumn": 49,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d1cd50e07b606667f7918e5030738b3f0e60e0caa4b0578b31a7fc27ff2ac2cc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the head's lockfile cannot be read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 32,
+			"column": 30,
+			"endLine": 32,
+			"endColumn": 49,
+			"mutatorName": "EqualityOperator",
+			"replacement": "after !== undefined",
+			"status": "generated",
+			"id": "0e786e85c579e48868b1745c0dfcf47f0736894f9d5c74e77146a82baa7e5933",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 33,
+			"column": 69,
+			"endLine": 33,
+			"endColumn": 103,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d8c76157be8e8bc6775d4dc634b6a0855e494d1162c3b389063feef1ad3c98ba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 33,
+			"column": 77,
+			"endLine": 33,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4cff7b1f962cf9f7c03aaa3b137f7ecfc59eccb496b779f59b44fc0aaa9e65ba"
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 38,
+			"column": 92,
+			"endLine": 44,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9c78629bab7eed1ea68fba2277c9966d34837bef19bd4241e5f33179003f1e22",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 40,
+			"column": 32,
+			"endLine": 40,
+			"endColumn": 34,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "f9bb281cafe02b67cc2893a00149af9d2ffd348927b1fc7c436d7994a6778207",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 42,
+			"column": 57,
+			"endLine": 42,
+			"endColumn": 99,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3030c4dba0371152e9bf6a5b471332ecc24b2b214495feac141a16b971ecf52b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 43,
+			"column": 9,
+			"endLine": 43,
+			"endColumn": 48,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c216f3f6c951cd5d553e3c690bd17e182ecfee9913c828ea5da8f6318e82712b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 43,
+			"column": 25,
+			"endLine": 43,
+			"endColumn": 46,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e5f6f062c7c404947664b6a28394244a5f0ff381e3c15e53ec521d873cb8dbaf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 43,
+			"column": 26,
+			"endLine": 43,
+			"endColumn": 45,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b66ac1bc4d110b11735129ab5fcda8881f57b7c0feba80a3ab7be54f002a3d61",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 46,
+			"column": 100,
+			"endLine": 56,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2ea57c9ae921b87c7705921027925c01f58ce2140cd3822d6d679f982981cc6c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 47,
+			"column": 6,
+			"endLine": 47,
+			"endColumn": 40,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "moduleNotFound.has(result.ruleId)",
+			"status": "generated",
+			"id": "1bb673d610952dab816345107b1b3b47e600e4d2793876115254b911ca3064b0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 47,
+			"column": 6,
+			"endLine": 47,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3e8bd62f6e6023d009ebcc49ce1211743a9f64dd7f190dac237d69c09e937e4a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 47,
+			"column": 6,
+			"endLine": 47,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dba64d0ad1de6ac68c5f7b4f82f711fda3b38dac3b6f14ef250330b80da7ccac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"leaves every other error as it is, one the missing package causes included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 47,
+			"column": 49,
+			"endLine": 47,
+			"endColumn": 54,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "62c3abf61a9911b0a9a98c83f430dd88a1d7d38ba60be7532d802c15d4eec916",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"leaves every other error as it is, one the missing package causes included"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 49,
+			"column": 42,
+			"endLine": 49,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "564a210d96e4f26dd5f988737ee5a9400a5136417c7b9f1114187003c2d0d7d9"
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 49,
+			"column": 76,
+			"endLine": 49,
+			"endColumn": 79,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "29a35c21b8848cb951d033a28fe77a600c73e68083b9fd42c0b63a6fbca81426"
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 50,
+			"column": 61,
+			"endLine": 50,
+			"endColumn": 84,
+			"mutatorName": "LogicalOperator",
+			"replacement": "region.startColumn && 1",
+			"status": "generated",
+			"id": "a81873a9cb6d0a1d9f127e17dc03c3fe6739b853ffa5733547385db38c59dbd3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 51,
+			"column": 6,
+			"endLine": 51,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "dc44c009f8d44de7f075d3a6a6895f583fe301ab15c896bb1fcbcd56b2f8ea82",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 51,
+			"column": 6,
+			"endLine": 51,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "531c6185b7042400a0798f35f311af43b8027c0247fae6c405568edf1e4c5171",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still in a file Melian does not read, such as a link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 51,
+			"column": 6,
+			"endLine": 51,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "name !== undefined",
+			"status": "generated",
+			"id": "efbe919d0e11f99c0c0d63edd97510c8a0f7c9adcfb1aec15a2edf199a68876b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 51,
+			"column": 33,
+			"endLine": 51,
+			"endColumn": 38,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "51e55fb502ac30c5e9fb91082700f3c633fe2195a8aa7cc740c33c1e08741865",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still in a file Melian does not read, such as a link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 53,
+			"column": 6,
+			"endLine": 53,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0c46ceef847507df3ffe734deb3d434b34283a1c8c42a7305cd138de491373db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 53,
+			"column": 6,
+			"endLine": 53,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "491a22091cecbf50d13c9c16e9360777e3302d9ff6a148ba182049f332c39c17",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the change adds no such package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 53,
+			"column": 6,
+			"endLine": 53,
+			"endColumn": 101,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!places.some(place => this.#head.has(place)) && places.some(place => this.#base.has(place))",
+			"status": "generated",
+			"id": "6cd96ef837343100e2ebb500cdcbe57dd4b077389f6209d68a1fc8edf8de25ca",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the change adds no such package"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 53,
+			"column": 6,
+			"endLine": 53,
+			"endColumn": 52,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "places.some(place => this.#head.has(place))",
+			"status": "generated",
+			"id": "7247f13d2f0e68e85a684ca65a5a10b8c701f22e4218970bb6e4633840859482",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 53,
+			"column": 7,
+			"endLine": 53,
+			"endColumn": 52,
+			"mutatorName": "MethodExpression",
+			"replacement": "places.every(place => this.#head.has(place))",
+			"status": "generated",
+			"id": "72836a1ce21e784d1486cb739d4d94052d0c7a9d35fa962c217c0a989e2227b3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the package is added where the importing file cannot reach it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"some-every"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 53,
+			"column": 19,
+			"endLine": 53,
+			"endColumn": 51,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3aa540fb389192e4f4219d1af3679ceee5df43e31765cdb3443cd364af0706b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 53,
+			"column": 56,
+			"endLine": 53,
+			"endColumn": 101,
+			"mutatorName": "MethodExpression",
+			"replacement": "places.every(place => this.#base.has(place))",
+			"status": "generated",
+			"id": "acf73173bc3bede9d48e428d45aefec6485aac17f2c93240a11573d4f43fd736",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the base had the package in another folder the file can reach"
+					]
+				}
+			},
+			"survivorClasses": [
+				"some-every"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 53,
+			"column": 68,
+			"endLine": 53,
+			"endColumn": 100,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f59247626a8f594e7c927d82c6d2106fb1cf6e3dda8cd634af95c5b3d7679034",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the base's lockfile holds the package and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 53,
+			"column": 110,
+			"endLine": 53,
+			"endColumn": 115,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d2229079992724ac890a351721b2ca56e7685374b16fcbc7bccc30e3e61435ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the change adds no such package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 54,
+			"column": 34,
+			"endLine": 54,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1fb3ba0cccfe7f68a456b82bb017ba16fca9d1aa5333559c49ebdaed7be74e51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 54,
+			"column": 34,
+			"endLine": 54,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "358a50749559e8c5fec13b8dee428aa8b982a38bae825c98f526f4f7b122ef01",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the install has the package, so what is missing is a path inside it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 54,
+			"column": 65,
+			"endLine": 54,
+			"endColumn": 70,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b044124465753321bb4502200205660bf434d14130e2ad04ff394b77d5a37c5f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the install has the package, so what is missing is a path inside it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 55,
+			"column": 9,
+			"endLine": 55,
+			"endColumn": 13,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "740760769179a520da841c24504caf68701082bdbffeccae9c05bb44e106517c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 61,
+			"column": 91,
+			"endLine": 67,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8e2228dd3b1c430794a3115c01c5bd3ac72b0c91d9b16421cc02567f1b7eba36",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 64,
+			"column": 14,
+			"endLine": 64,
+			"endColumn": 27,
+			"mutatorName": "OptionalChaining",
+			"replacement": "text.replace",
+			"status": "generated",
+			"id": "046621781291807a2c1f4d9df7e048fa7a17d06efe821a2ddfdf5f4dab92269f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still in a file Melian does not read, such as a link"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 64,
+			"column": 28,
+			"endLine": 64,
+			"endColumn": 40,
+			"mutatorName": "Regex",
+			"replacement": "/\\u{feff}/u",
+			"status": "generated",
+			"id": "acd82683d0f04d235614f2a47ea8a12aac4159bcd76ae37fe29ed9b54fa3c7e3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"counts lines and columns as tsc does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 64,
+			"column": 42,
+			"endLine": 64,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "143388f6808b24f957701f1fb4577212c90da6b6988dba1a07e4886d2ca3582c"
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 64,
+			"column": 52,
+			"endLine": 64,
+			"endColumn": 82,
+			"mutatorName": "Regex",
+			"replacement": "/\\r\\n|[^\\n\\r\\u{2028}\\u{2029}]/u",
+			"status": "generated",
+			"id": "670636f368ffce12a38510fa51895e91da541ea7ef60ca52183ac7651d7f786b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 64,
+			"column": 84,
+			"endLine": 64,
+			"endColumn": 92,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "line + 1",
+			"status": "generated",
+			"id": "4433bfd8273c3f0d840fc4a7a954feb840a6a9de6309db667f4c268adc4d33ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 65,
+			"column": 18,
+			"endLine": 65,
+			"endColumn": 82,
+			"mutatorName": "OptionalChaining",
+			"replacement": "/^([\"'`])([^\"'`\\\\$]+)\\1/.exec(row?.slice(column - 1) ?? \"\")[2]",
+			"status": "generated",
+			"id": "1b4f747823ea19aa439fa53cc6addd4d939a8fcf26b53c8ed1b7d646d838a0dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still in a file Melian does not read, such as a link"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 65,
+			"column": 18,
+			"endLine": 65,
+			"endColumn": 42,
+			"mutatorName": "Regex",
+			"replacement": "/([\"'`])([^\"'`\\\\$]+)\\1/",
+			"status": "generated",
+			"id": "29c216b8e606e66087563a9cfef8eb01789a64e998c2bd08067cc7745e2c9525",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"reads each way to name a module, a scoped name and a path inside the package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 65,
+			"column": 18,
+			"endLine": 65,
+			"endColumn": 42,
+			"mutatorName": "Regex",
+			"replacement": "/^([^\"'`])([^\"'`\\\\$]+)\\1/",
+			"status": "generated",
+			"id": "dee163816fa483fb421594cdc9156eae9b043fbedee419e4af69a86ff168e814",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 65,
+			"column": 18,
+			"endLine": 65,
+			"endColumn": 42,
+			"mutatorName": "Regex",
+			"replacement": "/^([\"'`])([^\"'`\\\\$])\\1/",
+			"status": "generated",
+			"id": "af9454af53044856af238bfad0a7b89dc84207c440cb0469079dfbce39bcafaf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 65,
+			"column": 18,
+			"endLine": 65,
+			"endColumn": 42,
+			"mutatorName": "Regex",
+			"replacement": "/^([\"'`])([\"'`\\\\$]+)\\1/",
+			"status": "generated",
+			"id": "4dfdfe304428ebfec89491c3845f8ba58f1910847713eedb62b6355fb0d7c11b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 65,
+			"column": 48,
+			"endLine": 65,
+			"endColumn": 76,
+			"mutatorName": "LogicalOperator",
+			"replacement": "row?.slice(column - 1) && \"\"",
+			"status": "generated",
+			"id": "a02136e0affab13c126fe5479392e35ebac489db990d1f2903c25c719058426e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 65,
+			"column": 48,
+			"endLine": 65,
+			"endColumn": 70,
+			"mutatorName": "MethodExpression",
+			"replacement": "row",
+			"status": "generated",
+			"id": "6bd0dfe70c8a767630aa3feaf65b7b7253bedd69c4489b5da46ca45d711572b1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 65,
+			"column": 48,
+			"endLine": 65,
+			"endColumn": 58,
+			"mutatorName": "OptionalChaining",
+			"replacement": "row.slice",
+			"status": "generated",
+			"id": "6f3e04f778a816275e176ba32c8f7e1ea71690a6c44dc2a31ab896afa2c19878",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still in a file Melian does not read, such as a link"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 65,
+			"column": 59,
+			"endLine": 65,
+			"endColumn": 69,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "column + 1",
+			"status": "generated",
+			"id": "6139f0aa9fc1b94d30e0ef36aa558a65a1914e45896a3a19a22f7868a521f61a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 65,
+			"column": 74,
+			"endLine": 65,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ab14ee1312db39a39fc3415e225312685234651577171013b3b008daad02b055"
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 9,
+			"endLine": 66,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "50a28c4bf92cdecb44b45dfe36444022c2114d4ccece4de4620e837979409799",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 9,
+			"endLine": 66,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ef65227909914d541f65de182e62bc7614c183607913793a4cd6322510a216de",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"reads each way to name a module, a scoped name and a path inside the package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 9,
+			"endLine": 66,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "literal !== undefined",
+			"status": "generated",
+			"id": "6b0bc79a8491a44757d586c8c5ee1fb3a7785634b1004b584e5052fd303beb3b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 45,
+			"endLine": 66,
+			"endColumn": 92,
+			"mutatorName": "OptionalChaining",
+			"replacement": "/^(?:@[^/]+\\/)?[^@./#][^/]*/.exec(literal)[0]",
+			"status": "generated",
+			"id": "8ef737c45f76231f743eaf90d16c5abf49a755508a9aa78a5015b84be4978235",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a file of the repository, and for a name the lockfile only starts or ends with"
+					]
+				}
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 45,
+			"endLine": 66,
+			"endColumn": 73,
+			"mutatorName": "Regex",
+			"replacement": "/(?:@[^/]+\\/)?[^@./#][^/]*/",
+			"status": "generated",
+			"id": "53bfc587781c236372bb9e8ba9e05d9c9c9e1bd39a166f4bcc8e9dca53ca0218",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a file of the repository, and for a name the lockfile only starts or ends with"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 45,
+			"endLine": 66,
+			"endColumn": 73,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:@[^/]+\\/)[^@./#][^/]*/",
+			"status": "generated",
+			"id": "6ab9eacc1e15aee4cd59db21d552e04047b211d18036192bcba45336dc5503e1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 45,
+			"endLine": 66,
+			"endColumn": 73,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:@[^/]\\/)?[^@./#][^/]*/",
+			"status": "generated",
+			"id": "c99e51fa143e5e27aa8778c29127e3072849b4d415ae745af6b307bdfcaaa764",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"reads each way to name a module, a scoped name and a path inside the package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 45,
+			"endLine": 66,
+			"endColumn": 73,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:@[/]+\\/)?[^@./#][^/]*/",
+			"status": "generated",
+			"id": "fb5d4af01e66821744917e96d5ab41e993ca6e7f792a9fef0fa44682e5760cc0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"reads each way to name a module, a scoped name and a path inside the package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 45,
+			"endLine": 66,
+			"endColumn": 73,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:@[^/]+\\/)?[@./#][^/]*/",
+			"status": "generated",
+			"id": "75eb9878474a8f10ff476516ffe3e50578e97b6814416110a187ceeb836598d9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 45,
+			"endLine": 66,
+			"endColumn": 73,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:@[^/]+\\/)?[^@./#][^/]/",
+			"status": "generated",
+			"id": "182fa0099934e3701b5dcca16c1086a8d7718a15ea674cff56b6a0a36f087d49",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 66,
+			"column": 45,
+			"endLine": 66,
+			"endColumn": 73,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:@[^/]+\\/)?[^@./#][/]*/",
+			"status": "generated",
+			"id": "46326f02027a36b6390ad6ec909b7b7ade40ad1e6cee3d24bca8d14c3632b594",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 71,
+			"column": 57,
+			"endLine": 77,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3e210ddb72a08da3d414dd37000b5f00588af11e215088218e4201729418ae8b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 72,
+			"column": 26,
+			"endLine": 72,
+			"endColumn": 28,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "d2756d38b7e7404f04f7f93b70bc9d55ef3674cc3c2c2135e41b828a477f0e17",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The list gains a place named \"Stryker was here\", which is in no node_modules folder, so no lockfile names it and no install holds it."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 73,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 2,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "for (let folder = posix.dirname(file); false; folder = posix.dirname(folder)) {\n  places.push(posix.join(folder, \"node_modules\", name));\n  if (folder === \".\") return places;\n}",
+			"status": "generated",
+			"id": "61370738ce38d57d18aa6ba1c9dacf2e38a06f693e6568ad41d957977fdb08ed",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 73,
+			"column": 74,
+			"endLine": 76,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6e022753e6ec58c376a7c164c5363d0a466a8d1239df9b2190e467bc8cd33578",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 74,
+			"column": 2,
+			"endLine": 74,
+			"endColumn": 56,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "75c9ad748b660cf3d1b23314c05535b5fe32d4b63441b46dc076876dffcdeaa9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 74,
+			"column": 33,
+			"endLine": 74,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "33481bf94026546fc152a7d0a0ba5e330ff4880257ee56adb4d39a17ca531282"
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 75,
+			"column": 6,
+			"endLine": 75,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1d724711d240e3dc0f25f3757900cc1539ae59e3e883637957b6b7a2759c1419",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still when the package is added where the importing file cannot reach it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 75,
+			"column": 6,
+			"endLine": 75,
+			"endColumn": 20,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "116d38aa5322dea68046dc4761ce866704ec40140dd552ebdbe52e7ece01ae2a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 75,
+			"column": 6,
+			"endLine": 75,
+			"endColumn": 20,
+			"mutatorName": "EqualityOperator",
+			"replacement": "folder !== \".\"",
+			"status": "generated",
+			"id": "6196fc3bcb6833dc2044b0190df9cccf37826a3bc7a607e176ac6ed7fb4f72f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"is named for the package, and does not block, when the change adds it and the install lacks it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 75,
+			"column": 17,
+			"endLine": 75,
+			"endColumn": 20,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dd85bc1966ec80db91ca4b25f029efe2e48610f10b52e92a36cffa46bce19a6d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 33,
+			"column": 38,
+			"endLine": 33,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "06ca1eb701767886cecbd05c256a7082ef33156b81754ccda2efc58672c36926"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 53,
+			"column": 34,
+			"endLine": 53,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "36ea4042ec664c3a635d2e19aeb296c55dbded62843f829b2a055d2892be6783"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 65,
+			"column": 31,
+			"endLine": 65,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8778476b729363c99f09bcd352db895b4c0261f87627c1f33bb01c636e42f3d2"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 125,
+			"column": 32,
+			"endLine": 125,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "15bd6bd41288480b1e3c2651eb628bc1aab1224a8e25ed71c327c90767b08347"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 153,
+			"column": 44,
+			"endLine": 153,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7df6465c395d9ad8d70cb3ea9daaf998f13b5ef08b07f461728ebff7a8b77544"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 299,
+			"column": 36,
+			"endLine": 299,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a7cb8d6358498c3b084be2959dbc19b689c48cb2231531b25d6098d956f9ff6e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 481,
+			"column": 2,
+			"endLine": 481,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ee9a62efde5e3bdfbf721f28a77268d0cf5d9d2868e815e76c3f36180d82154d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 769,
+			"column": 2,
+			"endLine": 769,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7c0364d61243f51b346ad184d2ac65c5b3d15c3a9bb71c6243713af2bb393377"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1031,
+			"column": 2,
+			"endLine": 1031,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "697243e830fa0169224a358a2961dae5f2d531c5798e955f607a7252c771558d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1341,
+			"column": 2,
+			"endLine": 1341,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8e9fc68c6a046b683a6d2d57a3dcab9fc09939f50e741200de462fcc0eb9a88e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1631,
+			"column": 2,
+			"endLine": 1631,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "67a452188a1922321e39bd1984c47d4c4795f0cfffbf8bcf40330b9824209a72"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1941,
+			"column": 2,
+			"endLine": 1941,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "29873344f174ced5dfad0d2dcee9da7520b23e45cfad42cd32e94a76121a1692"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 2229,
+			"column": 2,
+			"endLine": 2229,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2c560479afd54bf6f477459777a7f1e2ce6a4ef4b7a75a02d3a12b58270c6380"
+		}
+	],
+	"total": 172,
+	"omitted": 0,
+	"unmutated": [
+		{
+			"file": "packages/pipeline/src/static.ts",
+			"reason": "it sends process signals, and a mutant there could signal a process outside the run"
+		}
+	]
+}
