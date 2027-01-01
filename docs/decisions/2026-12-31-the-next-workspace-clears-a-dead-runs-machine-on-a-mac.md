@@ -3,7 +3,7 @@
 Amends: [The next workspace clears what a dead run left](2026-12-25-the-next-workspace-clears-what-a-dead-run-left.md), its limit on macOS, and when a folder may go, on Linux too
 Amends: [On macOS, prepare runs on a network that can reach the host](2026-12-13-prepare-on-macos-reaches-the-host.md), "A crash mid-prepare" and the form of the network's owner label
 
-Status: active, for [issue #940](https://github.com/melian-agent/melian/issues/940). It serves promises 17 and 23 of [what Melian promises](../promises.md). The maintainer answered "940 yes" on 1 January 2027, his time, in the coordinator's session, which let an agent build and test this on his Mac. Every choice below is the builder's. Several came from the reviews of [pull request #1009](https://github.com/melian-agent/melian/pull/1009), and the coordinator agreed to them.
+Status: active, for [issue #940](https://github.com/melian-agent/melian/issues/940). It serves promises 17 and 23 of [what Melian promises](../promises.md). The maintainer answered "940 yes" on 1 January 2027, his time, in the coordinator's session, which let an agent build and test this on his Mac. Every other choice below is the builder's. Several came from the reviews of [pull request #1009](https://github.com/melian-agent/melian/pull/1009), and the coordinator agreed to them.
 
 ## The problem
 
@@ -24,6 +24,12 @@ Three things differ from Docker:
 - **A machine's owner comes from its mount, and it has no label.** The mount is the fact the rule is about: what the machine can write. A label beside it can only agree or be wrong. This branch had both at first. A machine with no label, as an earlier build's has, or with one Melian could not read, then lost its folder while it ran on.
 - **The folder's name decides, under any parent.** Two shells on one Mac can have two temporary directories; a coding agent's sandbox sets its own. A run that crashed there leaves a machine that an open from a plain terminal must still delete, or the Mac stays in its reach. The name holds this Mac's hash, a process number that is gone and random digits, so nobody else's folder has it by chance. It also reads the same where the tool lists `/private/var` for `/var`. The sweep still removes folders from its own temporary directory alone.
 - **No label names the user.** The tool's service runs for one user and refuses any other, so its list holds only that user's.
+
+## Where Melian looks for the tool
+
+Melian looked only at `/usr/local/bin/container`, where Apple's installer puts the tool. Homebrew links it at `/opt/homebrew/bin/container`, so on a Mac set up that way Melian opened no workspace. The maintainer ruled "Trust Homebrew" on 1 January 2027, his time, in the coordinator's session, as the coordinator told the builder. Melian now looks there second, and uses the installer's copy where both exist. The list stays fixed, and never comes from `PATH`.
+
+**What it gives up:** the person who installed Homebrew can write its folder without an administrator's password. So can any program they run, which could put another program where Melian looks for the tool. The installer's folder needs the password.
 
 ## What happens when something is wrong
 

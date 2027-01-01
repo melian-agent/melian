@@ -24,12 +24,11 @@ import { Workspace, WorkspaceError, type WorkspaceOptions } from "../src/workspa
 // small image. Where the tool is absent, as on CI's runners and in cloud sessions, the suite skips with the reason on
 // standard error; run it on a Mac with the tool. Each machine is named melian-ws-<this run's prefix>-<n>, and each prepare
 // network melian-prepare-<this run's prefix>-<n>; every one this suite made is deleted by name after each test. The image
-// is pulled only if absent, and then removed afterwards; nothing else of the tool's is touched. Homebrew puts the tool
-// where Melian itself does not look, so the suite names that place too.
+// is pulled only if absent, and then removed afterwards; nothing else of the tool's is touched.
+// The tool is the one Melian itself finds.
 
 const image = "docker.io/library/alpine@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f";
-const paths = [...containerSettings.paths, "/opt/homebrew/bin/container"];
-const tool = paths.find((path) => existsSync(path)) ?? paths[0]!;
+const tool = containerSettings.paths.find((path) => existsSync(path)) ?? containerSettings.paths[0];
 const prefix = `melian-ws-t${randomBytes(4).toString("hex")}`;
 let count = 0;
 const names: string[] = [];
@@ -60,7 +59,7 @@ function call(...args: string[]): { status: number | null; stdout: string } {
 }
 
 const reason = await (async () => {
-	const found = await ContainerAdapter.find({ paths });
+	const found = await ContainerAdapter.find();
 	const missing = await found.unavailable({ image: `example.invalid/x@sha256:${"0".repeat(64)}`, prepare: [] });
 	return missing?.includes("is not on this machine") === true ? undefined : missing;
 })();
@@ -123,7 +122,7 @@ async function open(overrides: Partial<WorkspaceOptions> = {}): Promise<Workspac
 	const workspace = await Workspace.open({
 		head: { checkout, commit },
 		recipe: { image, prepare: [] },
-		adapter: await ContainerAdapter.find({ paths, name, network }),
+		adapter: await ContainerAdapter.find({ name, network }),
 		writer: { trusted: true, by: "reviewer" },
 		trustWriters: true,
 		...overrides,
@@ -318,7 +317,7 @@ real("a workspace in Apple's container tool", { timeout: 120_000 }, () => {
 
 	// Review of record R2: someone deletes the network by hand between two prepare commands, as doctor's line says how.
 	it("takes a prepare network someone already deleted as deleted", async () => {
-		const adapter = await ContainerAdapter.find({ paths, name, network });
+		const adapter = await ContainerAdapter.find({ name, network });
 		const scope = await adapter.prepare();
 		expect(networks()).toEqual(networkNames);
 		expect(call("network", "delete", networkNames[0]!).status).toBe(0);
@@ -332,13 +331,13 @@ real("a workspace in Apple's container tool", { timeout: 120_000 }, () => {
 		const machine = name();
 		expect(call("network", "create", left).status).toBe(0);
 		expect(call("run", "-d", "--name", machine, "--network", left, image, "sleep", "60").status).toBe(0);
-		const adapter = await ContainerAdapter.find({ paths, name, network });
+		const adapter = await ContainerAdapter.find({ name, network });
 		const found = (await adapter.leftovers())?.filter((each) => each.network.startsWith(networkPrefix));
 		expect(found).toEqual([{ network: left, machines: [machine] }]);
 	});
 
 	it("says a workspace can open here, its recipe's prepare commands included, and makes no network to say so", async () => {
-		const adapter = await ContainerAdapter.find({ paths, name, network });
+		const adapter = await ContainerAdapter.find({ name, network });
 		expect(await Workspace.availability({ image, prepare: [] }, adapter)).toEqual({ available: true });
 		expect(await Workspace.availability({ image, prepare: ["npm ci"] }, adapter)).toEqual({ available: true });
 		expect(networkNames).toEqual([]);
@@ -373,7 +372,7 @@ real("a Melian killed mid-command", { timeout: 120_000 }, () => {
 		const made = { machine: name(), network: network() };
 		const child = spawn(
 			process.execPath,
-			["--conditions=@melian-agent/source", fixture, tool, image, made.machine, made.network, during],
+			["--conditions=@melian-agent/source", fixture, image, made.machine, made.network, during],
 			{ stdio: ["ignore", "ignore", "inherit"] },
 		);
 		children.push(child);

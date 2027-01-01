@@ -4,11 +4,11 @@ import { ContainerAdapter } from "../../src/container-workspace.ts";
 import { Workspace } from "../../src/workspace.ts";
 
 setTimeout(() => process.exit(3), 120_000);
-const [tool, image, machine, network, during] = process.argv.slice(2) as [string, string, string, string, string];
+const [image, machine, network, during] = process.argv.slice(2) as [string, string, string, string];
 const command = "while :; do echo x >> started; sleep 1; done";
 const workspace = await Workspace.open({
 	recipe: { image, prepare: during === "prepare" ? [command] : [] },
-	adapter: await ContainerAdapter.find({ paths: [tool], name: () => machine, network: () => network }),
+	adapter: await ContainerAdapter.find({ name: () => machine, network: () => network }),
 	writer: { trusted: true, by: "reviewer" },
 	trustWriters: true,
 });

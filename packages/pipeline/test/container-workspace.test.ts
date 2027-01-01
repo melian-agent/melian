@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -140,8 +140,33 @@ describe("find", () => {
 		);
 	});
 
-	it("looks for the tool at Apple's installer's path", () => {
-		expect(containerSettings.paths).toEqual(["/usr/local/bin/container"]);
+	it("looks for the tool where Apple's installer puts it, then where Homebrew does, and nowhere else", () => {
+		expect(containerSettings.paths).toEqual(["/usr/local/bin/container", "/opt/homebrew/bin/container"]);
+	});
+
+	it.each([
+		["the installer's alone", ["installer"], "installer"],
+		["Homebrew's alone", ["homebrew"], "homebrew"],
+		["the installer's where both are there", ["installer", "homebrew"], "installer"],
+	])("uses %s, by its place in the list", async (_, present, used) => {
+		const directory = mkdtempSync(join(tmpdir(), "melian-container-find-"));
+		try {
+			const [installer, homebrew] = [join(directory, "installer"), join(directory, "homebrew")];
+			// Homebrew's is a link into the folder that holds the version it installed.
+			for (const each of present)
+				if (each === "homebrew") symlinkSync(process.execPath, homebrew);
+				else writeFileSync(installer, "");
+			const tools: string[] = [];
+			const call = async (tool: string) => {
+				tools.push(tool);
+				return version;
+			};
+			const adapter = await ContainerAdapter.find({ platform: "darwin", paths: [installer, homebrew], call });
+			expect(adapter.kind).toBe("container 1.7.1");
+			expect(tools).toEqual([join(directory, used)]);
+		} finally {
+			rmSync(directory, { recursive: true, force: true });
+		}
 	});
 
 	it("opens nothing for a tool whose version call fails, though it prints a version", async () => {

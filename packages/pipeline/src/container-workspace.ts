@@ -23,8 +23,11 @@ export type { ToolProcess, ToolResult } from "./container-command.ts";
  * which Melian kills by name when the command ends, so nothing a command started outlives it.
  */
 export const containerSettings = {
-	/** Where Apple's installer puts the tool. A fixed list, never PATH, which the host's environment decides. */
-	paths: ["/usr/local/bin/container"],
+	/**
+	 * Where Apple's installer puts the tool, then where Homebrew links it. A fixed list, never PATH, which the host's
+	 * environment decides.
+	 */
+	paths: ["/usr/local/bin/container", "/opt/homebrew/bin/container"],
 	/** The unprivileged user a command runs as, so the process limit binds: the kernel exempts root from it. */
 	user: "1000",
 	processes: 512,
