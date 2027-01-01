@@ -1940,7 +1940,7 @@ describe("RuntimeSandbox", () => {
 		expect(await configured("darwin")).toEqual(bare);
 		const lacking = (name: string, script: string) =>
 			new RuntimeSandbox(runtime().fake, name, "/usr/bin/unshare", undefined, script).unavailable();
-		for (const script of ["/nowhere/bwrap", "/etc/hostname"]) {
+		for (const script of ["/nowhere/bwrap", "/etc/hostname", "/usr/bin"]) {
 			expect(lacking("linux", script)).toBe(
 				`${script} is missing or cannot be run, so a probe would reach the host's kernel keyrings`,
 			);
