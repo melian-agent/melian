@@ -5174,6 +5174,12 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 
 			it.each(["passed", "unrun", "none"] as const)("on the verifier's word when its probe reads %s", (proof) => {
 				expect(of(closing(proof).records, at)).toMatchObject({ open: [], candidate: false });
+				const said = { passed: "passes now", unrun: "could not be run again", none: "no probe kept to run again" };
+				const line = read(closing(proof).records, at)
+					.render((text) => text)
+					.split("\n")
+					.find((each) => each.includes(": refuted by "));
+				expect(line).toContain(said[proof]);
 			});
 
 			// By the maintainer's answer of 2026-12-31: no lens reads that code again to notice a verifier's error.
@@ -5217,7 +5223,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 		it.each([
 			["passed", "; its probe passes now"],
 			["failed", "; closed though its probe did not pass there, for the reason that verification gives"],
-			["unrun", "; closed though its probe could not be run again"],
+			["unrun", "; closed though its probe could not be run again, or shows nothing where it ran"],
 			["none", "; closed with no probe kept to run again"],
 			[undefined, "read its file again and did not report it\n"],
 		] as const)("and says so of a finding that closed with its probe %s", (proof, said) => {

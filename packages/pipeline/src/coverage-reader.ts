@@ -125,7 +125,7 @@ export const waysOut: Readonly<Record<Awaited, string>> = {
 const proofNotes: Readonly<Record<ProofResult, string>> = {
 	passed: "; its probe passes now",
 	failed: "; closed though its probe did not pass there, for the reason that verification gives",
-	unrun: "; closed though its probe could not be run again",
+	unrun: "; closed though its probe could not be run again, or shows nothing where it ran",
 	none: "; closed with no probe kept to run again",
 };
 
@@ -138,7 +138,7 @@ export interface SettledSighting extends FindingPair {
 	/** The finding as its lens record holds it. */
 	readonly sighting: StoredFinding;
 	/** The claims that judge a verified or refuted one: each that does not refute it, or with none each that does. */
-	readonly claims: readonly VerificationClaim[];
+	readonly claims: readonly (VerificationClaim & Pick<CountedClaim, "proofs">)[];
 	/** The dismissals that cover a dismissed one, in record ID order. */
 	readonly dismissals: readonly SharedDismissalRecord[];
 }
@@ -325,6 +325,18 @@ export class CoverageAnswer {
 		return lenses.filter((lens) => !owed.has(lens));
 	}
 
+	// What the probes that proved a refuted finding did, where the code it cites stands and so no check of a fix says it.
+	#proofsOf({ sightings }: ReadFinding): string {
+		const results = this.settled
+			.filter((each) => sightings.some(({ record, finding }) => each.record === record && each.finding === finding))
+			.flatMap(({ record, finding, claims }) =>
+				claims.flatMap(({ proofs = [] }) =>
+					proofs.filter((each) => each.record === record && each.finding === finding),
+				),
+			);
+		return [...new Set(results.map(({ probes }) => proofNotes[probes]))].sort().join("");
+	}
+
 	/** The answer as text, one line per row and finding, each line as `visible` renders it for a terminal. */
 	render(visible: (text: string) => string): string {
 		const lines = this.rows.map((row) =>
@@ -345,7 +357,7 @@ export class CoverageAnswer {
 						: finding.verified.length > 0
 							? `verified by ${finding.verified.join(", ")}`
 							: finding.refuted.length > 0
-								? `refuted by ${finding.refuted.join(", ")}`
+								? `refuted by ${finding.refuted.join(", ")}${this.#proofsOf(finding)}`
 								: finding.candidate
 									? "a candidate for the verifier"
 									: "advice from a level no verifier follows";
