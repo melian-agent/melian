@@ -322,7 +322,8 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			["a last label of one letter", "a.b"],
 			["a last label that starts with a digit", "a.1b"],
 			["a label of 64 characters", `${"a".repeat(64)}.example`],
-			["254 characters", `a${longest.slice(0, 190)}a.${"d".repeat(61)}a`],
+			["254 characters", `${longest}d`],
+			["one label", "nexus"],
 			["nothing", ""],
 		])("refuses a host for prepare named by %s", async (_, name) => {
 			expect(await rejection(hostsOf(`ok.example, "${name}"`))).toMatchObject({
