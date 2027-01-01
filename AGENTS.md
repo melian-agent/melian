@@ -168,7 +168,7 @@ Milestone 2 runs on three lanes of work and a fixed review loop. Read this befor
 - The builder runs Codex's adversarial review and its own Melian rounds, as Three reviews before ready says, and marks its pull request ready and queues it, as Ready and queued says. The coordinator runs the round the comparison record needs.
 - The coordinator may do only these things in the maintainer's place, and never on a pull request it wrote:
   1. Dismiss an equivalent mutant, with one line saying why no input can tell it from the code.
-  2. Record the read of an acknowledge finding that is a gap he already ruled on. `melian/review` is `success`. The finding is at acknowledge, and is neither a policy notice nor an injection flag. It names the same file and behaviour as the ruling, on lines unchanged since the head he ruled on.
+  2. Record the read of an acknowledge finding that is a gap he already ruled on. A round on GitHub raised it, and `melian/review` is `success`. The finding is at acknowledge, and is neither a policy notice nor an injection flag. It names the same file and behaviour as the ruling, on lines unchanged since the head he ruled on.
   3. Record a policy notice at acknowledge as read when the changed lines carry out an instruction or ruling he gave, and dismiss a finding that restates a ruling of his, blocking or not. The lines or the finding say nothing beyond the ruling. A finding that adds a new consequence is new. This covers no injection flag, no blocking policy notice, and no change to what the coordinator may do.
   4. Read a policy notice on `scripts/macos-tests.json`, quoting the lines. It looks for the reason behind each `allowed` entry and each removed file, and takes any it doubts to him.
 
@@ -287,9 +287,9 @@ The builder marks its own pull request ready and queues it with `gh pr merge --m
 - CI is green on the exact head. Confirm the run with `gh run view <id> --json headSha`.
 - `melian/review` is `success` on that head.
 - Every acknowledge finding still open is fixed, dismissed, or has its read recorded on the pull request. The status does not wait for these, so check them yourself. The builder sends each, and each blocking policy notice, to the coordinator with its own read of it. The coordinator takes it to the maintainer and records his answer, or records the read itself where Who does what allows. A builder queues on the coordinator's own read only when its comment quotes the ruling beside the finding or the lines, or, for a notice on `scripts/macos-tests.json`, quotes the lines.
-- Every finding of Codex's review and the review of record is fixed, or answered on the pull request with the reason it is not. One more severe than P3 left standing waits for the maintainer's read.
+- Every finding of Codex's review and the review of record, and every one above advisory of a round on the branch's own build, is fixed, or answered on the pull request with the reason it is not. One more severe than P3 left standing waits for the maintainer's read.
 
-A blocking finding needs a fix, or a dismissal, which `melian dismiss "#N" <id> --records git:origin` makes from any machine. A policy notice blocks on a workflow or configuration file, and there only the maintainer's own read answers it, but for the macOS test list. The coordinator quotes his words with their date, their place and the commit he read, and dismisses the notice with them. That lapses when a line it covers changes. A cloud session queues through the REST routes in Working in a cloud session.
+A blocking finding needs a fix, or a dismissal, which `melian dismiss "#N" <id> --records git:origin` makes from any machine. A policy notice blocks on a workflow or configuration file, and there only the maintainer's own read answers it, but for the macOS test list. The coordinator dismisses the notice with `--kind wont-fix`, and quotes his words with their date, their place and the commit he read. It first checks that the file is the same at the head as at that commit, and checks again afterwards, since the command answers for whatever head it finds. Any later change to the file ends the dismissal. A cloud session queues through the REST routes in Working in a cloud session.
 
 ### Timeouts
 
@@ -305,7 +305,7 @@ The decision log, [docs/decisions/](docs/decisions/), and the progress log, [doc
 
 [docs/learnings.md](docs/learnings.md) holds what has gone wrong here before: the symptom, the cause, and what to do. Below are the rules that must be known beforehand, then every symptom by its number. **When something fails, look for it here first, and read the entry of that number.** Add a new learning last in that file, and its first sentence here.
 
-The file's fingerprint is `7bf201e6130419a3`. `scripts/learnings.test.mjs` fails when it is out of date, and prints the new one. A learning is an instruction to every agent, so a change to one must change this file too, which asks the maintainer to read it.
+The file's fingerprint is `538909cba963fc83`. `scripts/learnings.test.mjs` fails when it is out of date, and prints the new one. A learning is an instruction to every agent, so a change to one must change this file too, which asks the maintainer to read it.
 
 Know these before you start:
 
