@@ -378,10 +378,10 @@ describe("built-in lenses", () => {
 		const lenses = await Lens.load(repo, { kind: "worktree" }, []);
 		const { config } = await loadConfig(repo, { kind: "worktree" }, ".");
 		const sol = {
-			model: "openai-codex/gpt-5.6-sol",
+			model: "openai-codex/gpt-6.1-sol",
 			thinking: "high",
 			fallbacks: [{ model: "anthropic/claude-opus-5-5", thinking: "high" }],
-			accept: ["openai-codex/gpt-5.6-sol", "anthropic/claude-opus-5-5"],
+			accept: ["openai-codex/gpt-6.1-sol", "anthropic/claude-opus-5-5"],
 		};
 		expect(Object.entries(config.lenses).flatMap(([name, { route }]) => (route === undefined ? [] : [name]))).toEqual(
 			["design"],
