@@ -105,10 +105,12 @@ function outcomes(result: ProbeResult): Record<string, string> {
 
 const bashLookup = "ProbeError: the sandbox refused the probe: Error: Shell '/bin/bash' not found in PATH";
 
+const nodeHost = (...args: string[]) => spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"] });
+
 // The test needs the host dead as soon as it identifies its runner. On failure, close follows the last stderr bytes.
-async function hostLine(start: () => string[]): Promise<string> {
+async function hostLine(start: () => ReturnType<typeof nodeHost>): Promise<string> {
 	for (let attempt = 1; ; attempt++) {
-		const host = spawn(process.execPath, start(), { stdio: ["ignore", "pipe", "pipe"] });
+		const host = start();
 		let stderr = "";
 		try {
 			const result = await new Promise<string | Error>((resolve, reject) => {
@@ -140,17 +142,22 @@ async function hostLine(start: () => string[]): Promise<string> {
 describe("the orphan probe host", { timeout: 30_000 }, () => {
 	// The diagnostic in the failing macOS job, independent of what the retry recognizes.
 	const bash = "ProbeError: the sandbox refused the probe: Error: Shell '/bin/bash' not found in PATH";
-	const fails = (message: string, code = 1) => [
-		"-e",
-		`console.error(${JSON.stringify(message)}); process.exitCode = ${code}`,
-	];
+	const fails = (message: string, code = 1) =>
+		nodeHost(
+			"-e",
+			"console.error(process.argv[1]); process.exitCode = Number(process.argv[2])",
+			message,
+			String(code),
+		);
 
-	it("reports an early exit with the helper's own words and does not retry another shell", async () => {
-		const message = bash.replace("/bin/bash", "/bin/other");
-		const start = vi.fn(() => fails(message));
-		await expect(hostLine(start)).rejects.toThrow(message);
-		expect(start).toHaveBeenCalledTimes(1);
-	});
+	it.each([bash.replace("/bin/bash", "/bin/other"), `context: ${bash}`, `${bash} (other failure)`])(
+		"reports an early exit without retrying a different line: %s",
+		async (message) => {
+			const start = vi.fn(() => fails(message));
+			await expect(hostLine(start)).rejects.toThrow(message);
+			expect(start).toHaveBeenCalledTimes(1);
+		},
+	);
 
 	it("does not retry another exit code even with the bash diagnostic", async () => {
 		const start = vi.fn(() => fails(bash, 2));
@@ -159,23 +166,33 @@ describe("the orphan probe host", { timeout: 30_000 }, () => {
 	});
 
 	it("keeps the exit diagnostic if the host left only a fragment on stdout", async () => {
-		const start = () => ["-e", 'process.stdout.write("{"); console.error("stopped early"); process.exitCode = 1'];
+		const start = () =>
+			nodeHost("-e", 'process.stdout.write("{"); console.error("stopped early"); process.exitCode = 1');
 		await expect(hostLine(start)).rejects.toThrow("stopped early");
 	});
 
 	it("reports even a quiet helper that exits successfully without a line", async () => {
-		await expect(hostLine(() => ["-e", ""])).rejects.toThrow("exit 0");
+		await expect(hostLine(() => nodeHost("-e", ""))).rejects.toThrow("exit 0");
 	});
 
 	it("restarts after a bash lookup failure and takes the first line while the host is live", async () => {
+		let live: ReturnType<typeof nodeHost> | undefined;
 		const start = vi
-			.fn(() => [
-				"-e",
-				'process.stdout.write("rea"); setTimeout(() => console.log("dy\\nsecond"), 20); setInterval(() => {}, 30000)',
-			])
-			.mockReturnValueOnce(fails(`${bash}\n    at probe-orphan.ts:39`));
-		await expect(hostLine(start)).resolves.toBe("ready");
-		expect(start).toHaveBeenCalledTimes(2);
+			.fn(() => {
+				live = nodeHost(
+					"-e",
+					'process.stdout.write("rea"); setTimeout(() => console.log("dy\\nsecond"), 20); setInterval(() => {}, 30000)',
+				);
+				return live;
+			})
+			.mockImplementationOnce(() => fails(`${bash}\n    at probe-orphan.ts:39`));
+		try {
+			await expect(hostLine(start)).resolves.toBe("ready");
+			expect(start).toHaveBeenCalledTimes(2);
+			await vi.waitFor(() => expect(live?.signalCode).toBe("SIGKILL"), { timeout: 5_000 });
+		} finally {
+			if (live?.exitCode === null && live.signalCode === null) live.kill("SIGKILL");
+		}
 	});
 
 	it("stops after three failed starts and reports the last error", async () => {
@@ -539,11 +556,13 @@ console.log("started");
 			// A probe that never yields never lets the runner's watchdog timer fire, so once the host is gone only a bound
 			// outside the event loop ends it. The script spins to 40 CPU seconds and then stops itself, so a run without the
 			// bound still ends; the runner's CPU limit is the timeout, grace and five seconds, 12 CPU seconds here.
-			const line = await hostLine(() => [
-				"--conditions=@melian-agent/source",
-				join(import.meta.dirname, "fixtures", "probe-orphan.ts"),
-				"40",
-			]);
+			const line = await hostLine(() =>
+				nodeHost(
+					"--conditions=@melian-agent/source",
+					join(import.meta.dirname, "fixtures", "probe-orphan.ts"),
+					"40",
+				),
+			);
 			const runner = JSON.parse(line) as { pid: number; start: string };
 			let seconds = 0;
 			for (;;) {
