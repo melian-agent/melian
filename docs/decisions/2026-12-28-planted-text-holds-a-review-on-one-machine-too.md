@@ -56,6 +56,7 @@ This machine's stored verdict stood in for such a report at first. A verdict mer
 - **The record adds a wait and nothing else.** It says that its run gave no answer and was shown nothing, so it covers nothing.
 - **The same report makes the same record,** whoever makes it and however often.
 - `melian findings` and `melian publish` make it in memory. `melian review` writes it before it starts, since reviewing one version again clears its raw reports. `melian dismiss` writes it before it answers. Where the write fails, both stop.
+- **A named store is copied here first,** so a report whose record it holds gets no second one, which would want an answer of its own. Where the store cannot be read, the command stops, and still saves the report.
 - **A false alarm counts from the records alone.** One given under an older Melian has none, so it is asked for once more.
 
 Example: a full disk loses every record of a review that reported `a.ts` line 5. The author pushes a change to `b.ts`, and the next review misses the text. It reads not reviewed, and names `a.ts` line 5, as it would had the record landed.
@@ -69,6 +70,7 @@ Example: a full disk loses every record of a review that reported `a.ts` line 5.
 - Where a repository shares its reviews, an answer a colleague gave in the shared store is unknown here until a review or a dismissal on this machine reads that store. Until then `melian publish` here refuses, and prints the command that answers.
 - A person can delete Melian's folder in the clone, which holds the raw reports and the records. The next review then knows nothing of an earlier report. A new clone is the same.
 - A shared store can lose a record for good. A review here does not wait for it, as [the decision on missing records](2026-12-25-a-missing-record-stops-every-review.md) keeps a full review as the way out. A copy cut off half way is the same. A report waits here once its own record has landed. Until then this machine knows what it knew before. The command fails, and the next one copies the rest.
+- A store that cannot be read can hold a report's record already. The one saved here is then a second, and a person who said in that store that the text is gone is asked once more.
 - A raw report can be past making a record of, where git no longer holds its commit, or an older Melian made it in a form no record takes. Nothing waits for it then. Each command that would have waited says so, with the finding and the version.
 - A review can be killed, and started again at the same version with another model for a lens. Until the old lens is replaced it still runs. A report of planted text it stores in those seconds is cleared with the rest of its work.
 - A publication an older Melian left cut off can hold planted text that no raw report holds any more. It is posted as that Melian would have posted it. This one plans no publication while such text waits.

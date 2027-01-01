@@ -439,15 +439,21 @@ export async function review(
 		own = await local.open();
 		await own.add([...owedRecords]);
 		const stored = async () => plantedReports(harness, (await harness.root(context)).id, changeset, context);
-		if (trustsWriters)
-			named = await DirectoryRecordStore.open(
-				resolve(io.cwd, options.records!.slice("dir:".length)),
-				reviewPayloads,
-			);
-		const records = named === undefined ? own : new CopiedRecords(named, own);
-		// A report whose own record the named store holds needs none made, so that is copied here first.
-		await records.list(changeset.id);
-		await local.complete(changeset, await stored());
+		let records: DirectoryRecordStore | CopiedRecords = own;
+		// A report whose own record the named store holds needs none made, so that is copied here first. A store that cannot
+		// be read stops the review, and costs no report.
+		try {
+			if (trustsWriters) {
+				named = await DirectoryRecordStore.open(
+					resolve(io.cwd, options.records!.slice("dir:".length)),
+					reviewPayloads,
+				);
+				records = new CopiedRecords(named, own);
+				await records.list(changeset.id);
+			}
+		} finally {
+			await local.complete(changeset, await stored());
+		}
 		// Every review that decides drops the kept commit, one without --owed-from included, so no later resume reads it.
 		const owedRead = OwedRead.of(harness, Revision.key(changeset.revision));
 		if (owedCommit !== undefined) await owedRead.record(owedCommit);
@@ -1398,10 +1404,8 @@ export async function dismiss(
 	const reviewed = existsSync(path);
 	const planted = reviewed ? await plantedHere(io, stored, path) : [];
 	const local = await LocalRecords.of(changeset.repoRoot, io.env);
-	// A named store's own record of a report is copied here with the answer, and a second one would want its own answer,
-	// so there what is still missing is written after that.
-	if (options.records === undefined)
-		await local.complete(changeset, planted).catch((error: unknown) => {
+	const complete = () =>
+		local.complete(changeset, planted).catch((error: unknown) => {
 			throw storeFailed(undefined, error);
 		});
 	const dismissal = {
@@ -1411,10 +1415,18 @@ export async function dismiss(
 		...(options.mitigatedBy === undefined ? {} : { mitigatedBy: [...options.mitigatedBy] }),
 	};
 	// With no store named, the records this machine keeps answer, where they report the finding.
-	const shared =
-		options.records === undefined
-			? await SharedDismissal.here(io, stored, id, dismissal, options.only)
-			: await SharedDismissal.of(io, stored, options.records, id, dismissal, options.only);
+	let shared: SharedDismissal | undefined;
+	if (options.records === undefined) {
+		await complete();
+		shared = await SharedDismissal.here(io, stored, id, dismissal, options.only);
+	} else {
+		// This copies the named store's records here, so a report it holds gets no second one, which would want its own answer.
+		shared = await SharedDismissal.of(io, stored, options.records, id, dismissal, options.only)
+			.catch((error: unknown) => {
+				throw error instanceof LocalStoreFailure ? storeFailed(undefined, error) : error;
+			})
+			.finally(complete);
+	}
 	// Of this machine's own records a later review reads only what was said of planted text.
 	const read = options.records !== undefined || shared?.told.finding.injectionAttempt() === true;
 	if (!reviewed && !read) throw stored.missing();
@@ -1478,14 +1490,11 @@ export async function dismiss(
 				),
 		);
 	}
-	const waiting = await local
-		.complete(changeset, planted)
-		.then(() => local.waiting(changeset, planted))
-		.catch((error: unknown) => {
-			throw new CliError(
-				`the dismissal is recorded, and what still waits on this machine could not be saved or read: ${visibleText(error instanceof Error ? error.message : String(error))}`,
-			);
-		});
+	const waiting = await local.waiting(changeset, planted).catch((error: unknown) => {
+		throw new CliError(
+			`the dismissal is recorded, and what still waits on this machine could not be read: ${visibleText(error instanceof Error ? error.message : String(error))}`,
+		);
+	});
 	for (const warning of waiting.warnings()) io.stderr(`melian: ${warning}\n`);
 	if (recorded === undefined) {
 		io.stdout(

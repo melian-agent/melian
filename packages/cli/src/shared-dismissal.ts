@@ -1,4 +1,10 @@
-import { type AlsoReportedAs, type DismissalPayloadV3, type Finding, visibleText } from "@melian-agent/core";
+import {
+	type AlsoReportedAs,
+	type DismissalPayloadV3,
+	type Finding,
+	type RecordEnvelope,
+	visibleText,
+} from "@melian-agent/core";
 import {
 	type AnsweringDismissal,
 	type DismissalOptions,
@@ -74,7 +80,8 @@ export class SharedDismissal {
 		this.write = write;
 	}
 
-	// The dismissal of finding `id` in the store `text` names, for the change `stored` names. It writes nothing yet.
+	// The dismissal of finding `id` in the store `text` names, for the change `stored` names. It copies what it read here,
+	// and writes nothing to that store yet.
 	static async of(
 		io: Io,
 		stored: StoredReview,
@@ -132,8 +139,8 @@ export class SharedDismissal {
 		});
 	}
 
-	// The dismissal of finding `id` that `store`'s records give under `reviewed`'s policy. It writes nothing yet, and then
-	// to `copy` too, with the records it was made from, which it names. With none, `store` is this machine's own.
+	// The dismissal of finding `id` that `store`'s records give under `reviewed`'s policy. It copies what it read to `copy`,
+	// since the dismissal names those records, and writes no dismissal yet. With no `copy`, `store` is this machine's own.
 	static async in(
 		store: RecordSource,
 		{ changeset, source }: ReviewSource,
@@ -144,6 +151,11 @@ export class SharedDismissal {
 		copy?: RecordSource,
 	): Promise<SharedDismissal> {
 		const owed = await OwedAnswer.read({ changeset, source, store, env });
+		const keep = (kept: readonly RecordEnvelope[]) =>
+			copy?.add([...kept], changeset.repoRoot, env).catch((cause: unknown) => {
+				throw new LocalStoreFailure(cause);
+			});
+		await keep(owed.read.records);
 		const { records, answer, policy } = owed;
 		const made = await (await StoreFindings.read({ changeset, records, answer, policy })).dismiss(
 			id,
@@ -157,9 +169,7 @@ export class SharedDismissal {
 			made,
 			async () => {
 				// Here first, as a review writes: a store that fails must not cost this machine what it must wait for.
-				await copy?.add([...owed.read.records, ...envelopes], changeset.repoRoot, env).catch((cause: unknown) => {
-					throw new LocalStoreFailure(cause);
-				});
+				await keep(envelopes);
 				if (envelopes.length > 0) await store.add(envelopes, changeset.repoRoot, env);
 			},
 			copy === undefined ? "melian findings" : "melian coverage",
