@@ -2,10 +2,11 @@
   "melianMutants": 2,
   "range": {
     "base": "d7c7cef8049d412be7c361993b9a53bf31733c5d",
-    "head": "c6185a9c2f8e2c2d6556361f4053cdf531902985"
+    "head": "0a3451ed5c23ea738f5c40cb28b9b13029d97305"
   },
   "claimsIn": [
-    "packages/cli/src/commands.ts"
+    "packages/cli/src/commands.ts",
+    "packages/cli/src/shared-dismissal.ts"
   ],
   "adapters": [
     {
@@ -19,21 +20,21 @@
   "mutants": [
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1403,
-      "column": 5,
-      "endLine": 1403,
-      "endColumn": 34,
-      "mutatorName": "ConditionalExpression",
-      "replacement": "true",
+      "line": 445,
+      "column": 6,
+      "endLine": 454,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
       "status": "generated",
-      "id": "426ff419da65f9186d3c0fa9deffd96e2bfa7a35ca2ab9cd57339ebd9a10128c",
+      "id": "1fc5555351714b95a21e577c1adc18e0d068e97428cbc25abd1e64832b7511a9",
       "claim": "new-test",
       "evidence": {
         "test": {
           "file": "packages/cli/test/local-records.test.ts",
           "path": [
             "a review that names a store",
-            "makes no second record when it dismisses the text there"
+            "writes its records to this machine's store too, with what the named one held"
           ]
         }
       },
@@ -41,14 +42,114 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1403,
-      "column": 5,
-      "endLine": 1403,
-      "endColumn": 34,
+      "line": 446,
+      "column": 7,
+      "endLine": 446,
+      "endColumn": 20,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "92d40230f0ceb4f6108d0b1dd8d73c1857d72f7b27fc8dd1084c5004949ba566",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "publishes nothing over planted text a person has not answered, where this machine's review decides the status"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 446,
+      "column": 7,
+      "endLine": 446,
+      "endColumn": 20,
       "mutatorName": "ConditionalExpression",
       "replacement": "false",
       "status": "generated",
-      "id": "bd083545b5e8c0b8d6ac5f004940f87ab1ded72c8637525310d3d846c3d496fe",
+      "id": "37748e8e963227b3a684b86ca79a476661412986721b093eadd58882c628fad9",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "writes its records to this machine's store too, with what the named one held"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 446,
+      "column": 22,
+      "endLine": 453,
+      "endColumn": 4,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "12e64f95700422cc975828876121f578f323ee5c246c105feb3a5a187fecfc7c",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "writes its records to this machine's store too, with what the named one held"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 448,
+      "column": 21,
+      "endLine": 448,
+      "endColumn": 58,
+      "mutatorName": "MethodExpression",
+      "replacement": "options.records!",
+      "status": "generated",
+      "id": "c109dbe79fb90bf1545cb34f0a9da1f0016332a938af4ab111db02195d62b53c",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "writes its records to this machine's store too, with what the named one held"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 448,
+      "column": 44,
+      "endLine": 448,
+      "endColumn": 50,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "9d22c6330931d4aa138746c0ced3d01ce6e6a05312b6a434cfc958a1d1d7bf8c"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 454,
+      "column": 12,
+      "endLine": 456,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "81c111b53f2ce3a0bf458e8c2c1a1fbf46cee6e368b5f8cb5917e70a0cad8e3f",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -63,43 +164,109 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1403,
+      "line": 1407,
+      "column": 18,
+      "endLine": 1410,
+      "endColumn": 4,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "11260b3dcea7733910fd46e99dba6037e0db424eae4643c340116ddbdadfa784",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review whose records did not all land",
+            "starts no later review, which could clear the report, while its record cannot be written"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1408,
+      "column": 63,
+      "endLine": 1410,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "0f214cacdbe440619d60794e61eacc8d6021032749823422eedff99bca647af5",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review whose records did not all land",
+            "starts no later review, which could clear the report, while its record cannot be written"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1419,
       "column": 5,
-      "endLine": 1403,
+      "endLine": 1419,
+      "endColumn": 34,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "65971dc6f806cfc9bf0e01b192433183764d727175cb3a5731a739536eaf49bc",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "takes a colleague's answer once a review here reads the store that holds it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1419,
+      "column": 5,
+      "endLine": 1419,
+      "endColumn": 34,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "722ba55693c03c4420a2dff2949263d1172450e05b24a479884211fbfd1ac168",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "counts again once a person calls it a false alarm"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1419,
+      "column": 5,
+      "endLine": 1419,
       "endColumn": 34,
       "mutatorName": "EqualityOperator",
       "replacement": "options.records !== undefined",
       "status": "generated",
-      "id": "89d370a9e21d6312677dcdf3ee0ceb126464ca497f20ed78813b7fcbaef8a9d4",
+      "id": "928ade0eb83dedcab92e6d942474bde9807c84da703e2707933ebddd7ac46bf4",
       "claim": "new-test",
       "evidence": {
         "test": {
           "file": "packages/cli/test/local-records.test.ts",
           "path": [
-            "a review whose records did not all land",
-            "starts no later review, which could clear the report, while its record cannot be written"
-          ]
-        }
-      },
-      "survivorClasses": []
-    },
-    {
-      "file": "packages/cli/src/commands.ts",
-      "line": 1404,
-      "column": 69,
-      "endLine": 1406,
-      "endColumn": 3,
-      "mutatorName": "BlockStatement",
-      "replacement": "{}",
-      "status": "generated",
-      "id": "67621bfdce7eb76c9e6522d86fd304bea12ebda227ad9cec93f06fa417971332",
-      "claim": "new-test",
-      "evidence": {
-        "test": {
-          "file": "packages/cli/test/local-records.test.ts",
-          "path": [
-            "a review whose records did not all land",
-            "starts no later review, which could clear the report, while its record cannot be written"
+            "a review on one machine, its head checked out",
+            "counts again once a person calls it a false alarm"
           ]
         }
       },
@@ -108,13 +275,80 @@
     {
       "file": "packages/cli/src/commands.ts",
       "line": 1419,
+      "column": 36,
+      "endLine": 1422,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "8749dfcdf61fccced08dbf01e49698ad3a14ba51b01aa7aa75b522630708d050",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "counts again once a person calls it a false alarm"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1422,
+      "column": 8,
+      "endLine": 1429,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "30cc4c86ffcd5dedbb9f352dfab0a0f3850e0d3ed1bb2efabf34c5b94a9251fa",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "takes a colleague's answer once a review here reads the store that holds it"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1425,
+      "column": 30,
+      "endLine": 1427,
+      "endColumn": 4,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "986590cfbcd5aa42515f1356cf3b1f353e50fa0d4ff7cc3800819cf429525483",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "with a report whose own record never landed",
+            "keeps it here when a dismissal cannot read the store it names"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1431,
       "column": 14,
-      "endLine": 1419,
+      "endLine": 1431,
       "endColumn": 95,
       "mutatorName": "ConditionalExpression",
       "replacement": "true",
       "status": "generated",
-      "id": "d10749ceb1c2814ed7933b751a987bbdf4d0bf88a9c408824ea341a89ed41fb3",
+      "id": "06e39f2a8fbc40f33fc8e437d69c944b3be83d33023fad4fc33df90f3b35a8b9",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -128,14 +362,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1419,
+      "line": 1431,
       "column": 14,
-      "endLine": 1419,
+      "endLine": 1431,
       "endColumn": 95,
       "mutatorName": "ConditionalExpression",
       "replacement": "false",
       "status": "generated",
-      "id": "b9e95a100846f45135bb2556fabc7ff72e02e99694da0f4f6ca6b6241d9cc09a",
+      "id": "d1054ada3931948c160f241cb8950685f34137853e59f31e73041db6266101f5",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -150,14 +384,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1419,
+      "line": 1431,
       "column": 14,
-      "endLine": 1419,
+      "endLine": 1431,
       "endColumn": 95,
       "mutatorName": "LogicalOperator",
       "replacement": "options.records !== undefined && shared?.told.finding.injectionAttempt() === true",
       "status": "generated",
-      "id": "c574b3cad82324c218c0ce814f1c4d5f2d76dcdd4d9c9cb939ae6f006bbf3618",
+      "id": "a99ced8767159537e6c6e13d86b811ddef3adf1c42413ebb727be533a9571104",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -172,21 +406,22 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1419,
+      "line": 1431,
       "column": 14,
-      "endLine": 1419,
+      "endLine": 1431,
       "endColumn": 43,
       "mutatorName": "ConditionalExpression",
       "replacement": "false",
       "status": "generated",
-      "id": "b648eb3b5e23020171517b186966aaa129da47b7e516380cda354b0efcabf059",
+      "id": "596c5526300c5546230d43c9e61c99b6d9d400cdd9c3dd74367ae415013fe31c",
       "claim": "new-test",
       "evidence": {
         "test": {
           "file": "packages/cli/test/local-records.test.ts",
           "path": [
             "a review that names a store",
-            "keeps here a report the store lacks, whose own record never landed, when it dismisses another there"
+            "with a report whose own record never landed",
+            "keeps it here when a dismissal of another finding goes to a store that lacks it"
           ]
         }
       },
@@ -194,14 +429,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1419,
+      "line": 1431,
       "column": 14,
-      "endLine": 1419,
+      "endLine": 1431,
       "endColumn": 43,
       "mutatorName": "EqualityOperator",
       "replacement": "options.records === undefined",
       "status": "generated",
-      "id": "0e08f8e25ab72431dbb39b6f4690f854656f24abd720805c00d61960179e78df",
+      "id": "485e6304bbc3cd29105840b424c19a24fe33e2e827b03a6e9439fe48523589a1",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -215,14 +450,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1419,
+      "line": 1431,
       "column": 47,
-      "endLine": 1419,
+      "endLine": 1431,
       "endColumn": 95,
       "mutatorName": "ConditionalExpression",
       "replacement": "false",
       "status": "generated",
-      "id": "2d49456c97ffe4661e443c219e0603bf6b7e9072a38ac2512a018746c145a2c7",
+      "id": "1cc74e59ce72bff08e4950db38762947ac19ccca59aa5b701a37bf183b25cdcd",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -237,14 +472,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1419,
+      "line": 1431,
       "column": 47,
-      "endLine": 1419,
+      "endLine": 1431,
       "endColumn": 95,
       "mutatorName": "EqualityOperator",
       "replacement": "shared?.told.finding.injectionAttempt() !== true",
       "status": "generated",
-      "id": "26640370c4c38b03f7a24b4e1e8b410f833300edbda6b3fd9c312fc77c838995",
+      "id": "1f55af770f92acb8e18c15474eb54197726f0c0f004c94afab4650024b524c09",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -259,14 +494,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1419,
+      "line": 1431,
       "column": 47,
-      "endLine": 1419,
+      "endLine": 1431,
       "endColumn": 59,
       "mutatorName": "OptionalChaining",
       "replacement": "shared.told",
       "status": "generated",
-      "id": "4667a149e0033fd3479461754b386bc42e4a46246b31cb31f603c60bc8385ad1",
+      "id": "337a14f797c58601e2300e2d3e7e6eaed0247eca89472530bc2d9984c39505bf",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -280,14 +515,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1419,
+      "line": 1431,
       "column": 91,
-      "endLine": 1419,
+      "endLine": 1431,
       "endColumn": 95,
       "mutatorName": "BooleanLiteral",
       "replacement": "false",
       "status": "generated",
-      "id": "3ce6cf12cd48323f896daed4424d14d519a321283ee42f9f3fda0f97bbc907cc",
+      "id": "bb692d8eeed403d329f8b6b9483d1ca5c449064ca99ec30558ce91b91179ffaa",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -302,14 +537,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1420,
+      "line": 1432,
       "column": 5,
-      "endLine": 1420,
+      "endLine": 1432,
       "endColumn": 23,
       "mutatorName": "ConditionalExpression",
       "replacement": "true",
       "status": "generated",
-      "id": "1e7f81a38265bff0a7a367594299ded249306d608f049c7efeefb8bd393f0731",
+      "id": "8738b2f1e0e4646bf17a090b9449fd8c0ef1226639398d8e5e3abd45c72073a6",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -324,14 +559,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1420,
+      "line": 1432,
       "column": 5,
-      "endLine": 1420,
+      "endLine": 1432,
       "endColumn": 23,
       "mutatorName": "ConditionalExpression",
       "replacement": "false",
       "status": "generated",
-      "id": "c0d330a7b46ffa83419da02f5f5b77d5a52b2e42e6d036ca162d73b59e6e3a66",
+      "id": "7665f1b88f715571f795707d7f052aec8314b9bebf74a45204e1207925d39ccb",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -345,14 +580,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1420,
+      "line": 1432,
       "column": 5,
-      "endLine": 1420,
+      "endLine": 1432,
       "endColumn": 23,
       "mutatorName": "LogicalOperator",
       "replacement": "!reviewed || !read",
       "status": "generated",
-      "id": "00667fb29be32a4c0452fde2486c10c2b57e3cecb1170001904dc3a1d6759fb4",
+      "id": "2ed8497540ffb11ee9e0ee1761c6c5941e0a599ff70708dec0efda74d2fdb8b7",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -367,14 +602,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1420,
+      "line": 1432,
       "column": 5,
-      "endLine": 1420,
+      "endLine": 1432,
       "endColumn": 14,
       "mutatorName": "BooleanLiteral",
       "replacement": "reviewed",
       "status": "generated",
-      "id": "3362bff6d4eea8a3db426064cbfaee1e0e63c1d3ea7a702a003e8bb18db283a1",
+      "id": "2d8022271288c24354edcc8cd0a0adf26648d97c5bee91befa5c176c75e37668",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -389,14 +624,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1420,
+      "line": 1432,
       "column": 18,
-      "endLine": 1420,
+      "endLine": 1432,
       "endColumn": 23,
       "mutatorName": "BooleanLiteral",
       "replacement": "read",
       "status": "generated",
-      "id": "c195d91b16568256b4f50341eccfff2b86e96747e9e8397ca1c9e9edf25eb422",
+      "id": "d4cc979d55d4a0fed73fa52f00204e9a30de18939c02069d859ee9f4b735dbd4",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -410,36 +645,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1483,
-      "column": 8,
-      "endLine": 1483,
-      "endColumn": 47,
-      "mutatorName": "ArrowFunction",
-      "replacement": "() => undefined",
-      "status": "generated",
-      "id": "3c44b61bfbd8680109937be6c33ca2003e1ca5c1c9600981d31d9b47ff5f13a2",
-      "claim": "new-test",
-      "evidence": {
-        "test": {
-          "file": "packages/cli/test/local-records.test.ts",
-          "path": [
-            "a review on one machine, its head checked out",
-            "counts again once a person calls it a false alarm"
-          ]
-        }
-      },
-      "survivorClasses": []
-    },
-    {
-      "file": "packages/cli/src/commands.ts",
-      "line": 1484,
-      "column": 29,
-      "endLine": 1488,
-      "endColumn": 3,
+      "line": 1493,
+      "column": 83,
+      "endLine": 1497,
+      "endColumn": 2,
       "mutatorName": "BlockStatement",
       "replacement": "{}",
       "status": "generated",
-      "id": "009b8d067656de3f15cbc35f783171ef323c9c04f017e2aaad021bafc2475d2c",
+      "id": "6b92412156cc88b567fdb220d64edc3943b79a3bd89e5b875247169482f0d3b4",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -454,14 +667,14 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1485,
-      "column": 3,
-      "endLine": 1487,
-      "endColumn": 5,
+      "line": 1494,
+      "column": 2,
+      "endLine": 1496,
+      "endColumn": 4,
       "mutatorName": "CallExpression",
       "replacement": ";",
       "status": "generated",
-      "id": "8542ddc432ab5586929e7ca3c350fb910b6a66b84b308648c21aff3f9126d117",
+      "id": "c2e381a11b0d7e5672616eca83c91b10eeddc3721cfca79e91f97e0e93cfc05a",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -476,27 +689,27 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1486,
-      "column": 4,
-      "endLine": 1486,
-      "endColumn": 168,
+      "line": 1495,
+      "column": 3,
+      "endLine": 1495,
+      "endColumn": 158,
       "mutatorName": "StringLiteral",
       "replacement": "``",
       "status": "ignored",
       "ignoredBy": "config",
       "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-      "id": "71ef170ff9dc9d33e61ce8e2416531812723383794d858c61de12e3aac5c7fbd"
+      "id": "d9411b1e99cd675b7856cc4731b51219fdf1a336bd2196c4d958efbd6654794c"
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1489,
+      "line": 1498,
       "column": 43,
-      "endLine": 1489,
+      "endLine": 1498,
       "endColumn": 77,
       "mutatorName": "CallExpression",
       "replacement": ";",
       "status": "generated",
-      "id": "9cf6d247564445fb9af5bdccb6eb5c3ff86ec31881ce16e3c28b6d28080dcb7b",
+      "id": "c6f3801289fd6d5f05230589b7037330a9633765d25d2b9e758f9b2c3b2ec2f6",
       "claim": "new-test",
       "evidence": {
         "test": {
@@ -511,19 +724,129 @@
     },
     {
       "file": "packages/cli/src/commands.ts",
-      "line": 1489,
+      "line": 1498,
       "column": 53,
-      "endLine": 1489,
+      "endLine": 1498,
       "endColumn": 75,
       "mutatorName": "StringLiteral",
       "replacement": "``",
       "status": "ignored",
       "ignoredBy": "config",
       "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-      "id": "f7339f65df5e635269315ec304318ba56968684a41eb148a5ffbd0a59784c1a6"
+      "id": "9757651df1565faab46f2988362b56162988a504b7f33597b405fc3c87acb73c"
+    },
+    {
+      "file": "packages/cli/src/shared-dismissal.ts",
+      "line": 154,
+      "column": 15,
+      "endLine": 157,
+      "endColumn": 5,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "c6e164645399b1dcdbf64ee2cb8000ee21e97ea0fde421b24b5ee0f907811a5f",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "takes a colleague's answer to a report merged into an ordinary finding"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/shared-dismissal.ts",
+      "line": 155,
+      "column": 3,
+      "endLine": 155,
+      "endColumn": 12,
+      "mutatorName": "OptionalChaining",
+      "replacement": "copy.add",
+      "status": "generated",
+      "id": "745c7113b8b6aa2fe399a5cfd6432b1cdec7547c00f6d236183e06ca8c9970bf",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review on one machine, its head checked out",
+            "counts again once a person calls it a false alarm"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/shared-dismissal.ts",
+      "line": 155,
+      "column": 13,
+      "endLine": 155,
+      "endColumn": 22,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "1a4536377c11c8f07d197f2c178935cde6c79b1f148060527358a38f8f9b4b71",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "takes a colleague's answer to a report merged into an ordinary finding"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/shared-dismissal.ts",
+      "line": 155,
+      "column": 75,
+      "endLine": 157,
+      "endColumn": 4,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "71a975511f3315e38c31e636d0e6e7caa1205778ae29836b55169fe09d6a01cf",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "records no dismissal when the store's records cannot be copied here"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "packages/cli/src/shared-dismissal.ts",
+      "line": 156,
+      "column": 4,
+      "endLine": 156,
+      "endColumn": 39,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "a58a23a65046dc08d43a5fc6cb87113365791646243b95d6f4540edcc37a9810",
+      "claim": "new-test",
+      "evidence": {
+        "test": {
+          "file": "packages/cli/test/local-records.test.ts",
+          "path": [
+            "a review that names a store",
+            "records no dismissal when the store's records cannot be copied here"
+          ]
+        }
+      },
+      "survivorClasses": []
     }
   ],
-  "total": 24,
+  "total": 39,
   "omitted": 0,
   "unmutated": []
 }
