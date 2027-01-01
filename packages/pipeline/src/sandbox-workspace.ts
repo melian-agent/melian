@@ -626,8 +626,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		this.kind = kind;
 		this.#reason = reason;
 		this.#read = read;
-		// One spelling of one list, so two that name the same hosts give a kept prepare result one key.
-		this.#hosts = [...new Set(options.hosts)].sort();
+		this.#hosts = options.hosts ?? [];
 		this.reach = this.#hosts.length === 0 ? "none" : `hosts ${this.#hosts.join(", ")}`;
 		this.unprepared = this.#hosts.length === 0 ? noPrepareHosts : undefined;
 		this.#sandbox = options.sandbox ?? new RuntimeSandbox();
@@ -641,8 +640,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 
 	/**
 	 * The adapter for a base policy that opens `read`. Its kind names sandbox-runtime's installed release and the opened
-	 * directories as the policy writes them, sorted, so a kept prepare result is reused only under the same release and
-	 * reads, and never for what those directories hold.
+	 * directories as the policy writes them, sorted.
 	 */
 	static find(read: readonly string[], options: SandboxAdapterOptions): SandboxAdapter {
 		const sorted = [...read].sort();

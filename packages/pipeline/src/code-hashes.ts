@@ -286,7 +286,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
-	"packages/pipeline/src/sandbox-workspace.ts": "8fc6aa45985d62b8c39494774e9a1c3d4cda5ae5a66172a06697f64fed7b3598",
+	"packages/pipeline/src/sandbox-workspace.ts": "ff59b49050abe4cb31aeb06e5c413fe625813318eab094c0c875756b71aef83b",
 
 	"packages/pipeline/src/settled-round.ts": "3cab98515fa650e9e34156a9eb1bfc8530dce2f86092beb7a2d78a6a5c9eb1c4",
 
