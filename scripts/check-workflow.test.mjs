@@ -14,21 +14,28 @@ describe("the check workflow", () => {
 		]);
 	});
 
-	// A rerun leaves two reports of one name, and GitHub takes the one with the higher ID, which can be the older.
-	it("compares the very reports the jobs it needs uploaded, never one of the same name from another attempt", () => {
-		const using = (job, action) => check.jobs[job].steps.filter(({ uses }) => uses?.startsWith(`actions/${action}@`));
+	// Of two artefacts with one name GitHub keeps the one with the higher ID, which can be the older attempt's, whether
+	// it is asked by name or by ID.
+	it("names each attempt's report apart, and compares the very ones the jobs it needs uploaded", () => {
+		const using = (job, action) =>
+			check.jobs[job].steps.filter(({ uses }) => uses?.startsWith(`actions/${action}@`)).map((step) => step.with);
 		const from = (expression) => `\${{ ${expression} }}`;
-		const downloads = using("check-macos", "download-artifact").map((step) => step.with);
-		expect(downloads).toEqual([
-			{ "artifact-ids": from("needs.check.outputs.report"), path: `${from("runner.temp")}/linux` },
-			{ "artifact-ids": from("needs.test-macos.outputs.report"), path: `${from("runner.temp")}/macos` },
+		expect(using("check-macos", "download-artifact")).toEqual([
+			{ name: from("needs.check.outputs.report"), path: `${from("runner.temp")}/linux` },
+			{ name: from("needs.test-macos.outputs.report"), path: `${from("runner.temp")}/macos` },
 		]);
-		for (const job of ["check", "test-macos"]) {
-			const uploads = using(job, "upload-artifact");
-			expect(uploads).toHaveLength(1);
-			expect(check.jobs[job].outputs).toEqual({ report: from(`steps.${uploads[0].id}.outputs.artifact-id`) });
+		const reports = [
+			["check", "linux-vitest-report"],
+			["test-macos", "macos-vitest-reports"],
+		];
+		for (const [job, name] of reports) {
+			const report = `${name}-${from("github.run_attempt")}`;
+			// A rerun of the other job keeps this output, so it still names the attempt that uploaded.
+			expect(check.jobs[job].outputs).toEqual({ report });
 			// GitHub reruns a job for 30 days, and a rerun of the macOS jobs alone reads the first attempt's Linux report.
-			expect(uploads[0].with["retention-days"]).toBe(30);
+			expect(using(job, "upload-artifact")).toEqual([
+				{ name: report, path: expect.stringContaining(from("runner.temp")), "retention-days": 30 },
+			]);
 		}
 	});
 
