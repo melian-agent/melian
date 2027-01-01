@@ -1,6 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { once } from "node:events";
 import {
 	chmodSync,
 	existsSync,
@@ -16,9 +15,8 @@ import {
 import { createServer, type Server } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { createInterface } from "node:readline";
 import { ToolManifest } from "@melian-agent/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gitIn } from "../../core/test/fixtures/repo.ts";
 import { Probe, type ProbeInput, type ProbeOptions, type ProbeResult } from "../src/probe.ts";
 import { ProbeTools } from "../src/probe-tools.ts";
@@ -104,6 +102,89 @@ function outcomes(result: ProbeResult): Record<string, string> {
 	expect(result, result.output).toMatchObject({ exitCode: 0, timedOut: false, truncated: false });
 	return JSON.parse(result.output) as Record<string, string>;
 }
+
+const bashLookup = "ProbeError: the sandbox refused the probe: Error: Shell '/bin/bash' not found in PATH";
+
+// The test needs the host dead as soon as it identifies its runner. On failure, close follows the last stderr bytes.
+async function hostLine(start: () => string[]): Promise<string> {
+	for (let attempt = 1; ; attempt++) {
+		const host = spawn(process.execPath, start(), { stdio: ["ignore", "pipe", "pipe"] });
+		let stderr = "";
+		try {
+			const result = await new Promise<string | Error>((resolve, reject) => {
+				host.once("error", reject);
+				host.stderr.setEncoding("utf8").on("data", (text: string) => {
+					stderr += text;
+				});
+				let stdout = "";
+				host.stdout.setEncoding("utf8").on("data", (text: string) => {
+					stdout += text;
+					const end = stdout.indexOf("\n");
+					if (end >= 0) resolve(stdout.slice(0, end));
+				});
+				host.once("close", (code, signal) => {
+					resolve(
+						new Error(`probe host closed before its first line (${signal ?? `exit ${code}`}): ${stderr.trim()}`),
+					);
+				});
+			});
+			if (typeof result === "string") return result;
+			// sandbox-runtime can time out looking for bash. Retry that startup failure alone.
+			if (attempt >= 3 || host.exitCode !== 1 || !stderr.split(/\r?\n/).includes(bashLookup)) throw result;
+		} finally {
+			if (host.exitCode === null && host.signalCode === null) host.kill("SIGKILL");
+		}
+	}
+}
+
+describe("the orphan probe host", { timeout: 30_000 }, () => {
+	// The diagnostic in the failing macOS job, independent of what the retry recognizes.
+	const bash = "ProbeError: the sandbox refused the probe: Error: Shell '/bin/bash' not found in PATH";
+	const fails = (message: string, code = 1) => [
+		"-e",
+		`console.error(${JSON.stringify(message)}); process.exitCode = ${code}`,
+	];
+
+	it("reports an early exit with the helper's own words and does not retry another shell", async () => {
+		const message = bash.replace("/bin/bash", "/bin/other");
+		const start = vi.fn(() => fails(message));
+		await expect(hostLine(start)).rejects.toThrow(message);
+		expect(start).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not retry another exit code even with the bash diagnostic", async () => {
+		const start = vi.fn(() => fails(bash, 2));
+		await expect(hostLine(start)).rejects.toThrow("exit 2");
+		expect(start).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps the exit diagnostic if the host left only a fragment on stdout", async () => {
+		const start = () => ["-e", 'process.stdout.write("{"); console.error("stopped early"); process.exitCode = 1'];
+		await expect(hostLine(start)).rejects.toThrow("stopped early");
+	});
+
+	it("reports even a quiet helper that exits successfully without a line", async () => {
+		await expect(hostLine(() => ["-e", ""])).rejects.toThrow("exit 0");
+	});
+
+	it("restarts after a bash lookup failure and takes the first line while the host is live", async () => {
+		const start = vi
+			.fn(() => [
+				"-e",
+				'process.stdout.write("rea"); setTimeout(() => console.log("dy\\nsecond"), 20); setInterval(() => {}, 30000)',
+			])
+			.mockReturnValueOnce(fails(`${bash}\n    at probe-orphan.ts:39`));
+		await expect(hostLine(start)).resolves.toBe("ready");
+		expect(start).toHaveBeenCalledTimes(2);
+	});
+
+	it("stops after three failed starts and reports the last error", async () => {
+		let attempt = 0;
+		const start = () => fails(`${bash}\n    at attempt ${++attempt}`);
+		await expect(hostLine(start)).rejects.toThrow("at attempt 3");
+		expect(attempt).toBe(3);
+	});
+});
 
 describe.skipIf(!availability.available && !required)(
 	`a probe under sandbox-runtime${reason ? ` (${reason})` : ""}`,
@@ -458,31 +539,24 @@ console.log("started");
 			// A probe that never yields never lets the runner's watchdog timer fire, so once the host is gone only a bound
 			// outside the event loop ends it. The script spins to 40 CPU seconds and then stops itself, so a run without the
 			// bound still ends; the runner's CPU limit is the timeout, grace and five seconds, 12 CPU seconds here.
-			const host = spawn(
-				process.execPath,
-				["--conditions=@melian-agent/source", join(import.meta.dirname, "fixtures", "probe-orphan.ts"), "40"],
-				{ stdio: ["ignore", "pipe", "inherit"] },
-			);
-			try {
-				const [line] = (await once(createInterface({ input: host.stdout! }), "line")) as [string];
-				const runner = JSON.parse(line) as { pid: number; start: string };
-				// The host is this test's own child, still unreaped, so its pid is still its own.
-				if (host.exitCode === null && host.signalCode === null) host.kill("SIGKILL");
-				let seconds = 0;
-				for (;;) {
-					const row = spawnSync("/bin/ps", ["-p", String(runner.pid), "-o", "lstart=,time="], {
-						encoding: "utf8",
-					});
-					const match = /^(\S+\s+\S+\s+\S+\s+\S+\s+\S+)\s+(\S+)\s*$/.exec(row.stdout.trim());
-					if (match === null || match[1] !== runner.start) break;
-					seconds = match[2]!.split(":").reduce((total, part) => total * 60 + Number(part), 0);
-					if (seconds > 25) break;
-					await new Promise((resolve) => setTimeout(resolve, 250));
-				}
-				expect(seconds).toBeLessThan(25);
-			} finally {
-				if (host.exitCode === null && host.signalCode === null) host.kill("SIGKILL");
+			const line = await hostLine(() => [
+				"--conditions=@melian-agent/source",
+				join(import.meta.dirname, "fixtures", "probe-orphan.ts"),
+				"40",
+			]);
+			const runner = JSON.parse(line) as { pid: number; start: string };
+			let seconds = 0;
+			for (;;) {
+				const row = spawnSync("/bin/ps", ["-p", String(runner.pid), "-o", "lstart=,time="], {
+					encoding: "utf8",
+				});
+				const match = /^(\S+\s+\S+\s+\S+\s+\S+\s+\S+)\s+(\S+)\s*$/.exec(row.stdout.trim());
+				if (match === null || match[1] !== runner.start) break;
+				seconds = match[2]!.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+				if (seconds > 25) break;
+				await new Promise((resolve) => setTimeout(resolve, 250));
 			}
+			expect(seconds).toBeLessThan(25);
 		});
 
 		it("carries a binary fixture as bytes, not decoded as UTF-8", { timeout: 60_000 }, async () => {
