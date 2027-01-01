@@ -120,7 +120,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/standards-lookup.ts": "2a473240fdd077c5d3fb935f793f3c45ef69d7aef04ee1f190c68dc5fa8ff3b0",
 
-	"packages/core/src/standards.ts": "01b192e5077c0b98a52c0f57dce17310c9e8d03e4704076cc0c4c6ede068e274",
+	"packages/core/src/standards.ts": "a8521d37786982099415f045dc02c7609e3b1474580d3f099ad5509c1b6f0ea7",
 
 	"packages/core/src/static.ts": "f9cc54e743fe170b7d344c5cd519bcb4b8da0850de320d00f352231fae57d587",
 
@@ -230,7 +230,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "8e221def9e69906f553ec77ac0bbf210a6ea286b41902117c7dfec31b13e03f5",
+	"packages/pipeline/src/lens-tools.ts": "c38ba7e885ab208a40014db16bedc6fc794e5f34970991084d65eb4230437fda",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
