@@ -3,6 +3,7 @@
 Amends: [A Linux workspace runs commands under sandbox-runtime](2026-12-13-a-linux-workspace-runs-commands-under-sandbox-runtime.md), the known limit on the host's session keyring
 Amends: [A Linux workspace runs commands in Docker on gVisor](2026-12-16-a-linux-workspace-runs-commands-in-docker-on-gvisor.md), the keyring gate under sandbox-runtime
 Amends: [Probes run under sandbox-runtime](2026-11-07-probes-run-under-sandbox-runtime.md), what starts bubblewrap on Linux
+Amends: [A producer's code version comes from recorded module hashes](2026-11-18-code-versions-from-recorded-hashes.md), "How it is built", which lists the modules TypeScript reaches and now the scripts they start too
 
 Status: a builder agent's choice of means, for [issue #812](https://github.com/melian-agent/melian/issues/812). That the gap must close before the shell reviewer runs by default on a Linux host is the maintainer's ruling of 2026-12-15, in the coordinator's session.
 
@@ -21,9 +22,10 @@ On Linux, sandbox-runtime starts Melian's script, `packages/pipeline/bin/bwrap-w
 - **The refusal reads as a kernel with no keyrings,** `ENOSYS`, so a program that can do without one does.
 - **Each architecture's own numbers are refused,** those a 32-bit program uses on a 64-bit kernel included. A call made as an architecture the filter does not know ends its process.
 - **It fails closed.** bubblewrap starts nothing when it cannot load the filter. Where the script is missing or cannot be run, no probe runs and no workspace opens, and the reason says so.
-- **bubblewrap reads the option itself.** sandbox-runtime takes the program's path as a setting, so nothing is cut into the command line it builds.
+- **bubblewrap reads the option itself.** sandbox-runtime takes the program's path as a setting, so nothing is cut into the command line it builds. It may hold the mounts open for bubblewrap as descriptor 9, so the script has the shell pick a free one for the filter.
+- **A changed script counts as changed code.** TypeScript lists no file that a module starts by its path. So `scripts/code-hashes.mjs` names the script under `probe.ts`, and each producer that reaches `probe.ts` records the script's hash with the rest. Without that, a changed filter would leave an old probing run's key as it was, and the run would be reused.
 
-With this the gate lifts under sandbox-runtime, as the Docker decision says it does once #812 lands.
+With this the gate lifts under sandbox-runtime, as the Docker decision says it does once [issue #812](https://github.com/melian-agent/melian/issues/812) lands.
 
 ## What was not chosen
 
@@ -32,6 +34,7 @@ With this the gate lifts under sandbox-runtime, as the Docker decision says it d
 
 ## What it gives up
 
+- **A command with a very long list of folders does not start,** with this or without it: `unshare` keeps sandbox-runtime from opening the file it puts such a list in. [Issue #1016](https://github.com/melian-agent/melian/issues/1016) takes it.
 - **A command still sees the names of keys,** and their sizes, in `/proc/keys`. It cannot read one. sandbox-runtime mounts `/proc` after every denial, so no denial hides the file.
 - **The kernel can use a key by its number as a cipher's,** through an `AF_ALG` socket. That does not print a key. Nobody tried what it gives away.
 - **The three calls are refused to the code under review as well,** so a repository that tests keyrings sees those tests fail in a probe.
