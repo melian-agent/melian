@@ -101,8 +101,11 @@ export interface AdapterCommand {
 	end(): Promise<void>;
 }
 
-/** What a command's network reaches: nothing, the internet alone, or the internet with the host and its local network. */
-export type NetworkReach = "none" | "internet" | "internet-and-host";
+/**
+ * What a command's network reaches: nothing, the hosts it names, the internet alone, or the internet with the host and
+ * its local network.
+ */
+export type NetworkReach = "none" | `hosts ${string}` | "internet" | "internet-and-host";
 
 /** What a workspace asks an adapter to run. */
 export interface AdapterRequest {
@@ -136,6 +139,8 @@ export interface WorkspaceAdapter extends CommandStarter {
 	 * runs nothing of the recipe's; an adapter may run its own check, as Docker's proves gVisor's kernel.
 	 */
 	unavailable(recipe: WorkspaceRecipe): Promise<string | undefined>;
+	/** Why no prepare command can run here, or `undefined` when one can. */
+	readonly unprepared: string | undefined;
 	/** Whether a command can outlive the Melian that started it, so a folder it may write waits for {@link left}. */
 	readonly outlives: boolean;
 	/**
@@ -513,7 +518,7 @@ export class Workspace {
 			}
 			if (!cleanup.removed)
 				return { available: false, reason: `its scratch could not be removed: ${cleanup.reason}` };
-			const prepare = recipe.prepare.length === 0 ? undefined : await adapter.unavailable(recipe);
+			const prepare = recipe.prepare.length === 0 ? undefined : adapter.unprepared;
 			return prepare === undefined ? { available: true } : { available: false, reason: prepare };
 		} catch (error) {
 			if (error instanceof WorkspaceError) return { available: false, reason: error.plain, output: error.imageText };

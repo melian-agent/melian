@@ -27,15 +27,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
 import * as entry from "../src/index.ts";
 import { installedVersion } from "../src/installed-version.ts";
-import type { ProbePolicy, ProbeSandbox } from "../src/probe.ts";
+import type { HostPass, HostPassSandbox, ProbePolicy } from "../src/probe.ts";
 import {
 	asRoot,
 	deniedRegions,
 	genericNames,
 	hostSeam,
 	listedPaths,
+	noPrepareHosts,
 	openedDirectories,
-	preparesUnruled,
 	SandboxAdapter,
 	type SandboxHost,
 	type SandboxProcess,
@@ -67,12 +67,13 @@ const seccompHelpers = join(
 );
 const recipe: WorkspaceRecipe = { image: `example.invalid/none@sha256:${"0".repeat(64)}`, prepare: [] };
 
-class FakeSandbox implements ProbeSandbox {
+class FakeSandbox implements HostPassSandbox {
 	readonly platform = "linux";
 	readonly kind = "fake";
 	readonly calls: string[] = [];
 	readonly policies: ProbePolicy[] = [];
 	readonly commands: string[] = [];
+	readonly passes: (readonly string[])[] = [];
 	reason: string | undefined;
 	failOpen = false;
 	failWrap = false;
@@ -91,8 +92,14 @@ class FakeSandbox implements ProbeSandbox {
 		await this.openGate;
 		if (this.failOpen) throw new Error("open failed");
 	}
-	async wrap(command: string, policy: ProbePolicy): Promise<readonly string[]> {
-		this.calls.push("wrap");
+	pass(hosts: readonly string[]): HostPass {
+		const id = `pass-${this.passes.length + 1}`;
+		this.passes.push(hosts);
+		this.calls.push(id);
+		return { id, end: () => void this.calls.push(`end ${id}`) };
+	}
+	async wrap(command: string, policy: ProbePolicy, pass?: HostPass): Promise<readonly string[]> {
+		this.calls.push(pass === undefined ? "wrap" : `wrap ${pass.id}`);
 		await this.wrapGate;
 		if (this.failWrap) throw new Error("wrap failed");
 		this.commands.push(command);
@@ -160,7 +167,15 @@ afterEach(() => {
 
 function adapter(
 	read: readonly string[] = ["~/tools"],
-	more: { sandbox?: FakeSandbox; process?: FakeProcess; grace?: number; checkout?: string } = {},
+	more: {
+		sandbox?: FakeSandbox;
+		process?: FakeProcess;
+		grace?: number;
+		checkout?: string;
+		hosts?: readonly string[];
+		// A process for each spawn, where a test starts more than one command.
+		next?: () => FakeProcess;
+	} = {},
 ) {
 	const sandbox = more.sandbox ?? new FakeSandbox();
 	const child = more.process ?? new FakeProcess();
@@ -170,10 +185,11 @@ function adapter(
 		[hostSeam]: { host, uid: 1 },
 		sandbox,
 		listed: [join(root, "checkout")],
+		...(more.hosts === undefined ? {} : { hosts: more.hosts }),
 		...(more.checkout === undefined ? {} : { checkout: more.checkout }),
 		spawn: (argv, env) => {
 			spawns.push({ argv, env });
-			return child;
+			return more.next?.() ?? child;
 		},
 		grace: more.grace ?? 50,
 		scratch: join(root, "scratch"),
@@ -425,7 +441,7 @@ describe("SandboxAdapter.unavailable", () => {
 	it("opens a workspace for a recipe with no prepare commands, and none for one with any", async () => {
 		expect(await adapter().found.unavailable(recipe)).toBeUndefined();
 		const { found } = adapter();
-		expect(await found.unavailable({ ...recipe, prepare: ["npm ci"] })).toBe(preparesUnruled);
+		expect(await found.unavailable({ ...recipe, prepare: ["npm ci"] })).toBe(noPrepareHosts);
 		expect(() => found.start(request(), () => {})).toThrow("the opened directories were not checked");
 	});
 
@@ -1215,7 +1231,7 @@ describe("SandboxAdapter.start", () => {
 	it("keeps a workspace's check when a later open is refused", async () => {
 		const { found } = adapter();
 		expect(await found.unavailable(recipe)).toBeUndefined();
-		expect(await found.unavailable({ ...recipe, prepare: ["npm ci"] })).toBe(preparesUnruled);
+		expect(await found.unavailable({ ...recipe, prepare: ["npm ci"] })).toBe(noPrepareHosts);
 		expect(() => found.start(request(), () => {})).not.toThrow();
 	});
 
@@ -1237,18 +1253,20 @@ describe("SandboxAdapter.start", () => {
 	it("refuses the network and a relative path", async () => {
 		const { found } = adapter();
 		await found.unavailable(recipe);
-		const refused = { code: "unavailable", message: preparesUnruled };
-		for (const reach of ["internet", "internet-and-host"] as const) {
+		for (const reach of ["internet", "internet-and-host", "hosts a.example"] as const) {
 			let thrown: unknown;
 			try {
 				found.start(request({ reach }), () => {});
 			} catch (error) {
 				thrown = error;
 			}
-			expect(thrown).toMatchObject(refused);
+			expect(thrown).toMatchObject({
+				code: "unavailable",
+				message: `a command after prepare has no network, not ${reach}`,
+			});
 		}
 		expect(found.reach).toBe("none");
-		await expect(found.prepare()).rejects.toMatchObject(refused);
+		await expect(found.prepare()).rejects.toMatchObject({ code: "unavailable", message: noPrepareHosts });
 		const relative = (() => {
 			try {
 				found.start(request({ directory: "copy" }), () => {});
@@ -1257,6 +1275,107 @@ describe("SandboxAdapter.start", () => {
 			}
 		})();
 		expect(relative).toMatchObject({ code: "invalid", message: "the workspace's path copy is not absolute" });
+	});
+
+	describe("prepare on named hosts", () => {
+		const hosts = ["b.example", "a.example", "b.example"];
+		const reach = "hosts a.example, b.example";
+
+		async function preparing(more: Parameters<typeof adapter>[1] = {}) {
+			const made = adapter([], { hosts, ...more });
+			expect(await made.found.unavailable({ ...recipe, prepare: ["npm ci"] })).toBeUndefined();
+			return { ...made, scope: await made.found.prepare() };
+		}
+
+		it("reaches the named hosts, in one order and each once, and says that prepare can run", () => {
+			for (const list of [hosts, ["a.example", "b.example"]]) {
+				const { found } = adapter([], { hosts: list });
+				expect([found.reach, found.unprepared]).toEqual([reach, undefined]);
+			}
+			expect([adapter().found.unprepared, adapter([], { hosts: [] }).found.unprepared]).toEqual([
+				noPrepareHosts,
+				noPrepareHosts,
+			]);
+		});
+
+		it("gives each prepare command a pass of its own, ended with it, and a later command none", async () => {
+			const { found, sandbox, scope } = await preparing({ next: () => new FakeProcess() });
+			for (const id of ["pass-1", "pass-2"]) {
+				sandbox.calls.length = 0;
+				const command = scope.start(request({ reach }), () => {});
+				await tick();
+				expect(sandbox.calls).toEqual(["open", id, `wrap ${id}`]);
+				await command.end();
+				expect(new Set(sandbox.calls.slice(3))).toEqual(new Set([`end ${id}`, "cleanup", "close"]));
+			}
+			expect(sandbox.passes).toEqual([
+				["a.example", "b.example"],
+				["a.example", "b.example"],
+			]);
+			await scope.close();
+			sandbox.calls.length = 0;
+			const later = found.start(request(), () => {});
+			await tick();
+			expect(sandbox.calls).toEqual(["open", "wrap"]);
+			await later.end();
+		});
+
+		it("starts no command on any other reach, nor once prepare has ended", async () => {
+			const { sandbox, scope } = await preparing();
+			for (const other of ["none", "internet", "hosts a.example"] as const)
+				expect(() => scope.start(request({ reach: other }), () => {})).toThrow(
+					`prepare here reaches ${reach}, not ${other}`,
+				);
+			await scope.close();
+			expect(() => scope.start(request({ reach }), () => {})).toThrow(
+				"this prepare has ended, so no command reaches its hosts",
+			);
+			expect(sandbox.calls).toEqual([]);
+		});
+
+		it("ends a pass before the kills, so a command that outlives them reaches nothing", async () => {
+			const child = new FakeProcess();
+			child.dies = false;
+			const { sandbox, scope } = await preparing({ process: child, grace: 1 });
+			const command = scope.start(request({ reach }), () => {});
+			await tick();
+			let atKill: readonly string[] | undefined;
+			const kill = child.kill.bind(child);
+			child.kill = (signal) => {
+				atKill ??= [...sandbox.calls];
+				return kill(signal);
+			};
+			await expect(command.end()).rejects.toThrow("the sandbox did not exit after 3 kills");
+			expect(atKill).toEqual(["open", "pass-1", "wrap pass-1", "end pass-1"]);
+			expect(sandbox.calls).toEqual(atKill);
+		});
+
+		it("ends a pass whose command never started", async () => {
+			const sandbox = new FakeSandbox();
+			sandbox.failWrap = true;
+			const { scope } = await preparing({ sandbox });
+			const command = scope.start(request({ reach }), () => {});
+			await expect(command.wait()).rejects.toThrow("the sandbox did not start: wrap failed");
+			expect(sandbox.calls).toEqual(["open", "pass-1", "wrap pass-1", "end pass-1", "close"]);
+			await command.end();
+		});
+
+		it("ends a pass taken after its command was ended, once the setup settles", async () => {
+			const sandbox = new FakeSandbox();
+			let open!: () => void;
+			sandbox.openGate = new Promise((resolve) => {
+				open = resolve;
+			});
+			const { scope, spawns } = await preparing({ sandbox });
+			const command = scope.start(request({ reach }), () => {});
+			command.wait().catch(() => {});
+			await command.end();
+			expect(sandbox.calls).toEqual(["open"]);
+			open();
+			await vi.waitFor(() => expect(sandbox.calls.at(-1)).toBe("close"));
+			expect(sandbox.calls).toEqual(["open", "pass-1", "wrap pass-1", "end pass-1", "cleanup", "close"]);
+			expect(spawns).toEqual([]);
+		});
 	});
 
 	it("wraps the command with the home directory and the list denied, the copy and its scratch writable", async () => {

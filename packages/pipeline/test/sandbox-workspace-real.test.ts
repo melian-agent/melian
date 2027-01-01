@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import dns from "node:dns";
 import {
 	chmodSync,
 	existsSync,
@@ -13,15 +14,18 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
+import { createServer as createWebServer, type ServerResponse } from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
 import { type ProcessEntry, ProcessTable } from "@melian-agent/core";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { rejection } from "../../core/test/fixtures/repo.ts";
 import { convenienceWrites, type ProbePolicy, RuntimeSandbox, readRules } from "../src/probe.ts";
-import { hostSeam, preparesUnruled, SandboxAdapter, sandboxWorkspaceSettings } from "../src/sandbox-workspace.ts";
+import { hostSeam, noPrepareHosts, SandboxAdapter, sandboxWorkspaceSettings } from "../src/sandbox-workspace.ts";
 import { Workspace, WorkspaceError, type WorkspaceRecipe } from "../src/workspace.ts";
 
 // Real commands in real sandboxes, through the workspace port. Each case builds a fake home whose secrets hold a canary,
@@ -67,11 +71,13 @@ async function opened(
 	read: readonly string[] = ["~/tools"],
 	more: Partial<WorkspaceRecipe> = {},
 	env: Record<string, string> = {},
+	hosts: readonly string[] = [],
 ) {
 	return Workspace.open({
 		recipe: { ...recipe, ...more },
 		adapter: SandboxAdapter.find(read, {
 			[hostSeam]: { host: { ...host, env: { ...host.env, ...env } } },
+			hosts,
 			listed: [checkout],
 		}),
 		writer: { trusted: true, by: "reviewer" },
@@ -309,6 +315,164 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			});
 		});
 
+		// The only name of a listener on this machine is one that the policy's key refuses, so the adapter is given it here.
+		describe("the hosts of prepare", () => {
+			const asked: string[] = [];
+			let held: ServerResponse | undefined;
+			let port: number;
+			const web = createWebServer((request, response) => {
+				asked.push(`${request.headers.host} ${request.url}`);
+				if (request.url === "/away") {
+					response.writeHead(302, { location: `http://other.localhost:${port}/away-from-it` });
+					response.end();
+				} else if (request.url === "/held") held = response;
+				else response.end(canary);
+			});
+			beforeAll(async () => {
+				// A proxy of the machine's own would find each name in place of sandbox-runtime's.
+				for (const name of ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"]) vi.stubEnv(name, "");
+				await new Promise<void>((resolve) => web.listen(0, "127.0.0.1", resolve));
+				port = (web.address() as { port: number }).port;
+			});
+			afterAll(async () => {
+				vi.unstubAllEnvs();
+				await new Promise<void>((resolve) => web.close(() => resolve()));
+			});
+			beforeEach(() => {
+				asked.length = 0;
+				held = undefined;
+			});
+			// curl goes around the proxy for this machine's own names unless it is told not to.
+			const get = (url: string, more = "") => `{ curl -sS -m 5 --noproxy '' ${more} '${url}' 2>&1 || echo failed; }`;
+			const at = (name: string, path: string) => `http://${name}:${port}${path}`;
+			const text = (workspace: Workspace, name: string) => readFileSync(join(workspace.path, name), "utf8");
+			const outside = async (command: string) => {
+				const sandbox = new RuntimeSandbox();
+				await sandbox.open();
+				try {
+					const policy = { deny: [], denyGlobs: [], read: [], write: [], denyWrite: [] };
+					const argv = await sandbox.wrap(command, policy);
+					return await new Promise<string>((resolve) => {
+						const child = spawn(argv[0]!, argv.slice(1), { stdio: ["ignore", "pipe", "ignore"] });
+						let output = "";
+						child.stdout.on("data", (chunk: Buffer) => {
+							output += chunk.toString();
+						});
+						child.once("close", () => resolve(output));
+					});
+				} finally {
+					sandbox.cleanup();
+					await sandbox.close();
+				}
+			};
+
+			it("are all that prepare reaches, by name, by address and by a redirect, and nothing after it reaches them", async () => {
+				const prepare = [
+					`${get(at("localhost", "/named"))} > named`,
+					`${get(at("other.localhost", "/other"))} > other`,
+					`${get(at("127.0.0.1", "/address"))} > address`,
+					`${get(at("localhost", "/away"), "-L")} > away`,
+					"env | grep -i '^http_proxy=' | head -1 | cut -d= -f2- > proxy",
+				];
+				const workspace = await opened([], { prepare }, {}, ["localhost"]);
+				try {
+					expect(text(workspace, "named")).toBe(canary);
+					for (const name of ["other", "address", "away"])
+						expect(text(workspace, name)).toContain("blocked by network allowlist");
+					expect(asked).toEqual([`localhost:${port} /named`, `localhost:${port} /away`]);
+					asked.length = 0;
+					// The command that ended reached the host under an ID it could read, and keep.
+					expect(text(workspace, "proxy")).toMatch(/^http:\/\/.+@/);
+					const later = await workspace.run(
+						`${get(at("localhost", "/later"))}; ${get(at("localhost", "/kept"), '--proxy "$(cat proxy)"')}`,
+						{ timeout: 30_000 },
+					);
+					expect(later.output).not.toContain(canary);
+					expect(asked).toEqual([]);
+				} finally {
+					await workspace.close();
+				}
+			});
+
+			it("are closed to a probe that runs beside prepare", async () => {
+				const opening = opened([], { prepare: [`${get(at("localhost", "/held"))} > held`] }, {}, ["localhost"]);
+				await vi.waitFor(() => expect(held).toBeDefined(), { timeout: 20_000 });
+				const beside = await outside(get(at("localhost", "/beside")));
+				held!.end(canary);
+				const workspace = await opening;
+				try {
+					expect(beside).toContain("blocked by network allowlist");
+					expect(text(workspace, "held")).toBe(canary);
+					expect(asked).toEqual([`localhost:${port} /held`]);
+				} finally {
+					await workspace.close();
+				}
+			});
+
+			// Were it to open them, `RuntimeSandbox.wrap` could hand it the hosts, and the passes would be needless.
+			it("are not opened by the list that a wrap takes, in this release of sandbox-runtime", async () => {
+				const sandbox = new RuntimeSandbox();
+				await sandbox.open();
+				try {
+					const { argv } = await SandboxManager.wrapWithSandboxArgv(get(at("localhost", "/listed")), "/bin/bash", {
+						network: { allowedDomains: ["localhost"], deniedDomains: [] },
+						filesystem: { denyRead: [], allowRead: [], allowWrite: [], denyWrite: [] },
+					});
+					// Not spawnSync: the proxy that answers the command runs in this process.
+					const output = await new Promise<string>((resolve) => {
+						const child = spawn(argv[0]!, argv.slice(1), { stdio: ["ignore", "pipe", "ignore"] });
+						let printed = "";
+						child.stdout.on("data", (chunk: Buffer) => {
+							printed += chunk.toString();
+						});
+						child.once("close", () => resolve(printed));
+					});
+					expect(output).toContain("blocked by network allowlist");
+					expect(asked).toEqual([]);
+				} finally {
+					sandbox.cleanup();
+					await sandbox.close();
+				}
+			});
+
+			// The proxy finds the name in this process, and the sandboxed command never does, so Node's own lookup is the seam.
+			it.each([
+				["this machine", "127.0.0.1", "loopback"],
+				["a cloud's metadata address", "169.254.169.254", "link-local"],
+			])("are refused where their name leads to %s", async (_, address, kind) => {
+				const real = dns.lookup;
+				const looked: string[] = [];
+				dns.lookup = ((name: string, options: dns.LookupOptions, done: (...found: unknown[]) => void) => {
+					if (name !== "registry.example") return Reflect.apply(real, dns, [name, options, done]);
+					looked.push(name);
+					done(null, options.all ? [{ address, family: 4 }] : address, 4);
+				}) as unknown as typeof dns.lookup;
+				syncBuiltinESMExports();
+				try {
+					const prepare = [`${get(at("registry.example", "/led"))} > led`];
+					const workspace = await opened([], { prepare }, {}, ["registry.example"]);
+					try {
+						expect(text(workspace, "led")).toBe(
+							`Connection to registry.example blocked: resolved to a ${kind} address`,
+						);
+						expect(looked).toContain("registry.example");
+						expect(asked).toEqual([]);
+					} finally {
+						await workspace.close();
+					}
+				} finally {
+					dns.lookup = real;
+					syncBuiltinESMExports();
+				}
+			});
+
+			it("may be the longest name the policy takes", async () => {
+				const longest = `${"a".repeat(63)}.${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(61)}`;
+				const workspace = await opened([], { prepare: ["true"] }, {}, [longest, "xn--bcher-kva.example", "a.bc"]);
+				await workspace.close();
+			});
+		});
+
 		it("ends what a command left running once the command exits", async () => {
 			const workspace = await opened();
 			try {
@@ -475,10 +639,10 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			});
 		});
 
-		it("opens no workspace with prepare commands", async () => {
+		it("opens no workspace with prepare commands for a base that names no host", async () => {
 			expect(await rejection(opened(["~/tools"], { prepare: ["npm ci"] }), WorkspaceError)).toMatchObject({
 				code: "unavailable",
-				message: preparesUnruled,
+				message: noPrepareHosts,
 			});
 		});
 	},

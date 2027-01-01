@@ -1815,6 +1815,12 @@ describe("RuntimeSandbox", () => {
 				calls.push(["initialize", config]);
 				await answers.initialize?.();
 			},
+			registerCommandNetworkLists: (...args: unknown[]) => {
+				calls.push(["registerCommandNetworkLists", ...args]);
+			},
+			unregisterCommandNetworkLists: (...args: unknown[]) => {
+				calls.push(["unregisterCommandNetworkLists", ...args]);
+			},
 			wrapWithSandboxArgv: async (...args: unknown[]) => {
 				calls.push(["wrapWithSandboxArgv", ...args]);
 				return { argv: ["wrapped"], env: {} };
@@ -1960,6 +1966,28 @@ describe("RuntimeSandbox", () => {
 		expect(names().filter((name) => name === "initialize" || name === "reset")).toEqual(["initialize", "reset"]);
 	});
 
+	it("binds a pass's hosts to its command by 16 random bytes, and ends them alone", async () => {
+		const { fake, calls } = runtime();
+		const sandbox = new RuntimeSandbox(fake, "linux", "/usr/bin/unshare");
+		const policy = { deny: [], denyGlobs: [], read: [], write: [], denyWrite: [] };
+		const passes = [sandbox.pass(["a.example", "b.example"]), sandbox.pass(["c.example"])] as const;
+		for (const { id } of passes) expect(Buffer.from(id, "base64url")).toHaveLength(16);
+		expect(passes[0].id).not.toBe(passes[1].id);
+		await sandbox.wrap("true", policy, passes[0]);
+		await sandbox.wrap("true", policy);
+		passes[0].end();
+		expect(calls.filter(([name]) => name !== "wrapWithSandboxArgv")).toEqual([
+			["registerCommandNetworkLists", passes[0].id, { allowedDomains: ["a.example", "b.example"] }],
+			["registerCommandNetworkLists", passes[1].id, { allowedDomains: ["c.example"] }],
+			["unregisterCommandNetworkLists", passes[0].id],
+		]);
+		const wraps = calls.filter(([name]) => name === "wrapWithSandboxArgv");
+		expect(wraps.map((args) => args.at(-1))).toEqual([{ commandId: passes[0].id }, undefined]);
+		// The process's list, and the one handed to each wrap, name no host.
+		for (const [, , , config] of wraps)
+			expect(config).toMatchObject({ network: { allowedDomains: [], deniedDomains: [] } });
+	});
+
 	it("refuses a session under another script than the one the shared runtime already starts", async () => {
 		const { fake, calls } = runtime();
 		const sandbox = (script?: string) => new RuntimeSandbox(fake, "linux", "/usr/bin/unshare", undefined, script);
@@ -2084,6 +2112,9 @@ describe("RuntimeSandbox", () => {
 					},
 					credentials: { envVars: [{ name: "JAVA_TOOL_OPTIONS", mode: "deny" }] },
 				},
+				undefined,
+				undefined,
+				undefined,
 			],
 			["cleanupAfterCommand"],
 		]);

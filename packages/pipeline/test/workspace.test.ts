@@ -58,8 +58,8 @@ class FakeAdapter implements WorkspaceAdapter {
 	closeFails: string | undefined;
 	ends = 0;
 	reason: string | undefined;
-	// What unavailable() says of a recipe that prepares, as an adapter with no isolated network does.
-	prepareReason: string | undefined;
+	// Why no prepare command can run, as an adapter with no network for one says.
+	unprepared: string | undefined;
 	endFails = false;
 	script: Script = async () => ({ exitCode: 0, signal: null });
 
@@ -69,7 +69,7 @@ class FakeAdapter implements WorkspaceAdapter {
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {
 		this.events.push("unavailable");
-		return this.reason ?? (recipe.prepare.length > 0 ? this.prepareReason : undefined);
+		return this.reason ?? (recipe.prepare.length > 0 ? this.unprepared : undefined);
 	}
 
 	async prepare(): Promise<PrepareScope> {
@@ -1576,13 +1576,18 @@ describe("availability", () => {
 	const recipe = { image, prepare: [] };
 
 	it("says a workspace opens when an empty one runs `true`, with no head and no prepare", async () => {
-		adapter.prepareReason = "prepare would reach the host";
+		adapter.unprepared = "prepare would reach the host";
 		expect(await Workspace.availability({ image, prepare: ["npm ci"] }, adapter)).toEqual({
 			available: false,
 			reason: "prepare would reach the host",
 		});
 		expect(adapter.requests).toEqual([{ directory: expect.any(String), command: "true", image, reach: "none" }]);
 		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: true });
+	});
+
+	it("asks an adapter whether a workspace opens once, since one may serve a single workspace", async () => {
+		expect(await Workspace.availability({ image, prepare: ["npm ci"] }, adapter)).toEqual({ available: true });
+		expect(adapter.events).toEqual(["unavailable", "start true"]);
 	});
 
 	it("says why, when the adapter cannot run", async () => {

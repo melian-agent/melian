@@ -191,6 +191,8 @@ export { GraphCache } from "./graph-cache.ts";
 export { FilePolicies, PolicyDigest } from "./policy-digest.ts";
 export {
 	type CleanupOutcome,
+	type HostPass,
+	type HostPassSandbox,
 	Probe,
 	type ProbeAvailability,
 	ProbeError,

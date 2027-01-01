@@ -845,6 +845,17 @@ describe("doctor workspace", () => {
 		expect(status).toBe(0);
 	});
 
+	it("says that a base's named hosts limit nothing on a Mac", async () => {
+		onPlatform("darwin");
+		commitPolicy(`workspace: { image: '${image}', prepare: [npm ci], hosts: [a.example] }\n`);
+		found("container 1.7.1", "internet-and-host");
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		expect(line(stdout)).toMatch(
+			/can reach this Mac and its local network, whatever workspace\.hosts names, which holds on Linux alone$/,
+		);
+	});
+
 	it.each([
 		["a recipe with no prepare commands", "", "internet-and-host"],
 		["an adapter whose prepare network reaches the internet alone", ", prepare: [npm ci]", "internet"],
@@ -1057,7 +1068,7 @@ describe("doctor workspace", () => {
 		const { stdout } = await run(github());
 		const root = realpathSync(repo);
 		expect(sandbox.mock.calls).toEqual([
-			[["~/.nvm", "/opt/tools"], { listed: [root, join(root, ".git")], checkout: root }],
+			[["~/.nvm", "/opt/tools"], { hosts: [], listed: [root, join(root, ".git")], checkout: root }],
 		]);
 		expect(availability.mock.calls).toEqual([[{ image, prepare: [] }, adapter]]);
 		expect(line(stdout)).toContain(
@@ -1088,7 +1099,9 @@ describe("doctor workspace", () => {
 		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		await run(github(), undefined, { cwd: linked });
 		const root = realpathSync(linked);
-		expect(sandbox.mock.calls).toEqual([[[], { listed: [root, join(realpathSync(repo), ".git")], checkout: root }]]);
+		expect(sandbox.mock.calls).toEqual([
+			[[], { hosts: [], listed: [root, join(realpathSync(repo), ".git")], checkout: root }],
+		]);
 	});
 
 	// Finding cfb953cd: a git that answers where the checkout is, and where Melian's store is, but refuses doctor's lookup.
@@ -1175,6 +1188,40 @@ describe("doctor workspace", () => {
 			expect(availability.mock.calls).toEqual([[{ image, prepare: [] }, docker]]);
 			expect(sandboxed).not.toHaveBeenCalled();
 			expect(status).toBe(0);
+		});
+
+		describe("what prepare reaches under sandbox-runtime", () => {
+			const recipe = ", prepare: [npm ci], hosts: [b.example, a.example]";
+			const proxies = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"];
+			const reached = "; its prepare commands alone reach b.example, a.example";
+			beforeEach(() => {
+				for (const name of proxies) vi.stubEnv(name, "");
+			});
+			const said = async (policy: string) => {
+				const made = host(missing, policy);
+				return { ...made, detail: cells((await run(github())).stdout)![2]! };
+			};
+
+			it("names the hosts, which it hands the adapter", async () => {
+				const { detail, by, sandboxed, availability, sandbox } = await said(recipe);
+				expect(detail).toContain(`${ignored}, ${by}${reached}; an untrusted head opens none`);
+				expect(sandboxed.mock.calls[0]![1]).toMatchObject({ hosts: ["b.example", "a.example"] });
+				expect(availability.mock.calls).toEqual([[{ image, prepare: ["npm ci"] }, sandbox]]);
+			});
+
+			it("says nothing of hosts where nothing is prepared", async () => {
+				const { detail, by } = await said(", hosts: [a.example]");
+				expect(detail).toContain(`${ignored}, ${by}; an untrusted head opens none`);
+			});
+
+			it.each(proxies)("says that it cannot tell where a host leads behind the proxy of %s", async (name) => {
+				vi.stubEnv(name, "http://proxy.example:3128");
+				const { detail, by } = await said(recipe);
+				expect(detail).toContain(
+					`${by}${reached}, through this machine's own proxy, so Melian cannot refuse one of them that leads to this machine or a cloud's metadata address; an untrusted head opens none`,
+				);
+				expect(detail).not.toContain("proxy.example");
+			});
 		});
 
 		it("says workspace.read means nothing under Docker", async () => {
@@ -1296,7 +1343,7 @@ describe("doctor workspace", () => {
 			"runsc-no-release": "runsc --version did not name a release",
 			"limits-unenforced": "Docker cannot enforce every bound a command gets here",
 			"memory-short": "the host has less than 8 GiB of memory: 4 GiB for a container and 4 GiB in reserve",
-			"prepare-unsupported": "a recipe with prepare commands opens no Docker workspace until issue #800",
+			"prepare-unsupported": "a recipe with prepare commands opens no Docker workspace until issue #1015",
 			"check-image-missing": `Melian's kernel-check image is not on this machine; pull it with \`docker pull ${pipeline.dockerSettings.checkImage}\``,
 			"image-missing":
 				"the recipe's image is not on this machine; pull it with `docker pull` and the recipe's image",

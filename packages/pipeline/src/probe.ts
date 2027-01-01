@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import {
 	accessSync,
 	constants,
@@ -165,6 +166,20 @@ export interface ProbeSandbox {
 	wrap(command: string, policy: ProbePolicy): Promise<readonly string[]>;
 	cleanup(): void;
 	close(): Promise<void>;
+}
+
+/** The hosts one command reaches, until `end`, and no other command, whatever runs beside it. */
+export interface HostPass {
+	/** What binds the hosts to their command. The command can read it, so the hosts end with the command. */
+	readonly id: string;
+	end(): void;
+}
+
+/** A {@link ProbeSandbox} that can also let one command reach named hosts. */
+export interface HostPassSandbox extends ProbeSandbox {
+	pass(hosts: readonly string[]): HostPass;
+	/** The argv that runs `command` under `policy`, on the hosts of `pass`, or with no network where there is none. */
+	wrap(command: string, policy: ProbePolicy, pass?: HostPass): Promise<readonly string[]>;
 }
 
 /**
@@ -785,7 +800,14 @@ export const keylessBubblewrap = fileURLToPath(new URL("../bin/bwrap-without-key
 /** The parts of sandbox-runtime's manager a probe uses. */
 export type SandboxRuntime = Pick<
 	typeof SandboxManager,
-	"isSupportedPlatform" | "checkDependencies" | "initialize" | "wrapWithSandboxArgv" | "cleanupAfterCommand" | "reset"
+	| "isSupportedPlatform"
+	| "checkDependencies"
+	| "initialize"
+	| "registerCommandNetworkLists"
+	| "unregisterCommandNetworkLists"
+	| "wrapWithSandboxArgv"
+	| "cleanupAfterCommand"
+	| "reset"
 >;
 
 type ReadRules = { denyRead: FilesystemPathEntry[]; allowRead: FilesystemPathEntry[] };
@@ -809,7 +831,7 @@ type Sessions = { count: number; queue: Promise<void>; bubblewrap: string };
 const sessionsOf = new WeakMap<SandboxRuntime, Sessions>();
 
 /** sandbox-runtime as a {@link ProbeSandbox}. Its manager is one per process, so one session serves every open probe. */
-export class RuntimeSandbox implements ProbeSandbox {
+export class RuntimeSandbox implements HostPassSandbox {
 	readonly platform: "darwin" | "linux";
 	readonly kind = "sandbox-runtime";
 	readonly #name: string;
@@ -884,17 +906,32 @@ export class RuntimeSandbox implements ProbeSandbox {
 		});
 	}
 
-	async wrap(command: string, policy: ProbePolicy): Promise<readonly string[]> {
+	// sandbox-runtime's own list of hosts is the process's, so a host there would open to every probe beside the command,
+	// and the list `wrap` hands it allows nothing. A list registered under a command's ID is that command's alone.
+	pass(hosts: readonly string[]): HostPass {
+		const id = randomBytes(16).toString("base64url");
+		this.#runtime.registerCommandNetworkLists(id, { allowedDomains: [...hosts] });
+		return { id, end: () => this.#runtime.unregisterCommandNetworkLists(id) };
+	}
+
+	async wrap(command: string, policy: ProbePolicy, pass?: HostPass): Promise<readonly string[]> {
 		const literal = (path: string) => ({ path, literal: true as const });
-		const { argv } = await this.#runtime.wrapWithSandboxArgv(command, "/bin/bash", {
-			network: { allowedDomains: [], deniedDomains: [] },
-			filesystem: {
-				...readRules(policy),
-				allowWrite: policy.write.map(literal),
-				denyWrite: policy.denyWrite.map(literal),
+		const { argv } = await this.#runtime.wrapWithSandboxArgv(
+			command,
+			"/bin/bash",
+			{
+				network: { allowedDomains: [], deniedDomains: [] },
+				filesystem: {
+					...readRules(policy),
+					allowWrite: policy.write.map(literal),
+					denyWrite: policy.denyWrite.map(literal),
+				},
+				credentials: { envVars: deniedEnvVars.map((name) => ({ name, mode: "deny" as const })) },
 			},
-			credentials: { envVars: deniedEnvVars.map((name) => ({ name, mode: "deny" as const })) },
-		});
+			undefined,
+			undefined,
+			pass === undefined ? undefined : { commandId: pass.id },
+		);
 		if (this.platform === "darwin") return argv;
 		// bubblewrap shares the host's IPC namespace, where a probe running as the host's user could read or remove its
 		// System V and POSIX queues, semaphores and shared memory. A user namespace of our own, keeping the uid that
