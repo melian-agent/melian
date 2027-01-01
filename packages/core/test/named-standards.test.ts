@@ -60,7 +60,14 @@ describe("splitStandard", () => {
 	it("names a whole file by its first heading, and by its path when it has none", () => {
 		expect(splitStandard(section, ["*.md"])).toEqual({
 			named: [
-				{ name: "AGENTS.md", path: "AGENTS.md", title: "Root", line: 1, content: rules, digest: digest(rules) },
+				{
+					name: "AGENTS.md",
+					path: "AGENTS.md",
+					title: "Root",
+					line: 1,
+					content: rules,
+					digest: digest(`1\0${rules}`),
+				},
 			],
 		});
 		expect(splitStandard({ path: "plain.md", content: "text" }, ["plain.md"]).named[0]!.title).toBe("plain.md");
@@ -75,7 +82,7 @@ describe("splitStandard", () => {
 				title: "Learnings",
 				line: 13,
 				content: learnings,
-				digest: digest(learnings),
+				digest: digest(`13\0${learnings}`),
 			},
 		]);
 		expect(carried).toEqual({ path: "AGENTS.md", content: rules.replace(learnings, ""), importedBy: "x.md" });
@@ -337,9 +344,9 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		const read = () => readNamedStandard(repo, sourceFor(repo, kind), named!);
 		const line = rules.slice(0, rules.lastIndexOf("## Learnings")).split("\n").length;
 		expect([named!.line, await read()]).toEqual([line, { content: learnings, line }]);
-		// The place is read with the text, since an edit above it moves it.
+		// The page that fit when listed might no longer fit after an edit above it.
 		writeFiles(repo, { "AGENTS.md": `Above.\n${rules}` });
-		expect(await read()).toEqual({ content: learnings, line: line + 1 });
+		expect(await read()).toBeUndefined();
 		writeFiles(repo, { "AGENTS.md": rules });
 		const [whole] = splitStandard({ path: "AGENTS.md", content: rules }, ["AGENTS.md"]).named;
 		expect(await readNamedStandard(repo, sourceFor(repo, kind), whole!)).toEqual({ content: rules, line: 1 });

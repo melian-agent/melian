@@ -105,6 +105,38 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		expect(output).toMatch(/^warn\s+lookups\s+no\\u001b read$/m);
 	});
 
+	it("checks the lens folder and its ancestors without borrowing a sibling’s imports", async () => {
+		const lens = join(repo, "app/.melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		mkdirSync(join(repo, "other"));
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\nstandards: { name: ["AGENTS.md", "guide.md"] }\n---\n',
+		);
+		writeFileSync(join(repo, "AGENTS.md"), "# Root\n");
+		writeFileSync(join(repo, "other/AGENTS.md"), "@../guide.md\n");
+		writeFileSync(join(repo, "guide.md"), "# Guide\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups\s+lens\.conventions names guide\.md,/m);
+	});
+
+	it.each(["# Other", "# Rule\n# Rule"])(
+		"warns when one file under a glob lacks a unique section (%s)",
+		async (heading) => {
+			const lens = join(repo, ".melian/lenses/conventions");
+			mkdirSync(lens, { recursive: true });
+			writeFileSync(
+				join(lens, "LENS.md"),
+				'---\nname: conventions\nextends: conventions\nstandards: { name: ["guide*.md#Rule"] }\n---\n',
+			);
+			writeFileSync(join(repo, "AGENTS.md"), "@guide1.md @guide2.md\n");
+			writeFileSync(join(repo, "guide1.md"), "# Rule\n");
+			writeFileSync(join(repo, "guide2.md"), `${heading}\n`);
+			await doctor(io);
+			expect(output).toMatch(/^warn\s+lookups\s+.*guide2\.md/m);
+		},
+	);
+
 	it("says which standards a lens looks up, and warns of a name that no standard has", async () => {
 		const names = (...list: string[]) => {
 			mkdirSync(join(repo, ".melian/lenses/conventions"), { recursive: true });

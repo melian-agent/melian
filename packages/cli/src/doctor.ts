@@ -6,6 +6,7 @@ import {
 	checksOfTier,
 	Lens,
 	type LoadedSecrets,
+	lensCovers,
 	loadConfig,
 	loadSecrets,
 	type MelianConfig,
@@ -350,13 +351,18 @@ async function namedStandardsCheck(cwd: string): Promise<Check | undefined> {
 		const paths = inventory.entries.map(({ path }) => path);
 		const lenses = (await Lens.everywhere(root, source)).filter((lens) => lens.standardNames().length > 0);
 		if (lenses.length === 0) return undefined;
-		const loaded = await Standards.load(root, source, paths);
-		const stale = lenses.flatMap((lens) =>
-			lens
-				.standardNames()
-				.filter((name) => loaded.forFiles(paths, [name]).named.length === 0)
-				.map((name) => `lens.${lens.name} names ${visibleText(name)}, which gives it nothing to look up`),
-		);
+		const loaded = await Standards.load(root, source, [...paths, ...lenses.map(({ scope }) => scope || ".")]);
+		const stale = lenses.flatMap((lens) => {
+			// Carriers belong to a folder even when the lens reviews only source files in it.
+			const coverage = { scope: lens.scope, nearer: lens.nearer ?? [], paths: ["**"] };
+			const files = [lens.scope || ".", ...paths.filter((path) => lensCovers(coverage, path))];
+			return lens.standardNames().flatMap((name) => {
+				const gaps = loaded.lookupGaps(files, name);
+				const label = `lens.${lens.name} names ${visibleText(name)}`;
+				if (gaps === undefined) return [`${label}, which gives it nothing to look up`];
+				return gaps.map((path) => `${label}, which gives it no unique lookup in ${visibleText(path)}`);
+			});
+		});
 		return {
 			name: "lookups",
 			state: stale.length === 0 ? "ok" : "warn",

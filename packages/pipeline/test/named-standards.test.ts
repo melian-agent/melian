@@ -94,6 +94,42 @@ describe("read_standards", { timeout: 60_000 }, () => {
 		expect(results(made).slice(1).join()).not.toContain("Anything goes.");
 	});
 
+	it("numbers search results and pages from the policy commit and points to the revisions a finding can cite", async () => {
+		const made = await opened(
+			[
+				everything(),
+				looks({ name: "AGENTS.md#Learnings", find: "trap" }),
+				looks({ name: "AGENTS.md#Learnings", startLine: 4 }),
+				done(),
+			],
+			{ names, policy: true },
+		);
+		const tip = mainMoves({ "AGENTS.md": lines("# Rules", "@docs/guide.md", "## Learnings", "A trap.") });
+		await made.review(tip);
+		for (const result of results(made).slice(1)) {
+			expect(result).toContain("4\tA trap.");
+			expect(result).toContain(tip);
+			expect(result).toContain("read_file");
+		}
+		expect(results(made)).toHaveLength(3);
+		expect(results(made)[1]).not.toContain("## Learnings");
+	});
+
+	it("leaves a working-tree review incomplete when a section moves without changing its text", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		const made = await opened([
+			everything(),
+			() => {
+				writeFiles(repo, { "AGENTS.md": lines("# Rules", "@docs/guide.md", "## Learnings", "", "A trap.") });
+				return looks({ name: "AGENTS.md#Learnings" });
+			},
+			done(),
+		]);
+		const missed = await made.review("worktree");
+		expect(results(made)[1]).toContain("could not be read");
+		expect(missed.verdict.status).toBe("not-reviewed");
+	});
+
 	it("finds lines in any letter case, and says when none holds the text", async () => {
 		const made = await opened([
 			everything(),
@@ -233,10 +269,11 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 			{ names, policy: true },
 		);
 		await made.review(tip);
+		const note = `[lines from ${tip}. Use read_file at base or head to verify the line before citing it.]\n`;
 		expect(results(made).slice(1)).toEqual([
-			"2\ttwo",
+			`${note}2\ttwo`,
 			"[it ends at line 2]",
-			"1\tone\n2\ttwo",
+			`${note}1\tone\n2\ttwo`,
 			"[it ends at line 2]",
 		]);
 	});

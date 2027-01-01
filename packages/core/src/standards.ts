@@ -36,7 +36,7 @@ export interface NamedStandard {
 	/** The line of its file that it starts at. */
 	readonly line: number;
 	readonly content: string;
-	/** The sha256, in hex, of `content`. */
+	/** The sha256, in hex, of the decimal starting line, a NUL and `content`. */
 	readonly digest: string;
 }
 
@@ -328,6 +328,9 @@ const naming = (name: string) => {
 
 const maxTitle = 200;
 
+const lookupDigest = (line: number, content: string) =>
+	createHash("sha256").update(`${line}\0`).update(content).digest("hex");
+
 const namedStandard = (
 	path: string,
 	title: string,
@@ -340,7 +343,7 @@ const namedStandard = (
 	title: title.length > maxTitle ? `${title.slice(0, maxTitle).replace(/[\ud800-\udbff]$/, "")}\u2026` : title,
 	line,
 	content,
-	digest: createHash("sha256").update(content).digest("hex"),
+	digest: lookupDigest(line, content),
 });
 
 // How the list of standards to look up shows one.
@@ -392,8 +395,8 @@ export function splitStandard(
 }
 
 /**
- * The text of a named standard as `source` holds it, and the line it starts at there, or `undefined` when it cannot be read or is no longer the text
- * `digest` was taken of.
+ * Reads a named standard only at the line where it fit the lookup bounds. Moving it can add a digit to every row
+ * and to the next page’s arguments even when the section’s text is unchanged.
  */
 export async function readNamedStandard(
 	repoRoot: string,
@@ -405,7 +408,7 @@ export async function readNamedStandard(
 		.catch(() => undefined);
 	if (text === undefined) return undefined;
 	const part = [{ line: 1, start: 0, end: text.length }, ...headings(text)].find(
-		({ start, end }) => createHash("sha256").update(text.slice(start, end)).digest("hex") === digest,
+		({ start, end, line }) => lookupDigest(line, text.slice(start, end)) === digest,
 	);
 	return part && { content: text.slice(part.start, part.end), line: part.line };
 }
@@ -646,6 +649,25 @@ export class Standards {
 			}),
 			names,
 			(section) => this.#split(section, names),
+		);
+	}
+
+	/** The files where a section name misses or repeats a heading, or `undefined` if the name offers no lookup at all. */
+	lookupGaps(files: readonly string[], name: string): string[] | undefined {
+		const reading = this.forFiles(files, [name]);
+		if (reading.named.length === 0) return undefined;
+		const { glob, heading } = naming(name);
+		if (heading === undefined) return [];
+		const matches = new Map<string, string>();
+		const listed = new Set(reading.named.map(({ path }) => path));
+		for (const file of files) {
+			const directory = this.#directories.get(repoPath(this.#repoRoot, file))!;
+			for (const { path, content } of this.#chains.get(directory)!) {
+				if (matchesGlobs([glob], path)) matches.set(path, content);
+			}
+		}
+		return [...matches].flatMap(([path, content]) =>
+			!listed.has(path) || headings(content).filter(({ title }) => title === heading).length !== 1 ? [path] : [],
 		);
 	}
 
