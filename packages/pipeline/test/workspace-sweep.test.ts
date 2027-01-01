@@ -43,10 +43,10 @@ function folder(prefix: string, name: string): string {
 	return `${prefix}${name}`;
 }
 
-const command = (owner: string | undefined, end = async () => {}): LeftCommand => ({
+const command = (owner: string, end = async () => {}): LeftCommand => ({
 	owner,
 	end: async () => {
-		ended.push(owner ?? "unknown");
+		ended.push(owner);
 		await end();
 	},
 });
@@ -99,13 +99,26 @@ describe("sweepWorkspaces", () => {
 		expect(readdirSync(parent).sort()).toEqual(kept.sort());
 	});
 
-	it("keeps every mounted folder for a command that may write any, and ends the others", async () => {
-		const kept = folder(outlives, by(dead));
+	// Findings 34b58f82356af086 and 2a2da127723d2560: an owner Melian could not read passed for somebody else's.
+	it.each(["", "unknown", `${dead}@1766000000000`])(
+		"keeps every mounted folder for a command whose owner reads %j, and ends the others",
+		async (owner) => {
+			const kept = folder(outlives, by(dead));
+			folder(ends, by(dead));
+			const gone = by(dead);
+			await sweepWorkspaces(listing(command(owner), command(gone)), table, parent);
+			expect(ended).toEqual([gone]);
+			expect(readdirSync(parent)).toEqual([kept]);
+		},
+	);
+
+	// Finding 8ca2a02df42a2de2: no test had the first listing work and the last one fail.
+	it("keeps every mounted folder when the last listing fails, though the first held nothing", async () => {
+		const kept = [folder(outlives, by(dead)), folder(check, by(dead))];
 		folder(ends, by(dead));
-		const gone = by(dead);
-		await sweepWorkspaces(listing(command(undefined), command(gone)), table, parent);
-		expect(ended).toEqual([gone]);
-		expect(readdirSync(parent)).toEqual([kept]);
+		const answers = [async () => [], () => Promise.reject(new Error("no daemon"))];
+		await sweepWorkspaces({ left: () => answers.shift()!() }, table, parent);
+		expect(readdirSync(parent).sort()).toEqual(kept.sort());
 	});
 
 	it("lists once where no folder waits for the answer", async () => {

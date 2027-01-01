@@ -385,9 +385,9 @@ real("a Melian killed mid-command", { timeout: 120_000 }, () => {
 		return { ...made, pid: child.pid!, kill };
 	}
 
-	// What a build before the labels left: a machine with none, which writes a folder named for the same dead owner.
-	async function unlabelled(pid: number): Promise<string> {
-		const copy = join(tmpdir(), folders(pid)[0]!.replace(/.{8}$/, "0".repeat(8)), "copy-1");
+	// Another machine of the same dead run's, which writes a folder of its own in `parent`.
+	async function second(pid: number, parent: string): Promise<string> {
+		const copy = join(parent, folders(pid)[0]!.replace(/.{8}$/, "0".repeat(8)), "copy-1");
 		mkdirSync(copy, { recursive: true });
 		const id = name();
 		const label = `melian.test=${prefix}`;
@@ -412,9 +412,10 @@ real("a Melian killed mid-command", { timeout: 120_000 }, () => {
 		"leaves during %s a machine, its network and a folder that two opens at once clear, and a live Melian's stay",
 		async (during) => {
 			const [dead, alive] = [await another(during), await another(during)];
-			const old = await unlabelled(dead.pid);
+			// A run may have had another temporary directory, as one in a coding agent's sandbox does.
+			const other = await second(dead.pid, during === "run" ? scratch : tmpdir());
 			await dead.kill();
-			expect(machines()).toEqual(expect.arrayContaining([dead.machine, old]));
+			expect(machines()).toEqual(expect.arrayContaining([dead.machine, other]));
 
 			await Promise.all([open(), open()]);
 
@@ -426,10 +427,10 @@ real("a Melian killed mid-command", { timeout: 120_000 }, () => {
 	);
 
 	// A machine of this test's own, beside the one a dead Melian left.
-	function make(id: string, on: string, owner: string): string {
+	function make(id: string, on: string, owner: string, ...more: string[]): string {
 		names.push(id);
 		const args = ["--memory", "256M", "--label", `melian.test=${prefix}`, "--label", `melian.owner=${owner}`];
-		expect(call("run", "-d", "--name", id, "--network", on, ...args, image, "sleep", "100").status).toBe(0);
+		expect(call("run", "-d", "--name", id, "--network", on, ...args, ...more, image, "sleep", "100").status).toBe(0);
 		return id;
 	}
 	const ids = () =>
@@ -453,7 +454,10 @@ real("a Melian killed mid-command", { timeout: 120_000 }, () => {
 		["a name Melian did not give", () => `other-${prefix}`, (gone: string) => gone],
 	])("leaves a machine with %s", async (_, named, owner) => {
 		const dead = await another("run");
-		const kept = make(named(), "none", owner(folders(dead.pid)[0]!.replace("melian-workspace-", "")));
+		const claimed = owner(folders(dead.pid)[0]!.replace("melian-workspace-", ""));
+		const copy = join(scratch, `melian-workspace-${claimed}`, "copy-1");
+		mkdirSync(copy, { recursive: true });
+		const kept = make(named(), "none", claimed, "--mount", `type=bind,source=${copy},target=/work`);
 		await dead.kill();
 
 		await open();

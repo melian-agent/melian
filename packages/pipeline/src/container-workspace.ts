@@ -66,25 +66,24 @@ function listedEntries(result: ToolResult, what: string): ListedEntry[] {
 	return entries;
 }
 
-// What an entry's label names as its owner. Anyone who starts a machine writes its labels, so an owner is believed only
-// of the entry that carries it.
-function labelled(entry: ListedEntry): string | undefined {
-	const owner = (entry.configuration as { labels?: Record<string, unknown> | null } | null | undefined)?.labels?.[
-		ownerLabel
-	];
-	return typeof owner === "string" ? owner : undefined;
-}
-
-// The owner that the workspace folder a machine mounts is named for, which is all that an earlier build's machine has to
-// say. Empty when it mounts none, so it can write none; `undefined` when the tool does not say what it mounts, or it
-// mounts more than one, as no machine of Melian's does.
+// The owner that the workspace folder a machine mounts is named for, which says both whose the machine is and what it may
+// write. Empty, which is no owner, unless the one thing it mounts from this Mac is a copy in such a folder, as Melian's
+// own do; `undefined` when it mounts nothing of this Mac's.
 function mountedFor(entry: ListedEntry): string | undefined {
 	const mounts = (entry.configuration as { mounts?: unknown } | null | undefined)?.mounts;
-	if (!Array.isArray(mounts) || !mounts.every((each) => typeof each?.source === "string")) return undefined;
-	const [folder, ...others] = mounts
-		.map((each) => basename(dirname(each.source as string)))
-		.filter((each) => each.startsWith(workspaceFolders.workspace));
-	return others.length > 0 ? undefined : (folder?.slice(workspaceFolders.workspace.length) ?? "");
+	if (!Array.isArray(mounts)) return "";
+	const sources: unknown[] = mounts.map((each) => each?.source).filter((source) => source !== "tmpfs");
+	if (sources.length === 0) return undefined;
+	const [source, ...others] = sources;
+	const folder = typeof source === "string" && others.length === 0 ? basename(dirname(source)) : "";
+	return folder.startsWith(workspaceFolders.workspace) ? folder.slice(workspaceFolders.workspace.length) : "";
+}
+
+// The owner that a network's label names, or empty when it names none.
+function labelled(entry: ListedEntry): string {
+	const configuration = entry.configuration as { labels?: Record<string, unknown> | null } | null | undefined;
+	const owner = configuration?.labels?.[ownerLabel];
+	return typeof owner === "string" ? owner : "";
 }
 
 export interface ContainerAdapterOptions {
@@ -113,12 +112,6 @@ function called(tool: string, args: readonly string[], timeout: number): Promise
 			resolve({ code, stdout, stderr });
 		});
 	});
-}
-
-// Which Melian made a thing, so a later run can tell one whose maker is gone. A label that names no owner is never
-// judged gone.
-function ownLabel(): string[] {
-	return ["--label", `${ownerLabel}=${ownedName() ?? "unknown"}`];
 }
 
 function spawned(tool: string, args: readonly string[]): ToolProcess {
@@ -232,30 +225,33 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	}
 
 	/**
-	 * Every machine with a name of Melian's, running or not, then every prepare network that names an owner, since the
+	 * Every machine with a name of Melian's that mounts something of this Mac's, then every prepare network, since the
 	 * tool deletes no network a machine is on. A network the tool still lists may have a machine on it that the tool is
 	 * still making and does not list yet, so the networks are read first. Networks that cannot be listed leave an entry
-	 * with no owner. Rejects when the tool cannot say which machines there are.
+	 * that names no owner. Rejects when the tool cannot say which machines there are.
 	 */
 	async left(): Promise<readonly LeftCommand[]> {
 		const tool = this.#tool;
 		if (tool === undefined) throw new Error("there is no container tool to ask");
 		const networks = await this.#networks(tool).catch(() => undefined);
 		const machines = await this.#machines(tool);
-		const removal = (args: readonly string[]) => async () => {
-			await this.#call(tool, args, this.#callTimeout);
-		};
+		const left = (owner: string, ...args: readonly string[]): LeftCommand => ({
+			owner,
+			end: async () => {
+				await this.#call(tool, args, this.#callTimeout);
+			},
+		});
 		return [
 			...machines
 				.filter((entry) => given.machine.test(entry.id))
-				.map((entry) => ({
-					owner: labelled(entry) ?? mountedFor(entry),
-					end: removal(["delete", "--force", entry.id]),
-				})),
-			...(networks ?? [])
-				.filter((entry) => given.network.test(entry.id))
-				.map((entry) => ({ owner: labelled(entry) ?? "", end: removal(["network", "delete", entry.id]) })),
-			...(networks === undefined ? [{ owner: undefined, end: async () => {} }] : []),
+				.flatMap((entry) => {
+					const owner = mountedFor(entry);
+					return owner === undefined ? [] : [left(owner, "delete", "--force", entry.id)];
+				}),
+			...(networks?.filter((entry) => given.network.test(entry.id)) ?? []).map((entry) =>
+				left(labelled(entry), "network", "delete", entry.id),
+			),
+			...(networks === undefined ? [{ owner: "", end: async () => {} }] : []),
 		];
 	}
 
@@ -280,7 +276,11 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		const network = this.#network();
 		if (!given.network.test(network))
 			throw new WorkspaceError("invalid", `${network} is not a name Melian gives a network`);
-		const created = await this.#call(tool, ["network", "create", ...ownLabel(), network], this.#callTimeout);
+		const created = await this.#call(
+			tool,
+			["network", "create", "--label", `${ownerLabel}=${ownedName() ?? "unknown"}`, network],
+			this.#callTimeout,
+		);
 		if (created.code !== 0)
 			throw new WorkspaceError(
 				"unavailable",
@@ -326,7 +326,6 @@ export class ContainerAdapter implements WorkspaceAdapter {
 			"--rm",
 			"--name",
 			name,
-			...ownLabel(),
 			"--progress",
 			"none",
 			"--network",

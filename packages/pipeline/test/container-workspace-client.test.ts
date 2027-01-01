@@ -181,7 +181,9 @@ describe("the adapter's calls to the tool", () => {
 		async (stalled) => {
 			const self = { pid: process.pid, ppid: process.ppid, start: "" };
 			const owner = Owner.current([self])!.name().replace(`-${process.pid}-`, "-4000002-");
-			const entry = (id: string) => JSON.stringify([{ id, configuration: { labels: { "melian.owner": owner } } }]);
+			const mounts = [{ source: join(scratch, `melian-workspace-${owner}`, "copy-1") }];
+			const entry = (id: string) =>
+				JSON.stringify([{ id, configuration: { labels: { "melian.owner": owner }, mounts } }]);
 			writeFileSync(
 				tool,
 				`#!/bin/sh

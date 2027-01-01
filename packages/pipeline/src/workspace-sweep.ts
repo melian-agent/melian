@@ -23,9 +23,9 @@ export const ownerLabel = "melian.owner";
 const mounted: readonly string[] = [workspaceFolders.workspace, workspaceFolders.check];
 
 // One thing an adapter's tool still lists that a command runs in or may yet join: the owner it names, and the way to end
-// it for good. No owner means that the tool's answer does not say whose it is, so it may write any folder.
+// it for good. One whose owner does not parse could be anyone's, so it is never ended, and may write any folder.
 export interface LeftCommand {
-	readonly owner: string | undefined;
+	readonly owner: string;
 	readonly end: () => Promise<void>;
 }
 
@@ -57,8 +57,8 @@ export function ownedFolder(prefix: string, parent: string = tmpdir()): string {
 
 // Ends what a Melian that is gone left behind: each of its commands `adapter` still lists, then its folders. A folder a
 // command may still write stays: it goes only when a listing read after the endings holds nothing of its owner's, and
-// nothing whose owner is unknown. Whatever Melian cannot tell is a dead run's own stays too. It never throws, so it fails
-// no open.
+// nothing whose owner does not parse. Whatever Melian cannot tell is a dead run's own stays too. It never throws, so it
+// fails no open.
 export async function sweepWorkspaces(
 	adapter: Pick<WorkspaceAdapter, "left">,
 	processes: Processes = new ProcessTable(),
@@ -74,7 +74,7 @@ export async function sweepWorkspaces(
 		return;
 	}
 	if (!Owner.lists(table)) return;
-	const gone = (name = "") => {
+	const gone = (name: string) => {
 		const owner = Owner.parse(name);
 		return owner?.isHere() && owner.isGone(table) ? owner.pid : undefined;
 	};
@@ -87,7 +87,8 @@ export async function sweepWorkspaces(
 		}),
 	);
 	const still = left.some(({ waits }) => waits) ? await adapter.left?.().catch(() => undefined) : undefined;
-	const written = (pid: number) => still?.every(({ owner }) => owner !== undefined && gone(owner) !== pid) !== true;
+	const written = (pid: number) =>
+		still?.every(({ owner }) => Owner.parse(owner) !== undefined && gone(owner) !== pid) !== true;
 	for (const { path, pid, waits } of left)
 		if (!(waits && written(pid)) && ours(path)) await purge(path).catch(() => {});
 }

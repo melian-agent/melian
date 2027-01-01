@@ -198,7 +198,7 @@ describe("prepare", () => {
 		expect(tool.calls).toEqual([["network", "create", "--label", ownLabel, "melian-prepare-test"]]);
 		scope.start({ ...request, reach: "internet-and-host" }, () => {});
 		const args = tool.spawns[0]!;
-		expect(args.slice(8, 10)).toEqual(["--network", "melian-prepare-test"]);
+		expect(args.slice(6, 8)).toEqual(["--network", "melian-prepare-test"]);
 		expect(args.filter((arg) => arg === "--network")).toHaveLength(1);
 		tool.calls.length = 0;
 		await scope.close();
@@ -319,8 +319,6 @@ describe("start", () => {
 			"--rm",
 			"--name",
 			"melian-ws-test",
-			"--label",
-			ownLabel,
 			"--progress",
 			"none",
 			"--network",
@@ -619,6 +617,17 @@ describe("what an earlier Melian left", () => {
 	const by = (pid: number) => Owner.current([self])!.name().replace(`-${process.pid}-`, `-${pid}-`);
 	const labelled = (id: string, labels: unknown) => ({ id, configuration: { id, labels } });
 	const owned = (id: string, owner: string) => labelled(id, { "melian.owner": owner });
+	const mounting = (id: string, ...sources: unknown[]) => ({
+		id,
+		configuration: { id, labels: {}, mounts: sources.map((source) => ({ source, destination: "/work" })) },
+	});
+	// A machine as Melian starts one: it mounts its memory and one copy in a run's folder.
+	const running = (id: string, owner: string, parent = "/tmp") =>
+		mounting(id, "tmpfs", `${parent}/melian-workspace-${owner}/copy-1`);
+	const relabelled = (machine: ReturnType<typeof mounting>, labels: unknown) => ({
+		...machine,
+		configuration: { ...machine.configuration, labels },
+	});
 	const list = (entries: unknown[]): ToolResult => ({ code: 0, stdout: JSON.stringify(entries), stderr: "" });
 
 	let folders: string;
@@ -668,15 +677,11 @@ describe("what an earlier Melian left", () => {
 		mkdirSync(join(folders, name, "copy-1"), { recursive: true });
 		return name;
 	};
-	const mounting = (id: string, ...sources: unknown[]) => ({
-		id,
-		configuration: { id, labels: {}, mounts: sources.map((source) => ({ source, destination: "/work" })) },
-	});
 
 	// Issue 940: nothing ended the machine of a Melian that died, so its command ran until a person stopped it.
 	it("is ended by the next sweep, each network after the machines, and a live Melian's stays", async () => {
 		const { adapter, removals } = await holding(
-			[owned("melian-ws-live", by(live)), owned("melian-ws-dead", by(dead))],
+			[running("melian-ws-live", by(live)), running("melian-ws-dead", by(dead))],
 			[owned("melian-prepare-live", by(live)), owned("melian-prepare-dead", by(dead))],
 		);
 		await sweepWorkspaces(adapter, table, folders);
@@ -686,38 +691,34 @@ describe("what an earlier Melian left", () => {
 		]);
 	});
 
-	it("ends what the adapter's own labels name, once their maker is gone", async () => {
+	it("ends what the adapter itself makes, once its maker is gone", async () => {
 		const maker = new FakeTool();
 		const making = await ContainerAdapter.find(maker.options());
-		making.start(request, () => {});
+		making.start({ ...request, directory: join(folders, folder(), "copy-1") }, () => {});
 		await making.prepare();
-		const label = (args: readonly string[]) => {
-			const [key, value] = args[args.indexOf("--label") + 1]!.split("=");
-			return { [key!]: value!.replace(`-${process.pid}-`, `-${dead}-`) };
-		};
+		const [run, create] = [maker.spawns[0]!, maker.calls.at(-1)!];
+		const source = /source=([^,]+)/.exec(run[run.indexOf("--mount") + 1]!)![1];
+		const [key, value] = create[create.indexOf("--label") + 1]!.split("=");
 		const { adapter, removals } = await holding(
-			[labelled("melian-ws-test", label(maker.spawns[0]!))],
-			[labelled("melian-prepare-test", label(maker.calls.at(-1)!))],
+			[mounting("melian-ws-test", source)],
+			[labelled("melian-prepare-test", { [key!]: value!.replace(`-${process.pid}-`, `-${dead}-`) })],
 		);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toHaveLength(2);
 	});
 
-	// A label is whatever its writer chose, and the tool would read a machine named --all as every machine.
+	// The tool would read a machine named --all as every machine.
 	it.each([
-		["a name Melian gives no machine", owned("database", by(dead))],
-		["a name that holds one Melian gives", owned("my-melian-ws-1", by(dead))],
-		["a name that reads as an option", owned("--all", by(dead))],
-		["a name past the length Melian gives", owned(`melian-ws-${"a".repeat(65)}`, by(dead))],
-		["no label", labelled("melian-ws-1", {})],
-		["an owner of an earlier form", owned("melian-ws-1", `${dead}@1766000000000`)],
-		["an owner on another host", owned("melian-ws-1", by(dead).replace(/^.{16}/, "0".repeat(16)))],
-		["an owner with a line added", owned("melian-ws-1", `${by(dead)}\nmelian-ws-2`)],
-		["an owner that is not text", labelled("melian-ws-1", { "melian.owner": [by(dead)] })],
-		["the owner under another label", labelled("melian-ws-1", { owner: by(dead) })],
-		["an owner whose pid is in use again", owned("melian-ws-1", by(live))],
+		["a name Melian gives no machine", running("database", by(dead))],
+		["a name that holds one Melian gives", running("my-melian-ws-1", by(dead))],
+		["a name that reads as an option", running("--all", by(dead))],
+		["a name past the length Melian gives", running(`melian-ws-${"a".repeat(65)}`, by(dead))],
+		["a dead run's label and no mount", relabelled(mounting("melian-ws-1"), { "melian.owner": by(dead) })],
+		["an owner on another host", running("melian-ws-1", by(dead).replace(/^.{16}/, "0".repeat(16)))],
+		["an owner with a line added", running("melian-ws-1", `${by(dead)}\nmelian-ws-2`)],
+		["an owner whose pid is in use again", running("melian-ws-1", by(live))],
 	])("leaves a machine with %s, and ends the dead run's beside it", async (_, machine) => {
-		const { adapter, removals } = await holding([machine, owned("melian-ws-dead", by(dead))]);
+		const { adapter, removals } = await holding([machine, running("melian-ws-dead", by(dead))]);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
 	});
@@ -736,7 +737,7 @@ describe("what an earlier Melian left", () => {
 
 	it("takes names of the longest form Melian gives", async () => {
 		const [machine, network] = [`melian-ws-${"a".repeat(64)}`, `melian-prepare-${"a".repeat(64)}`];
-		const { adapter, removals } = await holding([owned(machine, by(dead))], [owned(network, by(dead))]);
+		const { adapter, removals } = await holding([running(machine, by(dead))], [owned(network, by(dead))]);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([
 			["delete", "--force", machine],
@@ -744,51 +745,90 @@ describe("what an earlier Melian left", () => {
 		]);
 	});
 
-	// Findings R1 and 3ae391bc147a39e1: an earlier build named a folder for its owner and put no label on the machine that
-	// writes it, so the folder went while the machine ran on.
-	it("ends an earlier build's machine, by the folder it mounts, before that folder goes", async () => {
-		const name = folder();
-		const machine = mounting("melian-ws-1", "tmpfs", join(folders, name, "copy-1"));
-		const { adapter, removals } = await holding([machine]);
+	// Findings R1, 3ae391bc147a39e1, d0dc54d74fb0eb39, 204e77ce87499616 and 34b58f82356af086: a label that was absent or
+	// named no owner hid the folder the machine writes, which went while the machine ran on.
+	it.each([
+		["no label, as an earlier build's has", {}],
+		["null for its labels", null],
+		["a list for its labels", []],
+		["a label that names no owner", { "melian.owner": "unknown" }],
+		["a label that is no text", { "melian.owner": [by(dead)] }],
+		["a live run's label", { "melian.owner": by(live) }],
+	])("ends a machine with %s, by the folder it mounts, before that folder goes", async (_, labels) => {
+		const machine = mounting("melian-ws-1", "tmpfs", join(folders, folder(), "copy-1"));
+		const { adapter, removals } = await holding([relabelled(machine, labels)]);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([["delete", "--force", "melian-ws-1"]]);
 		expect(readdirSync(folders)).toEqual([]);
 	});
 
-	it("leaves an unlabelled machine that mounts a live run's folder", async () => {
-		const { adapter, removals } = await holding([mounting("melian-ws-1", join(folders, folder(live), "copy-1"))]);
+	// The tool may list /private/var for /var, and a run may have had another temporary directory than this one.
+	it.each(["/var/folders/T", "/private/var/folders/T", "/Users/someone/elsewhere"])(
+		"ends a dead run's machine and keeps a live one's, where their folders are in %s",
+		async (parent) => {
+			const { adapter, removals } = await holding([
+				running("melian-ws-dead", by(dead), parent),
+				running("melian-ws-live", by(live), parent),
+			]);
+			await sweepWorkspaces(adapter, table, folders);
+			expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
+		},
+	);
+
+	// A reused pid reads as live too.
+	it("leaves a machine that mounts a live run's folder, whatever its label", async () => {
+		const machine = relabelled(running("melian-ws-1", by(live)), { "melian.owner": by(dead) });
+		const { adapter, removals } = await holding([machine]);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([]);
 	});
 
+	// Finding efb769a66c8522ea: a mount above or below the copy read as a mount of no run's folder.
+	const ofDead = `/tmp/melian-workspace-${by(dead)}`;
 	it.each([
 		["no configuration", { id: "melian-ws-1" }],
 		["a null configuration", { id: "melian-ws-1", configuration: null }],
-		["null labels and no mounts", labelled("melian-ws-1", null)],
-		["no mounts", labelled("melian-ws-1", {})],
-		["a null mount", { id: "melian-ws-1", configuration: { labels: {}, mounts: [null] } }],
-		["a mount with no source beside one with", mounting("melian-ws-1", "/elsewhere/copy-1", undefined)],
-		[
-			"two runs' folders mounted",
-			mounting(
-				"melian-ws-1",
-				`/tmp/melian-workspace-${by(dead)}/copy-1`,
-				`/tmp/melian-workspace-${by(live)}/copy-1`,
-			),
-		],
-	])("keeps every mounted folder for a machine with %s, and still ends the dead run's", async (_, machine) => {
+		["no list of mounts", labelled("melian-ws-1", {})],
+		["a null mount", { id: "melian-ws-1", configuration: { mounts: [null] } }],
+		["a mount with no source beside the copy", mounting("melian-ws-1", `${ofDead}/copy-1`, undefined)],
+		["a folder above every run's mounted", mounting("melian-ws-1", "tmpfs", "/")],
+		["the run's whole folder mounted", mounting("melian-ws-1", ofDead)],
+		["a folder inside the copy mounted", mounting("melian-ws-1", `${ofDead}/copy-1/src`)],
+		["another folder mounted beside the copy", mounting("melian-ws-1", `${ofDead}/copy-1`, "/tmp")],
+		["a copy mounted in a folder that names no owner", running("melian-ws-1", "aB3xYz")],
+	])("leaves a machine with %s, keeps every mounted folder, and ends the dead run's", async (_, machine) => {
 		const name = folder();
-		const { adapter, removals } = await holding([machine, owned("melian-ws-dead", by(dead))]);
+		const { adapter, removals } = await holding([machine, running("melian-ws-dead", by(dead))]);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
 		expect(readdirSync(folders)).toEqual([name]);
 	});
 
+	// Finding 2a2da127723d2560: an earlier build's network may be all there is to see of a machine still being made.
 	it.each([
-		["mounts no run's folder", mounting("melian-ws-1", "tmpfs", "/Users/someone/project")],
-		["mounts nothing", mounting("melian-ws-1")],
+		["an earlier build's label", owned("melian-prepare-1", `${dead}@1766000000000`)],
+		["no label", labelled("melian-prepare-1", {})],
+		["labels Melian cannot read", labelled("melian-prepare-1", null)],
+		["no configuration", { id: "melian-prepare-1" }],
+		["a null configuration", { id: "melian-prepare-1", configuration: null }],
+		["a label that is no text", labelled("melian-prepare-1", { "melian.owner": [by(dead)] })],
+	])("leaves a network with %s, and keeps every mounted folder", async (_, network) => {
+		const name = folder();
+		const { adapter, removals } = await holding([], [network]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([]);
+		expect(readdirSync(folders)).toEqual([name]);
+	});
+
+	it.each([
 		["is not Melian's, whatever its shape", { id: "database" }],
-		["names an owner on another host", owned("melian-ws-1", by(dead).replace(/^.{16}/, "0".repeat(16)))],
+		["mounts nothing", mounting("melian-ws-1")],
+		["mounts its own memory alone", mounting("melian-ws-1", "tmpfs", "tmpfs")],
+		[
+			"mounts the folder of a run on another host",
+			running("melian-ws-1", by(dead).replace(/^.{16}/, "0".repeat(16))),
+		],
+		["mounts a live run's folder", running("melian-ws-1", by(live))],
 	])("leaves a machine that %s, and it keeps no folder", async (_, machine) => {
 		folder();
 		const { adapter, removals } = await holding([machine]);
@@ -803,7 +843,8 @@ describe("what an earlier Melian left", () => {
 		let lists = 0;
 		const tool = await holding([], [], (args) => {
 			if (args.startsWith("network list")) lists += 1;
-			if (lists === 2 && tool.held.machines.length === 0) tool.held.machines.push(owned("melian-ws-late", by(dead)));
+			if (lists === 2 && tool.held.machines.length === 0)
+				tool.held.machines.push(running("melian-ws-late", by(dead)));
 		});
 		await sweepWorkspaces(tool.adapter, table, folders);
 		expect(readdirSync(folders)).toEqual([name]);
@@ -822,7 +863,7 @@ describe("what an earlier Melian left", () => {
 		["are no list", list([{}])],
 	])("ends the machines and keeps the folders when the networks %s", async (_, answer) => {
 		const name = folder();
-		const { answers, adapter, removals } = await holding([owned("melian-ws-dead", by(dead))]);
+		const { answers, adapter, removals } = await holding([running("melian-ws-dead", by(dead))]);
 		answers.set("network list --format json", answer);
 		await (await adapter.left()).at(-1)!.end();
 		await sweepWorkspaces(adapter, table, folders);
@@ -845,9 +886,13 @@ describe("what an earlier Melian left", () => {
 	it("keeps the folder of a machine the tool did not delete, and removes one whose machine another Melian deleted", async () => {
 		const name = folder();
 		folder(dead + 1);
-		const tool = await holding([owned("melian-ws-1", by(dead)), owned("melian-ws-2", by(dead + 1))], [], (args) => {
-			if (args === "delete --force melian-ws-2") tool.held.machines.pop();
-		});
+		const tool = await holding(
+			[running("melian-ws-1", by(dead)), running("melian-ws-2", by(dead + 1))],
+			[],
+			(args) => {
+				if (args === "delete --force melian-ws-2") tool.held.machines.pop();
+			},
+		);
 		tool.held.refused.push("melian-ws-1", "melian-ws-2");
 		await sweepWorkspaces(tool.adapter, table, folders);
 		expect(readdirSync(folders)).toEqual([name]);
@@ -857,7 +902,7 @@ describe("what an earlier Melian left", () => {
 	it("gives every call of a sweep 30 seconds", async () => {
 		folder();
 		const { calls, timeouts, adapter } = await holding(
-			[owned("melian-ws-dead", by(dead))],
+			[running("melian-ws-dead", by(dead))],
 			[owned("melian-prepare-dead", by(dead))],
 		);
 		await sweepWorkspaces(adapter, table, folders);
