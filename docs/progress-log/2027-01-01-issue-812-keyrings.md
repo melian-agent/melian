@@ -17,3 +17,5 @@ Four reviews read d93818d0f. None got past the filter. One commit answers each f
 - **A change to the script alone moved no code version,** so an old probing run could have been reused. It is the first of the four failures in [the identity guideline](../guidelines/identity.md): an input that the key does not hold. The script's hash is now recorded with the modules.
 - **No test saw whether the package ships the script.** One now reads npm's own listing, with the file's mode.
 - **A folder passed for the script.** It must now be a file.
+
+The round of those fixes, at 1b8bdda0b, found that no test held the rule in `.gitattributes` that keeps the script's line endings. The checkout test now holds a script too, and fails without the rule.
