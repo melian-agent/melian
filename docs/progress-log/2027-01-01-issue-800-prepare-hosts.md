@@ -18,8 +18,8 @@ Four reviews read daebb3252. None reached past the named hosts. One commit or tw
 - **The text said that a command which outlives its kills reaches nothing.** A connection it already holds stays open. The text now says so.
 - Three gaps in tests, and a decision that still named this issue for Docker.
 
-One report stands. A kept result doesn't depend on what the host's own programs and opened directories hold, by the maintainer's ruling of 2026-12-12 on [issue #779](https://github.com/melian-agent/melian/issues/779).
-
 ## The round of the proxy rule
 
 It blocked, at 6f2b05dd3. Seven reports said that a second workspace could borrow the first one's hosts, by reading its files. That was to be [issue #813](https://github.com/melian-agent/melian/issues/813)'s own pull request. But this change is what gave the gap a network, so its fix is here. Three real-sandbox tests failed first: a command that borrows a live ID, two installs at once, and a temporary folder that is a link.
+
+The round after that, at 227a39525, raised the kept result again, in a dozen forms: when the proxy is read, which session read it, and what the host's folders hold. It was the third round on that one class. So no result is kept under sandbox-runtime now, and `keeps` is a constant there. One more test was missing: that showing a command the proxy's socket takes no denial away.
