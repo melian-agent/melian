@@ -1,17 +1,22 @@
 import { isDeepStrictEqual } from "node:util";
 import {
+	type Changeset,
 	ConfigError,
 	describeStoppedShort,
+	type Finding,
 	LensError,
 	type LensPayload,
+	type ReviewProvider,
 	type ReviewStatus,
 	Revision,
+	type Severity,
 	SharedRecord,
 	StandardsError,
+	stricter,
 	type Verdict,
 	visibleText,
 } from "@melian-agent/core";
-import { type DecidedRounds, decideRecords, type Io, NoRoundError } from "./commands.ts";
+import { type DecidedRounds, decideRecords, type Io, NoRoundError, ReviewSource } from "./commands.ts";
 import { RecordSource } from "./record-source.ts";
 import { CliError } from "./repository.ts";
 import { checkApproved, fetchedPullRequest, gitHubFor } from "./target.ts";
@@ -31,6 +36,8 @@ export type DecidedStatus = ReviewStatus & {
 	readonly files?: { readonly changed: number; readonly read: number };
 	// The files still owed a read where that keeps the status from success, which one more review of them settles.
 	readonly owed?: readonly string[];
+	// The findings that keep it from success whatever is read, until a person answers each or its code changes.
+	readonly waits?: readonly string[];
 };
 
 type Expected = {
@@ -71,42 +78,150 @@ export class PullRequestStatus {
 	// Decides the status and sets it on the head, then decides again and sets it again while the answer moved, with the
 	// records or with the base's policy. So of two writers, the last to write says what both say. With `decided` it throws
 	// where the records give no status and sets none for it, naming the one it had set, if any.
-	async post({ decided = false }: { readonly decided?: boolean } = {}): Promise<DecidedStatus> {
-		let { status, set } = await this.#read();
+	async post({
+		decided = false,
+		url,
+	}: {
+		readonly decided?: boolean;
+		readonly url?: string | undefined;
+	} = {}): Promise<DecidedStatus> {
+		let { status, set, branch } = await this.#read(url);
 		let was = "";
 		for (let turn = 0; ; turn += 1) {
 			if (decided && status.repository === null) throw new CliError(`${was}${status.description}`);
 			await set();
-			const after = await this.#read();
-			if (after.status.head !== status.head || isDeepStrictEqual(after.status, status)) return status;
-			if (turn === settling) throw new CliError("the pull request's records keep moving; decide its status again");
+			const after = await this.#read(url, true);
+			// The status stays with the commit it was set for, so a pull request at another head or approved base since leaves
+			// nothing to set again.
+			const rebased = this.#expect.at !== undefined && after.status.base !== status.base;
+			if (after.status.head !== status.head) return status;
+			// What was set last is known to be of old rules or records here, so it must not stay green.
+			if (after.branch !== branch) {
+				await after.set(unread("it moved to another branch; decide its status again"));
+				throw new CliError(`the pull request moved to ${after.branch} while its status was set; decide it again`);
+			}
+			if (rebased || isDeepStrictEqual(after.status, status)) return status;
+			if (turn === settling) {
+				await after.set(unread("its records kept moving; decide its status again"));
+				throw new CliError("the pull request's records keep moving; decide its status again");
+			}
 			was = `it was set to ${status.state}, and then could not be decided again: `;
 			({ status, set } = after);
 		}
 	}
 
-	// The status the records give now, and what sets it.
-	async #read(): Promise<{
+	// `provider` for publishing a review whose own status is `own`. Every review the repository shares decides that one
+	// instead, linked where the publication links it, and so it does any pass or failure, in case that review changed since.
+	// An error of the publication's own, such as that it could not post, is set as it is. `told` is handed each status the
+	// shared reviews decided.
+	over(provider: ReviewProvider, own: () => ReviewStatus, told: (status: DecidedStatus) => void) {
+		const instead: Partial<ReviewProvider> = {
+			setStatus: async (revision, given, url, ...rest) => {
+				if (given.state === "error" && !isDeepStrictEqual(given, own()))
+					return provider.setStatus(revision, given, url, ...rest);
+				told(await this.post({ url }));
+			},
+			// The status that stands may have been decided before a record landed, so none is taken as set already.
+			getStatus: async () => undefined,
+		};
+		// Each other method is called on the provider itself, whose private fields no other object holds.
+		return new Proxy(provider, {
+			get: (target, name) => {
+				const from = name in instead ? instead : target;
+				const value: unknown = Reflect.get(from, name, from);
+				return typeof value === "function" ? value.bind(target) : value;
+			},
+		});
+	}
+
+	// Whether the repository shares a review of the pull request at `head`, whichever branch it merged into then.
+	static async shares(io: Io, number: number, changeset: Changeset, head: string): Promise<boolean> {
+		const { store } = await RecordSource.ofTarget("git:origin", `#${number}`, io, changeset.repoRoot);
+		const { records } = await store.read(changeset, io.env);
+		return records.some((each) => `${SharedRecord.parseEnvelope(each).revision}`.endsWith(`..${head}`));
+	}
+
+	// The findings `own`, a review this machine holds, would post and that the shared reviews do not hold as strictly, nor a
+	// shared dismissal that applies closes. The status could turn green over one that blocks. Both are read by the rules the
+	// pull request's branch has now, as the status is, not by those this clone last fetched.
+	async unshared(own: Verdict): Promise<readonly Finding[]> {
+		const strictest = ["block", "acknowledge", "advisory"] as const;
+		if (strictest.every((resolution) => own.findings[resolution].length === 0)) return [];
+		const { changeset } = await this.#fetched(await gitHubFor(this.#io.cwd, this.#io.env));
+		const decided = await this.#decide(changeset).catch((error) => {
+			if (error instanceof NoRoundError) return { rounds: [], records: [] };
+			throw error;
+		});
+		const source = { kind: "revision", commit: await changeset.namedBase() } as const;
+		const closing = await ReviewSource.of(changeset, source).naming(decided.records);
+		const verdicts = decided.rounds.map(({ read }) => read.verdict);
+		const dismissed = verdicts.flatMap((verdict) => verdict.dismissed);
+		// The findings the shared reviews hold at each resolution so far, or at a stricter one, and the reports merged into them.
+		const held = new Set<string>();
+		const merged: Report[] = [];
+		return strictest.flatMap((resolution) => {
+			for (const finding of verdicts.flatMap(({ findings }) => findings[resolution])) {
+				held.add(finding.id);
+				merged.push(...reportsOf(finding));
+			}
+			// A dismissal is compared with the finding by the lines each cites. A report merged into it keeps none, so that one
+			// must be dismissed in the same merged finding. A report merged into another is there as no more than it says itself.
+			return own.findings[resolution].filter(
+				(finding) =>
+					!reportsOf(finding).every((report) => {
+						if (held.has(report.id) || merged.some((each) => backs(each, report))) return true;
+						if (report.id === finding.id) return closing(finding).length > 0;
+						return dismissed
+							.filter((each) => each.reportIds().includes(finding.id))
+							.flatMap(reportsOf)
+							.some((each) => backs(each, report));
+					}),
+			);
+		});
+	}
+
+	// The pull request as it is now, with the rules of the branch it merges into. Throws where it left the approved base and
+	// head, unless it is read `again` only to see whether it moved.
+	async #fetched(provider: ReviewProvider, again = false) {
+		const fetched = await fetchedPullRequest(this.#io.cwd, provider, this.#number);
+		const { at } = this.#expect;
+		if (at !== undefined && !again)
+			await checkApproved(fetched.pullRequest, fetched.changeset, at, "its status was not decided");
+		return fetched;
+	}
+
+	// Every shared round of the revision `fetched` holds, by the rules of its base, whatever the clone's refs say by now.
+	#decide(fetched: Changeset): Promise<DecidedRounds> {
+		return decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true, fetched });
+	}
+
+	// The status the records give now, and what sets it and for which branch.
+	async #read(
+		link?: string,
+		again = false,
+	): Promise<{
 		readonly status: DecidedStatus;
-		readonly set: () => Promise<void>;
+		readonly set: (instead?: ReviewStatus) => Promise<void>;
+		readonly branch: string;
 	}> {
 		const provider = await gitHubFor(this.#io.cwd, this.#io.env);
-		const { pullRequest, changeset } = await fetchedPullRequest(this.#io.cwd, provider, this.#number);
-		const { at: approved, round } = this.#expect;
-		if (approved !== undefined) await checkApproved(pullRequest, changeset, approved, "its status was not decided");
+		const { pullRequest, changeset } = await this.#fetched(provider, again);
+		const { round } = this.#expect;
 		const at = { base: changeset.revision.base, head: changeset.revision.head };
 		// Naming the store is no read of it, so a fork's or another repository's fails the command and sets nothing.
 		const { repository, head } = pullRequest;
 		const repositories = { repository, head: head.repository };
 		await RecordSource.ofPullRequest(this.#store, repositories, "--records", changeset.repoRoot, this.#io.cwd);
-		const url = `https://github.com/${repository.owner}/${repository.name}/pull/${this.#number}`;
+		const url = link ?? `https://github.com/${repository.owner}/${repository.name}/pull/${this.#number}`;
 		const given = (status: DecidedStatus) => ({
 			status,
-			set: () => provider.setStatus(at.head, { state: status.state, description: status.description }, url, at.base),
+			branch: pullRequest.base.ref,
+			set: ({ state, description }: ReviewStatus = status) =>
+				provider.setStatus(at.head, { state, description }, url, at.base),
 		});
 		let decided: DecidedRounds;
 		try {
-			decided = await decideRecords(this.#io, `#${this.#number}`, this.#store, { pooled: true });
+			decided = await this.#decide(changeset);
 		} catch (error) {
 			// An answer that lacks the round it must hold is too old to say anything. Any other failure is of the present.
 			if (round !== undefined && error instanceof NoRoundError) throw error;
@@ -116,6 +231,20 @@ export class PullRequestStatus {
 			throw new CliError(`melian/state does not hold round ${round}, so no status was decided`);
 		return given({ ...pooled(decided, changeset.revision), repository: decided.repository, ...at });
 	}
+}
+
+type Report = { readonly id: string; readonly severity?: Severity | undefined };
+
+// Each live report `finding` holds, its own first. It also lists, for context, dismissed reports it never absorbed.
+const reportsOf = (finding: Finding): Report[] => [
+	{ id: finding.id, severity: finding.original() },
+	...(finding.properties.alsoReportedAs ?? []).filter((other) => other.dismissed !== true),
+];
+
+// Whether `shared` is the same report as `own`, and as no milder one. One of an unknown severity could have been the
+// mildest there and the worst here.
+export function backs({ id, severity = "nit" }: Report, own: Report): boolean {
+	return id === own.id && stricter(severity, own.severity ?? "P0") === severity;
 }
 
 // Why the records decide nothing, from what reading them threw. A policy that does not load is named by its code alone,
@@ -141,7 +270,7 @@ const waysOut = {
 export function pooled(
 	{ rounds, records }: Pick<DecidedRounds, "rounds" | "records">,
 	revision: Revision,
-): ReviewStatus & Pick<DecidedStatus, "files" | "owed"> {
+): ReviewStatus & Pick<DecidedStatus, "files" | "owed" | "waits"> {
 	const read = new Set(
 		records
 			.map((each) => SharedRecord.parseEnvelope(each))
@@ -176,13 +305,16 @@ export function pooled(
 	// says nothing of the files owed, so one that owes some speaks first.
 	const impasse = rounds.find(({ read }) => read.impasse !== undefined)?.read.impasse;
 	if (impasse !== undefined) return { ...unread(waysOut[impasse]), files };
-	const first = rounds.find(({ read }) => read.owed.length > 0) ?? rounds[0]!;
+	const waiting = rounds.find(({ read }) => read.waits !== undefined);
+	const first = rounds.find(({ read }) => read.owed.length > 0) ?? waiting ?? rounds[0]!;
 	const { owed } = first.read;
+	const waits = waiting?.read.waits;
 	const gaps = [first, ...rounds].flatMap(({ read }) => read.verdict.notRun);
 	const why = gaps.find(({ name }) => name === "records")?.reason ?? `${gaps[0]!.name} did not run`;
 	return {
 		...unread(why.replace(/^round [0-9a-f]{64} (at its basis [0-9a-f]{40} )?/, "")),
 		files,
 		...(owed.length === 0 ? {} : { owed }),
+		...(waits === undefined ? {} : { waits }),
 	};
 }

@@ -1,0 +1,1401 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "2683a4f8b0910c57783408b4235e20c3ca4c856a",
+		"head": "f3365205cd8a3e03236e63b8e7fc0066cf99837e"
+	},
+	"claimsIn": [
+		"packages/core/src/standards.ts",
+		"packages/core/src/standards-lookup.ts",
+		"packages/pipeline/src/lens-tools.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "e9fab575a333cddd59e336a7ac9af048d5753447e4c3916cd7895800f887b329",
+	"mutants": [
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 39,
+			"column": 22,
+			"endLine": 39,
+			"endColumn": 45,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "line + lines.length + 1",
+			"status": "generated",
+			"id": "74f494e30fa62ae99fbc58bf21db87e25a35b25e1ad6491332313c7de82144d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 39,
+			"column": 22,
+			"endLine": 39,
+			"endColumn": 41,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "line - lines.length",
+			"status": "generated",
+			"id": "d286acbcab6207ab984bd2325c7524a11ab6245ea93d36bb92f52a9b79983c47",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers each line, and leaves out what follows a last newline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 40,
+			"column": 18,
+			"endLine": 40,
+			"endColumn": 85,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "88e31228e6759a8be34b1d40ab0fd402272ec86773862cfcb3315689d988e3ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers each line, and leaves out what follows a last newline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 40,
+			"column": 35,
+			"endLine": 40,
+			"endColumn": 85,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7fa1580fbd7b781fa7269f03a465b3ea8ed8e620133c267e41cca3b54e08f9b7"
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 40,
+			"column": 45,
+			"endLine": 40,
+			"endColumn": 57,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "line - index",
+			"status": "generated",
+			"id": "5449f375634e88be42ddbb163f2f6bd6c42d6a1231a0cc6e3e0128df419530b8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers each line, and leaves out what follows a last newline"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 50,
+			"column": 14,
+			"endLine": 50,
+			"endColumn": 43,
+			"mutatorName": "MethodExpression",
+			"replacement": "Math.min(startLine - line, 0)",
+			"status": "generated",
+			"id": "6b7d21fcdb2c2691ddb3c98a5d0e1191ca0603954f11f630ad6590019801adba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 50,
+			"column": 23,
+			"endLine": 50,
+			"endColumn": 39,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "startLine + line",
+			"status": "generated",
+			"id": "225c13c8eea8d8ce3601987cac4d99a912f714c438a84068f57c8382fcb43045",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 51,
+			"column": 33,
+			"endLine": 51,
+			"endColumn": 66,
+			"mutatorName": "MethodExpression",
+			"replacement": "rows",
+			"status": "generated",
+			"id": "febf254adee5f70dd65df9a73c357bd7917335fa1221dc7488705e8ae93d2f9e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 51,
+			"column": 50,
+			"endLine": 51,
+			"endColumn": 65,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "from - maxLines",
+			"status": "generated",
+			"id": "0d9fa342c435b9a42c6509634a8c8d44e809a127750c3bf3bdb5b07cbfb62a24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 52,
+			"column": 14,
+			"endLine": 52,
+			"endColumn": 26,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "from - count",
+			"status": "generated",
+			"id": "a09e8d6d8086748165034502e39d590bf06a7d39fe9d0080fbe41c5316bb73b1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 53,
+			"column": 8,
+			"endLine": 53,
+			"endColumn": 70,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5610534322140cd4bfc70b3799b86a607bdcd31b10764ed90fdcf5a69b627776",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 53,
+			"column": 20,
+			"endLine": 53,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6ddabf9ef1231a7eeee12482b099d8c2b10247499581643e0909f78515639b62",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 53,
+			"column": 20,
+			"endLine": 53,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f972069a124d3196dc41d804bfe089463bcc4969a377ecc7d17f573f52624f47",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 53,
+			"column": 20,
+			"endLine": 53,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "next <= rows.length",
+			"status": "generated",
+			"id": "6ed90e919a2f4b341f3e97dfeffbaa35f76cec074872f17a5210c0fe048527d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 53,
+			"column": 20,
+			"endLine": 53,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "next >= rows.length",
+			"status": "generated",
+			"id": "58757a620320dcd8f5d42ad6b072331e99b239a1079a42d46a2089899dceca33",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 53,
+			"column": 41,
+			"endLine": 53,
+			"endColumn": 62,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "762274e5a2d9e77162199be563825f08fb636b858733cf452ba702f0796f01d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards-lookup.ts",
+			"line": 53,
+			"column": 49,
+			"endLine": 53,
+			"endColumn": 60,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "line - next",
+			"status": "generated",
+			"id": "f67ad1b1de73b09e74b3363f1c4ced5a17423ef01b1bd2ac5426e17c855fc8e1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/standards-lookup.test.ts",
+					"path": [
+						"pageOf",
+						"numbers and pages from the line the text starts at in its file, and from there when asked for less"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 300,
+			"column": 5,
+			"endLine": 308,
+			"endColumn": 5,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "6e56a29b22ddae1ba34680cb2104ad851d04929d1ef58d4f2fd7a416f6374cf0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a whole file by its first heading, and by its path when it has none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 301,
+			"column": 5,
+			"endLine": 307,
+			"endColumn": 6,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a6dd6b8d94d9f76ebbbfecf7932cf7776137a4b2c5e6b88926020c12f7168947",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a whole file by its first heading, and by its path when it has none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 315,
+			"column": 2,
+			"endLine": 315,
+			"endColumn": 67,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "line -= content.slice(from, heading.start).split(\"\\n\").length - 1",
+			"status": "generated",
+			"id": "ee306d22bcacb3174e14b8d99dc153041b96bb59b6b39f4a6c611fd357484c0a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"takes a section up to the next heading of its depth, and reads no heading inside a code fence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 315,
+			"column": 10,
+			"endLine": 315,
+			"endColumn": 67,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "content.slice(from, heading.start).split(\"\\n\").length + 1",
+			"status": "generated",
+			"id": "43b6bc5caeea133f0834c07d61b6f30ebe1740d96c12d3a4093cf23e34241988",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"takes a section up to the next heading of its depth, and reads no heading inside a code fence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 315,
+			"column": 10,
+			"endLine": 315,
+			"endColumn": 44,
+			"mutatorName": "MethodExpression",
+			"replacement": "content",
+			"status": "generated",
+			"id": "488aab5e53f0dbf6ef63a970652682e2475d9edeb1ce1a84c1046c3d3723bcab",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"takes a section up to the next heading of its depth, and reads no heading inside a code fence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 315,
+			"column": 51,
+			"endLine": 315,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "308549024e40a788b45f9fd21326cc06c74a3126836c5667e339d3768c974a40"
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 340,
+			"column": 8,
+			"endLine": 340,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9731608de5504332b185b98e1ee86731f177a845f76ba0a4f6856b183528ffc9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a whole file by its first heading, and by its path when it has none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 340,
+			"column": 8,
+			"endLine": 340,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d01d83f58d19e3f069357683d9847539ac93af1c882b39788ce1d194bea094cf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a section by its heading's text, without its markup, and lists a long title cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 340,
+			"column": 8,
+			"endLine": 340,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "title.length >= maxTitle",
+			"status": "generated",
+			"id": "67f862313266d38142acc5e57d4229cf289ae2d7b95e0f25205e29ac93850623",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a section by its heading's text, without its markup, and lists a long title cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 340,
+			"column": 8,
+			"endLine": 340,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "title.length <= maxTitle",
+			"status": "generated",
+			"id": "162665efe5601249ac4dadbaf15c4fa075432c445537d3c355f5e6e9cd3079d0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a whole file by its first heading, and by its path when it has none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 340,
+			"column": 34,
+			"endLine": 340,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "73525483a5c5353cdbcfc4baec12d2c624237a13f61d33592f56a5cf6272f00b"
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 340,
+			"column": 37,
+			"endLine": 340,
+			"endColumn": 61,
+			"mutatorName": "MethodExpression",
+			"replacement": "title",
+			"status": "generated",
+			"id": "2e7c33c354d6be48ecc80caa18b7ecc0af952695d3fa5dd5650ec0ba447d42d3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a section by its heading's text, without its markup, and lists a long title cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 340,
+			"column": 70,
+			"endLine": 340,
+			"endColumn": 88,
+			"mutatorName": "Regex",
+			"replacement": "/[\\ud800-\\udbff]/",
+			"status": "generated",
+			"id": "f2c046aaa3e9051e9869bc69766bef06d0105c506ab744c89e6f69724c24b347",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a section by its heading's text, without its markup, and lists a long title cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 340,
+			"column": 70,
+			"endLine": 340,
+			"endColumn": 88,
+			"mutatorName": "Regex",
+			"replacement": "/[^\\ud800-\\udbff]$/",
+			"status": "generated",
+			"id": "f789e1c3d43da4676774ea6d71067a3531a78f58f9c6fc9d31a5b0fe8b5a8407",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a section by its heading's text, without its markup, and lists a long title cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 340,
+			"column": 90,
+			"endLine": 340,
+			"endColumn": 92,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "19299ade9a6f2cee1a937cf4d38ba12135dd2ff0fcd01abfbba4ac779921c7c0"
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 376,
+			"column": 44,
+			"endLine": 376,
+			"endColumn": 75,
+			"mutatorName": "LogicalOperator",
+			"replacement": "found[0]?.title && section.path",
+			"status": "generated",
+			"id": "1696854bc2f2ea1fbeb8060067aa1521fed59f502000c04c17ed412210914af8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a whole file by its first heading, and by its path when it has none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 376,
+			"column": 44,
+			"endLine": 376,
+			"endColumn": 59,
+			"mutatorName": "OptionalChaining",
+			"replacement": "found[0].title",
+			"status": "generated",
+			"id": "cbb96c43a0a2da78693694cc59d70fdc15e41a8e64e9fcfde99259c84abe22dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"names a whole file by its first heading, and by its path when it has none"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 385,
+			"column": 56,
+			"endLine": 385,
+			"endColumn": 89,
+			"mutatorName": "MethodExpression",
+			"replacement": "section.content",
+			"status": "generated",
+			"id": "c949bae293de225dd40a110dc862c6ae6e4d458bd6905cf75476003656050eda",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"splitStandard",
+						"takes a section up to the next heading of its depth, and reads no heading inside a code fence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 406,
+			"column": 5,
+			"endLine": 406,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "79cf52c50c47a36c5cc31ff310ff1ede3c95be72b25dda628012084c107d48fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 406,
+			"column": 5,
+			"endLine": 406,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c0765975382b8385369779555be9a2b33742187f9cbbf1a15441797bcb531e75",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 406,
+			"column": 5,
+			"endLine": 406,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "text !== undefined",
+			"status": "generated",
+			"id": "65edf8f3c520ceaadbe102395f896118c3e70a07f9a5295e827c81f387a8360a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 407,
+			"column": 14,
+			"endLine": 407,
+			"endColumn": 74,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1922aac4c26e95eda2d77af46330d0292bb1a557f52969ef84f4decdf1fecf48",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 407,
+			"column": 15,
+			"endLine": 407,
+			"endColumn": 54,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ae8aedb723b530e4e3623b32363ed575076aae884fa7784876fa48a4d2ea86fb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 408,
+			"column": 2,
+			"endLine": 408,
+			"endColumn": 98,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2ff0c1bf5144c5c3926b439fe73e38eedf1f2a8b23defdc24a04f1b9d153fd84",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 408,
+			"column": 22,
+			"endLine": 408,
+			"endColumn": 98,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fe1d623e998445753a9e0d67a708c6eeab24f270c6043e498be19d1029dcb5f4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 408,
+			"column": 22,
+			"endLine": 408,
+			"endColumn": 98,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "78142502f70ebebe70ac6b34da3571bb7cf15f7bd97e946b6d091ce1ecf9d988",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 408,
+			"column": 22,
+			"endLine": 408,
+			"endColumn": 98,
+			"mutatorName": "EqualityOperator",
+			"replacement": "createHash(\"sha256\").update(text.slice(start, end)).digest(\"hex\") !== digest",
+			"status": "generated",
+			"id": "2107edeca4f789b00be56a73921d4fb210e4b71651239976cd38687baf21782d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 408,
+			"column": 33,
+			"endLine": 408,
+			"endColumn": 41,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e2079760676dfa6ce68c468a647c80d2fedeac74e6994e391f06bf5080838a0a"
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 408,
+			"column": 50,
+			"endLine": 408,
+			"endColumn": 72,
+			"mutatorName": "MethodExpression",
+			"replacement": "text",
+			"status": "generated",
+			"id": "297eca745e6c86c3a9b090318676fce65080d8f9047d339f40db79b0b2968f1c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 408,
+			"column": 81,
+			"endLine": 408,
+			"endColumn": 86,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "df5f69ed65224c48ed7f70fbb9cf5bde310e3180847d6ed6f1d0151429235a76"
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 410,
+			"column": 8,
+			"endLine": 410,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1ab457a0136281b1de3e5f0e45b9ec338234d4eb7e787e544c9d419dda48a038",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 410,
+			"column": 8,
+			"endLine": 410,
+			"endColumn": 78,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "39be9650d8ad2665143f6fc9f91b08716e1047e8a7186795f5c10f4517988d74",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 410,
+			"column": 8,
+			"endLine": 410,
+			"endColumn": 78,
+			"mutatorName": "LogicalOperator",
+			"replacement": "part || {\n  content: text.slice(part.start, part.end),\n  line: part.line\n}",
+			"status": "generated",
+			"id": "0cecf518b1ff9e7e03e05898ea8f4a2242dc3ec2c3f57ac7916f91a67e38ee94",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 410,
+			"column": 16,
+			"endLine": 410,
+			"endColumn": 78,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f3dfa617890900e0fba2226d559d888d9853f508fdc4756b1b70c6e8a530e91e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 410,
+			"column": 27,
+			"endLine": 410,
+			"endColumn": 59,
+			"mutatorName": "MethodExpression",
+			"replacement": "text",
+			"status": "generated",
+			"id": "7ff2867838e6dbafd050833d1d3a3d712eba06455128d9fea2ea3d1b8e7728e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reads one again by its text, and gives none once the text has moved or gone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 121,
+			"column": 42,
+			"endLine": 121,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c2546c6cc24cb3957a04fc0cec10ee9e7e7e88034de3564e06a6d080e0b58f36"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 123,
+			"column": 35,
+			"endLine": 123,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e4fb82b63c9f5230e62d85d33bbcb37d0fd454502f1704bd6c9c114576e1a3ce"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 231,
+			"column": 40,
+			"endLine": 231,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9902cfbf397336fbde4faf6f8c3986c4b538eabc9750f24c7c89cd6152aaa8b8"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1504,
+			"column": 14,
+			"endLine": 1504,
+			"endColumn": 391,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "eb4088981bc9306784ea204e78e2c3d357f86ba4c343c4752d844b9ebb6d9b89"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1529,
+			"column": 7,
+			"endLine": 1529,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "887f1ac80ebff1c09a63d73cac9910e77596485b79bba4d58c9de54233056972",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/named-standards.test.ts",
+					"path": [
+						"read_standards",
+						"gives the target branch's text, not the change's, whole or in part"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1529,
+			"column": 7,
+			"endLine": 1529,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "53d093a63adf4081262543719f2c27227d5025ffd334b38543d1a8cb3bc7ff4f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/named-standards.test.ts",
+					"path": [
+						"read_standards",
+						"says plainly that a standard could not be read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1529,
+			"column": 7,
+			"endLine": 1529,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "read !== undefined",
+			"status": "generated",
+			"id": "81f988eff5f9c47b6f021a28f842f8d34de823e7d9da850cc6eba10516d90758",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/named-standards.test.ts",
+					"path": [
+						"read_standards",
+						"gives the target branch's text, not the change's, whole or in part"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1548,
+			"column": 16,
+			"endLine": 1548,
+			"endColumn": 38,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "line + rows.length + 1",
+			"status": "generated",
+			"id": "bf7d7d83f02cf7c84d9a5b8b68d9fcbf0a9591e9968e9ecc4db71bc124322c51",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/named-standards.test.ts",
+					"path": [
+						"read_standards",
+						"gives the target branch's text, not the change's, whole or in part"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1548,
+			"column": 16,
+			"endLine": 1548,
+			"endColumn": 34,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "line - rows.length",
+			"status": "generated",
+			"id": "b2b23958f4de684a8f3cbd0e8974cd4714b8e928584f321343a8df69086a2f48",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/named-standards.test.ts",
+					"path": [
+						"read_standards",
+						"gives the target branch's text, not the change's, whole or in part"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1549,
+			"column": 7,
+			"endLine": 1549,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f8a39295e4f61c29ee6acad0733a3bd2eef9c2591013bc5d9cae68713a615ba0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/named-standards.test.ts",
+					"path": [
+						"read_standards",
+						"gives the target branch's text, not the change's, whole or in part"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1549,
+			"column": 7,
+			"endLine": 1549,
+			"endColumn": 35,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "917d6b898303b561883649ac4177595edfaf7edc20275f2a51aa57dfce648a92",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/named-standards.test.ts",
+					"path": [
+						"read_standards",
+						"gives the target branch's text, not the change's, whole or in part"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1549,
+			"column": 7,
+			"endLine": 1549,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(args.startLine ?? 1) >= last",
+			"status": "generated",
+			"id": "95fb487cfcbe0f0d2f2a7d7f31764d7f46146299e16b51edfcda59e7ec9c51ba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/named-standards.test.ts",
+					"path": [
+						"read_standards",
+						"gives the target branch's text, not the change's, whole or in part"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1549,
+			"column": 7,
+			"endLine": 1549,
+			"endColumn": 35,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(args.startLine ?? 1) <= last",
+			"status": "generated",
+			"id": "a51ea2b6e9997162ca5fbeb0922e58d10c0a0b06eff1ea2d08b678a5214b6fd7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/named-standards.test.ts",
+					"path": [
+						"read_standards",
+						"gives the target branch's text, not the change's, whole or in part"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1549,
+			"column": 8,
+			"endLine": 1549,
+			"endColumn": 27,
+			"mutatorName": "LogicalOperator",
+			"replacement": "args.startLine && 1",
+			"status": "generated",
+			"id": "560b64c383b713970d33b75e14ab170fa9dfcbff213e64ee07cc56193c868518",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/named-standards.test.ts",
+					"path": [
+						"read_standards",
+						"gives the target branch's text, not the change's, whole or in part"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1549,
+			"column": 49,
+			"endLine": 1549,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "807eaee1f9827f674f58d2f5a34e87b09ee2901f9ad25073dcbbc3cec38a7db0"
+		}
+	],
+	"total": 67,
+	"omitted": 0,
+	"unmutated": []
+}

@@ -91,7 +91,7 @@ const says: Record<RelayRefusalCode, string> = {
 	notHeadCode: "is a check the job that holds the keys runs itself, so a fork's job may not hand it over",
 	unbackedSkip: "is a round that skips a lens as covered with no melian/state commit behind the skip",
 	directoryBasis: "is a round whose basis is a list of a directory store's records, which no later reader trusts",
-	otherPolicy: "is a round whose basis names another policy commit than the approved base",
+	otherPolicy: "is a round that names another policy commit than the approved base",
 	coveredLensRan: "is a lens record of a lens its round skips as covered",
 	basisState:
 		"is a round whose basis is a melian/state commit the relay cannot read or that is off the branch's history, or whose records of the changeset differ from the tip's",
@@ -291,6 +291,8 @@ export class RelayBatch {
 		// account names no policy, so it keys with none, and the reader refuses its round whatever its key.
 		if (account.key !== accountKey(account.revision ?? null, claim as Exclude<AnyAccountPayload, { v: 1 }>))
 			throw new RelayRefusal("accountKey", account.path);
+		if ("policy" in claim && claim.policy !== null && claim.policy !== run.base)
+			throw new RelayRefusal("otherPolicy", account.path);
 		const counted = claim.records.map((id) => (read.has(id) ? held.get(id) : undefined));
 		if (counted.some((record) => record === undefined)) throw new RelayRefusal("unresolvedRead", account.path);
 		const facts = roundFacts(counted as SharedRecord[], claim);

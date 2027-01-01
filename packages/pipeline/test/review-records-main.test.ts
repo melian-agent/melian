@@ -83,6 +83,21 @@ describe("an account main's build wrote before a filled skip named its cause", (
 	});
 });
 
+describe("an account main's build wrote before an account named its policy commit", () => {
+	const recorded = JSON.parse(
+		readFileSync(new URL("./fixtures/account-v4/recorded.json", import.meta.url), "utf8"),
+	) as { commit: string; records: RecordEnvelope[] };
+
+	it("reads the account under version 4, which names none, and stands its round", () => {
+		expect(recorded.commit).toBe("2bf96ecc6");
+		const account = SharedRecord.parse(recorded.records.find(({ kind }) => kind === "account")!, reviewPayloads);
+		expect(account.payload).toMatchObject({ v: 4, basis: null });
+		expect(account.payload).not.toHaveProperty("policy");
+		const round = SharedRecord.parseEnvelope(recorded.records.find(({ kind }) => kind === "round")!).id;
+		expect(RecordedRound.of(recorded.records, round, () => true).refusal()).toBeUndefined();
+	});
+});
+
 describe("the accounts main's build wrote for a lens with a folder variant", () => {
 	const recorded = JSON.parse(
 		readFileSync(new URL("./fixtures/account-v2-variants/recorded.json", import.meta.url), "utf8"),

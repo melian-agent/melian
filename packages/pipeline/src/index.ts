@@ -129,6 +129,7 @@ export {
 export { OwedRead } from "./owed-read.ts";
 export {
 	type AbandonedReview,
+	interruptedVerdict,
 	openPublishHarness,
 	type Publication,
 	type PublishedRecord,

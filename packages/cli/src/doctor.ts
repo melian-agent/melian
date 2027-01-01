@@ -11,7 +11,9 @@ import {
 	type MelianConfig,
 	melianPaths,
 	nodeSupported,
+	RecordError,
 	resolutionOverrides,
+	Standards,
 	StandardsInventory,
 	type StaticTool,
 	standardsLimits,
@@ -337,6 +339,41 @@ async function standardsCheck(cwd: string): Promise<Check | undefined> {
 	}
 }
 
+// The names a lens lists in `standards` that name nothing the repository has. A name can go stale as a heading is
+// reworded, and its text is then carried again, which costs more and hides nothing, so this warns.
+async function namedStandardsCheck(cwd: string): Promise<Check | undefined> {
+	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
+	if (root === undefined) return undefined;
+	try {
+		const source = { kind: "worktree" } as const;
+		const inventory = await StandardsInventory.inspect(root, source);
+		const paths = inventory.entries.map(({ path }) => path);
+		const lenses = (await Lens.everywhere(root, source)).filter((lens) => lens.standardNames().length > 0);
+		if (lenses.length === 0) return undefined;
+		const loaded = await Standards.load(root, source, paths);
+		const stale = lenses.flatMap((lens) =>
+			lens
+				.standardNames()
+				.filter((name) => loaded.forFiles(paths, [name]).named.length === 0)
+				.map((name) => `lens.${lens.name} names ${visibleText(name)}, which gives it nothing to look up`),
+		);
+		return {
+			name: "lookups",
+			state: stale.length === 0 ? "ok" : "warn",
+			detail:
+				stale.length === 0
+					? lenses.map((lens) => `lens.${lens.name} looks up ${lens.standardNames().length}`).join("; ")
+					: `${stale.join("; ")}; its text is carried until the name is right`,
+		};
+	} catch (error) {
+		return {
+			name: "lookups",
+			state: "warn",
+			detail: visibleText(error instanceof Error ? error.message : String(error)),
+		};
+	}
+}
+
 // The index the design lens reads at a review's base; doctor has no changeset, so it reads HEAD. It never fails.
 async function decisionIndexCheck(cwd: string): Promise<Check | undefined> {
 	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
@@ -614,14 +651,28 @@ async function branchContents(
 			remote: fromCheckout(root, remote),
 			deadlineMs: 20_000,
 		});
-		const strays = await store.strays();
+		const size = await store.size();
+		const past = size?.pastHalf() ?? ["files"];
+		// A branch past a whole limit refuses to be read, which is when its size most needs saying.
+		const strays = await store.strays().catch((error: unknown) => {
+			if (past.length === 0 || !(error instanceof RecordError)) throw error;
+			return visibleText(error.message);
+		});
 		const notes = [
-			strays.length === 0
-				? "melian/state holds only records and cells Melian wrote, or is not there yet"
-				: `melian/state holds ${strays.length === 1 ? "a file" : `${strays.length} files`} Melian did not write, which a writer must remove: ${listed(strays)}`,
+			typeof strays === "string"
+				? strays
+				: strays.length === 0
+					? "melian/state holds only records and cells Melian wrote, or is not there yet"
+					: `melian/state holds ${strays.length === 1 ? "a file" : `${strays.length} files`} Melian did not write, which a writer must remove: ${listed(strays)}`,
+			...(past.length === 0
+				? []
+				: [
+						`melian/state is past half of what it may hold, in ${past.join(" and ")}, and a full one stops every merge; melian records prune --apply removes those of pull requests that merged long ago`,
+					]),
 			...sweepNotes(store.sweep),
 		];
-		return { state: strays.length === 0 && notes.length === 1 ? "ok" : "warn", detail: notes.join("; ") };
+		const state = strays.length === 0 && notes.length === 1 ? "ok" : "warn";
+		return { state, detail: [...notes, `it holds ${size?.render() ?? "more files than Melian counts"}`].join("; ") };
 	} catch (error) {
 		// The sweep ran when the store opened, so what it left still needs naming when the branch cannot be read.
 		const failure = visibleText(error instanceof Error ? error.message : String(error));
@@ -896,6 +947,7 @@ export async function doctor(
 			await workspaceCheck(io.cwd, container, options.workspace),
 			...(await leftoverCheck(container)),
 			await standardsCheck(io.cwd),
+			await namedStandardsCheck(io.cwd),
 			await decisionIndexCheck(io.cwd),
 		].filter((check) => check !== undefined),
 		...(await resolutionChecks(io.cwd, io.env)),

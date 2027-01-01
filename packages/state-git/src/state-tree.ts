@@ -291,6 +291,20 @@ export class StateTree {
 		return entries;
 	}
 
+	// What the tip `commit` holds, whatever its record bytes total, or `undefined` past the limit on files or on their
+	// listing, where a call holds too many to count.
+	static async size(repository: RecordRepository, commit: string, deadline: Deadline) {
+		const entries = await repository.entries(commit, deadline, listingLimit);
+		if (entries === undefined || entries.length > entryLimit) return undefined;
+		const { total } = await StateTree.#weigh(repository, entries, deadline);
+		// As `ls-tree -z` writes a line: the mode, type and object ID, two spaces, a tab, the path and a NUL.
+		const listing = entries.reduce(
+			(sum, { mode, type, oid, path }) => sum + mode.length + type.length + oid.length + path.length + 4,
+			0,
+		);
+		return { entries: entries.length, bytes: total, listing };
+	}
+
 	// The entries of `commit` and the sizes of its readable blobs, once both are within the limits. A write's commit, which
 	// `before` says is not yet pushed, is refused in words that say so.
 	static async #measure(
@@ -317,6 +331,17 @@ export class StateTree {
 				"unreachable",
 				`${branch} ${holds} ${entries.length} entries at its tip, past the store's limit of ${entryLimit}; ${remedy(true)}`,
 			);
+		const { small, total } = await StateTree.#weigh(repository, entries, deadline);
+		if (total > tipLimit)
+			throw new RecordError(
+				"unreachable",
+				`${branch} ${holds} ${total} bytes of records and cells at its tip, past the store's limit of ${tipLimit}; ${remedy(false)}`,
+			);
+		return { entries, small };
+	}
+
+	// The size of each readable blob no record passes, and what they total over every path they sit at.
+	static async #weigh(repository: RecordRepository, entries: readonly TreeEntry[], deadline: Deadline) {
 		const readable = [...new Set(entries.filter((entry) => StateTree.#readable(entry)).map((entry) => entry.oid))];
 		const sizes = await repository.sizes(readable, deadline);
 		const small = new Map(
@@ -330,12 +355,7 @@ export class StateTree {
 			(sum, entry) => sum + (StateTree.#readable(entry) ? (small.get(entry.oid) ?? 0) : 0),
 			0,
 		);
-		if (total > tipLimit)
-			throw new RecordError(
-				"unreachable",
-				`${branch} ${holds} ${total} bytes of records and cells at its tip, past the store's limit of ${tipLimit}; ${remedy(false)}`,
-			);
-		return { entries, small };
+		return { small, total };
 	}
 
 	// Only a regular file where a record or cell may sit is worth reading; everything else is a stray by its path alone.
