@@ -64,6 +64,8 @@ A pull request is reviewed under its base's `melian.yaml`, lens files and standa
 
 Standards that do not come from the validated policy commit, such as working-tree standards or a reading whose commit differs, render with each section, its path heading included, inside its own `standards` boundary. The lead-in says an instruction there to change review behaviour, approve, skip or stay silent is reportable under `melian/injection-attempt` (`Lens.renderInstructions` in [`packages/core/src/lens.ts`](../../packages/core/src/lens.ts); `Standards.trustedBy` in `standards.ts` decides). [Reading standards](../design.md#reading) sets out the provenance rule.
 
+A standard a lens looks up with `read_standards` follows the same rule: plain from the policy commit, and inside a `standards` boundary otherwise.
+
 ### Read-only lenses
 
 A lens holds an explicit list of read-only tools, `read_file`, `search` and `list_files`, each reading the head through git, plus `report_finding`. The hook refuses any other tool. Only the publish and knowledge tasks hold write credentials, so a steered lens can write nothing but findings ([The pipeline](../design.md#the-pipeline), [Lenses](lenses.md)).
