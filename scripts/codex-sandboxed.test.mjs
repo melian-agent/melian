@@ -65,24 +65,33 @@ const failure = (fn) => {
 
 // Prints "answered" for any reply over TLS, or the codes that say why none came.
 const fetchOnce = (url) =>
-	`fetch(${JSON.stringify(url)},{signal:AbortSignal.timeout(10000)}).then(()=>console.log("answered"),e=>{const c=[e.cause,...(e.cause?.errors??[])].map(x=>x?.code).filter(Boolean);console.log(c.length?c.join(" "):e.name)}).finally(()=>process.exit())`;
+	`fetch(${JSON.stringify(url)},{signal:AbortSignal.timeout(8000)}).then(()=>console.log("answered"),e=>{const c=[e.cause,...(e.cause?.errors??[])].map(x=>x?.code).filter(Boolean);console.log(c.length?c.join(" "):e.name)}).finally(()=>process.exit())`;
+// What a command printed. Node waits for a name lookup whatever the request's own limit, so this ends it: five tries of
+// ten seconds fit the test's minute.
+const said = (command, args, env, timeout = 10_000) => {
+	try {
+		return execFileSync(command, args, { encoding: "utf8", env, timeout }).trim();
+	} catch (error) {
+		if (error.code === "ETIMEDOUT") return "TimeoutError";
+		throw error;
+	}
+};
 const silence =
-	/^(TimeoutError|ETIMEDOUT|ECONNRESET|EHOSTUNREACH|ENETUNREACH|UND_ERR_(CONNECT_TIMEOUT|HEADERS_TIMEOUT|SOCKET))$/;
+	/^(TimeoutError|ETIMEDOUT|EAI_AGAIN|ECONNRESET|EHOSTUNREACH|ENETUNREACH|UND_ERR_(CONNECT_TIMEOUT|HEADERS_TIMEOUT|SOCKET))$/;
 
 // Whether a request got out of the sandbox: true once one is answered, false when nobody answered. Throws when the
 // sandbox refused it. `inside` and `outside` each ask once and say what fetchOnce printed.
 const gotOut = (inside, outside) => {
-	let said;
+	let heard;
 	for (let tries = 0; tries < 3; tries++) {
-		said = inside();
-		if (said === "answered") return true;
-		if (/\b(EPERM|EACCES)\b/.test(said)) throw new Error(`the sandbox refused the connection: ${said}`);
+		heard = inside();
+		if (heard === "answered") return true;
+		if (/\b(EPERM|EACCES)\b/.test(heard)) throw new Error(`the sandbox refused the connection: ${heard}`);
 	}
-	if (said.split(" ").every((code) => silence.test(code))) return false;
 	// A name that does not resolve can be the sandbox's doing or the network's, and only the host can tell them apart.
-	const host = outside();
-	if (host !== said) throw new Error(`the sandbox stopped the connection: ${said} inside it, ${host} outside`);
-	return false;
+	if (heard.split(" ").every((code) => silence.test(code)) || outside() !== "answered") return false;
+	if (inside() === "answered") return true;
+	throw new Error(`the sandbox stopped the connection: ${heard} inside it, where the host was answered`);
 };
 
 describe("telling a sandbox that refused from a network that did not answer", () => {
@@ -125,6 +134,7 @@ describe("telling a sandbox that refused from a network that did not answer", ()
 	it.each([
 		"TimeoutError",
 		"ETIMEDOUT",
+		"EAI_AGAIN",
 		"ECONNRESET",
 		"EHOSTUNREACH",
 		"ENETUNREACH",
@@ -138,23 +148,33 @@ describe("telling a sandbox that refused from a network that did not answer", ()
 		expect(asked.times).toBe(3);
 	});
 
-	it.each(["ENOTFOUND", "ETIMEDOUT ENOTFOUND", "SELF_SIGNED_CERT_IN_CHAIN"])(
-		"asks the host about anything else, %s",
+	describe.each(["ENOTFOUND", "ETIMEDOUT ENOTFOUND", "SELF_SIGNED_CERT_IN_CHAIN"])(
+		"asks the host about %s",
 		(said) => {
-			expect(() =>
-				gotOut(
-					() => said,
-					() => "answered",
-				),
-			).toThrow(`${said} inside it, answered outside`);
-			expect(
-				gotOut(
-					() => said,
-					() => said,
-				),
-			).toBe(false);
+			it("and blames the sandbox when the host is answered and it still is not", () => {
+				const [inside, asked] = saying(said);
+				expect(() => gotOut(inside, () => "answered")).toThrow(`the sandbox stopped the connection: ${said}`);
+				expect(asked.times).toBe(4);
+			});
+
+			it("and is satisfied when an answer comes after all", () => {
+				const [inside] = saying(said, said, said, "answered");
+				expect(gotOut(inside, () => "answered")).toBe(true);
+			});
+
+			it.each([said, "TimeoutError"])("and blames the network when the host says %s", (host) => {
+				const [inside, asked] = saying(said);
+				expect(gotOut(inside, () => host)).toBe(false);
+				expect(asked.times).toBe(3);
+			});
 		},
 	);
+
+	it("reads a request that outlives its limit as silence", () => {
+		const stuck = ["-e", "setInterval(()=>{},1000)"];
+		expect(said(process.execPath, stuck, {}, 300)).toBe("TimeoutError");
+		expect(() => said(process.execPath, ["-e", "process.exit(3)"], {})).toThrow("Command failed");
+	});
 });
 
 describe("codex-sandboxed.sh profile", { timeout: 60_000 }, () => {
@@ -963,17 +983,22 @@ describe("codex-sandboxed.sh profile", { timeout: 60_000 }, () => {
 		});
 
 		const fetched = (url, rules = "") =>
-			execFileSync(
+			said(
 				"sandbox-exec",
 				["-p", `${readFileSync(profilePath, "utf8")}\n${rules}`, process.execPath, "-e", fetchOnce(url)],
-				{ encoding: "utf8", env: env() },
-			).trim();
+				env(),
+			);
 
-		it("would fail the registry test under a profile that blocks the connection, or the name's lookup", () => {
+		it("would fail the registry test under a profile that blocks the connection, or the name's lookup", async () => {
+			const server = createServer().listen(0, "127.0.0.1");
+			await once(server, "listening");
+			const closed = `https://127.0.0.1:${server.address().port}/`;
+			server.close();
+			await once(server, "close");
 			// The profile allows network-outbound, which a deny of network* does not override.
-			const blocked = () => fetched("https://127.0.0.1:65530/", "(deny network-outbound (remote ip))");
+			const blocked = () => fetched(closed, "(deny network-outbound (remote ip))");
 			expect(() => gotOut(blocked, () => "answered")).toThrow("the sandbox refused the connection");
-			expect(fetched("https://127.0.0.1:65530/")).toMatch(/ECONNREFUSED/);
+			expect(fetched(closed)).toMatch(/ECONNREFUSED/);
 			const unresolved = () =>
 				fetched("https://registry.npmjs.org/", "(deny network-outbound (remote unix-socket))");
 			expect(() => gotOut(unresolved, () => "answered")).toThrow("the sandbox");
@@ -983,8 +1008,8 @@ describe("codex-sandboxed.sh profile", { timeout: 60_000 }, () => {
 			"reaches the registry over TLS and the keychain service",
 			() => {
 				const registry = "https://registry.npmjs.org/";
-				const outside = () =>
-					execFileSync(process.execPath, ["-e", fetchOnce(registry)], { encoding: "utf8", env: env() }).trim();
+				const outside = () => said(process.execPath, ["-e", fetchOnce(registry)], env());
+				// A skip would fail check (macos, 26), which takes one for a test that never ran.
 				if (!gotOut(() => fetched(registry), outside))
 					process.stderr.write(
 						"the npm registry did not answer, so this run does not show that the sandbox lets TLS out\n",
