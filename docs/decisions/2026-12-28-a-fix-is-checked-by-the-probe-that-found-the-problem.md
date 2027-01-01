@@ -78,5 +78,5 @@ A kept script shows how to reach a problem before its fix lands. The maintainer 
 - **A fix in the lockfile alone** changes no probe's answer, since both runs read the same install.
 - **A script may quote what a prober read**, such as an installed package, as a finding's text may.
 - **A race** can be lost three times.
-- **The limit of 48 runs counts four for each script**, though two reports can share one. The thirteenth such report then needs a person.
+- **One review runs at most 12 old scripts**, since each counts as four of its 48 runs, though two reports can share one. Past that, a finding whose fix is in another file needs a person. The maintainer accepted this on 2027-01-02, his time, in the coordinator's session, [recorded on pull request #984](https://github.com/melian-agent/melian/pull/984#issuecomment-8292132125): "All as recommended".
 - **An older Melian refuses a record that keeps a probe**, and the whole store with it, as it does any field it does not know.
