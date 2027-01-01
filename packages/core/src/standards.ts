@@ -36,7 +36,7 @@ export interface NamedStandard {
 	/** The line of its file that it starts at. */
 	readonly line: number;
 	readonly content: string;
-	/** The sha256, in hex, of `content`. */
+	/** The sha256, in hex, of the decimal starting line, a NUL and `content`. */
 	readonly digest: string;
 }
 
@@ -328,6 +328,9 @@ const naming = (name: string) => {
 
 const maxTitle = 200;
 
+const lookupDigest = (line: number, content: string) =>
+	createHash("sha256").update(`${line}\0`).update(content).digest("hex");
+
 const namedStandard = (
 	path: string,
 	title: string,
@@ -340,7 +343,7 @@ const namedStandard = (
 	title: title.length > maxTitle ? `${title.slice(0, maxTitle).replace(/[\ud800-\udbff]$/, "")}\u2026` : title,
 	line,
 	content,
-	digest: createHash("sha256").update(content).digest("hex"),
+	digest: lookupDigest(line, content),
 });
 
 // How the list of standards to look up shows one.
@@ -392,8 +395,8 @@ export function splitStandard(
 }
 
 /**
- * The text of a named standard as `source` holds it, and the line it starts at there, or `undefined` when it cannot be read or is no longer the text
- * `digest` was taken of.
+ * Reads a named standard only at the line where it fit the lookup bounds. Moving it can add a digit to every row
+ * and to the next page’s arguments even when the section’s text is unchanged.
  */
 export async function readNamedStandard(
 	repoRoot: string,
@@ -405,13 +408,14 @@ export async function readNamedStandard(
 		.catch(() => undefined);
 	if (text === undefined) return undefined;
 	const part = [{ line: 1, start: 0, end: text.length }, ...headings(text)].find(
-		({ start, end }) => createHash("sha256").update(text.slice(start, end)).digest("hex") === digest,
+		({ start, end, line }) => lookupDigest(line, text.slice(start, end)) === digest,
 	);
 	return part && { content: text.slice(part.start, part.end), line: part.line };
 }
 
 /** The bounded standards a lens reads, with whole sections omitted to keep its prompt within the total limit. */
 export class StandardsReading {
+	readonly #carried: readonly StandardsSection[];
 	readonly sections: readonly StandardsSection[];
 	readonly omitted: readonly string[];
 	readonly refused: readonly string[];
@@ -421,13 +425,14 @@ export class StandardsReading {
 
 	private constructor(
 		sections: readonly StandardsSection[],
-		omitted: readonly string[],
+		omitted: ReadonlySet<string>,
 		refused: readonly string[],
 		oversized: readonly string[],
 		named: readonly NamedStandard[],
 	) {
 		this.named = named;
-		this.sections = sections;
+		this.#carried = sections;
+		this.sections = sections.filter(({ path }) => !omitted.has(path));
 		this.omitted = [...new Set([...omitted, ...oversized])];
 		this.oversized = oversized;
 		this.refused = refused;
@@ -493,13 +498,31 @@ export class StandardsReading {
 			total -= bytes(section);
 			count--;
 		}
-		return new StandardsReading(
-			unique.filter((section) => !omitted.has(section.path)),
-			[...omitted],
-			[...new Set(refused)],
-			[...new Set(oversized)],
-			named,
+		return new StandardsReading(unique, omitted, [...new Set(refused)], [...new Set(oversized)], named);
+	}
+
+	/** Matches missing from this lens's final list, or undefined when it offers no lookup for the name. */
+	lookupGaps(name: string): string[] | undefined {
+		const { glob, heading } = naming(name);
+		const listed = new Set(
+			this.named
+				.filter(
+					({ path, name }) =>
+						name === (heading === undefined ? path : `${path}#${heading}`) && matchesGlobs([glob], path),
+				)
+				.map(({ path }) => path),
 		);
+		if (!listed.size) return undefined;
+		// A duplicate stays in the carried remainder even when the prompt budget omits that remainder.
+		const gaps = this.oversized.filter((path) => matchesGlobs([glob], path));
+		for (const { path, content } of this.#carried) {
+			if (
+				matchesGlobs([glob], path) &&
+				(!listed.has(path) || headings(content).some(({ title }) => title === heading))
+			)
+				gaps.push(path);
+		}
+		return gaps;
 	}
 
 	/** The paths actually rendered, in section order. */

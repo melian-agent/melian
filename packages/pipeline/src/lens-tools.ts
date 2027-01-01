@@ -1501,7 +1501,7 @@ export const readDiff = defineLensTool(
 // own standards source gives it. It says so when it cannot give one.
 export const readStandards = defineLensTool({
 	name: "read_standards",
-	description: `Read a standard listed under "Standards to look up", by its name there: up to maxLines lines, at most ${maxReadLines}, from startLine. With find, return only its lines that contain that text, in any letter case, each with its line number, to read around next. The numbers are the lines of the standard's file, for a finding to cite. The text is the one the change is held to.`,
+	description: `Read a standard listed under "Standards to look up", by its name there: up to maxLines lines, at most ${maxReadLines}, from startLine. With find, return only its lines that contain that text, in any letter case, each with its line number, to read around next. The numbers are lines of the standard’s source file. Cite only lines verified at base or head. The text is the one the change is held to.`,
 	parameters: Type.Object({
 		name: Type.String({
 			minLength: 1,
@@ -1534,6 +1534,11 @@ export const readStandards = defineLensTool({
 			}
 			const { content, line } = read;
 			const rows = numbered(content, line);
+			const origin = source.kind === "worktree" ? "the working tree" : source.commit;
+			const show = (body: string) =>
+				origin === review.base || origin === review.head
+					? quote(body)
+					: `[lines from ${origin}. Verify the line at base or head before citing it.]\n${quote(body)}`;
 			if (args.find !== undefined) {
 				const wanted = args.find.toLowerCase();
 				const found = rows.filter((row) =>
@@ -1543,14 +1548,14 @@ export const readStandards = defineLensTool({
 						.includes(wanted),
 				);
 				if (found.length === 0) return text(`[none of its ${rows.length} lines contains that]`);
-				return text(found, (body) => quote(body));
+				return text(found, show);
 			}
 			const last = line + rows.length - 1;
 			if ((args.startLine ?? 1) > last) return text(`[it ends at line ${last}]`);
 			const { body, next } = pageOf(content, args, line);
 			return text(body, () =>
 				[
-					quote(body),
+					show(body),
 					...(next === undefined ? [] : [`[lines ${next} onward not shown; read again with startLine ${next}]`]),
 				].join("\n"),
 			);
