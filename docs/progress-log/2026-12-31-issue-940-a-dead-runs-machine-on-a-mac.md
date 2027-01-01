@@ -17,6 +17,10 @@ The reviews also asked for a test of each call's 30 seconds. The unit tests read
 
 The round on `fc3226e9e` found one cause in three places: a thing Melian could not tie to an owner passed for harmless. A label that named no owner hid the machine's mount, an earlier build's network read as nobody's, and a mount above or below a copy read as no mount. `1b8f2b3de` answers all three. A machine is known by its mount alone and carries no label, and an owner that does not parse keeps every folder. The source did not grow.
 
+## What the third round found
+
+The round on `a72d4e98f` found that a machine without a name of Melian's was not looked at, so a folder it mounts could go. `8321c4134` keeps the folder and never ends such a machine. It also takes away an option that only tests used, to set the limit on a call. A machine still being made for a command stays a limit, which the decision states.
+
 ## Runs
 
 Each test came first. Against the stand-in tool, the next open deleted nothing. On a real Mac, with `main`'s adapter, the dead run's machine was still listed, in prepare and after it. For the reviews, 19 tests failed at `154f57c2d`, and on the real Mac a machine with no label ran on. For the next round, 20 failed at `fc3226e9e`. The test that the last listing can fail alone passed there, since that code was right; it fails on `154f57c2d`, which listed once.
@@ -25,6 +29,6 @@ With the change, all 20 tests of `container-workspace-real.test.ts` pass on `con
 
 ## Mutants
 
-[The inventory](2026-12-31-issue-940-a-dead-runs-machine-on-a-mac-mutants.json) covers `075513156...1b8f2b3de`: 141 mutants to prove, 82 killed by this change's tests, 57 by tests that were there before, and 2 equivalent. Each kill ran by hand, alone against its named test, which passes unmutated. Two that survived the first run got an assertion and died in a second.
+[The inventory](2026-12-31-issue-940-a-dead-runs-machine-on-a-mac-mutants.json) covers `c84023467...d333d1d28`: 146 mutants to prove, 95 killed by this change's tests, 49 by tests that were there before, and 2 equivalent. Each kill ran by hand, alone against its named test, which passes unmutated. Two more survived a first run: one got a stronger test, and the other showed a check the code did not need, which is gone.
 
 `docker-workspace.ts` changed by one line, which reads the label's name from the sweep. The enumerator finds nothing to mutate there, so the inventory claims nothing for it. The tests in `docker-workspace.test.ts` that name the label hold it.
