@@ -150,7 +150,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/bin/bwrap-without-keyrings": "e897c82dc153fa66caba6d1784b664b028be5d943f333115113d52c7c4e9156a",
 
-	"packages/pipeline/src/added-packages.ts": "485894e8f45d14d7fd50bb0eee6d99912f76e9e5fbe1949788271f246a5e43b8",
+	"packages/pipeline/src/added-packages.ts": "65588f6e9187d222d2d1ddbf70a7479678b06fe96181b59e22272646b256a58c",
 
 	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 

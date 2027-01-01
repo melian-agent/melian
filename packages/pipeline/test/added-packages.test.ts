@@ -127,6 +127,26 @@ describe("a module tsc cannot find", { timeout: 60_000 }, () => {
 		).toEqual(["packages/a/a.ts:1 TS2307", `packages/b/src/b.ts:1 ${uninstalled}`]);
 	});
 
+	it("blocks still when the base had the package in another folder the file can reach", async () => {
+		expect(
+			await rules(
+				{ "package-lock.json": lockfile("node_modules/tar") },
+				{
+					"package-lock.json": lockfile("node_modules/tar", "packages/b/node_modules/tar"),
+					"packages/b/b.ts": 'export * from "tar";\n',
+				},
+			),
+		).toEqual(["packages/b/b.ts:1 TS2307"]);
+	});
+
+	it("blocks still in a file Melian does not read, such as a link", async () => {
+		const base = commit(repo, { ...start, "package-lock.json": lockfile() });
+		writeFiles(repo, { "package-lock.json": lockfile("node_modules/tar"), "real.txt": 'export * from "tar";\n' });
+		symlinkSync("real.txt", join(repo, "b.ts"));
+		const { head } = await logs(base, commit(repo, {}));
+		expect(head.runs[0].results.map(({ ruleId }) => ruleId)).toEqual(["TS2307"]);
+	});
+
 	it("blocks still for a file of the repository, and for a name the lockfile only starts or ends with", async () => {
 		const added = lockfile("node_modules/tar", "node_modules/@s/tar", "node_modules/./tar");
 		expect(
@@ -149,16 +169,19 @@ describe("a module tsc cannot find", { timeout: 60_000 }, () => {
 	it("reads each way to name a module, a scoped name and a path inside the package", async () => {
 		const a = [
 			"import 'tar';",
-			'export * from "@s/p/sub/x";',
+			'export * from "@scope/p/sub/x";',
 			"export const c = import(`tar`);",
 			'declare module "tar" {}',
 			'/* \u{1F600} */ export type T = import("tar/sub").T;',
-			'export const d = import("t\\x61r");',
+			"export const d = [import(\"t\\x61r\"), 'tar'];",
 		];
 		expect(
 			await rules(
 				{ "package-lock.json": lockfile() },
-				{ "package-lock.json": lockfile("node_modules/tar", "node_modules/@s/p"), "a.ts": lines(...a) },
+				{
+					"package-lock.json": lockfile("node_modules/tar", "node_modules/@scope/p", "node_modules/undefined"),
+					"a.ts": lines(...a),
+				},
 			),
 		).toEqual([...[1, 2, 3, 4, 5].map((line) => `a.ts:${line} ${uninstalled}`), "a.ts:6 TS2307"]);
 	});
@@ -178,22 +201,24 @@ describe("a module tsc cannot find", { timeout: 60_000 }, () => {
 				"package-lock.json": lockfile("node_modules/tar"),
 				...files,
 				"g.ts": `${String.fromCharCode(0xfeff)}import "tar";\n`,
+				"h.ts": `/* ${String.fromCharCode(0xfeff)} */ import "tar";\n`,
 			},
 		);
 		expect(found).toEqual([
 			...[0, 1, 2, 3, 4].flatMap((at) => [`f${at}.ts:2 TS2882`, `f${at}.ts:3 ${uninstalled}`]),
 			`g.ts:1 ${uninstalled}`,
+			`h.ts:1 ${uninstalled}`,
 		]);
 	});
 
 	it("leaves every other error as it is, one the missing package causes included", async () => {
-		const a = ['import { list } from "tar";', "list((entry) => entry);", 'export const n: number = "tar";'];
+		const a = ['import { list } from "tar";', "list((entry) => entry);", 'Math.abs("tar");'];
 		expect(
 			await rules(
 				{ "package-lock.json": lockfile() },
 				{ "package-lock.json": lockfile("node_modules/tar"), "a.ts": lines(...a) },
 			),
-		).toEqual([`a.ts:1 ${uninstalled}`, "a.ts:2 TS7006", "a.ts:3 TS2322"]);
+		).toEqual([`a.ts:1 ${uninstalled}`, "a.ts:2 TS7006", "a.ts:3 TS2345"]);
 	});
 
 	// Melian reads no node_modules git tracks, so the package is in the checkout's folder and in no install.

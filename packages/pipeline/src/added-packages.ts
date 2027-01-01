@@ -5,7 +5,6 @@ import {
 	openSource,
 	packageNotInstalled,
 	type Revision,
-	SourceError,
 	type SourceReader,
 	type ToolLog,
 } from "@melian-agent/core";
@@ -57,12 +56,10 @@ export class AddedPackages {
 	}
 
 	// The package named by the string at the place tsc gave, in the head's own source. tsc's message quotes it too, but a
-	// message is text the head can shape. One written with an escape is not read.
+	// message is text the head can shape. One written with an escape, or in a
+	// file that cannot be read, is not read, so its error blocks.
 	async #packageAt(file: string, line: number, column: number): Promise<string | undefined> {
-		const text = await this.#source.readText(file, guardrailLimits.fileBytes).catch((error: unknown) => {
-			if (error instanceof SourceError) return undefined;
-			throw error;
-		});
+		const text = await this.#source.readText(file, guardrailLimits.fileBytes).catch(() => undefined);
 		// tsc's own line ends, and like tsc no column for a byte order mark.
 		const row = text?.replace(/^\u{feff}/u, "").split(/\r\n|[\n\r\u{2028}\u{2029}]/u)[line - 1];
 		const literal = /^(["'`])([^"'`\\$]+)\1/.exec(row?.slice(column - 1) ?? "")?.[2];
