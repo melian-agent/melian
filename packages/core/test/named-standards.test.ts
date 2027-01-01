@@ -60,7 +60,14 @@ describe("splitStandard", () => {
 	it("names a whole file by its first heading, and by its path when it has none", () => {
 		expect(splitStandard(section, ["*.md"])).toEqual({
 			named: [
-				{ name: "AGENTS.md", path: "AGENTS.md", title: "Root", line: 1, content: rules, digest: digest(rules) },
+				{
+					name: "AGENTS.md",
+					path: "AGENTS.md",
+					title: "Root",
+					line: 1,
+					content: rules,
+					digest: digest(`1\0${rules}`),
+				},
 			],
 		});
 		expect(splitStandard({ path: "plain.md", content: "text" }, ["plain.md"]).named[0]!.title).toBe("plain.md");
@@ -75,7 +82,7 @@ describe("splitStandard", () => {
 				title: "Learnings",
 				line: 13,
 				content: learnings,
-				digest: digest(learnings),
+				digest: digest(`13\0${learnings}`),
 			},
 		]);
 		expect(carried).toEqual({ path: "AGENTS.md", content: rules.replace(learnings, ""), importedBy: "x.md" });
@@ -243,6 +250,17 @@ describe("a reading with names", () => {
 		expect([fits(title), fits(title + 1)]).toEqual([filler.length + 1, filler.length]);
 	});
 
+	it("reports precisely the guides beyond the combined listing budget", () => {
+		const guides = Array.from({ length: 200 }, (_, i) => `${(i < 100 ? "a" : "b").repeat(190)}${i}.md`);
+		const sections = guides.map((path) => ({ path, content: `# ${"T".repeat(190)}\n` }));
+		const reading = StandardsReading.from(sections, [], [], [], ["a*.md", "b*.md"]);
+		const listed = reading.named.map(({ path }) => path);
+		expect(listed.length).toBeGreaterThan(100);
+		expect(listed.length).toBeLessThan(guides.length);
+		expect(listed).toEqual(guides.slice(0, listed.length));
+		expect(reading.lookupGaps("b*.md")).toEqual(guides.slice(listed.length));
+	});
+
 	it("counts the line that lists a named standard against that bound", () => {
 		const small = { path: "docs/a.md", content: "# A\n" };
 		const line = Buffer.byteLength("- `docs/a.md`: A\n");
@@ -307,6 +325,62 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		)!;
 	};
 
+	it("checks each heading in the final list by path and name", async () => {
+		writeFiles(repo, { "AGENTS.md": lines("# Rule", "## Nested", "# Other") });
+		const files = ["src/file.ts"];
+		const standards = await Standards.load(repo, sourceFor(repo, kind), files);
+		const names = ["AGENTS.md#Rule", "AGENTS.md#Nested", "AGENTS.md#Other"];
+		const reading = standards.forFiles(files, names);
+		expect(names.map((name) => reading.lookupGaps(name))).toEqual([[], undefined, []]);
+	});
+
+	it("detects an omitted duplicate without flagging unrelated omitted text", async () => {
+		const dirs = ["a", "b", "c", "d", "e"];
+		const filler = "A line of ordinary text.\n".repeat(9500);
+		writeFiles(repo, {
+			...Object.fromEntries(dirs.map((dir) => [`${dir}/AGENTS.md`, filler])),
+			"e/AGENTS.md": `@guide1.md @guide2.md @guide3.md @other.md\n${filler}`,
+			"e/guide1.md": lines("# Rule", "# Other"),
+			"e/guide2.md": lines("# Other"),
+			"e/guide3.md": lines("# Rule", "# Other", "# Rule"),
+			"e/other.md": lines("# Other"),
+		});
+		const paths = dirs.map((dir) => `${dir}/src.ts`);
+		const standards = await Standards.load(repo, sourceFor(repo, kind), paths);
+		const name = "e/guide*.md#Rule";
+		const reading = standards.forFiles(paths, [name]);
+		expect(reading.omitted).toEqual(
+			expect.arrayContaining(["e/guide1.md", "e/guide2.md", "e/guide3.md", "e/other.md"]),
+		);
+		expect(reading.named.map(({ path }) => path)).toEqual(["e/guide1.md", "e/guide3.md"]);
+		expect(reading.lookupGaps(name)?.sort()).toEqual(["e/guide2.md", "e/guide3.md"]);
+	});
+
+	it("reports only the files missing a unique, readable lookup under a glob", async () => {
+		writeFiles(repo, {
+			"AGENTS.md": lines("# Root", "@a.md @b.md @c.md @d.md @e.md @f.md @unrelated.md"),
+			"a.md": lines("# Rule", "# Other", "# More"),
+			"b.md": lines("# Other"),
+			"c.md": lines("# Rule", "# Other", "# Rule"),
+			"d.md": lines("# Rule", "x".repeat(shownLimits.bytes)),
+			"e.md": lines("# Rule", "## Rule"),
+			"f.md": "x".repeat(standardsLimits.fileBytes + 1),
+			"unrelated.md": "x".repeat(standardsLimits.fileBytes + 1),
+		});
+		const paths = ["src/file.ts"];
+		const standards = await Standards.load(repo, sourceFor(repo, kind), paths);
+		expect(standards.forFiles(paths, ["missing.md"]).lookupGaps("missing.md")).toBeUndefined();
+		expect(standards.forFiles(paths, ["a.md"]).lookupGaps("a.md")).toEqual([]);
+		expect(standards.forFiles(paths, ["?.md"]).lookupGaps("?.md")).toEqual(["f.md", "d.md"]);
+		expect(standards.forFiles(paths, ["e.md#Rule"]).lookupGaps("e.md#Rule")).toEqual([]);
+		expect(standards.forFiles(paths, ["?.md#Rule"]).lookupGaps("?.md#Rule")).toEqual([
+			"f.md",
+			"b.md",
+			"c.md",
+			"d.md",
+		]);
+	});
+
 	it("is told of each by name and title, and carries the rest", async () => {
 		const lens = await lensWith("standards:", "  name:", "    - docs/*.md", "    - AGENTS.md#Learnings");
 		expect(lens.standards).toEqual({ name: ["docs/*.md", "AGENTS.md#Learnings"] });
@@ -337,9 +411,9 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		const read = () => readNamedStandard(repo, sourceFor(repo, kind), named!);
 		const line = rules.slice(0, rules.lastIndexOf("## Learnings")).split("\n").length;
 		expect([named!.line, await read()]).toEqual([line, { content: learnings, line }]);
-		// The place is read with the text, since an edit above it moves it.
+		// The page that fit when listed might no longer fit after an edit above it.
 		writeFiles(repo, { "AGENTS.md": `Above.\n${rules}` });
-		expect(await read()).toEqual({ content: learnings, line: line + 1 });
+		expect(await read()).toBeUndefined();
 		writeFiles(repo, { "AGENTS.md": rules });
 		const [whole] = splitStandard({ path: "AGENTS.md", content: rules }, ["AGENTS.md"]).named;
 		expect(await readNamedStandard(repo, sourceFor(repo, kind), whole!)).toEqual({ content: rules, line: 1 });

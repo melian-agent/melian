@@ -105,6 +105,145 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		expect(output).toMatch(/^warn\s+lookups\s+no\\u001b read$/m);
 	});
 
+	it("checks the lens folder and its ancestors without borrowing a sibling’s imports", async () => {
+		const lens = join(repo, "app/.melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		mkdirSync(join(repo, "other"));
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\nstandards: { name: ["AGENTS.md", "guide.md"] }\n---\n',
+		);
+		writeFileSync(join(repo, "AGENTS.md"), "# Root\n");
+		writeFileSync(join(repo, "other/AGENTS.md"), "@../guide.md\n");
+		writeFileSync(join(repo, "guide.md"), "# Guide\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups\s+lens\.conventions names guide\.md,/m);
+		expect(output).not.toMatch(/lookups.*names AGENTS\.md/);
+	});
+
+	it("checks the lens folder even before its first matching source file exists", async () => {
+		const lens = join(repo, "app/.melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\npaths: ["src/**"]\nstandards: { name: ["guide.md"] }\n---\n',
+		);
+		writeFileSync(join(repo, "app/AGENTS.md"), "@../guide.md\n");
+		writeFileSync(join(repo, "guide.md"), "# Rule\n");
+		await doctor(io);
+		expect(output).toMatch(/^ok\s+lookups\s+lens\.conventions looks up 1/m);
+	});
+
+	it("uses the reviewer’s personal lens paths for lookups", async () => {
+		const lens = join(repo, ".melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		mkdirSync(join(repo, "other"));
+		mkdirSync(join(directory, "melian"), { recursive: true });
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\npaths: ["app/**"]\nstandards: { name: ["guide.md"] }\n---\n',
+		);
+		writeFileSync(join(repo, "other/a.ts"), "");
+		writeFileSync(join(repo, "other/AGENTS.md"), "@../guide.md\n");
+		writeFileSync(join(repo, "guide.md"), "# Rule\n");
+		writeFileSync(join(directory, "melian/config.yaml"), 'lenses:\n  conventions:\n    paths: ["other/**"]\n');
+		await doctor(io);
+		expect(output).toMatch(/^ok\s+lookups\s+lens\.conventions looks up 1/m);
+	});
+
+	it("warns when two standards names compete for the same lookup", async () => {
+		const lens = join(repo, ".melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\nstandards: { name: ["a.md#Rule", "a.md?Rule"] }\n---\n',
+		);
+		writeFileSync(join(repo, "AGENTS.md"), "@a.md @a.md#Rule\n");
+		writeFileSync(join(repo, "a.md"), "# Rule\n");
+		writeFileSync(join(repo, "a.md#Rule"), "Other text\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups\s+lens\.conventions names a\.md\?Rule, which gives it nothing/m);
+	});
+
+	it("gives the nearest folder first claim on a shared lookup name", async () => {
+		const lens = join(repo, ".melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		mkdirSync(join(repo, "app"));
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\npaths: ["app/**/*.ts"]\nstandards: { name: ["a.md#Rule", "a.md?Rule"] }\n---\n',
+		);
+		writeFileSync(join(repo, "AGENTS.md"), "@a.md\n");
+		writeFileSync(join(repo, "a.md"), "# Rule\n");
+		writeFileSync(join(repo, "app/a.ts"), "");
+		writeFileSync(join(repo, "app/AGENTS.md"), "@../a.md#Rule\n");
+		writeFileSync(join(repo, "a.md#Rule"), "Nearest guide\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups\s+lens\.conventions names a\.md#Rule, which gives it nothing/m);
+		expect(output).not.toMatch(/lookups.*names a\.md\?Rule/);
+	});
+
+	it("checks imports only from folders with source paths the lens reviews", async () => {
+		const lens = join(repo, ".melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		mkdirSync(join(repo, "app/src"), { recursive: true });
+		mkdirSync(join(repo, "other"));
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\npaths: ["app/src/**"]\nstandards: { name: ["guide*.md#Rule"] }\n---\n',
+		);
+		writeFileSync(join(repo, "app/src/a.ts"), "");
+		writeFileSync(join(repo, "other/AGENTS.md"), "@../guide1.md\n");
+		writeFileSync(join(repo, "guide1.md"), "# Rule\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups.*nothing to look up/m);
+		output = "";
+		writeFileSync(join(repo, "app/AGENTS.md"), "@../guide1.md\n");
+		writeFileSync(join(repo, "guide1.md"), "# Rule\n## Rule\n");
+		await doctor(io);
+		expect(output).toMatch(/^ok\s+lookups/m);
+		output = "";
+		writeFileSync(join(repo, "app/src/AGENTS.md"), "@../../guide\u001b2.md\n");
+		writeFileSync(join(repo, "guide\u001b2.md"), "# Other\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups.*guide\\u001b2\.md/m);
+		expect(output).not.toContain("\u001b");
+	});
+
+	it("does not count a guide imported only beneath a nearer lens definition", async () => {
+		for (const folder of ["", "app"]) {
+			const lens = join(repo, folder, ".melian/lenses/conventions");
+			mkdirSync(lens, { recursive: true });
+			writeFileSync(
+				join(lens, "LENS.md"),
+				"---\nname: conventions\nextends: conventions\nstandards: " +
+					(folder ? "false" : '{ name: ["guide.md"] }') +
+					"\n---\n",
+			);
+		}
+		writeFileSync(join(repo, "app/AGENTS.md"), "@../guide.md\n");
+		writeFileSync(join(repo, "guide.md"), "# Rule\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups.*names guide\.md, which gives it nothing/m);
+	});
+
+	it.each(["# Other", "# Rule\n# Rule"])(
+		"warns when one file under a glob lacks a unique section (%s)",
+		async (heading) => {
+			const lens = join(repo, ".melian/lenses/conventions");
+			mkdirSync(lens, { recursive: true });
+			writeFileSync(
+				join(lens, "LENS.md"),
+				'---\nname: conventions\nextends: conventions\nstandards: { name: ["guide*.md#Rule"] }\n---\n',
+			);
+			writeFileSync(join(repo, "AGENTS.md"), "@guide1.md @guide2.md\n");
+			writeFileSync(join(repo, "guide1.md"), "# Rule\n");
+			writeFileSync(join(repo, "guide2.md"), `${heading}\n`);
+			await doctor(io);
+			expect(output).toMatch(/^warn\s+lookups\s+.*guide2\.md/m);
+		},
+	);
+
 	it("says which standards a lens looks up, and warns of a name that no standard has", async () => {
 		const names = (...list: string[]) => {
 			mkdirSync(join(repo, ".melian/lenses/conventions"), { recursive: true });
@@ -125,7 +264,7 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		output = "";
 		await doctor(io);
 		expect(output).toMatch(
-			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Lessons, which gives it nothing to look up; lens\.conventions names docs\/\\u001b\*\.md, which gives it nothing to look up; its text is carried until the name is right$/m,
+			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Lessons, which gives it nothing to look up; lens\.conventions names docs\/\\u001b\*\.md, which gives it nothing to look up; unlisted text is carried only if it fits$/m,
 		);
 	});
 });
