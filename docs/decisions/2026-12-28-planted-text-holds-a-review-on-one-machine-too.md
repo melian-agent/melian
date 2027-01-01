@@ -24,7 +24,7 @@ A repository that shares no reviews sets its status from such a review.
 2. **What was read is copied too.** A record names others. A review that acts on a named store, or writes to one, copies every record of the changeset it read there. Otherwise the machine's store would hold a round and lack what it names, and [a missing record stops every review](2026-12-25-a-missing-record-stops-every-review.md).
 3. **The wait is derived.** `CoverageReader.waiting` gives the reports no person has answered. A review, `melian findings`, `melian dismiss` and `melian publish` ask it each time, and show the verdict as not reviewed while there is one. The stored verdict never says so, so an answer brings it back at once. `melian findings --records` asks it of the store it was given.
 4. **`melian dismiss` with no `--records` answers in this store,** by the rules a shared store has. So planted text is dismissed by its own ID alone, and `--kind removed` works. A finding the store does not report, such as a static check's, is dismissed in the machine's storage as before.
-5. **`melian publish` posts nothing while one waits.** It sets `melian/review` to `error`.
+5. **`melian publish` posts nothing while one waits.** It sets `melian/review` to `error`, unless the repository shares its reviews. There [the shared reviews decide the status](2026-12-28-publishing-needs-a-shared-review.md), and wait by the same rule for a report they hold.
 6. **A lens past its findings limit may still report planted text.** Otherwise ordinary findings a change invites could fill the limit and hide it.
 7. **The look for text a person called removed reads at most 64 MiB,** the touched files on both sides together. Each file had a limit and their number had none. Past it, or where git lacks a file, the command refuses.
 
@@ -34,6 +34,7 @@ A repository that shares no reviews sets its status from such a review.
 - An older Melian wrote no such records. A false alarm dismissed under one does not answer a report made since, so the person is asked once more. Its form also took planted text along with an ordinary finding on the same line, and nothing stored tells the two apart.
 - A range and a pull request number are different reviews to Melian, as they are for dismissals. A report under `main...feature` is unknown under `#7`.
 - A colleague's record copied here still counts here if the base later stops trusting its writers. It trusted them when the review read them.
+- Where a repository shares its reviews, an answer a colleague gave in the shared store is unknown here until a review or a dismissal on this machine reads that store. Until then `melian publish` here refuses, and prints the command that answers.
 - A person can delete `records/`. The next review then knows nothing of an earlier report.
 - `melian findings --round` shows what one round decided then, and no wait.
 - Every review waits for its walkthrough before it writes its round, as one with `--records` did. The command waited for it before it ended anyway.

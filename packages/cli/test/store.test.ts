@@ -309,7 +309,7 @@ describe("melian store prune", { timeout: 60_000 }, () => {
 		[["store"], "store takes prune"],
 		[["store", "compact"], "store takes prune"],
 		[["store", "prune", "extra"], "store takes prune"],
-		[["doctor", "--apply"], "--apply is only available for store prune"],
+		[["doctor", "--apply"], "--apply is only available for store prune and records prune"],
 	])("refuses %j as a command line it cannot read", async (args, message) => {
 		await seed();
 		const io = output();

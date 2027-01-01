@@ -223,6 +223,21 @@ class PublishedState {
 	}
 }
 
+/**
+ * The verdict whose review an interrupted publication of `head` still holds, and which the next publication of `revision`
+ * posts before its own. `undefined` when none is left.
+ */
+export async function interruptedVerdict(
+	reader: Pick<DocumentReader, "snapshot">,
+	rootConversationId: ConversationId,
+	head: string,
+	revision: string,
+	context: Context,
+): Promise<Verdict | undefined> {
+	const pending = (await reader.snapshot(PublishedDocument, rootConversationId, context))?.revisions[head]?.pending;
+	return pending?.revision === revision ? Verdict.from(structuredClone(pending.verdict)) : undefined;
+}
+
 // Keeps its latest value and forks as it stands: a post is a fact about the pull request, and a fork that forgot one
 // would post it twice.
 export const PublishedDocument = defineDoc<StoredPublishedState>({
@@ -1178,6 +1193,8 @@ export function openPublishHarness(
 export interface PublishOptions {
 	/** Required root writer-trust policy; false leaves the status for a trusted host. */
 	readonly trustedWriters: boolean;
+	/** The verdict the host checked before publishing, if it checked one. Publication refuses when another stands now. */
+	readonly checked?: { readonly verdict: Verdict | undefined };
 	/** A harness over the changeset's storage, with {@link publishExtension} for `provider` installed. */
 	readonly harness: Harness;
 	readonly provider: ReviewProvider;
@@ -1396,6 +1413,12 @@ export async function publishReview(options: PublishOptions): Promise<Publicatio
 			where,
 		);
 	}
+	const changed = `a newer round exists or its verdict changed; run melian publish "#${pullRequest.number}" again`;
+	if (
+		options.checked !== undefined &&
+		!isDeepStrictEqual(Verdict.from(validated.verdict).toJSON(), options.checked.verdict?.toJSON())
+	)
+		throw new PublishError("notReviewed", changed, where);
 	const mismatch = unpublishable(validated.provenance, pullRequest);
 	if (mismatch !== undefined) {
 		throw new PublishError(
@@ -1444,11 +1467,7 @@ export async function publishReview(options: PublishOptions): Promise<Publicatio
 			(rounds.current[revision] ?? legacyKey(revision)) !== validated.roundId ||
 			!isDeepStrictEqual(rounds.items[validated.roundId]?.verdict, validated.verdict)
 		) {
-			throw new PublishError(
-				"notReviewed",
-				`a newer round exists or its verdict changed; run melian publish "#${pullRequest.number}" again`,
-				where,
-			);
+			throw new PublishError("notReviewed", changed, where);
 		}
 		const target: PublishTarget = { ...destination, roundId: validated.roundId };
 		const publisher = await tx.doc(PublisherDocument, root);

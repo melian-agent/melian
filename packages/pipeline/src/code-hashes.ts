@@ -214,7 +214,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "a658d9e9867776f8c3a99b91c4020b744477b179f2f3ab8a47ca0e32758385a2",
+	"packages/pipeline/src/harness.ts": "ee17fa20415e19e7172ac61171ba281ccf2786a9310864fd81750dada967b5a4",
 
 	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 
@@ -262,7 +262,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probing.ts": "e2f821c4fb9ef4e9ccd1ff9ce99e13edfe8100580a74243b5b9d4dfc0a814ff2",
 
-	"packages/pipeline/src/publish.ts": "970595609d22d9a3f08cf4ec360389dbe344ea9be17c491a6c9ec1863564b772",
+	"packages/pipeline/src/publish.ts": "a18823c690b1ed73e1bbca67d36c9942dee6312a884607a85d95c95351b2685b",
 
 	"packages/pipeline/src/pull-request-rounds.ts": "ccbf04c1d99807b934fcb8e40863419d9956975877de1dd30d1c0e36b1073fd8",
 

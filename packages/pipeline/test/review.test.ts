@@ -3378,7 +3378,13 @@ describe("reviewChangeset", () => {
 			expect((error as Error).message).toContain("503 overloaded_error");
 		});
 
-		it("moves a lens on from a provider's usage limit, which only that provider hits", async () => {
+		it.each([
+			["a provider's usage limit", '429 {"error":{"type":"subscription_sharing_usage_limit_exceeded"}}'],
+			[
+				"a model its provider no longer serves",
+				"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.",
+			],
+		])("moves a lens on from %s, which only that provider gives", async (_, errorMessage) => {
 			const answeredBy: string[] = [];
 			scriptConversations(fake, [
 				{
@@ -3386,7 +3392,7 @@ describe("reviewChangeset", () => {
 					replies: [
 						fauxAssistantMessage("", {
 							stopReason: "error",
-							errorMessage: '429 {"error":{"type":"subscription_sharing_usage_limit_exceeded"}}',
+							errorMessage,
 						}),
 						(_, model) => {
 							answeredBy.push(model);

@@ -166,7 +166,7 @@ Use `melian compare export "#N" --out <path>` to save the local record for revie
 
 An unresolved acknowledgement fails the published status, including a pre-existing opt-in.
 It still leaves an acknowledgement-only review at exit 3. A successful publication exits 0 even when the status fails.
-The user clears a finding by dismissing it with a reason on the same pull request, then publishing again.
+The user clears a finding by dismissing it with a reason on the same pull request, then publishing again. Where the repository shares its reviews, every shared review decides the status, so only a dismissal shared with `--records git:origin` clears it. There `melian publish` also refuses a review nobody shared, and its message gives the commands that share it: show them, and run them only when the user says to, since they write to GitHub.
 A policy notice reopens whenever its file changes.
 
 Publication prints every dismissal the publisher attests: ID, rule, file, who dismissed it, when and why.

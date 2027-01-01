@@ -203,7 +203,7 @@ describe("an inherited dismissal beside a person's", () => {
 			[
 				`${marker(head, "verdict", verdict.fingerprint(), secret, { round: 1 })}\nMelian reviewed \`${short}\`: **passed**.`,
 				"No findings need attention.",
-				`<details>\n<summary>Verification and status</summary>\n\nmelian/review: success (0 findings, 2 dismissed, 1 inherited from ${root}).\n\n</details>`,
+				`<details>\n<summary>Verification and status</summary>\n\nThis review alone: success (0 findings, 2 dismissed, 1 inherited from ${root}).\n\n</details>`,
 				[
 					"<details>",
 					"<summary>2 dismissed, 2 reasons</summary>",

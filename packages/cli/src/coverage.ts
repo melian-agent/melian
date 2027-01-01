@@ -74,6 +74,8 @@ export async function coverage(
 		env: io.env,
 	});
 	const { answer } = owed;
+	const archived = owed.read.records.length === 0 ? await store?.archived(argument, changeset, io.env) : undefined;
+	if (archived !== undefined) io.stderr(`melian: ${archived}\n`);
 	if (plan !== undefined && answer.mergeBases !== "none") await writePlan(plan, owed.plan());
 	return print(io, options.json, answer, read);
 }

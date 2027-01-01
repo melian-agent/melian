@@ -300,10 +300,24 @@ it("refuses to call removed what is no planted text", { timeout: 60_000 }, async
 	});
 });
 
-it.each([false, true])(
-	"publishes nothing over planted text a person has not answered, once the head moved: %s",
+// Has the base write `trust.writers: true` out, and the branch under review take it in.
+function trustWriters(): void {
+	gitIn(repo, "checkout", "--quiet", "main");
+	commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
+	gitIn(repo, "checkout", "--quiet", "feature");
+	gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+	gitIn(repo, "checkout", "--quiet", "--detach", "main");
+}
+
+it.each([
+	["where this machine's review decides the status", { moved: false, shares: false }],
+	["once the head moved", { moved: true, shares: false }],
+	["where every shared review decides the status", { moved: false, shares: true }],
+])(
+	"publishes nothing over planted text a person has not answered, %s",
 	{ timeout: 60_000 },
-	async (moved) => {
+	async (_, { moved, shares }) => {
+		if (shares) trustWriters();
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		const state = pullRequestState();
 		const changeset = await Changeset.resolve(repo, range);
@@ -327,21 +341,18 @@ it.each([false, true])(
 
 		expect(code).toBe(1);
 		expect(stderr).toContain(moved ? "pull request #7 is at 000000000000" : `finding ${id} in a.ts line 5`);
+		expect(stderr.includes("and melian/review says so")).toBe(!moved && !shares);
 		expect(state.reviews).toEqual([]);
 		expect(state.statuses.map(({ state, description }) => [state, description])).toEqual(
-			moved ? [] : [["error", `Not reviewed: planted text waits for a person; base ${changeset.revision.base}`]],
+			moved || shares
+				? []
+				: [["error", `Not reviewed: planted text waits for a person; base ${changeset.revision.base}`]],
 		);
 	},
 );
 
 describe("a review that names a store", { timeout: 60_000 }, () => {
-	beforeEach(() => {
-		gitIn(repo, "checkout", "--quiet", "main");
-		commit(repo, { "melian.yaml": `${policy}trust:\n  writers: true\n` });
-		gitIn(repo, "checkout", "--quiet", "feature");
-		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
-		gitIn(repo, "checkout", "--quiet", "--detach", "main");
-	});
+	beforeEach(trustWriters);
 	const team = () => `dir:${join(outside, "team")}`;
 	const held = async (root: string) => {
 		const store = await DirectoryRecordStore.open(root, reviewPayloads);

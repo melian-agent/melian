@@ -82,10 +82,11 @@ export class SharedDismissal {
 		const { store } = await RecordSource.ofTarget(text, argument, io, repoRoot);
 		const copy = await (await LocalRecords.of(repoRoot, io.env)).source(repoRoot);
 		return SharedDismissal.in(store, reviewed, io.env, id, { ...dismissal, by }, only, copy).catch(
-			(error: unknown) => {
+			async (error: unknown) => {
 				if (error instanceof DismissError && error.code === "unknownFinding")
 					throw new CliError(
-						`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
+						(await store.archived(argument, changeset, io.env)) ??
+							`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
 					);
 				throw stillThere(error);
 			},

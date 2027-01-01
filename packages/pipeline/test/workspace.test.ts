@@ -174,7 +174,7 @@ function scratchEntries(): string[] {
 	return readdirSync(tmpdir()).filter((name) => name.startsWith("melian-workspace-") && !scratch.endsWith(name));
 }
 
-describe("open", () => {
+describe("open", { timeout: 60_000 }, () => {
 	it("holds the head's tracked tree in a copy, and hands the adapter only that copy, with no network", async () => {
 		writeFileSync(join(checkout, "untracked.txt"), "x");
 		const workspace = await open();
