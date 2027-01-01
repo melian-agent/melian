@@ -100,7 +100,7 @@ import { CliError, git, openStorage, roundChangeset, stateDirectory, storagePath
 
 import { PullRequestStatus } from "./review-status.ts";
 
-import { SharedDismissal } from "./shared-dismissal.ts";
+import { LocalStoreFailure, SharedDismissal } from "./shared-dismissal.ts";
 import {
 	checkExpected,
 	currentBase,
@@ -742,11 +742,13 @@ export async function publish(
 		);
 	}
 	const shares = ours && ref === defaultBranch && written;
+	// publishReview refuses a review of another head or base, and says to review again.
+	const { revision } = changeset;
+	const stale = revision.head !== pullRequest.head.sha || revision.base !== (base ?? pullRequest.base.sha);
 	const local = await LocalRecords.of(changeset.repoRoot, io.env);
 	const refuseWhileWaiting = async (held: Verdict | undefined, done: string) => {
 		const waiting = await local.waiting(changeset, held);
-		// A head that moved has a review of its own to make, which publishReview says.
-		if (waiting.findings.length === 0 || pullRequest.head.sha !== changeset.revision.head) return;
+		if (waiting.findings.length === 0 || stale) return;
 		// The shared reviews decide the status where there are any, and hold the same wait if the report is theirs.
 		if (!shares) {
 			const description = "Not reviewed: planted text waits for a person";
@@ -780,8 +782,7 @@ export async function publish(
 		own = await readVerdict(harness, root, Revision.key(changeset.revision), context);
 		await refuseWhileWaiting(own, "nothing is published");
 		const interrupted = await interruptedVerdict(harness, root, head, Revision.key(changeset.revision), context);
-		// publishReview refuses a review of another head or base, and says to review again, which sharing this one is no way to.
-		const stale = head !== pullRequest.head.sha || changeset.revision.base !== (base ?? pullRequest.base.sha);
+		// Sharing a stale review is no way to publish it.
 		const lacking = async (verdict: Verdict | undefined) =>
 			verdict === undefined || stale ? [] : ((await shared?.unshared(verdict)) ?? []);
 		const alone = await lacking(own);
@@ -1395,8 +1396,10 @@ export async function dismiss(
 	const recorded = !reviewed
 		? undefined
 		: await dismissHere(io, stored, path, id, { ...dismissal, by }, options, shared).catch((error: unknown) => {
-				// The store alone answers for a finding this machine never reviewed, or not since it reviewed a later head.
-				if (shared !== undefined && error instanceof DismissError && notHere.has(error.code)) return undefined;
+				// The store alone answers for a finding this machine never reviewed, or not since it reviewed a later head. Of
+				// this machine's own records a later review reads only what was said of planted text.
+				const read = options.records !== undefined || shared?.told.finding.injectionAttempt() === true;
+				if (read && error instanceof DismissError && notHere.has(error.code)) return undefined;
 				if (!(error instanceof DismissError)) throw error;
 				if (error.code === "notReviewed") throw stored.missing();
 				if (error.code === "storeFailed") throw storeFailed(options.records, error.cause);
@@ -1484,7 +1487,7 @@ export async function dismiss(
 function storeFailed(store: string | undefined, cause: unknown): CliError {
 	const why = cause instanceof Error ? cause.message : String(cause);
 	return new CliError(
-		`the dismissal is not recorded, because ${store === undefined ? "this machine's record store" : `the record store ${visibleText(store)}`} failed: ${visibleText(why)}; the store may hold its record, so run the command again`,
+		`the dismissal is not recorded, because ${store === undefined || cause instanceof LocalStoreFailure ? "this machine's record store" : `the record store ${visibleText(store)}`} failed: ${visibleText(why)}; the store may hold its record, so run the command again`,
 	);
 }
 

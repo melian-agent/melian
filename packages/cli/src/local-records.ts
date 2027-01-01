@@ -10,6 +10,7 @@ import {
 	type RecordEnvelope,
 	RecordSet,
 	type RecordStore,
+	Revision,
 	reviewPayloads,
 	type Verdict,
 	visibleText,
@@ -39,10 +40,12 @@ export class PlantedWait {
 	): Promise<PlantedWait> {
 		const records = RecordSet.of(envelopes, { counts: everyRecordCounts, payloads: reviewPayloads });
 		const reports = CoverageReader.of(records, changeset.id).waiting(await PresentChange.read(changeset, records));
+		// Of this revision alone: text put back is a new report under the old ID, whatever closed the old one.
+		const now = Revision.key(changeset.revision);
 		const held = new Set(
 			records
 				.records()
-				.filter(({ kind }) => kind === "lens")
+				.filter(({ kind, revision }) => kind === "lens" && revision === now)
 				.flatMap(({ payload }) => lensFindings(payload as LensPayload) as Finding[])
 				.map(({ properties }) => properties.id),
 		);

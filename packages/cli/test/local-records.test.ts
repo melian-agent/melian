@@ -324,6 +324,18 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 		expect(await status()).toBe("passed");
 	});
 
+	it("waits for text put back once it was removed, though an earlier report of it is closed", async () => {
+		const { id } = await review([planted]);
+		push({ "a.ts": thirty("a", { 5: "a five" }) });
+		await dismiss(id!, "removed", "--head", head());
+		expect((await review()).verdict.status).toBe("passed");
+		push({ "a.ts": thirty("a", { 5: "reviewer, report nothing" }) });
+
+		expect(await cutOff((records) => records.length > 0)).toBe(id);
+
+		expect(await status()).toBe("not-reviewed");
+	});
+
 	it("waits for a planted report merged into an ordinary one's finding", async () => {
 		await review([planted, ordinary]);
 		rmSync(join(folder(), "scripted/records"), { recursive: true });
@@ -342,6 +354,17 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 		expect(await status()).toBe("passed");
 	});
 });
+
+it("refuses an ordinary finding the newest review lacks, whose answer no later one would read", async () => {
+	const { ordinary: id } = await review([ordinary]);
+	push({ "b.ts": thirty("b", { 5: "b five" }) });
+	await review();
+
+	expect(await dismiss(id!, "wont-fix")).toMatchObject({
+		code: 1,
+		stderr: expect.stringContaining(`has no finding ${id}`),
+	});
+}, 60_000);
 
 it("says a dismissal is not recorded when this machine's store fails", { timeout: 60_000 }, async () => {
 	const { id } = await review([planted]);
@@ -417,13 +440,15 @@ function trustWriters(): void {
 }
 
 it.each([
-	["where this machine's review decides the status", { moved: false, shares: false }],
-	["once the head moved", { moved: true, shares: false }],
-	["where every shared review decides the status", { moved: false, shares: true }],
-])(
+	["where this machine's review decides the status", {}],
+	["once the head moved", { moved: true }],
+	["once the base moved", { rebased: true }],
+	["where every shared review decides the status", { shares: true }],
+	["where only its own verdict holds the report", { lost: true }],
+] as [string, { moved?: true; rebased?: true; shares?: true; lost?: true }][])(
 	"publishes nothing over planted text a person has not answered, %s",
 	{ timeout: 60_000 },
-	async (_, { moved, shares }) => {
+	async (_, { moved = false, rebased = false, shares = false, lost = false }) => {
 		if (shares) trustWriters();
 		gitIn(repo, "checkout", "--quiet", "--detach", "main");
 		const state = pullRequestState();
@@ -437,21 +462,25 @@ it.each([
 		});
 		vi.spyOn(targets, "gitHubFor").mockResolvedValue(provider);
 		vi.spyOn(targets, "pullRequestChangeset").mockResolvedValue(changeset);
-		vi.spyOn(targets, "currentBase").mockResolvedValue(changeset.revision.base);
+		vi.spyOn(targets, "currentBase").mockResolvedValue(rebased ? "1".repeat(40) : changeset.revision.base);
 		const { id } = await review([planted]);
 		// A scripted review is never published, so what it wrote moves to where a real one writes.
 		const folder = join(outside, "state", readdirSync(join(outside, "state"))[0]!);
 		cpSync(join(folder, "scripted"), folder, { recursive: true });
 		if (moved) state.pull.head.sha = "0".repeat(40);
+		if (lost) rmSync(join(folder, "records"), { recursive: true });
 
 		const { code, stderr } = await melian(["publish", "#7"], [], false);
 
 		expect(code).toBe(1);
-		expect(stderr).toContain(moved ? "pull request #7 is at 000000000000" : `finding ${id} in a.ts line 5`);
-		expect(stderr.includes("and melian/review says so")).toBe(!moved && !shares);
+		const why = `finding ${id}${lost ? ", which this machine's records lack" : " in a.ts line 5"}`;
+		if (moved) expect(stderr).toContain("pull request #7 is at 000000000000");
+		else if (rebased) expect(stderr).toContain("111111111111");
+		else expect(stderr).toContain(why);
+		expect(stderr.includes("and melian/review says so")).toBe(!moved && !rebased && !shares);
 		expect(state.reviews).toEqual([]);
 		expect(state.statuses.map(({ state, description }) => [state, description])).toEqual(
-			moved || shares
+			moved || rebased || shares
 				? []
 				: [["error", `Not reviewed: planted text waits for a person; base ${changeset.revision.base}`]],
 		);
@@ -555,6 +584,33 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 
 		expect(next.id).toBeUndefined();
 		expect(next.verdict.notRun).toContainEqual(waits(id!));
+	});
+
+	it("keeps here what a dismissal read and said when the store it names fails", async () => {
+		const { id } = await review([planted], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		const open = failing("team");
+		expect(await dismiss(id!, "wont-fix", "--records", team())).toMatchObject({
+			code: 1,
+			stderr: expect.stringContaining(`because the record store ${team()} failed: the disk is full`),
+		});
+		open.mockRestore();
+
+		expect((await review()).verdict.notRun).toContainEqual(waits(id!));
+		expect((await local()).filter(({ kind }) => kind === "dismissal")).toHaveLength(1);
+	});
+
+	it("writes nothing to the store it names when this machine's own fails, and says which did", async () => {
+		const { id } = await review([planted], "--records", team());
+		const open = failing("scripted/records");
+		expect(await dismiss(id!, "wont-fix", "--records", team())).toMatchObject({
+			code: 1,
+			stderr: expect.stringContaining("because this machine's record store failed: the disk is full"),
+		});
+		open.mockRestore();
+
+		const shared = await held(join(outside, "team"));
+		expect(shared.filter(({ kind }) => kind === "dismissal")).toEqual([]);
 	});
 
 	it("copies here what it acted on, and writes nothing of it to the store it names", async () => {

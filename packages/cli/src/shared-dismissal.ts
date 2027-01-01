@@ -21,6 +21,14 @@ function stillThere(error: unknown): unknown {
 	);
 }
 
+// This machine's own store refused a write meant for it and a named one.
+export class LocalStoreFailure extends Error {
+	constructor(cause: unknown) {
+		super(cause instanceof Error ? cause.message : String(cause), { cause });
+		this.name = "LocalStoreFailure";
+	}
+}
+
 // A dismissal as a record store's own records make it: which reports it answers, and the records that say so.
 export class SharedDismissal {
 	readonly by: string;
@@ -148,8 +156,11 @@ export class SharedDismissal {
 			owed,
 			made,
 			async () => {
+				// Here first, as a review writes: a store that fails must not cost this machine what it must wait for.
+				await copy?.add([...owed.read.records, ...envelopes], changeset.repoRoot, env).catch((cause: unknown) => {
+					throw new LocalStoreFailure(cause);
+				});
 				if (envelopes.length > 0) await store.add(envelopes, changeset.repoRoot, env);
-				await copy?.add([...owed.read.records, ...envelopes], changeset.repoRoot, env);
 			},
 			copy === undefined ? "melian findings" : "melian coverage",
 		);
