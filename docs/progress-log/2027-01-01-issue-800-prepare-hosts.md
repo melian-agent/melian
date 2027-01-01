@@ -13,7 +13,7 @@ For [issue #800](https://github.com/melian-agent/melian/issues/800), as [the dec
 Four reviews read daebb3252. None reached past the named hosts. One commit or two answers each fault:
 
 - **A named host that never answers hung Melian,** and every later probe in its process. The review of record alone found it. Its connections are now ended before the sandbox closes, which took 3 ms where it had waited without end.
-- **A result prepared through a proxy had the key of one prepared without.** This is a missing input, the first of the four failures in [the identity guideline](../guidelines/identity.md). `reach` now says it.
+- **A result prepared through a proxy had the key of one prepared without.** This is a missing input, the first of the four failures in [the identity guideline](../guidelines/identity.md). The first fix put the proxy in `reach`. The next round found that `NO_PROXY` and the time it is read were missing too, so nothing is kept behind a proxy now.
 - **Closing prepare left a command of it running.** Melian ends each command first, so nothing met it. The close now ends them.
 - **The text said that a command which outlives its kills reaches nothing.** A connection it already holds stays open. The text now says so.
 - Three gaps in tests, and a decision that still named this issue for Docker.
