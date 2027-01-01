@@ -770,6 +770,20 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		expect((await review([], "--records", team())).verdict.status).toBe("passed");
 	});
 
+	it("keeps here a report the store lacks, whose own record never landed, when it dismisses another there", async () => {
+		const { ordinary: id } = await review([ordinary], "--records", team());
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+		const open = failing("scripted/records", (records) => records.length > 0);
+		expect((await melian(["review", range], [planted])).code).toBe(2);
+		open.mockRestore();
+		const keeps = async () => JSON.stringify(await local()).includes(planted.rule);
+		expect(await keeps()).toBe(false);
+
+		expect((await dismiss(id!, "false-positive", "--records", team())).code).toBe(0);
+
+		expect(await keeps()).toBe(true);
+	});
+
 	it.each([true, false])(
 		"says the answer is recorded when what still waits cannot be read, reviewed: %s",
 		async (reviewed) => {
@@ -781,7 +795,7 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 				code: 1,
 				stdout: expect.stringContaining("Dismissed"),
 				stderr:
-					"melian: the dismissal is recorded, and what still waits on this machine could not be read: git failed\n",
+					"melian: the dismissal is recorded, and what still waits on this machine could not be saved or read: git failed\n",
 			});
 		},
 	);
