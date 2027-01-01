@@ -661,6 +661,7 @@ Severity, by default:
 | Biome | `warning` | as above | `P3` |
 | Biome | `note` (Biome's info) | as above | `nit` |
 | tsc | error | `tsc/TS<code>` | `P1` |
+| tsc | a module of a package the change adds, which the install lacks | `tsc/package-not-installed` | `P3` |
 
 `static.<tool>.severity` overrides one rule, keyed by its Melian rule ID.
 

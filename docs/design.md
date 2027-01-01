@@ -454,6 +454,8 @@ Solution: a Biome or tsc finding keeps its rule, place and severity, and its mes
 
 tsc's projects come from tsc. Problem: Melian read each `tsconfig.json`'s own `files`, `include` and `references`, so a project whose base supplied its `include` read as empty, and one whose base supplied only `references` read as clean. Solution: the runner asks `tsc --showConfig` for each project's effective files and references, refuses a project whose effective files resolve outside the worktree, and fails closed when tsc cannot answer. [The decision](decisions/2026-11-08-tsc-projects-from-effective-configuration.md) gives the rule.
 
+A package the change adds does not block. Problem: a review type-checks on an install the change did not make, so each import of a package the change adds was a blocking error no commit could fix. Solution: where the lockfiles say the change adds the package and the install lacks it, the error is an advisory, `tsc/package-not-installed`, that says why. Any other missing module still blocks, and a review never installs what a change names. [The decision](decisions/2027-01-02-a-package-the-change-adds-does-not-block.md) gives the rule.
+
 ### Tool provisioning
 
 The manifest and its quarantine are built. The verified tool cache is built; Enola's static check is built; the graph cache and caller input are built in milestone 2 (review of record). The container environment, Opengrep, and gitleaks are planned for milestone 3 (Actions host).
