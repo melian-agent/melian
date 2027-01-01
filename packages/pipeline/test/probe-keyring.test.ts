@@ -1,8 +1,9 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { keylessBubblewrap, Probe, RuntimeSandbox } from "../src/probe.ts";
 import { hostSeam, SandboxAdapter, type SandboxProcess } from "../src/sandbox-workspace.ts";
@@ -36,6 +37,8 @@ const refused = ["search", "request", "add"].map((call) => `${call}: Function no
 
 const availability = await Probe.availability();
 const required = process.env.MELIAN_PROBE_SANDBOX === "1";
+if (process.platform === "linux" && !availability.available && !required)
+	process.stderr.write(`skipped: no probe can run here: ${availability.reason}\n`);
 
 describe.runIf(process.platform === "linux" && (availability.available || required))(
 	"the keyring of the process that starts a sandbox",
@@ -83,22 +86,23 @@ describe.runIf(process.platform === "linux" && (availability.available || requir
 			}
 		});
 
+		const mounts = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--unshare-user"];
+
+		// sandbox-runtime hands bubblewrap a mount list too long for a command line in a file it opens as descriptor 9.
+		it("is out of reach where sandbox-runtime hands the mounts over in a file", () => {
+			const file = join(root, "mounts");
+			writeFileSync(file, mounts.map((word) => `${word}\0`).join(""));
+			const opening = ["/bin/sh", "-c", 'exec 9<"$1" && shift && exec "$@"', "srt-args", file];
+			const launch = [...opening, keylessBubblewrap, "--args", "9", "--", "/bin/sh", "-c", reading];
+			const [command, ...args] = holding(launch);
+			const run = spawnSync(command!, args, { encoding: "utf8" });
+			expect([run.stdout, run.status], run.stderr).toEqual([refused, 0]);
+		});
+
 		it("is guarded by a filter with no sandbox behind it where the filter does not load", () => {
 			const broken = join(root, "broken");
 			const script = readFileSync(keylessBubblewrap, "utf8");
-			const args = [
-				"--ro-bind",
-				"/",
-				"/",
-				"--dev",
-				"/dev",
-				"--proc",
-				"/proc",
-				"--unshare-user",
-				"--",
-				"echo",
-				"ran",
-			];
+			const args = [...mounts, "--", "echo", "ran"];
 			expect(spawnSync(keylessBubblewrap, args, { encoding: "utf8" }).stdout).toBe("ran\n");
 			for (const filter of ["", String.raw`\x20\x00`, String.raw`\xff\xff\x00\x00\x00\x00\x00\x00`]) {
 				writeFileSync(broken, script.replace(/^filter=\([^)]*\)$/m, `filter=('${filter}')`), { mode: 0o755 });
@@ -111,7 +115,7 @@ describe.runIf(process.platform === "linux" && (availability.available || requir
 
 // The filter as the kernel reads it: each instruction is a 16-bit code, two 8-bit jumps and a 32-bit value.
 describe("the filter bubblewrap is given", () => {
-	const script = readFileSync(keylessBubblewrap, "utf8").replace(/^exec .*$/m, `printf '%b' "\${filter[@]}"`);
+	const script = readFileSync(keylessBubblewrap, "utf8").replace(/^exec [\s\S]*$/m, `printf '%b' "\${filter[@]}"`);
 	const filter = execFileSync("/bin/bash", ["-c", script]);
 
 	// What the kernel does with a call: its number and the architecture it was made for are all the filter reads.
@@ -157,4 +161,14 @@ describe("the filter bubblewrap is given", () => {
 	it("ends a process that calls as an architecture it does not know", () => {
 		expect(answer(0xc00000f3, 219)).toBe(0x80000000);
 	});
+});
+
+// An installed package runs the script from where npm put it, and npm packs only what `files` names.
+it("packs the script that starts bubblewrap, still executable", { timeout: 60_000 }, () => {
+	const pack = ["pack", "--dry-run", "--json", "--ignore-scripts"];
+	const listing = execFileSync("npm", pack, { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
+	const [packed] = Object.values(JSON.parse(listing)) as { files: { path: string; mode: number }[] }[];
+	expect(packed!.files.filter(({ path }) => path.startsWith("bin/"))).toEqual([
+		{ path: "bin/bwrap-without-keyrings", mode: 0o755, size: statSync(keylessBubblewrap).size },
+	]);
 });

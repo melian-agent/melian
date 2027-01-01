@@ -26,4 +26,6 @@ filter=(
 	'\x06\x00\x00\x00\x00\x00\xff\x7f' # allow
 	'\x06\x00\x00\x00\x26\x00\x05\x00' # refuse, as a kernel with no keyrings does: ENOSYS
 )
-exec bwrap --seccomp 9 "$@" 9< <(printf '%b' "${filter[@]}")
+# The shell picks a descriptor that is free: sandbox-runtime may already hold bubblewrap's mounts open on one.
+exec {descriptor}< <(printf '%b' "${filter[@]}")
+exec bwrap --seccomp "$descriptor" "$@"
