@@ -1346,6 +1346,7 @@ describe("a version 6 claim that names the doubts it answers", () => {
 		const unshown = "names a proof at /claims/0/proofs of a report its texts at /claims/0/from do not";
 		expect(proofs([{ record: lensRecord("1"), finding: hash("8"), probes: "none" }])).toBe(unshown);
 		expect(proofs([{ record: lensRecord("3"), finding: hash("7"), probes: "none" }])).toBe(unshown);
+		expect(proofs([first, { record: lensRecord("3"), finding: hash("7"), probes: "none" }])).toBe(unshown);
 		expect(proofs([{ ...two[0]!, probes: "held" }])).toMatch(/schema at \/claims\/0\/proofs\/0/);
 	});
 
