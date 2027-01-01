@@ -180,7 +180,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/container-command.ts": "460c2ef7641ba99af1d5e1b81867eff766bc2ddd2098e511c71cb0732169bfa8",
 
-	"packages/pipeline/src/container-workspace.ts": "98ca57d11d5446198172337c216d554ec5fff62351cc8fd53959c60cc3e86f12",
+	"packages/pipeline/src/container-workspace.ts": "5de7e3badb7fd2eefc0112bf05087ec099162e4be998ea6524a6f3f8e3cafd0a",
 
 	"packages/pipeline/src/coverage-cache.ts": "51e98d40c06cb5eeaaad094d67f3d696686ad90fd498efc818e8a91fdb051fa3",
 
@@ -319,7 +319,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/workspace-files.ts": "0923f8a45b0948d96fe9842a588efe73fc360d99ccbe5ae6f09e5d2e931f5f9e",
 
-	"packages/pipeline/src/workspace-sweep.ts": "74dbc74783b99ccbd099a8a542f7e24d80336dbfae5a1dc5bab33416474c69e6",
+	"packages/pipeline/src/workspace-sweep.ts": "ea29f154893ccd0c78159ac7a963732aa8b990da54b12dd502fa9de951936f3f",
 
 	"packages/pipeline/src/workspace.ts": "52e234e7a7ea69444071d5f75793b9deb187f7363c7da6bf58632807edb19c8e",
 };

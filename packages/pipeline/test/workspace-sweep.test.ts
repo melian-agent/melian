@@ -43,14 +43,24 @@ function folder(prefix: string, name: string): string {
 	return `${prefix}${name}`;
 }
 
-const command = (owner: string, end = async () => {}): LeftCommand => ({
+const command = (owner: string | undefined, end = async () => {}): LeftCommand => ({
 	owner,
 	end: async () => {
-		ended.push(owner);
+		ended.push(owner ?? "unknown");
 		await end();
 	},
 });
-const listing = (...commands: LeftCommand[]) => ({ left: async () => commands });
+// A tool that lists each command until it has ended.
+const listing = (...commands: LeftCommand[]) => {
+	let left = commands.map((each) => ({
+		owner: each.owner,
+		end: async () => {
+			await each.end();
+			left = left.filter(({ owner }) => owner !== each.owner);
+		},
+	}));
+	return { left: async () => left };
+};
 const { workspace: outlives, check, sandbox: ends } = workspaceFolders;
 
 describe("sweepWorkspaces", () => {
@@ -77,6 +87,38 @@ describe("sweepWorkspaces", () => {
 			parent,
 		);
 		expect(readdirSync(parent).sort()).toEqual(stuck.sort());
+	});
+
+	// Finding bbf560e7c037f4f2: the one listing was read before anything ended, so a command that started late was missed.
+	it("keeps the folder of a run whose command is listed once the others have ended", async () => {
+		const kept = [folder(outlives, by(dead)), folder(check, by(dead))];
+		folder(ends, by(dead));
+		const lists: LeftCommand[][] = [[], [command(by(dead))]];
+		await sweepWorkspaces({ left: async () => lists.shift()! }, table, parent);
+		expect(ended).toEqual([]);
+		expect(readdirSync(parent).sort()).toEqual(kept.sort());
+	});
+
+	it("keeps every mounted folder for a command that may write any, and ends the others", async () => {
+		const kept = folder(outlives, by(dead));
+		folder(ends, by(dead));
+		const gone = by(dead);
+		await sweepWorkspaces(listing(command(undefined), command(gone)), table, parent);
+		expect(ended).toEqual([gone]);
+		expect(readdirSync(parent)).toEqual([kept]);
+	});
+
+	it("lists once where no folder waits for the answer", async () => {
+		folder(ends, by(dead));
+		folder(outlives, by(live));
+		let lists = 0;
+		const left = async () => {
+			lists += 1;
+			return [];
+		};
+		await sweepWorkspaces({ left }, table, parent);
+		expect(lists).toBe(1);
+		expect(readdirSync(parent)).toHaveLength(1);
 	});
 
 	it.each([
@@ -143,7 +185,7 @@ describe("sweepWorkspaces", () => {
 			},
 			parent,
 		);
-		expect(order).toEqual(["commands", "table"]);
+		expect(order).toEqual(["commands", "table", "commands"]);
 		expect(readdirSync(parent)).toHaveLength(1);
 	});
 

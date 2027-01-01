@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -619,14 +619,49 @@ describe("what an earlier Melian left", () => {
 		rmSync(folders, { recursive: true, force: true });
 	});
 
-	async function holding(machines: unknown[], networks: unknown[] = []) {
-		const tool = new FakeTool();
-		tool.answers.set("ls -a --format json", list(machines));
-		tool.answers.set("network list --format json", list(networks));
-		const adapter = await ContainerAdapter.find(tool.options());
-		tool.calls.length = 0;
-		return { tool, adapter, removals: () => tool.calls.filter((args) => args.includes("delete")) };
+	// A tool that lists what it holds, and forgets what it deletes unless its name is in `refused`. `before` runs ahead of
+	// each call's answer.
+	async function holding(machines: unknown[], networks: unknown[] = [], before = (_: string) => {}) {
+		const held = { machines: [...machines], networks: [...networks], refused: [] as string[] };
+		const calls: (readonly string[])[] = [];
+		const timeouts: number[] = [];
+		const answers = new Map<string, ToolResult>();
+		const call = async (_: string, args: readonly string[], timeout: number): Promise<ToolResult> => {
+			calls.push(args);
+			timeouts.push(timeout);
+			before(args.join(" "));
+			const answer = answers.get(args.join(" "));
+			if (answer !== undefined) return answer;
+			if (args[0] === "ls") return list(held.machines);
+			if (args[1] === "list") return list(held.networks);
+			if (!args.includes("delete")) return version;
+			if (held.refused.includes(args.at(-1)!)) return { code: 1, stdout: "", stderr: "failed to delete\n" };
+			const of = args[0] === "network" ? "networks" : "machines";
+			held[of] = held[of].filter((each) => (each as { id: string }).id !== args.at(-1));
+			return ok;
+		};
+		const adapter = await ContainerAdapter.find(new FakeTool().options({ call }));
+		calls.length = 0;
+		timeouts.length = 0;
+		return {
+			held,
+			calls,
+			timeouts,
+			answers,
+			adapter,
+			removals: () => calls.filter((args) => args.includes("delete")),
+		};
 	}
+	// The folder a dead run's commands write, as the sweep finds it.
+	const folder = (pid = dead): string => {
+		const name = `melian-workspace-${by(pid)}`;
+		mkdirSync(join(folders, name, "copy-1"), { recursive: true });
+		return name;
+	};
+	const mounting = (id: string, ...sources: unknown[]) => ({
+		id,
+		configuration: { id, labels: {}, mounts: sources.map((source) => ({ source, destination: "/work" })) },
+	});
 
 	// Issue 940: nothing ended the machine of a Melian that died, so its command ran until a person stopped it.
 	it("is ended by the next sweep, each network after the machines, and a live Melian's stays", async () => {
@@ -642,16 +677,17 @@ describe("what an earlier Melian left", () => {
 	});
 
 	it("ends what the adapter's own labels name, once their maker is gone", async () => {
-		const maker = await holding([]);
-		maker.adapter.start(request, () => {});
-		await maker.adapter.prepare();
+		const maker = new FakeTool();
+		const making = await ContainerAdapter.find(maker.options());
+		making.start(request, () => {});
+		await making.prepare();
 		const label = (args: readonly string[]) => {
 			const [key, value] = args[args.indexOf("--label") + 1]!.split("=");
 			return { [key!]: value!.replace(`-${process.pid}-`, `-${dead}-`) };
 		};
 		const { adapter, removals } = await holding(
-			[labelled("melian-ws-test", label(maker.tool.spawns[0]!))],
-			[labelled("melian-prepare-test", label(maker.tool.calls[0]!))],
+			[labelled("melian-ws-test", label(maker.spawns[0]!))],
+			[labelled("melian-prepare-test", label(maker.calls.at(-1)!))],
 		);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toHaveLength(2);
@@ -698,75 +734,131 @@ describe("what an earlier Melian left", () => {
 		]);
 	});
 
-	it.each([
-		["the tool fails", { code: 1, stdout: "[]", stderr: "XPC error\n" }, "could not list its machines: XPC error"],
-		["the tool prints no list", list([{}]), "is not a list of entries with IDs"],
-		["a machine of Melian's has no configuration", list([{ id: "melian-ws-1" }]), "whose labels Melian cannot read"],
-		[
-			"a machine of Melian's has a null configuration",
-			list([{ id: "melian-ws-1", configuration: null }]),
-			"whose labels Melian cannot read",
-		],
-		[
-			"a machine of Melian's has null labels",
-			list([labelled("melian-ws-1", null)]),
-			"whose labels Melian cannot read",
-		],
-		["a machine of Melian's has text for labels", list([labelled("melian-ws-1", "x")]), "melian-ws-1, whose labels"],
-	])("rejects when %s, so no folder reads as free", async (_, answer, message) => {
-		const { tool, adapter } = await holding([]);
-		tool.answers.set("ls -a --format json", answer);
-		await expect(adapter.left()).rejects.toThrow(message);
+	// Findings R1 and 3ae391bc147a39e1: an earlier build named a folder for its owner and put no label on the machine that
+	// writes it, so the folder went while the machine ran on.
+	it("ends an earlier build's machine, by the folder it mounts, before that folder goes", async () => {
+		const name = folder();
+		const machine = mounting("melian-ws-1", "tmpfs", join(folders, name, "copy-1"));
+		const { adapter, removals } = await holding([machine]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([["delete", "--force", "melian-ws-1"]]);
+		expect(readdirSync(folders)).toEqual([]);
 	});
 
-	it("lists no machine that is not Melian's, whatever its shape, nor one that names no owner", async () => {
-		const { adapter } = await holding([
-			{ id: "database" },
-			labelled("melian-ws-1", {}),
-			owned("melian-ws-dead", by(dead)),
-		]);
-		expect(await adapter.left()).toHaveLength(1);
+	it("leaves an unlabelled machine that mounts a live run's folder", async () => {
+		const { adapter, removals } = await holding([mounting("melian-ws-1", join(folders, folder(live), "copy-1"))]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([]);
+	});
+
+	it.each([
+		["no configuration", { id: "melian-ws-1" }],
+		["a null configuration", { id: "melian-ws-1", configuration: null }],
+		["null labels and no mounts", labelled("melian-ws-1", null)],
+		["no mounts", labelled("melian-ws-1", {})],
+		["a null mount", { id: "melian-ws-1", configuration: { labels: {}, mounts: [null] } }],
+		["a mount with no source beside one with", mounting("melian-ws-1", "/elsewhere/copy-1", undefined)],
+		[
+			"two runs' folders mounted",
+			mounting(
+				"melian-ws-1",
+				`/tmp/melian-workspace-${by(dead)}/copy-1`,
+				`/tmp/melian-workspace-${by(live)}/copy-1`,
+			),
+		],
+	])("keeps every mounted folder for a machine with %s, and still ends the dead run's", async (_, machine) => {
+		const name = folder();
+		const { adapter, removals } = await holding([machine, owned("melian-ws-dead", by(dead))]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
+		expect(readdirSync(folders)).toEqual([name]);
+	});
+
+	it.each([
+		["mounts no run's folder", mounting("melian-ws-1", "tmpfs", "/Users/someone/project")],
+		["mounts nothing", mounting("melian-ws-1")],
+		["is not Melian's, whatever its shape", { id: "database" }],
+		["names an owner on another host", owned("melian-ws-1", by(dead).replace(/^.{16}/, "0".repeat(16)))],
+	])("leaves a machine that %s, and it keeps no folder", async (_, machine) => {
+		folder();
+		const { adapter, removals } = await holding([machine]);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(removals()).toEqual([]);
+		expect(readdirSync(folders)).toEqual([]);
+	});
+
+	// Findings R2 and bbf560e7c037f4f2: a machine the tool was still making was in no list, and its folder went.
+	it("keeps the folder of a run whose machine appears after the networks are read", async () => {
+		const name = folder();
+		let lists = 0;
+		const tool = await holding([], [], (args) => {
+			if (args.startsWith("network list")) lists += 1;
+			if (lists === 2 && tool.held.machines.length === 0) tool.held.machines.push(owned("melian-ws-late", by(dead)));
+		});
+		await sweepWorkspaces(tool.adapter, table, folders);
+		expect(readdirSync(folders)).toEqual([name]);
+	});
+
+	it("keeps the folder of a run whose network the tool will not delete, since a machine may be joining it", async () => {
+		const name = folder();
+		const { held, adapter } = await holding([], [owned("melian-prepare-1", by(dead))]);
+		held.refused.push("melian-prepare-1");
+		await sweepWorkspaces(adapter, table, folders);
+		expect(readdirSync(folders)).toEqual([name]);
 	});
 
 	it.each([
 		["cannot be listed", { code: 1, stdout: "", stderr: "XPC error\n" }],
-		["cannot be read", list([{ id: "melian-prepare-1" }])],
-	])("still ends the machines when the networks %s", async (_, answer) => {
-		const { tool, adapter, removals } = await holding([owned("melian-ws-dead", by(dead))]);
-		tool.answers.set("network list --format json", answer);
-		expect(await adapter.left()).toHaveLength(1);
+		["are no list", list([{}])],
+	])("ends the machines and keeps the folders when the networks %s", async (_, answer) => {
+		const name = folder();
+		const { answers, adapter, removals } = await holding([owned("melian-ws-dead", by(dead))]);
+		answers.set("network list --format json", answer);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
+		expect(readdirSync(folders)).toEqual([name]);
 	});
 
-	it("takes a machine another Melian deleted first as ended, and rejects for one the tool still lists", async () => {
-		const { tool, adapter } = await holding([owned("melian-ws-1", by(dead)), owned("melian-ws-2", by(dead))]);
-		const [first, second] = await adapter.left();
-		const failed = { code: 1, stdout: "", stderr: "failed to delete one or more containers\n" };
-		tool.answers.set("delete --force melian-ws-1", failed);
-		tool.answers.set("delete --force melian-ws-2", failed);
-		tool.answers.set("ls -a --format json", list([{ id: "database" }, owned("melian-ws-2", by(dead))]));
-		await first!.end();
-		await expect(second!.end()).rejects.toThrow("the machine melian-ws-2 could not be deleted");
-		tool.answers.set("ls -a --format json", { code: 1, stdout: "", stderr: "XPC error\n" });
-		await expect(first!.end()).rejects.toThrow("could not list its machines");
+	it.each([
+		["the tool fails", { code: 1, stdout: "[]", stderr: "XPC error\n" }, "could not list its machines: XPC error"],
+		["the tool prints no list", list([{}]), "is not a list of entries with IDs"],
+	])("rejects, and keeps every mounted folder, when %s", async (_, answer, message) => {
+		const name = folder();
+		const { answers, adapter } = await holding([]);
+		answers.set("ls -a --format json", answer);
+		await expect(adapter.left()).rejects.toThrow(message);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(readdirSync(folders)).toEqual([name]);
 	});
 
-	it("does not ask again about a machine the tool deleted", async () => {
-		const { tool, adapter } = await holding([owned("melian-ws-1", by(dead))]);
-		const [only] = await adapter.left();
-		tool.calls.length = 0;
-		await only!.end();
-		expect(tool.calls).toEqual([["delete", "--force", "melian-ws-1"]]);
+	it("keeps the folder of a machine the tool did not delete, and removes one whose machine another Melian deleted", async () => {
+		const name = folder();
+		folder(dead + 1);
+		const tool = await holding([owned("melian-ws-1", by(dead)), owned("melian-ws-2", by(dead + 1))], [], (args) => {
+			if (args === "delete --force melian-ws-2") tool.held.machines.pop();
+		});
+		tool.held.refused.push("melian-ws-1", "melian-ws-2");
+		await sweepWorkspaces(tool.adapter, table, folders);
+		expect(readdirSync(folders)).toEqual([name]);
 	});
 
-	// A network holds no command, so a dead run's folder does not wait for it.
-	it("takes a network the tool will not delete as no command still running", async () => {
-		const { tool, adapter } = await holding([], [owned("melian-prepare-1", by(dead))]);
-		tool.answers.set("network delete melian-prepare-1", { code: 1, stdout: "", stderr: "in use\n" });
-		const [only] = await adapter.left();
-		await only!.end();
-		expect(tool.calls.at(-1)).toEqual(["network", "delete", "melian-prepare-1"]);
+	// Findings ded7456eed16b281 and 92f9aa4533c40a2e: an open waits for each of these calls.
+	it("gives every call of a sweep 30 seconds", async () => {
+		folder();
+		const { calls, timeouts, adapter } = await holding(
+			[owned("melian-ws-dead", by(dead))],
+			[owned("melian-prepare-dead", by(dead))],
+		);
+		await sweepWorkspaces(adapter, table, folders);
+		expect(calls.map((args) => args.slice(0, 2).join(" "))).toEqual([
+			"network list",
+			"ls -a",
+			"delete --force",
+			"network delete",
+			"network list",
+			"ls -a",
+		]);
+		expect(timeouts).toEqual(Array(6).fill(30_000));
 	});
 
 	it("rejects with no tool to ask, off macOS", async () => {

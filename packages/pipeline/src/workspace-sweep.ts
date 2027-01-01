@@ -22,10 +22,10 @@ export const ownerLabel = "melian.owner";
 
 const mounted: readonly string[] = [workspaceFolders.workspace, workspaceFolders.check];
 
-// One command an adapter's tool still lists: the owner its label records, and the way to end it for good, which rejects
-// when it may still run.
+// One thing an adapter's tool still lists that a command runs in or may yet join: the owner it names, and the way to end
+// it for good. No owner means that the tool's answer does not say whose it is, so it may write any folder.
 export interface LeftCommand {
-	readonly owner: string;
+	readonly owner: string | undefined;
 	readonly end: () => Promise<void>;
 }
 
@@ -56,8 +56,9 @@ export function ownedFolder(prefix: string, parent: string = tmpdir()): string {
 }
 
 // Ends what a Melian that is gone left behind: each of its commands `adapter` still lists, then its folders. A folder a
-// command may still write stays, so one goes only when its owner's commands were listed and all ended, or could not
-// outlive it. Whatever Melian cannot tell is a dead run's own stays too. It never throws, so it fails no open.
+// command may still write stays: it goes only when a listing read after the endings holds nothing of its owner's, and
+// nothing whose owner is unknown. Whatever Melian cannot tell is a dead run's own stays too. It never throws, so it fails
+// no open.
 export async function sweepWorkspaces(
 	adapter: Pick<WorkspaceAdapter, "left">,
 	processes: Processes = new ProcessTable(),
@@ -73,23 +74,22 @@ export async function sweepWorkspaces(
 		return;
 	}
 	if (!Owner.lists(table)) return;
-	const gone = (name: string) => {
+	const gone = (name = "") => {
 		const owner = Owner.parse(name);
 		return owner?.isHere() && owner.isGone(table) ? owner.pid : undefined;
 	};
-	const running = new Set<number>();
-	for (const { owner, end } of commands ?? []) {
-		const pid = gone(owner);
-		if (pid !== undefined) await end().catch(() => running.add(pid));
-	}
-	for (const name of names)
-		for (const prefix of Object.values(workspaceFolders)) {
+	for (const { owner, end } of commands ?? []) if (gone(owner) !== undefined) await end().catch(() => {});
+	const left = names.flatMap((name) =>
+		Object.values(workspaceFolders).flatMap((prefix) => {
 			// A removal an earlier run began left the folder under its name with `.trash` added.
 			const pid = name.startsWith(prefix) ? gone(name.slice(prefix.length).replace(/\.trash$/, "")) : undefined;
-			if (pid === undefined || (mounted.includes(prefix) && (commands === undefined || running.has(pid)))) continue;
-			const path = join(parent, name);
-			if (ours(path)) await purge(path).catch(() => {});
-		}
+			return pid === undefined ? [] : [{ path: join(parent, name), pid, waits: mounted.includes(prefix) }];
+		}),
+	);
+	const still = left.some(({ waits }) => waits) ? await adapter.left?.().catch(() => undefined) : undefined;
+	const written = (pid: number) => still?.every(({ owner }) => owner !== undefined && gone(owner) !== pid) !== true;
+	for (const { path, pid, waits } of left)
+		if (!(waits && written(pid)) && ours(path)) await purge(path).catch(() => {});
 }
 
 // Any user can make a folder of this name in a shared temporary directory.

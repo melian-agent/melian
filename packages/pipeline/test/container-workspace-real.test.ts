@@ -385,13 +385,36 @@ real("a Melian killed mid-command", { timeout: 120_000 }, () => {
 		return { ...made, pid: child.pid!, kill };
 	}
 
+	// What a build before the labels left: a machine with none, which writes a folder named for the same dead owner.
+	async function unlabelled(pid: number): Promise<string> {
+		const copy = join(tmpdir(), folders(pid)[0]!.replace(/.{8}$/, "0".repeat(8)), "copy-1");
+		mkdirSync(copy, { recursive: true });
+		const id = name();
+		const label = `melian.test=${prefix}`;
+		const args = [
+			"--label",
+			label,
+			"--memory",
+			"256M",
+			"--network",
+			"none",
+			"--mount",
+			`type=bind,source=${copy},target=/work`,
+		];
+		const loop = "while :; do echo x >> /work/started; sleep 1; done";
+		expect(call("run", "-d", "--name", id, ...args, image, "sh", "-c", loop).status).toBe(0);
+		await until(() => existsSync(join(copy, "started")));
+		return id;
+	}
+
 	// Issue 940: nothing ended the machine of a Melian that died, so its command ran on, in prepare with the host in reach.
 	it.each(["prepare", "run"] as const)(
 		"leaves during %s a machine, its network and a folder that two opens at once clear, and a live Melian's stay",
 		async (during) => {
 			const [dead, alive] = [await another(during), await another(during)];
+			const old = await unlabelled(dead.pid);
 			await dead.kill();
-			expect(machines()).toContain(dead.machine);
+			expect(machines()).toEqual(expect.arrayContaining([dead.machine, old]));
 
 			await Promise.all([open(), open()]);
 

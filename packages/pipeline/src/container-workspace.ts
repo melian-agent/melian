@@ -2,7 +2,7 @@ import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { platform as hostPlatform } from "node:os";
-import { isAbsolute } from "node:path";
+import { basename, dirname, isAbsolute } from "node:path";
 import { ContainerCommand, type ToolProcess, type ToolResult } from "./container-command.ts";
 import {
 	type AdapterCommand,
@@ -13,7 +13,7 @@ import {
 	WorkspaceError,
 	type WorkspaceRecipe,
 } from "./workspace.ts";
-import { type LeftCommand, ownedName, ownerLabel } from "./workspace-sweep.ts";
+import { type LeftCommand, ownedName, ownerLabel, workspaceFolders } from "./workspace-sweep.ts";
 
 export type { ToolProcess, ToolResult } from "./container-command.ts";
 
@@ -55,8 +55,10 @@ export interface PrepareLeftover {
 	readonly machines: readonly string[];
 }
 
+type ListedEntry = { readonly id: string; readonly configuration?: unknown };
+
 // Each entry's ID from one of the tool's JSON listings; anything else is no listing.
-function listedEntries(result: ToolResult, what: string): Record<string, unknown>[] {
+function listedEntries(result: ToolResult, what: string): ListedEntry[] {
 	if (result.code !== 0) throw new Error(`the tool could not list ${what}: ${result.stderr.trim()}`);
 	const entries: unknown = JSON.parse(result.stdout);
 	if (!Array.isArray(entries) || !entries.every((entry) => typeof entry?.id === "string"))
@@ -64,19 +66,25 @@ function listedEntries(result: ToolResult, what: string): Record<string, unknown
 	return entries;
 }
 
-// The entries whose ID has the form `name` and whose label names an owner. Anyone who starts a machine writes its
-// labels and its name, so an owner is believed only of the entry that carries it.
-function ownedEntries(entries: readonly Record<string, unknown>[], name: RegExp): { id: string; owner: string }[] {
-	return entries
-		.map((entry) => ({ id: entry.id as string, configuration: entry.configuration }))
-		.filter(({ id }) => name.test(id))
-		.flatMap(({ id, configuration }) => {
-			const labels = (configuration as { labels?: unknown } | null | undefined)?.labels;
-			if (typeof labels !== "object" || labels === null)
-				throw new Error(`the tool's list names ${id}, whose labels Melian cannot read`);
-			const owner = (labels as Record<string, unknown>)[ownerLabel];
-			return typeof owner === "string" ? [{ id, owner }] : [];
-		});
+// What an entry's label names as its owner. Anyone who starts a machine writes its labels, so an owner is believed only
+// of the entry that carries it.
+function labelled(entry: ListedEntry): string | undefined {
+	const owner = (entry.configuration as { labels?: Record<string, unknown> | null } | null | undefined)?.labels?.[
+		ownerLabel
+	];
+	return typeof owner === "string" ? owner : undefined;
+}
+
+// The owner that the workspace folder a machine mounts is named for, which is all that an earlier build's machine has to
+// say. Empty when it mounts none, so it can write none; `undefined` when the tool does not say what it mounts, or it
+// mounts more than one, as no machine of Melian's does.
+function mountedFor(entry: ListedEntry): string | undefined {
+	const mounts = (entry.configuration as { mounts?: unknown } | null | undefined)?.mounts;
+	if (!Array.isArray(mounts) || !mounts.every((each) => typeof each?.source === "string")) return undefined;
+	const [folder, ...others] = mounts
+		.map((each) => basename(dirname(each.source as string)))
+		.filter((each) => each.startsWith(workspaceFolders.workspace));
+	return others.length > 0 ? undefined : (folder?.slice(workspaceFolders.workspace.length) ?? "");
 }
 
 export interface ContainerAdapterOptions {
@@ -92,6 +100,8 @@ export interface ContainerAdapterOptions {
 	/** Names each prepare's network; every name starts `melian-prepare-`. */
 	readonly network?: () => string;
 	readonly grace?: number;
+	/** How long one call to the tool may take, in place of {@link containerSettings}' own. */
+	readonly callTimeout?: number;
 }
 
 // The tool runs with no variable of the reviewer's, so none can reach a machine: `--env NAME` without a value would
@@ -138,6 +148,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	readonly #name: () => string;
 	readonly #network: () => string;
 	readonly #grace: number;
+	readonly #callTimeout: number;
 
 	private constructor(
 		kind: string,
@@ -153,6 +164,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		this.#name = options.name ?? (() => `melian-ws-${randomBytes(8).toString("hex")}`);
 		this.#network = options.network ?? (() => `melian-prepare-${randomBytes(8).toString("hex")}`);
 		this.#grace = options.grace ?? containerSettings.grace;
+		this.#callTimeout = options.callTimeout ?? containerSettings.callTimeout;
 	}
 
 	/** Finds the tool and its version. An adapter that found none opens no workspace, and says why. */
@@ -168,7 +180,11 @@ export class ContainerAdapter implements WorkspaceAdapter {
 				`Apple's container tool is not at ${paths.join(" or ")}`,
 				options,
 			);
-		const version = await (options.call ?? called)(tool, ["--version"], containerSettings.callTimeout);
+		const version = await (options.call ?? called)(
+			tool,
+			["--version"],
+			options.callTimeout ?? containerSettings.callTimeout,
+		);
 		const found = /version (\d+\.\d+\.\d+)/.exec(version.stdout)?.[1];
 		if (version.code !== 0 || found === undefined)
 			return new ContainerAdapter("container", undefined, `${tool} --version did not name a version`, options);
@@ -177,9 +193,9 @@ export class ContainerAdapter implements WorkspaceAdapter {
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {
 		if (this.#tool === undefined) return this.#reason;
-		const status = await this.#call(this.#tool, ["system", "status"], containerSettings.callTimeout);
+		const status = await this.#call(this.#tool, ["system", "status"], this.#callTimeout);
 		if (status.code !== 0) return "the container service is not running; start it with `container system start`";
-		const image = await this.#call(this.#tool, ["image", "inspect", recipe.image], containerSettings.callTimeout);
+		const image = await this.#call(this.#tool, ["image", "inspect", recipe.image], this.#callTimeout);
 		if (image.code !== 0)
 			return `the image ${recipe.image} is not on this machine; pull it with \`container image pull ${recipe.image}\``;
 		return undefined;
@@ -204,10 +220,10 @@ export class ContainerAdapter implements WorkspaceAdapter {
 			const names = (machine.configuration as { networks?: unknown } | null | undefined)?.networks;
 			if (!Array.isArray(names) || !names.every((each) => typeof each?.network === "string"))
 				throw new Error("the tool's list of its machines names a machine whose networks Melian cannot read");
-			return { id: machine.id as string, networks: names.map((each) => each.network as string) };
+			return { id: machine.id, networks: names.map((each) => each.network as string) };
 		});
 		return networks
-			.map((entry) => entry.id as string)
+			.map((entry) => entry.id)
 			.filter((id) => id.startsWith("melian-prepare-"))
 			.map((network) => ({
 				network,
@@ -216,46 +232,40 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	}
 
 	/**
-	 * Every machine Melian made that names an owner, running or not, then every such prepare network, since the tool
-	 * deletes no network a machine is on. Rejects when the tool cannot say which machines there are. A network holds no
-	 * command, so one that cannot be listed or deleted keeps nothing else, and `melian doctor` still shows it.
+	 * Every machine with a name of Melian's, running or not, then every prepare network that names an owner, since the
+	 * tool deletes no network a machine is on. A network the tool still lists may have a machine on it that the tool is
+	 * still making and does not list yet, so the networks are read first. Networks that cannot be listed leave an entry
+	 * with no owner. Rejects when the tool cannot say which machines there are.
 	 */
 	async left(): Promise<readonly LeftCommand[]> {
 		const tool = this.#tool;
 		if (tool === undefined) throw new Error("there is no container tool to ask");
-		const machines = ownedEntries(await this.#machines(tool), given.machine);
-		const networks = await this.#networks(tool)
-			.then((entries) => ownedEntries(entries, given.network))
-			.catch(() => []);
+		const networks = await this.#networks(tool).catch(() => undefined);
+		const machines = await this.#machines(tool);
+		const removal = (args: readonly string[]) => async () => {
+			await this.#call(tool, args, this.#callTimeout);
+		};
 		return [
-			...machines.map(({ id, owner }) => ({
-				owner,
-				end: async () => {
-					const deleted = await this.#call(tool, ["delete", "--force", id], containerSettings.callTimeout);
-					// Another Melian's sweep may have deleted it first, so the listing decides.
-					if (deleted.code !== 0 && (await this.#machines(tool)).some((entry) => entry.id === id))
-						throw new Error(`the machine ${id} could not be deleted`);
-				},
-			})),
-			...networks.map(({ id, owner }) => ({
-				owner,
-				end: async () => {
-					await this.#call(tool, ["network", "delete", id], containerSettings.callTimeout);
-				},
-			})),
+			...machines
+				.filter((entry) => given.machine.test(entry.id))
+				.map((entry) => ({
+					owner: labelled(entry) ?? mountedFor(entry),
+					end: removal(["delete", "--force", entry.id]),
+				})),
+			...(networks ?? [])
+				.filter((entry) => given.network.test(entry.id))
+				.map((entry) => ({ owner: labelled(entry) ?? "", end: removal(["network", "delete", entry.id]) })),
+			...(networks === undefined ? [{ owner: undefined, end: async () => {} }] : []),
 		];
 	}
 
-	async #machines(tool: string): Promise<Record<string, unknown>[]> {
-		return listedEntries(
-			await this.#call(tool, ["ls", "-a", "--format", "json"], containerSettings.callTimeout),
-			"its machines",
-		);
+	async #machines(tool: string): Promise<ListedEntry[]> {
+		return listedEntries(await this.#call(tool, ["ls", "-a", "--format", "json"], this.#callTimeout), "its machines");
 	}
 
-	async #networks(tool: string): Promise<Record<string, unknown>[]> {
+	async #networks(tool: string): Promise<ListedEntry[]> {
 		return listedEntries(
-			await this.#call(tool, ["network", "list", "--format", "json"], containerSettings.callTimeout),
+			await this.#call(tool, ["network", "list", "--format", "json"], this.#callTimeout),
 			"its networks",
 		);
 	}
@@ -270,11 +280,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		const network = this.#network();
 		if (!given.network.test(network))
 			throw new WorkspaceError("invalid", `${network} is not a name Melian gives a network`);
-		const created = await this.#call(
-			tool,
-			["network", "create", ...ownLabel(), network],
-			containerSettings.callTimeout,
-		);
+		const created = await this.#call(tool, ["network", "create", ...ownLabel(), network], this.#callTimeout);
 		if (created.code !== 0)
 			throw new WorkspaceError(
 				"unavailable",
@@ -290,7 +296,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 				return this.#launch(request, output, network);
 			},
 			async () => {
-				const deleted = await this.#call(tool, ["network", "delete", network], containerSettings.callTimeout);
+				const deleted = await this.#call(tool, ["network", "delete", network], this.#callTimeout);
 				if (deleted.code === 0) return;
 				// The tool prints the same failure for a network already gone as for one in use, so the listing decides.
 				const networks = await this.#networks(tool).catch(() => undefined);
@@ -368,11 +374,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 				// A call the tool answers with "not found" found nothing left to end.
 				gone: (result) => result.code === 0 || result.stderr.includes("notFound"),
 				kill: (what) =>
-					this.#call(
-						tool,
-						what === "kill" ? ["kill", name] : ["delete", "--force", name],
-						containerSettings.callTimeout,
-					),
+					this.#call(tool, what === "kill" ? ["kill", name] : ["delete", "--force", name], this.#callTimeout),
 			},
 		});
 	}
