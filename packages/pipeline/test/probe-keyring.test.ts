@@ -63,8 +63,12 @@ describe.runIf(process.platform === "linux" && (availability.available || requir
 			}
 		});
 
-		// As root no workspace opens under sandbox-runtime, by ruling.
-		it.skipIf(process.getuid?.() === 0)("is out of a workspace command's reach", async () => {
+		it("is out of a workspace command's reach", async (context) => {
+			if (process.getuid?.() === 0) {
+				const reason = "as root no workspace opens under sandbox-runtime, by ruling";
+				process.stderr.write(`skipped: ${reason}\n`);
+				context.skip(reason);
+			}
 			const home = join(root, "home");
 			mkdirSync(home);
 			const host = { home, env: { PATH: process.env.PATH, LANG: "C.UTF-8" }, execPath: process.execPath };

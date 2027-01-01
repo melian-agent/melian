@@ -161,14 +161,16 @@ describe("the check over a scratch repository", () => {
 			});
 			expect(run.status, run.stderr).toBe(0);
 		};
+		write("packages/pipeline/bin/start", "echo one\n");
+		const started = { "src/a.ts": ["packages/pipeline/bin/start"] };
 		git("init", "-q");
-		git("add", ".gitattributes", "src");
+		git("add", ".gitattributes", "src", "packages");
 		git("commit", "-q", "-m", "lf");
-		const recorded = computeRecord(repo, producers);
+		const recorded = computeRecord(repo, producers, started);
 		git("config", "core.autocrlf", "true");
-		rmSync(join(repo, "src"), { recursive: true });
-		git("checkout", "--", "src");
-		expect(computeRecord(repo, producers)).toEqual(recorded);
+		for (const folder of ["src", "packages"]) rmSync(join(repo, folder), { recursive: true });
+		git("checkout", "--", "src", "packages");
+		expect(computeRecord(repo, producers, started)).toEqual(recorded);
 	});
 
 	it("leaves no scratch directory behind", { timeout: 60_000 }, () => {
