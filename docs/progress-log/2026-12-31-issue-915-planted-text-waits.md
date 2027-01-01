@@ -23,7 +23,7 @@ The tests of whole reviews failed on `6edf4c374`'s behaviour: `findings` where t
 
 ## Mutation proof
 
-[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `34e69d461`, in eight source files: 196 mutants. 193 are killed, each by a named test that passes unmutated, and three are equivalent. They ran by hand. The 86 in `commands.ts` and `shared-dismissal.ts` ran again at `b09cfdb43`, after the merge of `main` moved their lines. The others ran at `f441d9822`, `1415fca3a` and `4286950b8`, and the merge changed none of their lines.
+[The inventory](2026-12-31-issue-915-planted-text-waits-mutants.json) covers the change against `main` at `075513156`, in eight source files: 269 mutants. 263 are killed, each by a named test that passes unmutated, and six are equivalent. They ran by hand. The 245 in files the fixes below touched ran at `73971dc26` and `0aca394c1`. The others ran at `f441d9822`, `1415fca3a` and `4286950b8`, and no merge changed their lines.
 
 They found eight untested paths, such as a store that cannot be opened and a prober that refutes a finding once the limit is spent. They also found two pieces of code nothing needed: a sort of a list already in order, and four methods of the store no review calls.
 
@@ -34,3 +34,16 @@ CI failed on one test this change does not touch: `workspace.test.ts`'s "reuses 
 ## Merged with the change to publishing
 
 [Pull request #945](https://github.com/melian-agent/melian/pull/945) landed first. Where a repository shares its reviews, those decide `melian/review`. So a wait on one machine stops `melian publish` there and leaves the status alone. Elsewhere it sets `error`, as before. `local-records.test.ts` puts one waiting report through both.
+
+## What the first four reviews found
+
+All four read `c644befd9`. One root lay under most of it: this machine's records can be incomplete. Each fix's test failed on that head first.
+
+- **A review killed half way left a wait nobody could answer** once the author had pushed. The review of record killed a real one to show it. Only a report a round names waits here now.
+- **A shared store that failed lost this machine its own report.** It is written here first, and a verdict stands in for what its records lack.
+- **A lens could report more than one record holds.** 64 findings is the most of any kind, and the last place is kept for planted text.
+- **A report that landed while a review was published was missed.** `melian publish` asks again once it has posted.
+- **One file near 64 MiB ran the look for removed text out of memory.** One file is at most 16 MiB.
+- **Three tests of a missed report never missed it.** A second review of one version attaches to the first's lens run, whatever `--cold --rerun` says. They now delete the stored review and keep the records, and the behaviour was right.
+
+Running the mutants found one test of [pull request #945](https://github.com/melian-agent/melian/pull/945)'s that published planted text from a verdict no records matched. Such a verdict waits now, so the test sets this machine's wait aside and goes on testing the shared one.
