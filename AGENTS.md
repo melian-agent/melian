@@ -64,6 +64,11 @@ A guard, branch, bound, or early return counts as tested only when a test fails 
 - A fallback test asserts that the request reached the fallback, not a stored label. A label records what the code meant to do.
 - The pass that writes a test runs its mutation and records it in its report. A later reviewer should not have to find the gap again.
 
+Two rules about where a test runs:
+
+- A test that needs something a host can lack, such as full history or a binary, skips with `context.skip(reason)` after writing `skipped: <reason>` to standard error. Vitest prints neither the skip nor a `console` line of a passing file.
+- A test whose behaviour can differ on macOS goes on `scripts/macos-tests.json`, since the macOS job runs only what that list names.
+
 Before writing tests, check these recurring survivors:
 
 - `optional-chain`: Optional chaining on an always-present value survives. Remove the needless `?.`, or test the absent value it promises to handle.

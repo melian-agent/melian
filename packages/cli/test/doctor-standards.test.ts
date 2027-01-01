@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { StandardsInventory, standardsLimits } from "@melian-agent/core";
+import { Standards, StandardsInventory, standardsLimits } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Io } from "../src/commands.ts";
 import { doctor } from "../src/doctor.ts";
@@ -85,5 +85,47 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		await doctor(io);
 		expect(output).toMatch(/^warn\s+standards\s+0 files, 0 bytes; .*2 more skipped symlinks; 12 symlinks skipped$/m);
 		expect(output).not.toContain("and 0 more");
+	});
+
+	it("reads a lens in a folder with no standards of its own, and says when it cannot read them", async () => {
+		mkdirSync(join(repo, "packages/app/.melian/lenses/conventions"), { recursive: true });
+		writeFileSync(
+			join(repo, "packages/app/.melian/lenses/conventions/LENS.md"),
+			"---\nname: conventions\nextends: conventions\nstandards: { name: [AGENTS.md#Gone] }\n---\n",
+		);
+		writeFileSync(join(repo, "AGENTS.md"), "# Rules\n");
+		await doctor(io);
+		expect(output).toMatch(
+			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Gone, which gives it nothing to look up/m,
+		);
+		output = "";
+		const failed = vi.spyOn(Standards, "load").mockRejectedValue(new Error("no\u001b read"));
+		await doctor(io);
+		failed.mockRestore();
+		expect(output).toMatch(/^warn\s+lookups\s+no\\u001b read$/m);
+	});
+
+	it("says which standards a lens looks up, and warns of a name that no standard has", async () => {
+		const names = (...list: string[]) => {
+			mkdirSync(join(repo, ".melian/lenses/conventions"), { recursive: true });
+			writeFileSync(
+				join(repo, ".melian/lenses/conventions/LENS.md"),
+				`---\nname: conventions\nextends: conventions\nstandards: { name: ${JSON.stringify(list)} }\n---\n`,
+			);
+		};
+		writeFileSync(join(repo, "AGENTS.md"), "# Rules\n\n@guide.md\n\n## Learnings\n\nOne.\n");
+		writeFileSync(join(repo, "guide.md"), "# Guide\n");
+		await doctor(io);
+		expect(output).not.toMatch(/^\w+\s+lookups\s/m);
+		names("guide.md", "AGENTS.md#Learnings");
+		output = "";
+		await doctor(io);
+		expect(output).toMatch(/^ok\s+lookups\s+lens\.conventions looks up 2$/m);
+		names("guide.md", "AGENTS.md#Lessons", "docs/\u001b*.md");
+		output = "";
+		await doctor(io);
+		expect(output).toMatch(
+			/^warn\s+lookups\s+lens\.conventions names AGENTS\.md#Lessons, which gives it nothing to look up; lens\.conventions names docs\/\\u001b\*\.md, which gives it nothing to look up; its text is carried until the name is right$/m,
+		);
 	});
 });
