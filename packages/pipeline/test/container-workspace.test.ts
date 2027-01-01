@@ -812,11 +812,11 @@ describe("what an earlier Melian left", () => {
 		["no configuration", { id: "melian-prepare-1" }],
 		["a null configuration", { id: "melian-prepare-1", configuration: null }],
 		["a label that is no text", labelled("melian-prepare-1", { "melian.owner": [by(dead)] })],
-	])("leaves a network with %s, and keeps every mounted folder", async (_, network) => {
+	])("leaves a network with %s, keeps every mounted folder, and ends the dead run's machine", async (_, network) => {
 		const name = folder();
-		const { adapter, removals } = await holding([], [network]);
+		const { adapter, removals } = await holding([running("melian-ws-dead", by(dead))], [network]);
 		await sweepWorkspaces(adapter, table, folders);
-		expect(removals()).toEqual([]);
+		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
 		expect(readdirSync(folders)).toEqual([name]);
 	});
 
@@ -834,6 +834,19 @@ describe("what an earlier Melian left", () => {
 		const { adapter, removals } = await holding([machine]);
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([]);
+		expect(readdirSync(folders)).toEqual([]);
+	});
+
+	// Findings bbf560e7c037f4f2 and 2af65396c19cfb0d: the machines were listed first, so one that appeared while the
+	// networks were listed was missed, and its folder went while it ran on.
+	it("ends a machine that appears while the networks are listed, before its folder goes", async () => {
+		folder();
+		const tool = await holding([], [], (args) => {
+			if (args.startsWith("network list") && tool.removals().length === 0)
+				tool.held.machines = [running("melian-ws-late", by(dead))];
+		});
+		await sweepWorkspaces(tool.adapter, table, folders);
+		expect(tool.removals()).toEqual([["delete", "--force", "melian-ws-late"]]);
 		expect(readdirSync(folders)).toEqual([]);
 	});
 
