@@ -1,8 +1,9 @@
 # Planted text holds a review on one machine too
 
 Amends: [Melian's local store prunes only the cache it can rebuild](2026-11-14-store-retention.md), one more part that is kept, `records/`
-Amends: [Planted text that is gone is closed at a commit](2026-12-25-planted-text-that-is-gone-is-closed-at-a-commit.md), that `--kind removed` needs `--records`, and that each touched file has a limit of its own
+Amends: [Planted text that is gone is closed at a commit](2026-12-25-planted-text-that-is-gone-is-closed-at-a-commit.md), that `--kind removed` needs `--records`, that each touched file has a limit of its own, and that a report only an unfinished round holds cannot be closed
 Amends: [`melian dismiss` answers from the shared records](2026-12-26-melian-dismiss-answers-from-the-shared-records.md), what the command does with no `--records`
+Amends: [a dismissal names the reports it answers](2026-12-25-a-dismissal-names-the-reports-it-answers.md), that planted text in a record no round names cannot be named
 Amends: [what one finding may hold](2026-12-25-what-one-finding-may-hold.md), which of the 64 findings a lens may report are kept for planted text
 Amends: [a lens is told once what it has not read](2026-12-26-a-lens-is-told-once-what-it-has-not-read.md), why a lens at its findings budget is told nothing
 
@@ -24,13 +25,24 @@ A repository that shares no reviews sets its status from such a review.
 
 1. **The store.** `records/` in Melian's folder in the clone, a `DirectoryRecordStore` in the form a review shares. Test runs write `scripted/records/`. It is written whatever the base says of a store's writers, since only this machine writes it.
 2. **What was read is copied too.** A record names others. A review that acts on a named store, or writes to one, copies every record of the changeset it read there. A record this machine makes is written here first and to the named store second, so a shared store that fails loses nothing here.
-3. **Only a finished review's report waits here.** A review writes each lens's record as the lens ends, and last the round that names them all. A dismissal names a report through its round. So a report of a review that was killed could not be answered, and once the author had pushed, nobody could finish that review either. The next review reads every file itself. Reading a shared store follows the shared rule, where such a report waits.
+3. **A person can answer every report, whether or not its review finished.** A review writes each lens's record as the lens ends, and last the round that names them all. A dismissal names a report through its round, so nobody could answer a report of a review that was killed. Such a report goes on waiting, as [the decision on the wait](2026-12-25-an-unanswered-report-of-planted-text-stops-every-review.md) says. A dismissal now names it by its record, whose ID it gives in the round's place. [How it was attacked](#a-report-with-no-round) is below. It holds in a shared store too.
 4. **A verdict stands in for records it lacks.** A review stores its verdict and then writes its records. If the writing fails, `records/` lacks what the verdict holds. So planted text in the verdict that no record holds waits too, unless a person called it a false alarm. The message says to run the review again. That asks no model, and writes the records.
 5. **The wait is derived.** `CoverageReader.waiting` gives the reports no person has answered. A review, `melian findings`, `melian dismiss` and `melian publish` ask it each time, and show the verdict as not reviewed while there is one. The stored verdict never says so, so an answer brings it back at once. `melian findings --records` asks it of the store it was given.
 6. **`melian dismiss` with no `--records` answers in this store,** by the rules a shared store has. So planted text is dismissed by its own ID alone, and `--kind removed` works. A finding the store does not report, such as a static check's, is dismissed in the machine's storage as before.
 7. **`melian publish` posts nothing while one waits.** It sets `melian/review` to `error`, unless the repository shares its reviews. There [the shared reviews decide the status](2026-12-28-publishing-needs-a-shared-review.md), and wait by the same rule for a report they hold. It asks again once it has posted, since another review can finish meanwhile, and then sets the status and says so.
 8. **A lens past its findings budget may still report planted text.** Otherwise ordinary findings a change invites could fill the budget and hide it. A record holds 64 findings at most, so no lens reports more of any kind. A lens may report 63 ordinary ones, and the last place is kept for planted text. One report is enough to wait on. A lens at its budget is still not told which files it has not read, since it could report no defect it found there.
 9. **The look for text a person called removed reads at most 64 MiB,** the touched files on both sides together, and at most 16 MiB of one file. Each file had a limit and their number had none. Looking takes some sixty times the memory of the file, so one of 63 MiB ran a small machine out of it. Past either, or where git lacks a file, the command refuses.
+
+## A report with no round
+
+Two forms were tried first, and a review broke each. Reports with no round waited with no answer, so a person who stopped a review, removed the text and pushed was stuck. Then this machine ignored them. A review was stopped, a push changed another file, and the next review passed with the text still there.
+
+The name holds only for planted text, in a lens's record that says which commit it read. The report's own rule must be planted text, with no claim of another rule merged in, so no ordinary finding is answered this way. [The attacks](https://github.com/melian-agent/melian/pull/988#issuecomment-8272669632) were made on paper before it was built, and `dismissal-names-reports.test.ts` tries them.
+
+- A record that names the wrong commit can only add a wait. Git still says whether the files it cites were the same where the person answered.
+- One command names a killed review's report and a finished one's, and answers both.
+- When the record goes, its answer finds nothing, and any other report of the text waits.
+- An older Melian looks for a round of that ID, finds none, and goes on waiting.
 
 ## What it gives up
 
@@ -40,8 +52,7 @@ A repository that shares no reviews sets its status from such a review.
 - A colleague's record copied here still counts here if the base later stops trusting its writers. It trusted them when the review read them.
 - Where a repository shares its reviews, an answer a colleague gave in the shared store is unknown here until a review or a dismissal on this machine reads that store. Until then `melian publish` here refuses, and prints the command that answers.
 - A person can delete `records/`. The next review then knows nothing of an earlier report but what the verdict holds.
-- A shared store can lose a record for good. A review here does not wait for it, as [the decision on missing records](2026-12-25-a-missing-record-stops-every-review.md) keeps a full review as the way out. A copy cut off half way is the same: this machine knows what it knew before, the command fails, and the next one copies the rest.
-- A false alarm given between a verdict and its records is asked for once more, when the review that writes them runs.
+- A shared store can lose a record for good. A review here does not wait for it, as [the decision on missing records](2026-12-25-a-missing-record-stops-every-review.md) keeps a full review as the way out. A copy cut off half way is the same. A report waits here once its own record has landed. Until then this machine knows what it knew before. The command fails, and the next one copies the rest.
 - `melian findings --round` shows what one round decided then, and no wait.
 - Every review waits for its walkthrough before it writes its round, as one with `--records` did. The command waited for it before it ended anyway.
 - The store grows, about 1 MB for a pull request, and nothing removes it. [The retention decision](2026-11-14-store-retention.md) keeps it as it keeps changeset files.

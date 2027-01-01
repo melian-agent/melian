@@ -150,7 +150,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 
-	"packages/pipeline/src/answered-reports.ts": "54a1a80ffb8dafee4992eae80840070987d0fdc84d32f3e0e5247e3833fc9296",
+	"packages/pipeline/src/answered-reports.ts": "c8df5a57f7eb763edd554a7a195355d3e8817f0d4bc62a38251936313fb3e073",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -186,7 +186,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "b04578e3f6a8f27e903a3106dc1c7bc843f7b355be44e88d330e2cc1c26ca031",
+	"packages/pipeline/src/coverage-reader.ts": "c50761b8d69de83759293dc82fb40db8999f3ac96c0a6fef1f7052bcad599b6f",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 

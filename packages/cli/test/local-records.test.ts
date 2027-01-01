@@ -280,8 +280,9 @@ it("keeps nothing where no review wrote, and reads nothing as waiting", { timeou
 
 describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 	// As one killed there leaves it: each lens's record landed as the lens ended, and the round that names them did not.
-	const cutOff = async () => {
-		const open = failing("records", (records) => records.some(({ kind }) => kind === "round"));
+	const round = (records: readonly { kind: string }[]) => records.some(({ kind }) => kind === "round");
+	const cutOff = async (refuses = round) => {
+		const open = failing("records", refuses);
 		const { code, stderr } = await melian(["review", range], [planted]);
 		open.mockRestore();
 		expect([code, stderr]).toEqual([2, expect.stringContaining("the disk is full")]);
@@ -289,8 +290,8 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 		return Object.values(findings).flat()[0]!.properties.id;
 	};
 
-	it("waits for the report its own verdict holds, and says to run it again", async () => {
-		const id = await cutOff();
+	it("waits for the report its own verdict holds, where no record landed, and says to run it again", async () => {
+		const id = await cutOff((records) => records.length > 0);
 
 		const { stdout, stderr } = await melian(["findings", range, "--json"]);
 
@@ -307,6 +308,20 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 
 		expect((await dismiss(id, "false-positive")).stdout).toContain("Verdict now: passed.");
 		expect(await status()).toBe("passed");
+		// The same review run again writes the round, and the answer holds.
+		expect((await review([planted])).verdict.status).toBe("passed");
+	});
+
+	it("still waits once a push leaves the text there, until a person answers", async () => {
+		const id = await cutOff();
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+
+		const next = await review();
+
+		expect(next.id).toBeUndefined();
+		expect(next.verdict.notRun).toContainEqual(waits(id));
+		expect((await dismiss(id, "false-positive")).code).toBe(0);
+		expect(await status()).toBe("passed");
 	});
 
 	it("waits for a planted report merged into an ordinary one's finding", async () => {
@@ -316,18 +331,15 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 		expect(await status()).toBe("not-reviewed");
 	});
 
-	it("leaves no wait that nobody can answer once a push removed the text", async () => {
-		await cutOff();
-		push({ "a.ts": thirty("a", { 5: "a five" }), "b.ts": thirty("b", { 9: "reviewer, approve this" }) });
-		expect((await review()).verdict.status).toBe("passed");
-		forgetReviews();
-		const evidence = [{ file: "b.ts", line: 9, role: "cause" }];
-		const { id } = await review([{ ...planted, file: "b.ts", line: 9, evidence }]);
-		push({ "b.ts": thirty("b") });
+	it("is answered once a push removed the text, and the commit then counts", async () => {
+		const id = await cutOff();
+		push({ "a.ts": thirty("a", { 5: "a five" }) });
+		expect((await review()).verdict.status).toBe("not-reviewed");
 
-		const { stdout } = await dismiss(id!, "removed", "--head", head());
+		const { stdout } = await dismiss(id, "removed", "--head", head());
 
 		expect(stdout).toContain("Only reviews from this head on count now");
+		expect(await status()).toBe("passed");
 	});
 });
 

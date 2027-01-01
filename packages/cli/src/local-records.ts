@@ -11,7 +11,6 @@ import {
 	RecordSet,
 	type RecordStore,
 	reviewPayloads,
-	SharedRecord,
 	type Verdict,
 	visibleText,
 } from "@melian-agent/core";
@@ -79,14 +78,6 @@ export class PlantedWait {
 	}
 }
 
-// `envelopes` without each lens's record that no round names. A review writes one as each lens ends and its round last,
-// so one cut off leaves reports that no dismissal can name, and after a push nothing could end the wait for them.
-function finished(envelopes: readonly RecordEnvelope[]): RecordEnvelope[] {
-	const records = envelopes.map((each) => SharedRecord.parseEnvelope(each));
-	const named = new Set(records.flatMap((record) => record.manifest()?.read.map(({ id }) => id) ?? []));
-	return envelopes.filter((_, index) => records[index]!.kind !== "lens" || named.has(records[index]!.id));
-}
-
 // The records every review and dismissal on this machine writes, in Melian's own folder in the clone.
 export class LocalRecords {
 	readonly #path: string;
@@ -118,7 +109,7 @@ export class LocalRecords {
 		if (!this.kept()) return PlantedWait.in(changeset, [], verdict);
 		const store = await this.open();
 		try {
-			return await PlantedWait.in(changeset, finished(await store.list(changeset.id)), verdict);
+			return await PlantedWait.in(changeset, await store.list(changeset.id), verdict);
 		} finally {
 			await store.close();
 		}

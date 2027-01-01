@@ -352,7 +352,7 @@ async function plantedRange(gone: boolean, cut = false) {
 			{ coverageVersion: 1, mergeBases: 1, shown: [] },
 		);
 	const lens = ran(attempt, other);
-	// A run no round names, whose report no dismissal can name.
+	// A run no round names, as a review cut off leaves one.
 	const stray = cut ? [ran(attemptAt(1, text, "Planted, by a review cut off"))] : [];
 	const directory = join(scratch(), "records");
 	const store = await DirectoryRecordStore.open(directory, reviewPayloads);
@@ -402,6 +402,7 @@ async function plantedRange(gone: boolean, cut = false) {
 	};
 	return {
 		said,
+		repo,
 		directory,
 		dismiss,
 		held,
@@ -505,15 +506,26 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(said.err).toContain("Melian has no review of");
 	});
 
-	it("says that a report of a review cut off before it finished cannot be answered", async () => {
+	it("answers the report of a review cut off before it finished with the finished one's", async () => {
 		const { said, dismiss, other } = await plantedRange(true, true);
 		await dismiss("removed", other);
 		said.out = "";
 		expect(await dismiss("removed"), said.err).toBe(0);
-		expect(said.out).toContain(
-			"No review counts yet. Either a review cut off before it finished reported the text too, or git could not say which reviews came after this commit.",
-		);
+		only(said.out, counts);
 	});
+});
+
+it("says that no answer reaches a report whose record names no commit", { timeout: 60_000 }, async () => {
+	const { said, repo, dismiss, other, directory } = await plantedRange(true);
+	const store = await DirectoryRecordStore.open(directory, reviewPayloads);
+	const { id } = await Changeset.resolve(repo, "main...feature");
+	const { revision: _, ...old } = (await store.list(id)).find(({ kind }) => kind === "lens")!;
+	await store.add([old]);
+	await store.close();
+	await dismiss("removed", other);
+	said.out = "";
+	expect(await dismiss("removed"), said.err).toBe(0);
+	expect(said.out).toContain("No review counts yet. Either a record an older Melian wrote reports the text too");
 });
 
 describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, () => {

@@ -21,7 +21,7 @@ import {
 } from "@melian-agent/core";
 import { AnsweredReports, type NamingDismissal, reportsOf } from "./answered-reports.ts";
 import { configsFor } from "./configurations.ts";
-import type { CoverageAnswer } from "./coverage-reader.ts";
+import { type CoverageAnswer, CoverageReader } from "./coverage-reader.ts";
 import { DismissError } from "./errors.ts";
 import type { Dismissal } from "./findings.ts";
 import { asNew, type CountedSighting, countedSightings, refutedAway, settle } from "./settled-round.ts";
@@ -111,6 +111,13 @@ export class StoreFindings {
 				.find((candidate) => finds(id, candidate));
 			return name === undefined ? [] : [{ ...each, id, name }];
 		});
+		// Planted text waits whether or not its review finished, so a person can answer each report of it.
+		for (const { record, sighting } of CoverageReader.of(records, changeset.id).unfinished()) {
+			const { id } = sighting.properties;
+			const name = { round: record, record, finding: canonicalHash(sighting) };
+			const [each] = countedSightings({ settled: [], covering: answer.covering }, [sighting]);
+			if (finds(id, name)) named.push({ ...each!, record, id, name });
+		}
 		const config = await configsFor(
 			changeset.repoRoot,
 			policy,

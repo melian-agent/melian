@@ -1554,6 +1554,13 @@ export class CoverageReader {
 		];
 	}
 
+	/** The reports of planted text in a record no round names, as a review cut off leaves them, answered or not. */
+	unfinished(): { readonly record: string; readonly sighting: StoredFinding }[] {
+		return this.#counted.planted
+			.filter(({ record }) => !this.#counted.vouchers.has(record.id))
+			.map(({ record, stored }) => ({ record: record.id, sighting: stored as StoredFinding }));
+	}
+
 	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */
 	unchangedFiles(present: PresentChange): string[] {
 		const changed = new Set(present.keys);

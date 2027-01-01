@@ -6,6 +6,7 @@ import {
 	type FileEntries,
 	Finding,
 	type FindingPair,
+	injectionAttemptRuleId,
 	type LensPayload,
 	type LensPayloadV3,
 	lensFindings,
@@ -44,6 +45,7 @@ export type UnansweredReason =
 	| "its round names a record the store does not hold"
 	| "its round holds no such report"
 	| "it is a report of another finding"
+	| "no round is named, and only planted text can be named without one"
 	| "its round does not count it";
 
 // A dismissal that applies to nothing, since no report it names was found.
@@ -150,6 +152,7 @@ function lookUp(
 	name: Name,
 	again: Again,
 ): AnsweredReport | UnansweredReason {
+	if (name.round === name.record) return unfinished(byId, dismissal, name);
 	const round = byId.get(name.round);
 	if (round?.kind !== "round" || round.changeset !== dismissal.changeset) return "its round is not in the store";
 	const { read } = round.manifest()!;
@@ -178,6 +181,34 @@ function lookUp(
 		revision: round.revision!,
 		...(cited === undefined ? {} : { cited }),
 		relied: [record.id, round.id, ...accounts],
+	};
+}
+
+// The report of planted text `name` gives by its record alone, in the round's place. A review cut off before its round
+// leaves one, and it waits for a person as any other does. No other report counts without a round, so none is named so.
+function unfinished(
+	byId: ReadonlyMap<string, SharedRecord>,
+	dismissal: Pick<SharedRecord, "changeset" | "key">,
+	name: Name,
+): AnsweredReport | UnansweredReason {
+	const record = byId.get(name.record);
+	if (record?.kind !== "lens" || record.changeset !== dismissal.changeset || record.revision === undefined)
+		return "its round is not in the store";
+	const report = reportsOf(record).find((each) => canonicalHash(each) === name.finding);
+	const cited = report === undefined ? undefined : citedBy(record, name.finding);
+	if (report === undefined || cited === undefined) return "its round is not in the store";
+	if (report.properties.id !== dismissal.key) return "it is a report of another finding";
+	if (report.ruleId !== injectionAttemptRuleId || report.properties.otherClaims !== undefined)
+		return "no round is named, and only planted text can be named without one";
+	const finding = Finding.parse(report);
+	return {
+		record: record.id,
+		hash: name.finding,
+		report,
+		finding,
+		revision: record.revision,
+		cited,
+		relied: [record.id],
 	};
 }
 

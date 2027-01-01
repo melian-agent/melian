@@ -1041,6 +1041,108 @@ describe("a planted text's report in the early copy of a run", slow, () => {
 	});
 });
 
+// A review killed after a lens ended leaves that lens's record, and no round that names it.
+describe("planted text a review reported before it was cut off", slow, () => {
+	const met = (why = "Here") => finding({ rule: "melian/injection-attempt", why });
+	// The report, then a change to another file and a later review that says nothing of it.
+	const cutOff = async () => {
+		const stray = await run([met()]);
+		commit(repo, { "b.ts": thirty("b", { 20: "b twenty" }) });
+		return { stray, S: [stray, ...(await round([await run([])]))] };
+	};
+	const both = async (records: readonly SharedRecord[], ...naming: Naming[]) => {
+		const [there, back] = [await decide(records, { naming }), await decide([...records].reverse(), { naming })];
+		expect(back.status).toBe(there.status);
+		return [there.status, there.answer.planted.length];
+	};
+	// A dismissal that names `report` of `record` by the record alone, whoever wrote it.
+	const byRecord = async (record: SharedRecord, report: ReturnType<typeof finding>, of = record.id) => ({
+		changeset: (await change()).id,
+		key: report.properties.id,
+		payload: {
+			...(await dismiss(await sighted(met()), met()))!.payload,
+			sightings: [{ round: of, record: of, finding: canonicalHash(report) }],
+		},
+	});
+	const why = async (naming: Naming, ...records: SharedRecord[]) =>
+		(await decide([...(await round([await run([])])), ...records], { naming: [naming] })).unanswered.flatMap(
+			({ reasons }) => reasons,
+		);
+
+	it("waits, and a false alarm that names its record answers it", async () => {
+		const { stray, S } = await cutOff();
+		expect(await both(S)).toEqual(["not-reviewed", 1]);
+
+		const d = (await dismiss(S, met()))!;
+
+		expect(d.payload.sightings).toEqual([{ round: stray.id, record: stray.id, finding: canonicalHash(met()) }]);
+		expect(await both(S, d)).toEqual(["success", 0]);
+		expect(await dismiss([...S, recordOf(d)], met())).toBeUndefined();
+	});
+
+	it("goes on waiting once a person calls it real, and ends once they say it is removed", async () => {
+		const { S } = await cutOff();
+		expect(await both(S, (await dismiss(S, met(), { kind: "wont-fix" }))!)).toEqual(["not-reviewed", 1]);
+		commit(repo, { "a.ts": thirty("a", { 5: "clean" }) });
+		const d = (await dismiss(S, met(), { kind: "removed" }))!;
+		expect(await both([...S, ...(await round([await run([])]))], d)).toEqual(["success", 0]);
+	});
+
+	it("is answered with a finished review's report of the same text, by one dismissal", async () => {
+		const stray = await run([met()]);
+		const S = [stray, ...(await round([await run([met("Again")])]))];
+		const d = (await dismiss(S, met()))!;
+		expect(d.payload.sightings).toHaveLength(2);
+		expect(await both(S, d)).toEqual(["success", 0]);
+	});
+
+	it("is answered no more once the store lacks its record, and another report of it waits", async () => {
+		const { S } = await cutOff();
+		const d = (await dismiss(S, met()))!;
+		const again = await run([finding({ rule: "melian/injection-attempt", why: "Again" })]);
+		const left = [...S.slice(1), again];
+		expect(await both(left, d)).toEqual(["not-reviewed", 1]);
+		expect((await decide(left, { naming: [d] })).unanswered[0]!.reasons).toEqual(["its round is not in the store"]);
+	});
+
+	it("cannot be answered where its record names no commit", async () => {
+		const { revision: _, ...bare } = (await run([met()])).toJSON();
+		const S = [SharedRecord.parse(bare as never, reviewPayloads), ...(await round([await run([])]))];
+		expect(await both(S)).toEqual(["not-reviewed", 1]);
+		await expect(dismiss(S, met())).rejects.toMatchObject({ code: "unknownFinding" });
+		expect(await why(await byRecord(S[0]!, met()), S[0]!)).toEqual(["its round is not in the store"]);
+	});
+
+	it("only adds a wait, which a false alarm ends, where its record names the wrong commit", async () => {
+		const { S } = await cutOff();
+		const wrong = { ...S[0]!.toJSON(), revision: S[0]!.revision!.replace(/^([0-9a-f]+)\.\..*$/, "$1..$1") };
+		const forged = [SharedRecord.parse(wrong as never, reviewPayloads), ...S.slice(1)];
+		expect(await both(forged)).toEqual(["not-reviewed", 1]);
+		expect(await both(forged, (await dismiss(forged, met()))!)).toEqual(["success", 0]);
+	});
+
+	it("names nothing else by its record", async () => {
+		const only = "no round is named, and only planted text can be named without one";
+		const ordinary = await run([finding()]);
+		expect(await why(await byRecord(ordinary, finding()), ordinary)).toEqual([only]);
+		const [speaker, claim] = [Finding.from(met()), Finding.from(finding())];
+		const merged = Finding.from({
+			...met(),
+			properties: { ...met().properties, ...speaker.mergeClaims([speaker, claim]) },
+		}).toJSON();
+		const carrying = await run([merged]);
+		expect(await why(await byRecord(carrying, merged), carrying)).toEqual([only]);
+		const planted = await run([met()]);
+		const other = { ...(await byRecord(planted, met())), key: "0123456789abcdef" };
+		expect(await why(other, planted)).toEqual(["it is a report of another finding"]);
+		expect(await why(await byRecord(planted, met("Not this")), planted)).toEqual(["its round is not in the store"]);
+		const [static_] = await round([await check("static.biome", [finding({ check: "static.biome" })])]);
+		expect(await why(await byRecord(static_!, finding({ check: "static.biome" })), static_!)).toEqual([
+			"its round is not in the store",
+		]);
+	});
+});
+
 describe("a round a dismissal names that the store holds in part", slow, () => {
 	it.each([
 		["the round", 0],
@@ -1333,7 +1435,7 @@ describe("a report that asks for more than the ones a dismissal names", slow, ()
 		const met = (severity: "P0" | "P1") => finding({ rule: "melian/injection-attempt", severity });
 		const S = await sighted(met("P1"));
 		const d = (await dismiss(S, met("P1")))!;
-		// A review cut off before its round leaves a report no dismissal can name.
+		// The person answered before this review reported it, and was cut off.
 		const cutOff = await run([met("P0")]);
 		expect(await status([...S, cutOff], { naming: [d] })).toBe("success");
 	});
