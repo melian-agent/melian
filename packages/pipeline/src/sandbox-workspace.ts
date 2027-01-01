@@ -53,6 +53,15 @@ export const sandboxWorkspaceSettings = {
 export const noPrepareHosts =
 	"the base's workspace.hosts names no host for prepare to reach, so no workspace with prepare commands opens on Linux";
 
+/**
+ * Whether this machine names a proxy of its own. sandbox-runtime sends prepare's requests through it, but for a host that
+ * `NO_PROXY` names, and the proxy then finds the host. So sandbox-runtime refuses no name that leads to this machine or
+ * to a cloud's metadata address. It has no call that says whether it will, so the variables it reads are read here.
+ */
+export function namesProxy(env: NodeJS.ProcessEnv = process.env): boolean {
+	return ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"].some((name) => env[name]);
+}
+
 /** Why no Linux workspace opens for Melian run as root: each command would run as root, mapped into the sandbox. */
 export const asRoot =
 	"Melian runs as root, so each command would run as root and read files no workspace may, such as /etc/shadow; run Melian as another user";
@@ -610,7 +619,8 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		this.#read = read;
 		// One spelling of one list, so two that name the same hosts give a kept prepare result one key.
 		this.#hosts = [...new Set(options.hosts)].sort();
-		this.reach = this.#hosts.length === 0 ? "none" : `hosts ${this.#hosts.join(", ")}`;
+		this.reach =
+			this.#hosts.length === 0 ? "none" : `hosts ${this.#hosts.join(", ")}${namesProxy() ? " through a proxy" : ""}`;
 		this.unprepared = this.#hosts.length === 0 ? noPrepareHosts : undefined;
 		this.#sandbox = options.sandbox ?? new RuntimeSandbox();
 		this.#host = host;
@@ -732,10 +742,11 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	}
 }
 
-// One prepare's hosts. Each command gets a pass of its own, so nothing is left to remove once the last has ended.
+// One prepare's hosts. Each command gets a pass of its own, which ends with it, so a close ends the commands.
 class SandboxPrepare implements PrepareScope {
 	readonly #reach: NetworkReach;
 	readonly #launch: CommandStarter["start"];
+	readonly #started: AdapterCommand[] = [];
 	#open = true;
 
 	constructor(reach: NetworkReach, launch: CommandStarter["start"]) {
@@ -748,11 +759,14 @@ class SandboxPrepare implements PrepareScope {
 			throw new WorkspaceError("unavailable", "this prepare has ended, so no command reaches its hosts");
 		if (request.reach !== this.#reach)
 			throw new WorkspaceError("unavailable", `prepare here reaches ${this.#reach}, not ${request.reach}`);
-		return this.#launch(request, output);
+		const command = this.#launch(request, output);
+		this.#started.push(command);
+		return command;
 	}
 
 	async close(): Promise<void> {
 		this.#open = false;
+		await Promise.all(this.#started.map((command) => command.end()));
 	}
 }
 
@@ -890,7 +904,8 @@ class SandboxCommand implements AdapterCommand {
 	// nothing the command started survives; Melian kills again until the sandbox exits.
 	// A command whose sandbox has not started yet ends without waiting for it, since its setup may never settle.
 	async #end(): Promise<void> {
-		// First, so a command that outlives every kill reaches no host either.
+		// First, so a command that outlives every kill opens no new connection. One it holds stays open: sandbox-runtime asks
+		// for a pass only as a connection opens, and has no way to end one command's.
 		this.#pass?.end();
 		const child = this.#spawned;
 		if (child === undefined) {

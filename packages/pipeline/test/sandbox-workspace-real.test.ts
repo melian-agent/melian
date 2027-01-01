@@ -396,16 +396,18 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 
 			it("are closed to a probe that runs beside prepare", async () => {
 				const opening = opened([], { prepare: [`${get(at("localhost", "/held"))} > held`] }, {}, ["localhost"]);
-				await vi.waitFor(() => expect(held).toBeDefined(), { timeout: 20_000 });
-				const beside = await outside(get(at("localhost", "/beside")));
-				held!.end(canary);
-				const workspace = await opening;
 				try {
-					expect(beside).toContain("blocked by network allowlist");
-					expect(text(workspace, "held")).toBe(canary);
+					await vi.waitFor(() => expect(held).toBeDefined(), { timeout: 20_000 });
+					expect(await outside(get(at("localhost", "/beside")))).toContain("blocked by network allowlist");
+					held!.end(canary);
+					expect(text(await opening, "held")).toBe(canary);
 					expect(asked).toEqual([`localhost:${port} /held`]);
 				} finally {
-					await workspace.close();
+					held?.end();
+					await opening.then(
+						(workspace) => workspace.close(),
+						() => {},
+					);
 				}
 			});
 

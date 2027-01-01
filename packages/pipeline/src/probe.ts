@@ -168,9 +168,12 @@ export interface ProbeSandbox {
 	close(): Promise<void>;
 }
 
-/** The hosts one command reaches, until `end`, and no other command, whatever runs beside it. */
+/** The hosts one command may open a connection to, until `end`. A connection it already holds stays open. */
 export interface HostPass {
-	/** What binds the hosts to their command. The command can read it, so the hosts end with the command. */
+	/**
+	 * What sandbox-runtime knows the command by. The command can read it, and another that presents it reaches the hosts
+	 * too, so the hosts end with the command.
+	 */
 	readonly id: string;
 	end(): void;
 }
@@ -907,7 +910,7 @@ export class RuntimeSandbox implements HostPassSandbox {
 	}
 
 	// sandbox-runtime's own list of hosts is the process's, so a host there would open to every probe beside the command,
-	// and the list `wrap` hands it allows nothing. A list registered under a command's ID is that command's alone.
+	// and the list `wrap` hands it allows nothing. A list registered under an ID opens to whoever presents the ID.
 	pass(hosts: readonly string[]): HostPass {
 		const id = randomBytes(16).toString("base64url");
 		this.#runtime.registerCommandNetworkLists(id, { allowedDomains: [...hosts] });

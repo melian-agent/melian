@@ -1280,6 +1280,10 @@ describe("SandboxAdapter.start", () => {
 	describe("prepare on named hosts", () => {
 		const hosts = ["b.example", "a.example", "b.example"];
 		const reach = "hosts a.example, b.example";
+		const proxies = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"];
+		beforeEach(() => {
+			for (const name of proxies) vi.stubEnv(name, "");
+		});
 
 		async function preparing(more: Parameters<typeof adapter>[1] = {}) {
 			const made = adapter([], { hosts, ...more });
@@ -1296,6 +1300,30 @@ describe("SandboxAdapter.start", () => {
 				noPrepareHosts,
 				noPrepareHosts,
 			]);
+		});
+
+		// Behind one, sandbox-runtime refuses no name that leads to this machine, so its result may hold what this machine served.
+		it.each(proxies)("names another reach where this machine has the proxy of %s", (name) => {
+			vi.stubEnv(name, "http://proxy.example:3128");
+			expect(adapter([], { hosts }).found.reach).toBe(`${reach} through a proxy`);
+			expect(adapter().found.reach).toBe("none");
+		});
+
+		it("ends a command that still runs when prepare closes, and says so when it cannot", async () => {
+			const stuck = new FakeProcess();
+			stuck.dies = false;
+			const processes = [new FakeProcess(), stuck];
+			const { sandbox, scope } = await preparing({ next: () => processes.shift()!, grace: 1 });
+			const first = scope.start(request({ reach }), () => {});
+			await tick();
+			await scope.close();
+			expect(sandbox.calls).toContain("end pass-1");
+			await expect(first.wait()).rejects.toThrow("the command never started");
+			const again = await preparing({ sandbox, next: () => stuck, grace: 1 });
+			again.scope.start(request({ reach }), () => {});
+			await tick();
+			await expect(again.scope.close()).rejects.toThrow("the sandbox did not exit after 3 kills");
+			expect(sandbox.calls).toContain("end pass-2");
 		});
 
 		it("gives each prepare command a pass of its own, ended with it, and a later command none", async () => {
@@ -1333,7 +1361,7 @@ describe("SandboxAdapter.start", () => {
 			expect(sandbox.calls).toEqual([]);
 		});
 
-		it("ends a pass before the kills, so a command that outlives them reaches nothing", async () => {
+		it("ends a pass before the kills, so a command that outlives them opens no new connection", async () => {
 			const child = new FakeProcess();
 			child.dies = false;
 			const { sandbox, scope } = await preparing({ process: child, grace: 1 });

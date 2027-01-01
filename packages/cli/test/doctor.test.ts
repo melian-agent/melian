@@ -1218,7 +1218,7 @@ describe("doctor workspace", () => {
 				vi.stubEnv(name, "http://proxy.example:3128");
 				const { detail, by } = await said(recipe);
 				expect(detail).toContain(
-					`${by}${reached}, through this machine's own proxy, so Melian cannot refuse one of them that leads to this machine or a cloud's metadata address; an untrusted head opens none`,
+					`${by}${reached}; this machine names a proxy, and Melian cannot refuse a host reached through it that leads to this machine or to a cloud's metadata address; an untrusted head opens none`,
 				);
 				expect(detail).not.toContain("proxy.example");
 			});

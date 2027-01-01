@@ -600,6 +600,8 @@ describe("refusal", () => {
 			reason: "a recipe with prepare commands opens no Docker workspace until issue #1015",
 		});
 		await expect(adapter.prepare()).rejects.toThrow("prepare runs nothing under Docker until issue #1015");
+		// What `Workspace.availability`, and so doctor, says of it.
+		expect(adapter.unprepared).toBe("a recipe with prepare commands opens no Docker workspace until issue #1015");
 	});
 
 	// Until issue #1015 puts the image ID Docker resolved in the prepare key, nothing is prepared or kept under Docker.

@@ -34,6 +34,7 @@ import {
 	type DockerRefusal,
 	type LinuxRoute,
 	melianInstall,
+	namesProxy,
 	Probe,
 	piAuthPath,
 	providersWithCredentials,
@@ -804,10 +805,9 @@ function dockerUnavailable({ cause, reason, detail }: DockerRefusal, image: stri
 }
 
 // What prepare reaches under sandbox-runtime, whose proxy refuses a name that leads to this machine or a cloud's metadata
-// address. Behind a proxy of the host's own it never learns where a name leads, so it refuses none.
+// address. Through a proxy of the host's own it never learns where a name leads, so it refuses none.
 function prepareReach(hosts: readonly string[]): string {
-	const proxied = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"].some((name) => process.env[name]);
-	return `; its prepare commands alone reach ${hosts.join(", ")}${proxied ? ", through this machine's own proxy, so Melian cannot refuse one of them that leads to this machine or a cloud's metadata address" : ""}`;
+	return `; its prepare commands alone reach ${hosts.join(", ")}${namesProxy() ? "; this machine names a proxy, and Melian cannot refuse a host reached through it that leads to this machine or to a cloud's metadata address" : ""}`;
 }
 
 // Which adapter a trusted head would open under, by the rule a workspace's own open will follow, and what an untrusted

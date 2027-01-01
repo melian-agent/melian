@@ -283,6 +283,7 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			writeFiles(repo, { "melian.yaml": "workspace: { prepare: [npm ci] }\n" });
 			expect((await load("src/index.ts")).config.workspace.hosts).toEqual([]);
 			const names = [
+				`a.${"b".repeat(63)}`,
 				"registry.npmjs.org",
 				"a.bc",
 				"xn--bcher-kva.example",
@@ -322,6 +323,8 @@ describe.each(sourceKinds)("loadConfig from the %s", (kind) => {
 			["a last label of one letter", "a.b"],
 			["a last label that starts with a digit", "a.1b"],
 			["a label of 64 characters", `${"a".repeat(64)}.example`],
+			["a last label of 64 characters", `a.${"b".repeat(64)}`],
+			["a hyphen at the last label's end", "a.example-"],
 			["254 characters", `${longest}d`],
 			["one label", "nexus"],
 			["nothing", ""],
