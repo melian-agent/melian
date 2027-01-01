@@ -345,6 +345,8 @@ describe("SandboxAdapter.find", () => {
 		expect((await deniedWith(home, home)).deny).toEqual([
 			...new Set([
 				home,
+				realpathSync(tmpdir()),
+				root,
 				...pathsOf({
 					home,
 					env: { ...process.env, HOME: home },
@@ -1418,6 +1420,8 @@ describe("SandboxAdapter.start", () => {
 			{
 				deny: [
 					host.home,
+					realpathSync(tmpdir()),
+					join(root, "scratch"),
 					...pathsOf(host),
 					join(root, "checkout"),
 					join(host.home, ".npm", "_logs"),
@@ -1685,7 +1689,43 @@ describe("SandboxAdapter.start", () => {
 		await expect(command.wait()).rejects.toThrow(`sandbox-runtime would make ${logs} writable`);
 	});
 
+	it("denies the host's temporary folder, and where its copies really lie when it is a link", async () => {
+		mkdirSync(join(root, "real"));
+		symlinkSync(join(root, "real"), join(root, "link"));
+		vi.stubEnv("TMPDIR", join(root, "link"));
+		const { sandbox } = await started();
+		expect(sandbox.policies[0]!.deny).toEqual(expect.arrayContaining([join(root, "link"), join(root, "real")]));
+	});
+
+	it.each([
+		["the temporary folder", "scratch"],
+		["a folder above it", "."],
+	])("opens no workspace that reads %s", async (_, read) => {
+		const path = join(root, read);
+		const { found } = adapter([path]);
+		vi.stubEnv("TMPDIR", join(root, "scratch"));
+		expect(await found.unavailable(recipe)).toBe(
+			`the workspace reads ${path}, which holds the files of every other workspace`,
+		);
+		expect(() => found.start(request(), () => {})).toThrow("the opened directories were not checked");
+	});
+
+	it("opens one that reads a folder in the temporary folder", async () => {
+		mkdirSync(join(root, "scratch", "tools"));
+		vi.stubEnv("TMPDIR", join(root, "scratch"));
+		expect(await adapter([join(root, "scratch", "tools")]).found.unavailable(recipe)).toBeUndefined();
+	});
+
+	it("opens no workspace where the temporary folder is the root of the host", async () => {
+		vi.stubEnv("TMPDIR", "/");
+		expect(await adapter().found.unavailable(recipe)).toBe(
+			"the host's temporary folder is /, which holds every program a command runs",
+		);
+	});
+
 	it("asks which writes sandbox-runtime would make once the sandbox has opened, under the home directory it finds then", async () => {
+		// Neither home lies in the temporary folder, whose denial would cover both.
+		vi.stubEnv("TMPDIR", join(root, "scratch"));
 		const later = join(root, "later");
 		const logs = join(later, ".npm", "_logs");
 		mkdirSync(logs, { recursive: true });

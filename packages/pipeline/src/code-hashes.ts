@@ -262,7 +262,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe-tools.ts": "da15d96e43e7260c4fefa61530e6c99601cc3452811ed73399b3fb5108b09afa",
 
-	"packages/pipeline/src/probe.ts": "55cabced8ea62a602c5ecb49e12254e8cc83395320209b496092dbd8b4b08f9d",
+	"packages/pipeline/src/probe.ts": "e3ac3d495b873a8abd03dc4727328fe288b13cf9066fd1c91ebe966046ee76c7",
 
 	"packages/pipeline/src/probing.ts": "e2f821c4fb9ef4e9ccd1ff9ce99e13edfe8100580a74243b5b9d4dfc0a814ff2",
 
@@ -286,7 +286,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
-	"packages/pipeline/src/sandbox-workspace.ts": "a2dd3a1b5068c0ba7657155596fb4b72e4f850401a94b3b35c66c29262d05072",
+	"packages/pipeline/src/sandbox-workspace.ts": "ecd3837c9b28724173f9f0e6354af65ecabbbc337481e74da2f07cfa58b3403f",
 
 	"packages/pipeline/src/settled-round.ts": "3cab98515fa650e9e34156a9eb1bfc8530dce2f86092beb7a2d78a6a5c9eb1c4",
 

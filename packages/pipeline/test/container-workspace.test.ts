@@ -225,7 +225,8 @@ describe("unavailable", () => {
 
 describe("prepare", () => {
 	it("names what its prepare network reaches", async () => {
-		expect((await ContainerAdapter.find(new FakeTool().options())).reach).toBe("internet-and-host");
+		const found = await ContainerAdapter.find(new FakeTool().options());
+		expect([found.reach, found.unprepared, found.keeps]).toEqual(["internet-and-host", undefined, true]);
 	});
 
 	it.each([["internet"], ["internet-and-host"]] as const)(

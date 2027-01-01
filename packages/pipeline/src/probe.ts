@@ -809,6 +809,7 @@ export type SandboxRuntime = Pick<
 	| "isSupportedPlatform"
 	| "checkDependencies"
 	| "initialize"
+	| "getLinuxHttpSocketPath"
 	| "registerCommandNetworkLists"
 	| "unregisterCommandNetworkLists"
 	| "wrapWithSandboxArgv"
@@ -942,13 +943,16 @@ export class RuntimeSandbox implements HostPassSandbox {
 
 	async wrap(command: string, policy: ProbePolicy, pass?: HostPass): Promise<readonly string[]> {
 		const literal = (path: string) => ({ path, literal: true as const });
+		// The proxy's socket lies in the temporary folder, which a policy may deny, so only a command with a pass is shown it.
+		const socket = pass === undefined ? undefined : this.#runtime.getLinuxHttpSocketPath();
+		const shown = socket === undefined ? policy : { ...policy, read: [...policy.read, socket] };
 		const { argv } = await this.#runtime.wrapWithSandboxArgv(
 			command,
 			"/bin/bash",
 			{
 				network: { allowedDomains: [], deniedDomains: [] },
 				filesystem: {
-					...readRules(policy),
+					...readRules(shown),
 					allowWrite: policy.write.map(literal),
 					denyWrite: policy.denyWrite.map(literal),
 				},

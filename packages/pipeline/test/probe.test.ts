@@ -1799,6 +1799,7 @@ describe("RuntimeSandbox", () => {
 			warnings?: string[];
 			initialize?: () => Promise<void>;
 			reset?: () => Promise<void>;
+			socket?: string;
 		} = {},
 	) {
 		const calls: unknown[][] = [];
@@ -1815,6 +1816,7 @@ describe("RuntimeSandbox", () => {
 				calls.push(["initialize", config]);
 				await answers.initialize?.();
 			},
+			getLinuxHttpSocketPath: () => answers.socket,
 			registerCommandNetworkLists: (...args: unknown[]) => {
 				calls.push(["registerCommandNetworkLists", ...args]);
 			},
@@ -2044,6 +2046,22 @@ describe("RuntimeSandbox", () => {
 			own.server.close();
 			other.server.close();
 		}
+	});
+
+	it.each([
+		["the proxy's socket", "/t/http.sock", [{ path: "/t/http.sock", literal: true }]],
+		["nothing where there is none, as on macOS", undefined, []],
+	])("shows a command with a pass alone %s", async (_, socket, shown) => {
+		const { fake, calls } = runtime(socket === undefined ? {} : { socket });
+		const sandbox = new RuntimeSandbox(fake, "linux", "/usr/bin/unshare");
+		const policy = { deny: ["/t"], denyGlobs: [], read: ["/w"], write: [], denyWrite: [] };
+		await sandbox.wrap("true", policy, sandbox.pass(["a.example"]));
+		await sandbox.wrap("true", policy);
+		const reads = calls
+			.filter(([name]) => name === "wrapWithSandboxArgv")
+			.map((args) => (args[3] as { filesystem: { allowRead: unknown } }).filesystem.allowRead);
+		const own = { path: "/w", literal: true };
+		expect(reads).toEqual([[own, ...shown], [own]]);
 	});
 
 	it("refuses a session under another script than the one the shared runtime already starts", async () => {

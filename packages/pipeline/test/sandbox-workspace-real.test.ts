@@ -345,6 +345,20 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 			// curl goes around the proxy for this machine's own names unless it is told not to.
 			const get = (url: string, more = "") => `{ curl -sS -m 5 --noproxy '' ${more} '${url}' 2>&1 || echo failed; }`;
 			const at = (name: string, path: string) => `http://${name}:${port}${path}`;
+			// The IDs of the passes given, as a command's proxy address carries them.
+			const passes: string[] = [];
+			const give = RuntimeSandbox.prototype.pass;
+			beforeAll(() => {
+				vi.spyOn(RuntimeSandbox.prototype, "pass").mockImplementation(function (this: RuntimeSandbox, hosts) {
+					const pass = give.call(this, hosts);
+					passes.push(Buffer.from(pass.id).toString("base64"));
+					return pass;
+				});
+			});
+			afterAll(() => vi.restoreAllMocks());
+			// A shell word: the command's own proxy address with another's ID in place of its own.
+			const asPass = (proxy: string, id: string) =>
+				`$(echo "${proxy}" | sed 's|//srt[^:]*:|//srt.${encodeURIComponent(id)}:|')`;
 			const text = (workspace: Workspace, name: string) => readFileSync(join(workspace.path, name), "utf8");
 			const outside = async (command: string) => {
 				const sandbox = new RuntimeSandbox();
@@ -496,6 +510,92 @@ describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefi
 					);
 				}
 				expect(await outside("echo ran")).toBe("ran\n");
+			});
+
+			// The proxy answers to an ID, whoever presents it, so a command must neither find another's nor be shown the proxy.
+			it("stay one workspace's own while another is open", async () => {
+				const workspace = await opened();
+				const opening = opened(
+					[],
+					{ prepare: [`echo ${canary} > own; ${get(at("localhost", "/held"))} > held`] },
+					{},
+					["localhost"],
+				);
+				try {
+					await vi.waitFor(() => expect(held).toBeDefined(), { timeout: 20_000 });
+					const copies = readdirSync(tmpdir()).filter((name) => name.startsWith("melian-"));
+					expect(copies.length).toBeGreaterThan(1);
+					const live = passes.at(-1)!;
+					const run = await workspace.run(
+						[
+							`grep -rl ${canary} '${realpathSync(tmpdir())}' 2>/dev/null`,
+							"echo searched",
+							get(at("localhost", "/borrowed"), `--proxy "${asPass("$http_proxy", live)}"`),
+						].join("; "),
+						{ timeout: 30_000 },
+					);
+					expect(run.output).toMatch(/^searched\n/);
+					expect(run.output).not.toContain(canary);
+					expect(asked).toEqual([`localhost:${port} /held`]);
+				} finally {
+					held?.end(canary);
+					await opening.then(
+						(other) => other.close(),
+						() => {},
+					);
+					await workspace.close();
+				}
+			});
+
+			// Both are shown the proxy, so the ID alone keeps them apart.
+			it("stay each prepare's own while two run, whose IDs neither finds in a file or a process", async () => {
+				const waits = (path: string) => `env > mine; ${get(at("localhost", path))} > held`;
+				const first = opened([], { prepare: [waits("/held")] }, {}, ["localhost"]);
+				let search: Workspace | undefined;
+				try {
+					await vi.waitFor(() => expect(held).toBeDefined(), { timeout: 20_000 });
+					const live = passes.at(-1)!;
+					// In two halves, so that no command line holds the ID whole.
+					const look = [
+						`printf '%s%s' '${live.slice(0, 9)}' '${live.slice(9)}' > "$TMPDIR/p"`,
+						`grep -rlF -f "$TMPDIR/p" '${realpathSync(tmpdir())}' --exclude=p > found 2>/dev/null`,
+						`cat /proc/[0-9]*/environ /proc/[0-9]*/cmdline 2>/dev/null | tr '\\0' '\\n' | grep -cF -f "$TMPDIR/p" > count`,
+						"env | grep -c srt > own",
+					];
+					search = await opened([], { prepare: [`${look.join("; ")}; true`] }, {}, ["localhost"]);
+					expect([text(search, "found"), text(search, "count")]).toEqual(["", "0\n"]);
+					expect(Number(text(search, "own"))).toBeGreaterThan(0);
+				} finally {
+					held?.end();
+					for (const each of [first, Promise.resolve(search)])
+						await each.then(
+							(one) => one?.close(),
+							() => {},
+						);
+				}
+			});
+
+			it("are reached where the temporary folder is a link to another place", async () => {
+				const before = process.env.TMPDIR;
+				mkdirSync(join(root, "elsewhere"));
+				symlinkSync(join(root, "elsewhere"), join(root, "link"));
+				process.env.TMPDIR = join(root, "link");
+				write(join(root, "elsewhere", "melian-other", "secret"));
+				try {
+					const workspace = await opened([], { prepare: [`${get(at("localhost", "/linked"))} > linked`] }, {}, [
+						"localhost",
+					]);
+					try {
+						expect(text(workspace, "linked")).toBe(canary);
+						const secrets = ["link", "elsewhere"].map((each) => cat(join(root, each, "melian-other", "secret")));
+						const run = await workspace.run(`cat linked; echo; ${secrets.join("; ")}`, { timeout: 30_000 });
+						expect(run.output).toBe(`${canary}\nDENIED\nDENIED\n`);
+					} finally {
+						await workspace.close();
+					}
+				} finally {
+					process.env.TMPDIR = before;
+				}
 			});
 
 			it("may be the longest name the policy takes", async () => {

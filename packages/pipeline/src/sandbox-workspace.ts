@@ -74,6 +74,12 @@ export function deniedRegions(home: string): readonly string[] {
 	return [home];
 }
 
+// The host's temporary folder, where every workspace's copy and scratch lie, each probe's files and sandbox-runtime's
+// sockets. A command is shown its own two folders there, and what the base opens.
+function temporaryFolders(scratch: string): readonly string[] {
+	return [...new Set([tmpdir(), scratch].flatMap(spellings))];
+}
+
 // sandbox-runtime runs its seccomp helper from here inside the sandbox, so a denied home that holds the install needs it.
 const seccompHelpers = join(
 	realpathSync(dirname(dirname(fileURLToPath(import.meta.resolve("@anthropic-ai/sandbox-runtime"))))),
@@ -679,6 +685,15 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		} catch (error) {
 			found = { refused: `Melian cannot check this Linux workspace: ${(error as Error).message}` };
 		}
+		if ("opened" in found) {
+			const folders = temporaryFolders(this.#scratch);
+			const holds = folders.includes(sep)
+				? "the host's temporary folder is /, which holds every program a command runs"
+				: found.opened
+						.filter((path) => folders.some((folder) => within(folder, path)))
+						.map((path) => `the workspace reads ${path}, which holds the files of every other workspace`)[0];
+			if (holds !== undefined) found = { refused: holds };
+		}
 		if ("refused" in found) {
 			this.#claimed = false;
 			return found.refused;
@@ -712,6 +727,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 				// sandbox-runtime leaves out a directory it would make writable when a read denial names it, whether or not it
 				// exists, and a denial of a missing path mounts nothing.
 				deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(
+					temporaryFolders(this.#scratch),
 					opened.listed,
 					// sandbox-runtime joins each to the home directory by its characters; the kernel may resolve `..` elsewhere.
 					convenienceWrites().flatMap((path) => spellings(`${homedir()}${sep}${relative(homedir(), path)}`)),
