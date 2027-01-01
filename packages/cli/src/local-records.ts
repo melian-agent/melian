@@ -4,6 +4,7 @@ import {
 	type Changeset,
 	DirectoryRecordStore,
 	everyRecordCounts,
+	type Finding,
 	type RecordEnvelope,
 	RecordSet,
 	type RecordStore,
@@ -35,11 +36,21 @@ export class PlantedWait {
 		verdict?: Verdict,
 	): Promise<PlantedWait> {
 		const records = RecordSet.of(envelopes, { counts: everyRecordCounts, payloads: reviewPayloads });
-		const reports = CoverageReader.of(records, changeset.id).waiting(await PresentChange.read(changeset, records));
+		const reader = CoverageReader.of(records, changeset.id);
+		const present = await PresentChange.read(changeset, records);
+		const reports = reader.waiting(present);
 		// Each run that met the text reported it, and one answer serves them all.
 		const recorded = new Map(reports.map((report) => [report.finding, report]));
-		// The verdict says itself what a person answered, so what it holds besides waits, whether or not a record lacks it.
-		const own = new Set((verdict?.planted() ?? []).filter((id) => !recorded.has(id)));
+		// The verdict says what a person answered here, and the records what a colleague did, by the lines each report cites.
+		// Whatever else it holds waits, whether or not a record lacks it.
+		const closing = reader.naming(present);
+		// An answer that calls the text real leaves its record waiting above.
+		const answered = (finding: Finding | undefined) => finding !== undefined && closing(finding).length > 0;
+		const own = new Set(
+			(verdict?.planted() ?? [])
+				.filter(({ id, finding }) => !recorded.has(id) && !answered(finding))
+				.map(({ id }) => id),
+		);
 		return new PlantedWait([...recorded.values()], [...own]);
 	}
 

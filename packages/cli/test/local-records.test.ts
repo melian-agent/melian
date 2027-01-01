@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Changeset, DirectoryRecordStore, reviewPayloads, SharedRecord, type Verdict } from "@melian-agent/core";
@@ -482,8 +482,11 @@ it.each([
 		cpSync(join(folder, "scripted"), folder, { recursive: true });
 		if (moved) state.pull.head.sha = "0".repeat(40);
 		if (lost) rmSync(join(folder, "records"), { recursive: true });
-		const verdict = { planted: () => [id!] } as Verdict;
-		if (pending) vi.spyOn(pipeline, "readVerdict").mockResolvedValue({ planted: () => [] as string[] } as Verdict);
+		const verdict = { planted: () => [{ id: id!, finding: undefined }] } as unknown as Verdict;
+		if (pending)
+			vi.spyOn(pipeline, "readVerdict").mockResolvedValue({
+				planted: () => [] as ReturnType<Verdict["planted"]>,
+			} as Verdict);
 		if (pending) vi.spyOn(pipeline, "interruptedVerdict").mockResolvedValue(verdict);
 
 		const { code, stderr } = await melian(["publish", "#7"], [], false);
@@ -591,6 +594,20 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		await melian(["review", range, "--records", team()]);
 
 		expect((await review()).verdict.notRun).toContainEqual(waits(id!));
+	});
+
+	it("takes a colleague's answer once a review here reads the store that holds it", async () => {
+		const { id } = await review([planted], "--records", team());
+		const mine = join(outside, "mine");
+		renameSync(join(outside, "state"), mine);
+		expect(await dismiss(id!, "false-positive", "--records", team())).toMatchObject({ code: 0 });
+		rmSync(join(outside, "state"), { recursive: true });
+		renameSync(mine, join(outside, "state"));
+		expect(await status()).toBe("not-reviewed");
+
+		await review([planted], "--records", team());
+
+		expect(await status()).not.toBe("not-reviewed");
 	});
 
 	it("copies here what a dismissal read, on a machine that reviewed nothing", async () => {

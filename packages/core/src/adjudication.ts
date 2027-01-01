@@ -621,16 +621,19 @@ export class Verdict {
 		});
 	}
 
-	/** The ID of each report of planted text this verdict holds, merged ones included, but one a person answered. */
-	planted(): string[] {
+	/**
+	 * Each report of planted text this verdict holds, but one a person answered: its ID, and the finding, which a report
+	 * merged into another finding no longer has.
+	 */
+	planted(): { readonly id: string; readonly finding: Finding | undefined }[] {
 		const reports = [...Object.values(this.findings).flat(), ...this.dismissed].flatMap((finding) => [
-			...(finding.injectionAttempt() ? [{ ...finding.report(), ruleId: injectionAttemptRuleId }] : []),
-			...(finding.properties.alsoReportedAs ?? []),
+			...(finding.injectionAttempt() ? [{ ...finding.report(), ruleId: injectionAttemptRuleId, finding }] : []),
+			...(finding.properties.alsoReportedAs ?? []).map((other) => ({ ...other, finding: undefined })),
 		]);
 		return reports
 			.filter(({ ruleId }) => ruleId === injectionAttemptRuleId)
 			.filter(({ dismissal }) => dismissal?.kind !== "false-positive" && dismissal?.kind !== "removed")
-			.map(({ id }) => id);
+			.map(({ id, finding }) => ({ id, finding }));
 	}
 
 	/** The findings that need attention: those that resolve to `block`, `acknowledge`, or `advisory`. */

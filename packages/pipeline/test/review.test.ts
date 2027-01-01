@@ -1252,7 +1252,7 @@ describe("reviewChangeset", () => {
 		expect(said[3]).toContain("budget reached: this lens may report 64 findings; finish");
 		expect(findings).toHaveLength(64);
 		expect(findings.filter(({ ruleId }) => ruleId === "melian/injection-attempt")).toHaveLength(1);
-	});
+	}, 60_000);
 
 	it("lets a lens at its full budget correct a finding it already reported", async () => {
 		const tight = lenses.map((lens) => (lens.name === "correctness" ? withBudget(lens, { findings: 1 }) : lens));

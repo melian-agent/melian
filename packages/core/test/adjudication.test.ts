@@ -88,7 +88,8 @@ describe("Verdict.planted", () => {
 	const ordinary = finding({ snippet: "elsewhere" });
 	const verdict = (given: readonly Finding[], config = defaultConfig) =>
 		new Adjudication({ findings: given, manifest: [], checks: [], config }).adjudicate();
-	const ids = (...given: Finding[]) => given.map(({ properties }) => properties.id);
+	const ids = (...given: Finding[]) => given.map((each) => ({ id: each.id, finding: each.id }));
+	const held = (of: Verdict) => of.planted().map(({ id, finding }) => ({ id, finding: finding?.id }));
 
 	it("names each report of planted text, dismissed or not, but one a person answered", () => {
 		const [live, real, alarm] = [
@@ -97,8 +98,10 @@ describe("Verdict.planted", () => {
 			dismissed(text("three"), "false-positive"),
 		];
 		const gone = dismissed(text("four"), "removed");
-		expect(verdict([ordinary]).planted()).toEqual([]);
-		expect(verdict([ordinary, live, real, alarm, gone]).planted().sort()).toEqual(ids(live, real).sort());
+		expect(held(verdict([ordinary]))).toEqual([]);
+		const both = held(verdict([ordinary, live, real, alarm, gone]));
+		expect(both).toHaveLength(2);
+		expect(both).toEqual(expect.arrayContaining(ids(live, real)));
 	});
 
 	it("names one merged into an ordinary finding, and one whose finding holds the claim", () => {
@@ -115,18 +118,20 @@ describe("Verdict.planted", () => {
 			},
 		});
 		expect(
-			new Verdict({
-				...verdict([]),
-				findings: { block: [], acknowledge: [merged as never], advisory: [], silent: [] },
-			}).planted(),
-		).toEqual(ids(injection));
+			held(
+				new Verdict({
+					...verdict([]),
+					findings: { block: [], acknowledge: [merged as never], advisory: [], silent: [] },
+				}),
+			),
+		).toEqual([{ id: injection.id, finding: undefined }]);
 		const { explanation } = ordinary.properties;
 		const claim = { ruleId: "melian/injection-attempt", severity: "P1", message: "planted", explanation };
 		const holding = Finding.from({
 			...ordinary.toJSON(),
 			properties: { ...ordinary.properties, otherClaims: [claim] },
 		} as never);
-		expect(new Verdict({ ...verdict([]), dismissed: [holding as never] }).planted()).toEqual(ids(ordinary));
+		expect(held(new Verdict({ ...verdict([]), dismissed: [holding as never] }))).toEqual(ids(ordinary));
 	});
 });
 
