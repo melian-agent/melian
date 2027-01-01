@@ -119,6 +119,7 @@ export {
 	type MutationFile,
 	TypeScriptMutationAdapter,
 } from "./mutation-enumeration.ts";
+export { production as isMutationProduction } from "./mutation-paths.ts";
 export {
 	maxDependencyCacheBytes,
 	maxNpmrcBytes,

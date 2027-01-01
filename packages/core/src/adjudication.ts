@@ -993,9 +993,24 @@ export class Verdict {
 			parts.push([`${plural(lineage.length, "check")} left the committed routes:`, ...checks].join("\n"));
 		}
 		const important = new Map((this.preExistingImportant ?? []).map((member) => [member.id, member]));
+		const oldNotes = new Map<string, number>();
 		const groups = shownResolutions.map((resolution): [string, readonly Finding[]] => [
 			resolution,
-			this.findings[resolution].filter((finding) => !important.has(finding.id)),
+			this.findings[resolution].filter((finding) => {
+				if (important.has(finding.id)) return false;
+				const { source, cause, path, reportedBy, alsoReportedAs } = finding.properties;
+				if (
+					resolution !== "advisory" ||
+					cause !== "pre-existing" ||
+					rendering.changedPaths?.has(path) !== false ||
+					!source.check.startsWith("static.") ||
+					reportedBy?.some((producer) => producer.check !== source.check) ||
+					alsoReportedAs?.length
+				)
+					return true;
+				oldNotes.set(source.check, (oldNotes.get(source.check) ?? 0) + 1);
+				return false;
+			}),
 		]);
 		if (rendering.all)
 			groups.push(["silent", this.findings.silent], ["dismissed", this.dismissed], ["refuted", this.refuted ?? []]);
@@ -1003,6 +1018,10 @@ export class Verdict {
 			if (findings.length === 0) continue;
 			parts.push(rendering.paint("1", `${capitalised(name)}: ${plural(findings.length, "finding")}`));
 			parts.push(...FindingsLog.of(findings).files(rendering));
+		}
+		if (oldNotes.size > 0) {
+			const counts = [...oldNotes].map(([check, count]) => `${count} ${visibleText(check)}`);
+			parts.push(`Old notes in unchanged files (${counts.join(", ")}). List them with melian findings <range|#pr>.`);
 		}
 		const members = this.attention().filter((finding) => important.has(finding.id));
 		if (members.length > 0) {

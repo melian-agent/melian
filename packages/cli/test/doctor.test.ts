@@ -1379,3 +1379,57 @@ describe("doctor workspace", () => {
 		expect(find).not.toHaveBeenCalled();
 	});
 });
+
+describe("first review setup", () => {
+	it("names package projects and both ways to avoid an unexpected tsc skip", async () => {
+		mkdirSync(join(repo, "packages/app"), { recursive: true });
+		writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
+		const { stdout, status } = await run(github());
+		expect(status).toBe(0);
+		expect(stdout).toContain("packages/app/tsconfig.json");
+		expect(stdout).toMatch(/static\.tsc.*not reviewed.*allowSkip: \[static\.tsc\].*tiers/);
+	});
+	it.each([
+		"checks: { allowSkip: [static.tsc] }",
+		"static: { tsc: { project: packages/app/tsconfig.json } }",
+		"tiers: { fast: [guardrails] }",
+	])("needs no tsc warning with %s", async (policy) => {
+		mkdirSync(join(repo, "packages/app"), { recursive: true });
+		writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
+		writeFileSync(join(repo, "melian.yaml"), policy);
+		const { stdout } = await run(github());
+		expect(stdout).toContain("No model configured");
+		expect(stdout).not.toMatch(/static\.tsc.*not reviewed/);
+	});
+	it.each([
+		["app.test.ts", "static.mutation", true],
+		["app.test.ts", "guardrails", false],
+		["app.ts", "static.mutation", false],
+	] as const)("checks mutation coverage for %s under %s", async (file, check, warn) => {
+		writeFileSync(join(repo, file), "");
+		writeFileSync(
+			join(repo, "melian.yaml"),
+			`static: { mutation: { enabled: true } }\nchecks: { allowSkip: [static.mutation] }\ntiers: { fast: [${check}] }`,
+		);
+		const { stdout, status } = await run(github());
+		expect(status).toBe(0);
+		expect(stdout.includes("no production TypeScript")).toBe(warn);
+	});
+	it("prints a model example Melian accepts until routes are set", async () => {
+		const { stdout } = await run(github());
+		const example = stdout.match(/^models:\n(?: {2}[^\n]+\n)+/m)?.[0];
+		expect(example).toBeDefined();
+		writeFileSync(join(repo, "melian.yaml"), example!);
+		const { config } = await core.loadConfig(repo, { kind: "worktree" }, ".");
+		for (const tier of core.modelTiers) expect(config.models[tier]?.model).toBe("openai-codex/gpt-6.1-sol");
+		expect((await run(github())).stdout).not.toContain("No model configured");
+	});
+});
+
+it("keeps a provider failure when an unused tier cannot expand", async () => {
+	writeFileSync(join(repo, "melian.yaml"), "decisions: { provider: clef }\ntiers: { extra: [extra] }\n");
+	const { status, stdout } = await run(github());
+	expect(status).toBe(1);
+	expect(stdout).toContain("decisions.provider");
+	expect(stdout).toContain("extra");
+});

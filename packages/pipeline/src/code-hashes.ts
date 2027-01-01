@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "ffdd317af46555bf6f044c5d35420ae8632b8eaa58e155c89d6b8d3c9c62be60",
+	"packages/core/src/adjudication.ts": "b96f8d2f3fa253b27c09c1cd8b32ed8ff9c742305ce2a3593dc9d60d7436e539",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -102,7 +102,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/record.ts": "87c4d0d05a250c6c315f7a8d67bec1473e18128bfad02859122964990bb1c26b",
 
-	"packages/core/src/render.ts": "de51df60a400915f01ccd459a9682bd4a613c68d18464518d4ac3bfadb097209",
+	"packages/core/src/render.ts": "aac006a2a845e44d9fe67bf86d908a6b8aafeec46a9390239802911222fbf006",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
@@ -218,7 +218,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "ee17fa20415e19e7172ac61171ba281ccf2786a9310864fd81750dada967b5a4",
+	"packages/pipeline/src/harness.ts": "9bb8d907c19d3ca61b8c4a597057ddb1e0758217e6c303ae500676ff44d40711",
 
 	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 

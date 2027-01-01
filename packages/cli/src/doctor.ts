@@ -11,6 +11,7 @@ import {
 	loadSecrets,
 	type MelianConfig,
 	melianPaths,
+	modelTiers,
 	nodeSupported,
 	openSource,
 	RecordError,
@@ -32,6 +33,7 @@ import {
 	createReviewModels,
 	DockerAdapter,
 	type DockerRefusal,
+	isMutationProduction,
 	type LinuxRoute,
 	melianInstall,
 	Probe,
@@ -137,6 +139,40 @@ async function secretsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<{ chec
 	}
 }
 
+async function setupChecks(root: string, config: MelianConfig): Promise<Check[]> {
+	const warnings: Check[] = [];
+	const warn = (detail: string) => warnings.push({ name: "setup", state: "warn", detail });
+	if (!modelTiers.some((tier) => config.models[tier]?.model !== undefined)) {
+		const routes = modelTiers.map((tier) => `  ${tier}: { model: openai-codex/gpt-6.1-sol }`);
+		warn(
+			[
+				"No model configured. For a Codex login, add these lines to melian.yaml, or choose another provider/model:",
+				"models:",
+				...routes,
+			].join("\n"),
+		);
+	}
+	const checks = new Set(Object.keys(config.tiers).flatMap((tier) => checksOfTier(config, tier)));
+	const source = await openSource(root, { kind: "worktree" });
+	const { project } = config.static.tsc;
+	const paths = await source.findPaths(/./s);
+	if (
+		checks.has("static.tsc") &&
+		!config.checks.allowSkip.includes("static.tsc") &&
+		config.static.tsc.enabled &&
+		!(await source.exists(posix.normalize(project)))
+	) {
+		const nested = paths.find((path) => path.endsWith("/tsconfig.json"));
+		const hint = nested === undefined ? "" : ` Found a package project at ${visibleText(nested)}.`;
+		warn(
+			`static.tsc will skip because ${visibleText(project)} is missing.${hint} The review will read not reviewed. Set checks: { allowSkip: [static.tsc] } in melian.yaml or remove static.tsc from the tiers that include it (replace static with static.biome).`,
+		);
+	}
+	if (checks.has("static.mutation") && !paths.some(isMutationProduction))
+		warn("static.mutation has no production TypeScript to check. A review can pass without mutation evidence.");
+	return warnings;
+}
+
 // The review plan doctor would resolve now: each tier's model, credential, and file, each lens's levels, and every
 // warning, such as a tier a stage's lenses run on that no file routes, which would stop a review before that lens ran.
 // The plan reads the preference files, and a pull request's review never does, so each one doctor read is named.
@@ -164,6 +200,13 @@ async function planChecks(cwd: string, env: NodeJS.ProcessEnv, secrets: LoadedSe
 				),
 			},
 			...(refusal === undefined ? [] : [{ name: "decisions", state: "fail", detail: refusal } satisfies Check]),
+			...(await setupChecks(root, loaded.config).catch((error): Check[] => [
+				{
+					name: "setup",
+					state: "warn",
+					detail: visibleText(error instanceof Error ? error.message : String(error)),
+				},
+			])),
 			...plan.lines().map(({ state, text }): Check => ({ name: "plan", state, detail: text })),
 			...loaded.preferences.flatMap(({ file, keys }): Check[] => {
 				// Every review renders with `output` from the preference files, through `terminalEmoji` in commands.ts.
