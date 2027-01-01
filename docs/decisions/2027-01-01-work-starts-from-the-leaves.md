@@ -16,11 +16,11 @@ Example: [pull request #945](https://github.com/melian-agent/melian/pull/945) to
 ## Choice
 
 1. **Work starts once everything it depends on has merged.** "Ready" in the ruling means merged, since until then a review may still change it.
-2. **Work is dependent unless it is clearly not.** It depends on open work when both change one source file, when it needs behaviour the other adds, or when either rewrites the other's code. A plan, a count or a test that changes no code may go ahead.
-3. **Before dependent work starts, the builder asks whether the two belong in one pull request,** and tells the coordinator. They do when one rewrites the other's code, neither is right alone, or one rule settles both. They are then grouped, as [the decision on groups](2026-12-24-one-pull-request-may-close-a-group-of-issues.md) says.
+2. **Work is dependent unless it is clearly not.** It depends on open work when both change the same code or rule, or when it uses behaviour the other adds or changes. A few unrelated lines in one file do not make it dependent, and two changes to one rule in a document do. Plans, counts and tests of merged code may go ahead.
+3. **Before claiming dependent work, the builder asks whether the two belong in one pull request,** and tells the coordinator. They do when one rewrites the other's code, neither is right alone, or one rule settles both. They are then grouped, as [the decision on groups](2026-12-24-one-pull-request-may-close-a-group-of-issues.md) says. It asks first because a claim keeps other builders off an issue nobody is working on.
 4. **Rounds have no limit.** A pull request is finished properly before work that depends on it starts.
 
-The rule for two steps that need the same new abstraction goes too. Both would change the file that holds it, so the second waits, or the two are one pull request.
+The rule for two steps that need the same new abstraction goes too. The second would use what the first adds, so it waits, or the two are one pull request.
 
 The rules for a pull request whose base is another branch stay: how to review one, and how the merge queue and the learnings treat one. Such a pull request can still exist, and a review of it must name its own base.
 
