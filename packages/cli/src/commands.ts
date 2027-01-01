@@ -1059,6 +1059,8 @@ export async function decideRecords(
 	const { commit, records } = await from.read(changeset, io.env);
 	if (from.kind === "git" && commit === null)
 		throw new NoRoundError(`${store.slice("git:".length)} has no melian/state, so it holds no round`);
+	const archived = records.length === 0 ? await from.archived(argument, changeset, io.env) : undefined;
+	if (archived !== undefined) throw new NoRoundError(archived);
 	const state = commit === null ? undefined : await storedState(from, reviewed, commit, io.env);
 	const revision = Revision.key(changeset.revision);
 	const rounds = records

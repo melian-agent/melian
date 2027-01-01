@@ -446,39 +446,6 @@ jobs:
             echo "::error::the default branch is at $current, not $SHA, and this run's round did not check $SHA; start a new round"
             exit 1
           fi
-      # Without these rules this job's token could push to the default branch, or rewrite or delete melian/state. A rule
-      # applies only when GitHub says it does, and each ruleset that applies one must let this token bypass it never.
-      - name: Refuse unless rulesets keep the default branch and melian/state
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          default=$(gh api "repos/$REPOSITORY" --jq .default_branch) || default=""
-          if [ -z "$default" ]; then
-            echo "::error::GitHub did not answer which branch is the default, so nothing is relayed"
-            exit 1
-          fi
-          for branch in "$default" melian/state; do
-            if [ "$branch" = "$default" ]; then want="deletion non_fast_forward pull_request merge_queue"; else want="deletion non_fast_forward"; fi
-            rules=$(gh api "repos/$REPOSITORY/rules/branches/$branch" --jq '.[] | "\(.type) \(.ruleset_id)"') || {
-              echo "::error::GitHub did not answer which rules apply to $branch, so nothing is relayed"
-              exit 1
-            }
-            for type in $want; do
-              if ! grep -q "^$type " <<< "$rules"; then
-                echo "::error::no ruleset applies $type to $branch, so nothing is relayed"
-                exit 1
-              fi
-            done
-            for id in $(cut -d " " -f 2 <<< "$rules" | sort -u); do
-              if ! [[ "$id" =~ ^[0-9]+$ ]]; then echo "::error::a rule on $branch names no ruleset ID"; exit 1; fi
-              bypass=$(gh api "repos/$REPOSITORY/rulesets/$id" --jq .current_user_can_bypass) || bypass=""
-              if [ "$bypass" != never ]; then
-                echo "::error::ruleset $id on $branch lets this job's token bypass it (${bypass:-unreadable}), so nothing is relayed"
-                exit 1
-              fi
-            done
-          done
       # The run's own commit of main supplies Melian. The whole history, so Melian can fetch the pull request and find its
       # merge base. No token stays in .git/config; the push takes it from gh's credential helper below.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -486,6 +453,12 @@ jobs:
           path: melian
           fetch-depth: 0
           persist-credentials: false
+      # Without these rules this job's token could push to the default branch, or rewrite or delete melian/state.
+      - name: Refuse unless rulesets keep the default branch and melian/state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: bash melian/scripts/state-rulesets.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
