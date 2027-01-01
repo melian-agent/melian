@@ -33,6 +33,7 @@ import { MergeGroupStatus } from "./merge-group.ts";
 import { listMutants, sampleMutants } from "./mutants.ts";
 import { probe } from "./probe.ts";
 import { PullRequestComparison } from "./pull-request-comparison.ts";
+import { pruneRecords } from "./records-prune.ts";
 import { relayRecords } from "./relay.ts";
 import { PullRequestStatus } from "./review-status.ts";
 import { storePrune } from "./store.ts";
@@ -73,6 +74,11 @@ Commands:
                          refusing the whole batch unless the head's job may hand over every record in it. --check
                          checks the batch the same way and writes nothing. The clone's origin must be an https or ssh
                          remote, and is pushed to at its own address, whatever a pushInsteadOf rule says.
+  records prune [--apply]
+                         List the pull requests whose records melian/state holds and that merged, and were last
+                         written to, more than 14 days ago; --apply removes them in one commit, which the branch's
+                         history keeps. Exits 0, or 1 once it has removed what it may where something needs a person,
+                         such as a branch still past half of what it may hold.
   telemetry <range|#pr>  Read durable stage timings without running tasks. --json prints JSON.
   coverage <range|#pr> [--records dir:<path>|git:<remote>] [--plan <file>]
                          List each changed file and each lens of the review, as covered by the store's records or owed
@@ -92,7 +98,7 @@ Commands:
                          Dismiss a finding of the stored review, with a reason, and decide its verdict again. The
                          kind says why: false-positive, wont-fix, or mitigated-elsewhere, which names each file
                          that handles it with --mitigated-by. A fourth, removed, is for planted text alone, with
-                         --records and --head: it was real, and is gone at that commit, so reviews count from
+                         --head: it was real, and is gone at that commit, so reviews count from
                          there on. The dismissal keeps the tree entries of the files
                          the finding cites and of those, at the review's base and head. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
@@ -145,7 +151,7 @@ Commands:
                          Node and the system alone. Exits 0 when it exits 0, 1 when it fails, times out or floods its output,
                          2 when it cannot run here.
   store prune [--apply]  Print the rebuildable cache Melian's state directory holds past its retention, and the space
-                         removing it frees; --apply removes it. Changeset files are never removed. It lists each
+                         removing it frees; --apply removes it. Changeset files and records/ are never removed. It lists each
                          round's evidence nothing wrote for more than 90 days; the maintainer agreed on 2026-11-21
                          to its removal under --apply, which waits for an exclusion, issue #633. Exits 0, or 1
                          when a static check is running, which stops prune removing anything, or when the state
@@ -188,7 +194,7 @@ Options:
   --round <id>          Read a stored verdict; select a range comparison by ID or unattributed; for status review, the
                          round the records must hold.
   --accept              Accept rejected members (compare refresh only).
-  --apply               Remove what the dry run lists (store prune).
+  --apply               Remove what the dry run lists (store prune, records prune).
   --rounds              List a target's stored rounds (findings).
   --post                Set the status it decided on the pull request's head (status review).
   --reason <text>        Dismissal reason, or owned-missed, no-owner, needs-execution, out-of-scope (adjudicate).
@@ -287,8 +293,9 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 	let jsonReview = false;
 	let printed = false;
 	try {
-		const { values, positionals } = parseArgs({
+		const { values, positionals, tokens } = parseArgs({
 			args: [...args],
+			tokens: true,
 			allowPositionals: true,
 			options: {
 				head: { type: "string" },
@@ -360,7 +367,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 		if (values.workspace !== undefined && name !== "doctor")
 			throw new UsageError("--workspace is only available for doctor");
 		if (values.post && name !== "status") throw new UsageError("--post is only available for status review");
-		if (values.apply && name !== "store") throw new UsageError("--apply is only available for store prune");
+		if (values.apply && name !== "store" && !(name === "records" && rest[0] === "prune"))
+			throw new UsageError("--apply is only available for store prune and records prune");
 		const scoped: Io = { ...io, color: io.color && values.color };
 		if (name !== "mutants" && values.limit !== undefined)
 			throw new UsageError("--limit is only available for mutants list");
@@ -411,7 +419,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			);
 		const expectBase = values["expect-base"];
 		const expectHead = values["expect-head"];
-		if (name !== "records" && values.check) throw new UsageError("--check is only available for records relay");
+		if (!(name === "records" && rest[0] === "relay") && values.check)
+			throw new UsageError("--check is only available for records relay");
 		if (!["review", "records", "status"].includes(name) && (expectBase !== undefined || expectHead !== undefined))
 			throw new UsageError(
 				"--expect-base and --expect-head are only available for review, records relay and status review",
@@ -485,7 +494,14 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 			}
 			case "records": {
 				const [subcommand, ...targets] = rest;
-				if (subcommand !== "relay") throw new UsageError("records takes a subcommand: relay");
+				if (subcommand === "prune") {
+					if (targets.length > 0) throw new UsageError("records prune takes no pull request");
+					const taken = ["apply", "color", "no-color"];
+					if (tokens.some((token) => token.kind === "option" && !taken.includes(token.name)))
+						throw new UsageError("records prune takes --apply alone");
+					return await pruneRecords(scoped, { apply: values.apply });
+				}
+				if (subcommand !== "relay") throw new UsageError("records takes a subcommand: relay or prune");
 				const target = one(targets, "records relay", "pull request");
 				if (parseTarget(target).kind !== "pullRequest")
 					throw new UsageError('records relay takes a pull request such as "#12", not a range');
@@ -563,8 +579,6 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					throw new UsageError(
 						"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
 					);
-				if (kind === "removed" && values.records === undefined)
-					throw new UsageError("dismiss takes --kind removed with --records <store>, and only then");
 				// A short ID would do for an author, who can make a commit that shares it.
 				if (kind === "removed" ? !isCommitId(values.head ?? "") : values.head !== undefined)
 					throw new UsageError(

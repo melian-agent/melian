@@ -1,5 +1,15 @@
 import { execFile } from "node:child_process";
-import { constants, existsSync, lstatSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync } from "node:fs";
+import {
+	accessSync,
+	constants,
+	existsSync,
+	lstatSync,
+	readdirSync,
+	readlinkSync,
+	realpathSync,
+	rmSync,
+	statSync,
+} from "node:fs";
 import { cp, lstat, mkdir, mkdtemp, open as openFile, rm, rmdir, symlink, writeFile } from "node:fs/promises";
 import { homedir, constants as osConstants, platform, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, relative, sep } from "node:path";
@@ -760,6 +770,18 @@ function environmentFor({
 	};
 }
 
+function executable(path: string): boolean {
+	try {
+		accessSync(path, constants.X_OK);
+		return statSync(path).isFile();
+	} catch {
+		return false;
+	}
+}
+
+// bubblewrap with a filter that keeps the kernel's keyrings from what it runs, as the script says.
+export const keylessBubblewrap = fileURLToPath(new URL("../bin/bwrap-without-keyrings", import.meta.url));
+
 /** The parts of sandbox-runtime's manager a probe uses. */
 export type SandboxRuntime = Pick<
 	typeof SandboxManager,
@@ -783,7 +805,8 @@ export function convenienceWrites(rules?: ReadRules): string[] {
 
 // sandbox-runtime's manager is one per process, so every wrapper of one runtime shares its session count and queue; a
 // count of its own would let one wrapper's last close reset the manager under another's open probe.
-const sessionsOf = new WeakMap<SandboxRuntime, { count: number; queue: Promise<void> }>();
+type Sessions = { count: number; queue: Promise<void>; bubblewrap: string };
+const sessionsOf = new WeakMap<SandboxRuntime, Sessions>();
 
 /** sandbox-runtime as a {@link ProbeSandbox}. Its manager is one per process, so one session serves every open probe. */
 export class RuntimeSandbox implements ProbeSandbox {
@@ -793,20 +816,23 @@ export class RuntimeSandbox implements ProbeSandbox {
 	readonly #runtime: SandboxRuntime;
 	readonly #unshare: string | null;
 	readonly #ask: HostAsk | undefined;
+	readonly #bubblewrap: string;
 	// open and close run one at a time on the shared manager, so a reset can never complete after a newer open tears its
 	// session down. Each call waits for the ones before it, and a thrown step does not poison the chain.
-	readonly #sessions: { count: number; queue: Promise<void> };
+	readonly #sessions: Sessions;
 
 	constructor(
 		runtime: SandboxRuntime = SandboxManager,
 		name: string = platform(),
 		unshare: string | null = unsharePaths.find((path) => existsSync(path)) ?? null,
 		ask?: HostAsk,
+		bubblewrap: string = keylessBubblewrap,
 	) {
+		this.#bubblewrap = bubblewrap;
 		this.#runtime = runtime;
 		this.#unshare = unshare;
 		this.#ask = ask;
-		this.#sessions = sessionsOf.get(runtime) ?? { count: 0, queue: Promise.resolve() };
+		this.#sessions = sessionsOf.get(runtime) ?? { count: 0, queue: Promise.resolve(), bubblewrap };
 		sessionsOf.set(runtime, this.#sessions);
 		this.#name = name;
 		this.platform = name === "darwin" ? "darwin" : "linux";
@@ -820,6 +846,9 @@ export class RuntimeSandbox implements ProbeSandbox {
 		if (!this.#runtime.isSupportedPlatform()) return "sandbox-runtime does not support this platform";
 		if (this.platform === "linux" && this.#unshare === null)
 			return "util-linux's unshare is not installed, so a probe would share the host's IPC namespace";
+		// sandbox-runtime checks the program it is given only once it is configured, and that is when a probe opens.
+		if (this.platform === "linux" && !executable(this.#bubblewrap))
+			return `${this.#bubblewrap} is missing or cannot be run, so a probe would reach the host's kernel keyrings`;
 		const { errors, warnings } = this.#runtime.checkDependencies();
 		const problems = [...errors, ...warnings];
 		return problems.length === 0 ? undefined : `sandbox-runtime cannot run here: ${problems.join("; ")}`;
@@ -840,11 +869,17 @@ export class RuntimeSandbox implements ProbeSandbox {
 
 	open(): Promise<void> {
 		return this.#enqueue(async () => {
-			if (this.#sessions.count === 0)
+			if (this.#sessions.count === 0) {
+				this.#sessions.bubblewrap = this.#bubblewrap;
 				await this.#runtime.initialize({
 					network: { allowedDomains: [], deniedDomains: [] },
 					filesystem: { denyRead: [], allowRead: [], allowWrite: [], denyWrite: [] },
+					...(this.platform === "linux" ? { bwrapPath: this.#bubblewrap } : {}),
 				});
+			} else if (this.#sessions.bubblewrap !== this.#bubblewrap)
+				throw new Error(
+					`sandbox-runtime already starts ${this.#sessions.bubblewrap} for this process, so it cannot start ${this.#bubblewrap}`,
+				);
 			this.#sessions.count++;
 		});
 	}

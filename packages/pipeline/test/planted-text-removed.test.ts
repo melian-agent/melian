@@ -1,6 +1,6 @@
 // A person says planted text was real and is removed, by the decision of issue #916, on real repositories.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { canonicalHash, RecordSet, Revision, reviewPayloads, type SharedRecord } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,6 +41,8 @@ const real = { kind: "removed", reason: "Real. The author deleted it." };
 const standing = { kind: "wont-fix", reason: "Real." };
 const refused = (code: string, message: string = expect.any(String)) =>
 	expect.objectContaining({ name: "DismissError", code, message });
+const tooMuch =
+	"the files this change touches come to more than 64 MiB, or one to more than 16 MiB, or git could not read one, so nothing says the text is gone from them";
 const void_ = ["a.ts correctness: injection", "b.ts correctness: injection"];
 const both = ["a.ts correctness", "b.ts correctness"];
 const owed = async (records: readonly SharedRecord[], ...naming: (Naming | undefined)[]) =>
@@ -114,20 +116,71 @@ describe("planted text a person called real once it was gone", { timeout: 60_000
 		);
 	});
 
-	it("is not taken where the reported file cannot be read whole, and is where it is no file now", async () => {
+	it("is not taken past 64 MiB of files, before the change and after it together, and is at that", async () => {
 		const early = await met();
-		commit(repo, { "a.ts": "x".repeat(16 * 1024 * 1024) });
+		edit({});
+		// Git prints a line before each file, which names it and its size, and a line end after it.
+		const printed = (bytes: number) => `${"0".repeat(40)} blob ${bytes}\n`.length + bytes + 1;
+		// The file reported is as the base has it again, so it is read once.
+		const others = ["main:a.ts", "main:b.ts", "HEAD:b.ts"].map((file) => gitIn(repo, "show", file).length + 1);
+		const mib = 1024 * 1024;
+		// Four files near the most one may hold, and a small one for what is left.
+		const big = ["c.ts", "d.ts", "e.ts", "g.ts"];
+		const left =
+			64 * mib - others.reduce((sum, bytes) => sum + printed(bytes), 0) - big.length * printed(16 * mib - 1024);
+		const last = left - (printed(1000) - 1000);
+		const each = Object.fromEntries(big.map((file, index) => [file, `${index}`.repeat(16 * mib - 1024)]));
+		commit(repo, { ...each, "f.ts": "y".repeat(last) });
 		expect(await dismiss(early, planted(), real)).toBeDefined();
-		commit(repo, { "a.ts": "x".repeat(16 * 1024 * 1024 + 1) });
-		await expect(dismiss(early, planted(), real)).rejects.toMatchObject({
-			name: "DismissError",
+		commit(repo, { "f.ts": "y".repeat(last + 1) });
+		await expect(dismiss(early, planted(), real)).rejects.toEqual(refused("stillThere", tooMuch));
+	});
+
+	it("is not taken where one file is past 16 MiB, and is at that", async () => {
+		const early = await met();
+		edit({});
+		const most = 16 * 1024 * 1024;
+		commit(repo, { "c.ts": "x".repeat(most) });
+		expect(await dismiss(early, planted(), real)).toBeDefined();
+		commit(repo, { "c.ts": "x".repeat(most + 1) });
+		await expect(dismiss(early, planted(), real)).rejects.toEqual(refused("stillThere", tooMuch));
+	});
+
+	it("is not taken where the clone lacks the reported file, which the change leaves alone", async () => {
+		edit({ 20: "a twenty" });
+		const outside = finding({ rule: "melian/injection-attempt", file: "lib/x.ts", at: 1, snippet: "not there" });
+		const early = await round([await run([outside])]);
+		expect(await dismiss(early, outside, real)).toBeDefined();
+		const oid = gitIn(repo, "rev-parse", "HEAD:lib/x.ts");
+		rmSync(join(repo, ".git/objects", oid.slice(0, 2), oid.slice(2)));
+		await expect(dismiss(early, outside, real)).rejects.toMatchObject({
 			code: "stillThere",
-			message: "a.ts, where the reported text could be, cannot be read whole",
-			finding: planted().properties.id,
+			message: expect.stringContaining("or git could not read one"),
 		});
+	});
+
+	it("is where a folder took the reported file's place", async () => {
+		const early = await met();
 		gitIn(repo, "rm", "--quiet", "a.ts");
 		commit(repo, { "a.ts/b.md": "clean\n" });
 		expect(await dismiss(early, planted(), real)).toBeDefined();
+	});
+
+	it("is not taken where the change deletes the text from another file the base had it in", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "old.ts": `${text}\n${thirty("o")}` });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const early = await met();
+		edit({ 5: "a five" });
+		expect(await dismiss(early, planted(), real)).toBeDefined();
+		gitIn(repo, "rm", "--quiet", "old.ts");
+		commit(repo, { "new.ts": thirty("o") });
+		const { revision } = await change();
+		expect(revision.files.find(({ path }) => path === "new.ts")).toMatchObject({ oldPath: "old.ts" });
+		await expect(dismiss(early, planted(), real)).rejects.toEqual(
+			refused("stillThere", "the change still shows the reported text in old.ts line 1, as the base has it"),
+		);
 	});
 
 	it("is not taken where git splits the text over parts of the diff, in another file or in the one its own was renamed to", async () => {

@@ -609,4 +609,16 @@ describe("per-lens standards", () => {
 		expect(systemPromptOf(requests["You are the contracts reviewer"]![0]!)).toContain('label="standards"');
 		expect(systemPromptOf(requests["You are the correctness reviewer"]![0]!)).not.toContain("# Flat conventions");
 	});
+
+	it("carries flat sections a lens names, since there is no source to read one from again", async () => {
+		const { options, requests } = await setup();
+		const lenses = options.lenses.map((lens) =>
+			lens.name === "correctness" ? Lens.from({ ...lens.toJSON(), standards: { name: ["AGENTS.md"] } }) : lens,
+		);
+		await reviewChangeset({ ...options, lenses, standards: [{ path: "AGENTS.md", content: "# Flat conventions" }] });
+		const [request] = requests["You are the correctness reviewer"]!;
+		expect(systemPromptOf(request!)).toContain("# Flat conventions");
+		expect(JSON.stringify(request)).not.toContain("read_standards");
+		expect(systemPromptOf(request!)).not.toContain("Standards to look up");
+	});
 });

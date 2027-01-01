@@ -50,6 +50,31 @@ const renamedParameter = [
 	},
 ] as const;
 
+describe("Verdict.waitingFor", () => {
+	const verdict = (...checks: CheckRecord[]) =>
+		new Adjudication({ findings: [], manifest: [], checks, config: defaultConfig }).adjudicate();
+	const lens: CheckRecord = { name: "lens.tests", status: "failed", reason: "It broke." };
+
+	it("is not reviewed for each report named, beside whatever else did not run", () => {
+		const passed = verdict();
+		expect(passed.waitingFor([])).toBe(passed);
+		const waits = {
+			name: "records",
+			status: "failed",
+			reason: "planted text waits for a person: finding a, b",
+		};
+		expect(passed.waitingFor(["a", "b"])).toEqual(
+			new Verdict({ ...passed, status: "not-reviewed", notRun: [waits as CheckRecord] }),
+		);
+		expect(verdict(lens).waitingFor(["a", "b"]).notRun).toEqual([lens, waits]);
+	});
+
+	it("leaves a verdict its records refuse as it is", () => {
+		const refused = verdict(lens, { name: "records", status: "failed", reason: "A record is lost." });
+		expect(refused.waitingFor(["a"])).toBe(refused);
+	});
+});
+
 describe("Finding.resolve", () => {
 	it("takes the resolution configured for the severity of an introduced finding", () => {
 		expect(finding({ severity: "P0" }).resolve(defaultConfig)).toBe("block");

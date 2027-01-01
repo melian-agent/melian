@@ -372,8 +372,9 @@ export function renderReviewBody(draft: ReviewDraft, links: RepositoryLinks, opt
 							: []),
 					];
 	parts.push(summary.join(" "));
-	// The status check shows these already, so they fold for a reader who wants to dig in. Everything above the fold is
-	// bounded and everything after it is not, and a cut to GitHub's limit trims from the end, so it never reaches them.
+	// The status check can rest on other reviews too, so this line is this review's own. Both fold for a reader who wants to
+	// dig in. Everything above the fold is bounded and everything after it is not, and a cut to GitHub's limit trims from
+	// the end, so it never reaches them.
 	const reviewStatus = verdict.reviewStatus();
 	const verified =
 		verdict.all().some((finding) => finding.properties.verification !== undefined) ||
@@ -387,7 +388,7 @@ export function renderReviewBody(draft: ReviewDraft, links: RepositoryLinks, opt
 							`Verification: ${verdict.verificationSummary()}; ${plural(verdict.refuted?.length ?? 0, "refuted finding")} not posted.`,
 						]
 					: []),
-				`melian/review: ${reviewStatus.state} (${inline(capped(reviewStatus.description))}${[...reviewStatus.description].length > statusLength ? `; ${code(`melian findings "#${draft.pullRequest}"`)} shows it whole` : ""}).`,
+				`This review alone: ${reviewStatus.state} (${inline(capped(reviewStatus.description))}${[...reviewStatus.description].length > statusLength ? `; ${code(`melian findings "#${draft.pullRequest}"`)} shows it whole` : ""}).`,
 			].join("\n\n"),
 		),
 	);

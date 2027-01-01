@@ -6,7 +6,7 @@ labels: plan step
 
 <!-- What does this change, why, and which promise does it serve? Follow AGENTS.md#briefs for shared rules, exceptions and new mechanisms. For a dependency boundary, see the Enola question there. -->
 
-<!-- About how many changed lines; one issue is one pull request, so split a larger step into an issue per pull request. Link the decisions and the design it follows. -->
+<!-- About how many changed lines; one pull request closes one issue, or one group of related issues, so split a larger step into an issue per pull request. Link the decisions and the design it follows. -->
 
 ## Done when
 

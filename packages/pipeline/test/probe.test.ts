@@ -23,6 +23,7 @@ import { gitIn } from "../../core/test/fixtures/repo.ts";
 import {
 	completeUtf8,
 	copyReads,
+	keylessBubblewrap,
 	nodeReads,
 	Probe,
 	ProbeError,
@@ -1923,6 +1924,30 @@ describe("RuntimeSandbox", () => {
 		}
 	});
 
+	it("gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot", async () => {
+		const configured = async (name: string) => {
+			const { fake, calls } = runtime();
+			const sandbox = new RuntimeSandbox(fake, name, "/usr/bin/unshare");
+			await sandbox.open();
+			await sandbox.close();
+			return calls.find(([call]) => call === "initialize")![1];
+		};
+		const bare = {
+			network: { allowedDomains: [], deniedDomains: [] },
+			filesystem: { denyRead: [], allowRead: [], allowWrite: [], denyWrite: [] },
+		};
+		expect(await configured("linux")).toEqual({ ...bare, bwrapPath: keylessBubblewrap });
+		expect(await configured("darwin")).toEqual(bare);
+		const lacking = (name: string, script: string) =>
+			new RuntimeSandbox(runtime().fake, name, "/usr/bin/unshare", undefined, script).unavailable();
+		for (const script of ["/nowhere/bwrap", "/etc/hostname", "/usr/bin"]) {
+			expect(lacking("linux", script)).toBe(
+				`${script} is missing or cannot be run, so a probe would reach the host's kernel keyrings`,
+			);
+			expect(lacking("darwin", script)).toBeUndefined();
+		}
+	});
+
 	it("shares one session count among every wrapper of one runtime, so closing one never resets another's", async () => {
 		const { fake, names } = runtime();
 		const first = new RuntimeSandbox(fake, "linux", "/usr/bin/unshare");
@@ -1933,6 +1958,28 @@ describe("RuntimeSandbox", () => {
 		expect(names().filter((name) => name === "initialize" || name === "reset")).toEqual(["initialize"]);
 		await second.close();
 		expect(names().filter((name) => name === "initialize" || name === "reset")).toEqual(["initialize", "reset"]);
+	});
+
+	it("refuses a session under another script than the one the shared runtime already starts", async () => {
+		const { fake, calls } = runtime();
+		const sandbox = (script?: string) => new RuntimeSandbox(fake, "linux", "/usr/bin/unshare", undefined, script);
+		const first = sandbox("/one");
+		await first.open();
+		await expect(sandbox("/two").open()).rejects.toThrow(
+			"sandbox-runtime already starts /one for this process, so it cannot start /two",
+		);
+		await sandbox("/one").open();
+		await first.close();
+		await first.close();
+		await sandbox("/two").open();
+		await sandbox("/two").open();
+		await expect(sandbox("/one").open()).rejects.toThrow("so it cannot start /one");
+		const starting = (bwrapPath: string) => ["initialize", expect.objectContaining({ bwrapPath })];
+		expect(calls.filter(([name]) => name === "initialize" || name === "reset")).toEqual([
+			starting("/one"),
+			["reset"],
+			starting("/two"),
+		]);
 	});
 
 	it("serialises open and close so a reset never tears down a newer session", async () => {

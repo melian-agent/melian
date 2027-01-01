@@ -1,3 +1,5 @@
 * text=auto
-# The code-hash gate hashes TypeScript as checked out, so every platform checks it out with LF.
+# The code-hash gate hashes TypeScript, and the scripts the pipeline starts, as checked out, so every platform checks
+# them out with LF.
 *.ts text eol=lf
+packages/pipeline/bin/* text eol=lf

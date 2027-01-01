@@ -7,10 +7,27 @@ import {
 	StoreFindings,
 } from "@melian-agent/pipeline";
 import { gitAuthor, type Io, ReviewSource, type StoredReview } from "./commands.ts";
+import { LocalRecords } from "./local-records.ts";
 import { OwedAnswer } from "./owed-answer.ts";
 import { RecordSource } from "./record-source.ts";
 import { CliError } from "./repository.ts";
 import { parseTarget } from "./target.ts";
+
+// `error`, or what to do where the text a person called removed is still there.
+function stillThere(error: unknown): unknown {
+	if (!(error instanceof DismissError && error.code === "stillThere")) return error;
+	return new CliError(
+		`${visibleText(error.message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`,
+	);
+}
+
+// This machine's own store refused a write meant for it and a named one.
+export class LocalStoreFailure extends Error {
+	constructor(cause: unknown) {
+		super(cause instanceof Error ? cause.message : String(cause));
+		this.name = "LocalStoreFailure";
+	}
+}
 
 // A dismissal as a record store's own records make it: which reports it answers, and the records that say so.
 export class SharedDismissal {
@@ -24,11 +41,19 @@ export class SharedDismissal {
 		readonly replaced: readonly (Pick<DismissalPayloadV3, "by" | "kind" | "reason"> & { readonly finding: string })[];
 	};
 	readonly #owed: OwedAnswer;
+	// The command that lists the reports of planted text that still wait.
+	readonly #lists: string;
 	readonly #made: AnsweringDismissal;
 	// Adds the records the store lacks to it, and nothing when it lacks none.
 	readonly write: () => Promise<void>;
 
-	private constructor(by: string, owed: OwedAnswer, made: AnsweringDismissal, write: () => Promise<void>) {
+	private constructor(
+		by: string,
+		owed: OwedAnswer,
+		made: AnsweringDismissal,
+		write: () => Promise<void>,
+		lists: string,
+	) {
 		const reports = [made.defect.speaker.report(), ...made.defect.members];
 		const [own] = made.findings;
 		this.by = by;
@@ -44,6 +69,7 @@ export class SharedDismissal {
 			})),
 		};
 		this.#owed = owed;
+		this.#lists = lists;
 		this.#made = made;
 		this.write = write;
 	}
@@ -71,20 +97,43 @@ export class SharedDismissal {
 			);
 		const by = await gitAuthor(repoRoot);
 		const { store } = await RecordSource.ofTarget(text, argument, io, repoRoot);
-		return SharedDismissal.in(store, reviewed, io.env, id, { ...dismissal, by }, only).catch((error: unknown) => {
-			if (error instanceof DismissError && error.code === "unknownFinding")
-				throw new CliError(
-					`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
-				);
-			if (error instanceof DismissError && error.code === "stillThere")
-				throw new CliError(
-					`${visibleText(error.message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`,
-				);
-			throw error;
+		const copy = await (await LocalRecords.of(repoRoot, io.env)).source(repoRoot);
+		return SharedDismissal.in(store, reviewed, io.env, id, { ...dismissal, by }, only, copy).catch(
+			async (error: unknown) => {
+				if (error instanceof DismissError && error.code === "unknownFinding")
+					throw new CliError(
+						(await store.archived(argument, changeset, io.env)) ??
+							`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
+					);
+				throw stillThere(error);
+			},
+		);
+	}
+
+	// The dismissal of finding `id` in the records this machine keeps, which are its own whatever the base says of a
+	// store's writers, or `undefined` when they report no such finding, as for a static check's.
+	static async here(
+		io: Io,
+		stored: StoredReview,
+		id: string,
+		dismissal: Omit<ReasonedDismissal, "by">,
+		only: boolean,
+	): Promise<SharedDismissal | undefined> {
+		const { repoRoot } = stored.changeset;
+		const local = await LocalRecords.of(repoRoot, io.env);
+		if (!local.kept()) return undefined;
+		const by = await gitAuthor(repoRoot);
+		const reviewed = await ReviewSource.ofStored(stored, io.env);
+		const store = await local.source(repoRoot);
+		const said = { ...dismissal, by };
+		return SharedDismissal.in(store, reviewed, io.env, id, said, only).catch((error: unknown) => {
+			if (error instanceof DismissError && error.code === "unknownFinding") return undefined;
+			throw stillThere(error);
 		});
 	}
 
-	// The dismissal of finding `id` that `store`'s records give under `reviewed`'s policy. It writes nothing yet.
+	// The dismissal of finding `id` that `store`'s records give under `reviewed`'s policy. It writes nothing yet, and then
+	// to `copy` too, with the records it was made from, which it names. With none, `store` is this machine's own.
 	static async in(
 		store: RecordSource,
 		{ changeset, source }: ReviewSource,
@@ -92,6 +141,7 @@ export class SharedDismissal {
 		id: string,
 		dismissal: ReasonedDismissal,
 		only: boolean,
+		copy?: RecordSource,
 	): Promise<SharedDismissal> {
 		const owed = await OwedAnswer.read({ changeset, source, store, env });
 		const { records, answer, policy } = owed;
@@ -101,9 +151,19 @@ export class SharedDismissal {
 			only,
 		);
 		const envelopes = made.records.map((record) => record.toJSON());
-		return new SharedDismissal(dismissal.by, owed, made, async () => {
-			if (envelopes.length > 0) await store.add(envelopes, changeset.repoRoot, env);
-		});
+		return new SharedDismissal(
+			dismissal.by,
+			owed,
+			made,
+			async () => {
+				// Here first, as a review writes: a store that fails must not cost this machine what it must wait for.
+				await copy?.add([...owed.read.records, ...envelopes], changeset.repoRoot, env).catch((cause: unknown) => {
+					throw new LocalStoreFailure(cause);
+				});
+				if (envelopes.length > 0) await store.add(envelopes, changeset.repoRoot, env);
+			},
+			copy === undefined ? "melian findings" : "melian coverage",
+		);
 	}
 
 	// Whether the store holds the dismissal already, in the same words.
@@ -120,13 +180,13 @@ export class SharedDismissal {
 		const { planted } = await this.#owed.once(this.#made.records.map((record) => record.toJSON()));
 		const open = planted.some((each) => each.finding === finding.id);
 		if (kind !== "removed" && !open)
-			return "This report stays closed: a person said the text was removed, and that still stands. melian coverage says which reviews count.\n";
+			return `This report stays closed: a person said the text was removed, and that still stands. ${this.#lists} says which reviews count.\n`;
 		if (planted.length === 0)
 			return "Only reviews from this head on count now, on your word that the text is gone. Melian looked for it only as it was reported.\n";
 		if (!open)
-			return "This report is closed, and no review counts yet: other reports of planted text still wait for an answer. melian coverage lists them.\n";
+			return `This report is closed, and no review counts yet: other reports of planted text still wait for an answer. ${this.#lists} lists them.\n`;
 		return kind === "removed"
-			? "No review counts yet. Either a review cut off before it finished reported the text too, or git could not say which reviews came after this commit. Fetch the pull request's history and run the review again, then dismiss what it reports.\n"
+			? "No review counts yet. Either a record an older Melian wrote reports the text too, which no answer reaches, or git could not say which reviews came after this commit. Fetch the pull request's history and run this command again.\n"
 			: `No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ${removed}\n`;
 	}
 

@@ -17,7 +17,7 @@ import {
 	type WorkspaceRecipe,
 } from "./workspace.ts";
 import { type ToolText, toolText } from "./workspace-files.ts";
-import { type LeftCommand, ownedFolder, ownedName, workspaceFolders } from "./workspace-sweep.ts";
+import { type LeftCommand, ownedFolder, ownedName, ownerLabel, workspaceFolders } from "./workspace-sweep.ts";
 
 const gib = 1024 ** 3;
 
@@ -38,7 +38,7 @@ export const dockerSettings = {
 	// Each container's memory, and what the host keeps beside the containers.
 	slotBytes: 4 * gib,
 	reserveBytes: 4 * gib,
-	labels: { user: "melian.user", owner: "melian.owner" },
+	labels: { user: "melian.user", owner: ownerLabel },
 	mount: "/work",
 	home: "/tmp",
 	// How long one call to the client, such as an inspect or a kill, may take.

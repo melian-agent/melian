@@ -2,6 +2,7 @@ import type {
 	AccountPayload,
 	AccountPayloadV2,
 	AccountPayloadV4,
+	AccountPayloadV5,
 	RecordSet,
 	SharedRecord,
 	StoredFinding,
@@ -9,7 +10,7 @@ import type {
 import { type Producer, selected } from "./findings.ts";
 import { accountKey } from "./review-records.ts";
 
-export type RoundAccount = AccountPayloadV4 | AccountPayload | AccountPayloadV2;
+export type RoundAccount = AccountPayloadV5 | AccountPayloadV4 | AccountPayload | AccountPayloadV2;
 
 // `round`'s account when it names its resolution policy and counts exactly the other records `round` reads, under the
 // key those decide.

@@ -606,6 +606,21 @@ export class Verdict {
 		};
 	}
 
+	/**
+	 * This verdict while the reports of planted text named by `findings` wait for a person: not reviewed, and otherwise
+	 * itself. It is never stored, since an answer brings the verdict back.
+	 */
+	waitingFor(findings: readonly string[]): Verdict {
+		// A verdict its records already refuse says why, and is not reviewed.
+		if (findings.length === 0 || this.notRun.some(({ name }) => name === "records")) return this;
+		const reason = `planted text waits for a person: finding ${findings.join(", ")}`;
+		return new Verdict({
+			...this,
+			status: "not-reviewed",
+			notRun: [...this.notRun, { name: "records", status: "failed", reason }],
+		});
+	}
+
 	/** The findings that need attention: those that resolve to `block`, `acknowledge`, or `advisory`. */
 	attention(): ResolvedFinding[] {
 		return [...this.findings.block, ...this.findings.acknowledge, ...this.findings.advisory];

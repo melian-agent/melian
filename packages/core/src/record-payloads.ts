@@ -698,6 +698,16 @@ export const accountPayloadV4Schema = Type.Object(
 	strict,
 );
 
+/**
+ * An account record's payload at version 5, which keeps every field of version 4. `policy` is the commit the round read
+ * its policy and standards from, `null` under a policy no commit holds. A standard a lens looked up, and did not carry,
+ * had the text that commit has.
+ */
+export const accountPayloadV5Schema = Type.Object(
+	{ ...accountPayloadV4Schema.properties, v: Type.Literal(5), policy: nullable(commitId) },
+	strict,
+);
+
 /** An account record's payload at version 2, which main wrote before a filled skip stated its cause. */
 export const accountPayloadV2Schema = Type.Object({ v: Type.Literal(2), ...accountFields, resolutionPolicy }, strict);
 
@@ -775,9 +785,16 @@ export type FileEntries = Static<typeof fileEntriesSchema>;
 export type AccountPayload = Static<typeof accountPayloadSchema>;
 export type AccountPayloadV2 = Static<typeof accountPayloadV2Schema>;
 /** An account record's payload of any version a reader accepts. */
-export type AnyAccountPayload = AccountPayloadV4 | AccountPayload | AccountPayloadV2 | LegacyAccountPayload;
+export type AnyAccountPayload =
+	| AccountPayloadV5
+	| AccountPayloadV4
+	| AccountPayload
+	| AccountPayloadV2
+	| LegacyAccountPayload;
 /** An account record's payload at version 4, which names the basis its round read. */
 export type AccountPayloadV4 = Static<typeof accountPayloadV4Schema>;
+/** An account record's payload as a review writes it now. */
+export type AccountPayloadV5 = Static<typeof accountPayloadV5Schema>;
 export type LegacyAccountPayload = Static<typeof legacyAccountPayloadSchema>;
 
 function shape(schema: TSchema, payload: RecordJson): string | undefined {
@@ -905,7 +922,13 @@ export const payloadSchemas = {
 	walkthrough: [walkthroughPayloadSchema],
 	triage: [triagePayloadSchema],
 	telemetry: [telemetryPayloadSchema],
-	account: [legacyAccountPayloadSchema, accountPayloadV2Schema, accountPayloadSchema, accountPayloadV4Schema],
+	account: [
+		legacyAccountPayloadSchema,
+		accountPayloadV2Schema,
+		accountPayloadSchema,
+		accountPayloadV4Schema,
+		accountPayloadV5Schema,
+	],
 	dismissal: [legacyDismissalPayloadSchema, dismissalPayloadSchema, dismissalPayloadV3Schema],
 } satisfies Record<string, readonly TSchema[]>;
 

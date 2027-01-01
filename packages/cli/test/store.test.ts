@@ -92,7 +92,7 @@ describe("melian store prune", { timeout: 60_000 }, () => {
 				"  unreadable graph: 1, 1 B",
 				"  orphan coverage: 1, 10 B",
 				"  mutation partition: 1, 3 B",
-				"Kept 1 changeset file, 12 B, the evidence of valid misses, 7 B, and scripted/.",
+				"Kept 1 changeset file, 12 B, the evidence of valid misses, 7 B, records/ and scripted/.",
 				"Kept, not recognised: notes.txt, todo.txt",
 				"",
 			].join("\n"),
@@ -156,7 +156,7 @@ describe("melian store prune", { timeout: 60_000 }, () => {
 						: `Would remove 1 entry, freeing ${shown}. Nothing is removed without --apply.`,
 					`  graph  ${shown}  graphs/${name}, coverage/${name}`,
 					`  graph: 1, ${shown}`,
-					"Kept 2 changeset files, 6 B, the evidence of valid misses, 0 B, and scripted/.",
+					"Kept 2 changeset files, 6 B, the evidence of valid misses, 0 B, records/ and scripted/.",
 					"",
 				].join("\n"),
 			]);
@@ -182,7 +182,7 @@ describe("melian store prune", { timeout: 60_000 }, () => {
 			[
 				`State directory: ${state}`,
 				"Would remove 0 entries, freeing 0 B. Nothing is removed without --apply.",
-				"Kept 0 changeset files, 0 B, the evidence of valid misses, 7 B, and scripted/.",
+				"Kept 0 changeset files, 0 B, the evidence of valid misses, 7 B, records/ and scripted/.",
 				notice("1 round", "7 B"),
 				`  evidence  7 B  ${rounds[0]}`,
 				"",
@@ -196,7 +196,7 @@ describe("melian store prune", { timeout: 60_000 }, () => {
 			[
 				`State directory: ${state}`,
 				"Removed 0 entries, freeing 0 B.",
-				"Kept 0 changeset files, 0 B, the evidence of valid misses, 15 B, and scripted/.",
+				"Kept 0 changeset files, 0 B, the evidence of valid misses, 15 B, records/ and scripted/.",
 				notice("2 rounds", "15 B"),
 				`  evidence  7 B  ${rounds[0]}`,
 				`  evidence  8 B  ${rounds[1]}`,
@@ -300,7 +300,7 @@ describe("melian store prune", { timeout: 60_000 }, () => {
 		expect(await main(["store", "prune", "--apply"], io)).toBe(0);
 		expect(io.lines.join("")).toContain(`State directory: ${moved}\nRemoved 3 entries, freeing 14 B.\n`);
 		expect(io.lines.join("")).toContain(
-			"Kept 1 changeset file, 12 B, the evidence of valid misses, 7 B, and scripted/.\n",
+			"Kept 1 changeset file, 12 B, the evidence of valid misses, 7 B, records/ and scripted/.\n",
 		);
 		expect(await readFile(join(moved, "pull-1111111111111111.sqlite"), "utf8")).toBe("changeset");
 	});
@@ -309,7 +309,7 @@ describe("melian store prune", { timeout: 60_000 }, () => {
 		[["store"], "store takes prune"],
 		[["store", "compact"], "store takes prune"],
 		[["store", "prune", "extra"], "store takes prune"],
-		[["doctor", "--apply"], "--apply is only available for store prune"],
+		[["doctor", "--apply"], "--apply is only available for store prune and records prune"],
 	])("refuses %j as a command line it cannot read", async (args, message) => {
 		await seed();
 		const io = output();

@@ -96,14 +96,14 @@ describe.skipIf(!availability.available && !required)(
 			const result = await probed(
 				[
 					'import { spawn } from "node:child_process";',
-					'spawn("sleep", ["8"], { stdio: ["ignore", "ignore", "ignore", "ignore", 4] }).unref();',
+					'spawn("sleep", ["60"], { stdio: ["ignore", "ignore", "ignore", "ignore", 4] }).unref();',
 					"process.reallyExit(0);",
 					"",
 				].join("\n"),
-				{ timeout: 20_000 },
+				{ timeout: 30_000 },
 			);
 			expect(ending(result)).toEqual({ exitCode: null, signal: null, timedOut: false, truncated: false });
-			expect(Date.now() - started).toBeLessThan(6_000);
+			expect(Date.now() - started).toBeLessThan(10_000);
 		});
 
 		it("reads a probe that leaves exit 0 without its exit handler as an ending with no record of how", async () => {

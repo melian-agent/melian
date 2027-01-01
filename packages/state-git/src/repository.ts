@@ -454,6 +454,26 @@ export class RecordRepository {
 		return entries;
 	}
 
+	// The last commit of `tip`'s history to change `path`, and its date.
+	async lastChange(tip: string, path: string, deadline: Deadline): Promise<{ commit: string; at: Date } | undefined> {
+		const args = [
+			"log",
+			"-1",
+			"--no-show-signature",
+			"--encoding=UTF-8",
+			"--first-parent",
+			"--format=%H %cI",
+			"--end-of-options",
+			tip,
+			"--",
+			path,
+		];
+		const line = (await this.#succeed(args, deadline)).trim();
+		if (line === "") return undefined;
+		const [commit, at] = line.split(" ") as [string, string];
+		return { commit, at: new Date(at) };
+	}
+
 	// The parents of `commit`, in order.
 	async parents(commit: string, deadline: Deadline): Promise<string[]> {
 		const line = await this.#succeed(["rev-list", "--parents", "-n", "1", "--end-of-options", commit], deadline);

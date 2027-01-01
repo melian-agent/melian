@@ -1,17 +1,21 @@
 import { execFile } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, sep } from "node:path";
+import { dirname, join, posix, sep } from "node:path";
 import {
 	checksOfTier,
 	Lens,
 	type LoadedSecrets,
+	lensCovers,
 	loadConfig,
 	loadSecrets,
 	type MelianConfig,
 	melianPaths,
 	nodeSupported,
+	openSource,
+	RecordError,
 	resolutionOverrides,
+	Standards,
 	StandardsInventory,
 	type StaticTool,
 	standardsLimits,
@@ -337,6 +341,52 @@ async function standardsCheck(cwd: string): Promise<Check | undefined> {
 	}
 }
 
+// The names a lens lists in `standards` that name nothing the repository has. A name can go stale as a heading is
+// reworded, and its text is then carried again, which costs more and hides nothing, so this warns.
+async function namedStandardsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<Check | undefined> {
+	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
+	if (root === undefined) return undefined;
+	try {
+		const source = { kind: "worktree" } as const;
+		const lenses = (await Lens.everywhere(root, source)).filter((lens) => lens.standardNames().length > 0);
+		if (lenses.length === 0) return undefined;
+		const { config } = await loadConfig(root, { ...source, preferences: userFiles(env).config }, ".");
+		const paths = await (await openSource(root, source)).findPaths(/./s);
+		const scopes = lenses.map((lens) => {
+			const settings = Object.hasOwn(config.lenses, lens.name) ? config.lenses[lens.name] : undefined;
+			const coverage = { scope: lens.scope, nearer: lens.nearer ?? [], paths: lens.configured(settings).paths };
+			// Each folder has one standards chain, regardless of how many source files select it.
+			const folders = paths.filter((path) => lensCovers(coverage, path)).map((path) => posix.dirname(path));
+			return { lens, files: folders.length === 0 ? [lens.scope || "."] : [...new Set(folders)] };
+		});
+		const loaded = await Standards.load(root, source, [...new Set(scopes.flatMap(({ files }) => files))]);
+		const stale = scopes.flatMap(({ lens, files }) => {
+			const names = lens.standardNames();
+			const reading = loaded.forFiles(files, names);
+			return names.flatMap((name) => {
+				const gaps = reading.lookupGaps(name);
+				const label = `lens.${lens.name} names ${visibleText(name)}`;
+				if (gaps === undefined) return [`${label}, which gives it nothing to look up`];
+				return gaps.map((path) => `${label}, which gives it no unique lookup in ${visibleText(path)}`);
+			});
+		});
+		return {
+			name: "lookups",
+			state: stale.length === 0 ? "ok" : "warn",
+			detail:
+				stale.length === 0
+					? lenses.map((lens) => `lens.${lens.name} looks up ${lens.standardNames().length}`).join("; ")
+					: `${stale.join("; ")}; unlisted text is carried only if it fits`,
+		};
+	} catch (error) {
+		return {
+			name: "lookups",
+			state: "warn",
+			detail: visibleText(error instanceof Error ? error.message : String(error)),
+		};
+	}
+}
+
 // The index the design lens reads at a review's base; doctor has no changeset, so it reads HEAD. It never fails.
 async function decisionIndexCheck(cwd: string): Promise<Check | undefined> {
 	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
@@ -614,14 +664,28 @@ async function branchContents(
 			remote: fromCheckout(root, remote),
 			deadlineMs: 20_000,
 		});
-		const strays = await store.strays();
+		const size = await store.size();
+		const past = size?.pastHalf() ?? ["files"];
+		// A branch past a whole limit refuses to be read, which is when its size most needs saying.
+		const strays = await store.strays().catch((error: unknown) => {
+			if (past.length === 0 || !(error instanceof RecordError)) throw error;
+			return visibleText(error.message);
+		});
 		const notes = [
-			strays.length === 0
-				? "melian/state holds only records and cells Melian wrote, or is not there yet"
-				: `melian/state holds ${strays.length === 1 ? "a file" : `${strays.length} files`} Melian did not write, which a writer must remove: ${listed(strays)}`,
+			typeof strays === "string"
+				? strays
+				: strays.length === 0
+					? "melian/state holds only records and cells Melian wrote, or is not there yet"
+					: `melian/state holds ${strays.length === 1 ? "a file" : `${strays.length} files`} Melian did not write, which a writer must remove: ${listed(strays)}`,
+			...(past.length === 0
+				? []
+				: [
+						`melian/state is past half of what it may hold, in ${past.join(" and ")}, and a full one stops every merge; melian records prune --apply removes those of pull requests that merged long ago`,
+					]),
 			...sweepNotes(store.sweep),
 		];
-		return { state: strays.length === 0 && notes.length === 1 ? "ok" : "warn", detail: notes.join("; ") };
+		const state = strays.length === 0 && notes.length === 1 ? "ok" : "warn";
+		return { state, detail: [...notes, `it holds ${size?.render() ?? "more files than Melian counts"}`].join("; ") };
 	} catch (error) {
 		// The sweep ran when the store opened, so what it left still needs naming when the branch cannot be read.
 		const failure = visibleText(error instanceof Error ? error.message : String(error));
@@ -800,9 +864,9 @@ async function linuxWorkspace(
 	};
 }
 
-// What a prepare left, whatever repository doctor runs in, since the tool's machines belong to the Mac. By the
-// maintainer's ruling of 2026-12-13, a crash mid-prepare may leave a machine running with
-// the host in reach until someone removes it, so doctor shows them and says how. It creates and deletes nothing.
+// What a prepare left, whatever repository doctor runs in, since the tool's machines belong to the Mac. A crash
+// mid-prepare leaves a machine running with the host in reach until the next workspace opens, so doctor shows them and
+// says how to remove them sooner. It creates and deletes nothing.
 async function leftoverCheck(adapter: ContainerAdapter): Promise<Check[]> {
 	// Short enough that the name column keeps its width on a Mac with the tool, where the line always prints.
 	const name = "leftovers";
@@ -896,6 +960,7 @@ export async function doctor(
 			await workspaceCheck(io.cwd, container, options.workspace),
 			...(await leftoverCheck(container)),
 			await standardsCheck(io.cwd),
+			await namedStandardsCheck(io.cwd, io.env),
 			await decisionIndexCheck(io.cwd),
 		].filter((check) => check !== undefined),
 		...(await resolutionChecks(io.cwd, io.env)),
