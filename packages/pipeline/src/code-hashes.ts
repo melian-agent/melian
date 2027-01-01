@@ -180,7 +180,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/container-command.ts": "460c2ef7641ba99af1d5e1b81867eff766bc2ddd2098e511c71cb0732169bfa8",
 
-	"packages/pipeline/src/container-workspace.ts": "5de7e3badb7fd2eefc0112bf05087ec099162e4be998ea6524a6f3f8e3cafd0a",
+	"packages/pipeline/src/container-workspace.ts": "9ad9ffa596c1172d8a913941a3993a7605a5aeec46b2c70c00858c1e4c2f9efd",
 
 	"packages/pipeline/src/coverage-cache.ts": "51e98d40c06cb5eeaaad094d67f3d696686ad90fd498efc818e8a91fdb051fa3",
 

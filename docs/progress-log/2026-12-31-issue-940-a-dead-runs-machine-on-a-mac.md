@@ -4,15 +4,23 @@ For [issue #940](https://github.com/melian-agent/melian/issues/940). [The decisi
 
 - **Before:** Melian was killed while `npm ci` ran in a machine on a Mac. The machine ran on, with the Mac in reach, until a person deleted it.
 - **After:** the next workspace to open deletes the machine, then its network, then the run's folder.
-- **Reused:** the sweep, `Owner` and the label `melian.owner`, all from [issue #880](https://github.com/melian-agent/melian/issues/880). The sweep's code did not change.
+- **Reused:** the sweep, `Owner` and the label `melian.owner`, all from [issue #880](https://github.com/melian-agent/melian/issues/880).
 - **Gone:** the network's own form of owner label, which nothing read, and a second copy of how the adapter lists networks.
+
+## What the first reviews found
+
+All three reviews of `154f57c2d` found one defect. A machine from an earlier build has no label, so the sweep did not see it, and removed the folder it was writing. The review of record also found a machine still being made that lost its folder. One rule answers both, in `4d51c431c`: a folder goes only when a listing read last holds nothing of its run's. It sits in the shared sweep, so Docker gains it, and the adapter's own check after a failed delete went away.
+
+The reviews also asked for a test of each call's 30 seconds. The unit tests read the limit each call is given. Four more stall a real process in turn, and the sweep ends.
 
 ## Runs
 
-The tests came first. Against the stand-in tool, the next open deleted nothing. On a real Mac, with `main`'s adapter, the dead run's machine was still listed, in prepare and after it. With the change, all 20 tests of `container-workspace-real.test.ts` pass on `container` 1.8.0 under macOS 27.3.1. They left no machine, network or image behind.
+Each test came first. Against the stand-in tool, the next open deleted nothing. On a real Mac, with `main`'s adapter, the dead run's machine was still listed, in prepare and after it. For the reviews, 19 tests failed at `154f57c2d`, and on the real Mac a machine with no label ran on.
+
+With the change, all 20 tests of `container-workspace-real.test.ts` pass on `container` 1.8.0 under macOS 27.3.1. They left no machine, network or image behind. A script then killed Melian as the tool's client started, and swept at once. At `154f57c2d` the folder went under a running machine in 8 of 8 tries during prepare. With the change it did in none of 8 during prepare, and none of 8 after it.
 
 ## Mutants
 
-[The inventory](2026-12-31-issue-940-a-dead-runs-machine-on-a-mac-mutants.json) covers `34e69d461...1f976d53c`: 82 mutants to prove, 69 killed by this change's tests and 13 by tests that were there before, none equivalent. Each ran by hand, alone against its named test, which passes unmutated. A first run killed 79. The other three, two seeded defaults and a `some` turned to `every`, got assertions and died in a second run.
+[The inventory](2026-12-31-issue-940-a-dead-runs-machine-on-a-mac-mutants.json) covers `075513156...9406d9548`: 142 mutants to prove, 82 killed by this change's tests, 58 by tests that were there before, and 2 equivalent. Each kill ran by hand, alone against its named test, which passes unmutated. Two that survived the first run got an assertion and died in a second.
 
 `docker-workspace.ts` changed by one line, which reads the label's name from the sweep. The enumerator finds nothing to mutate there, so the inventory claims nothing for it. The tests in `docker-workspace.test.ts` that name the label hold it.

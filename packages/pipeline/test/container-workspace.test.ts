@@ -99,6 +99,16 @@ describe("find", () => {
 		expect(await adapter.unavailable({ image, prepare: [] })).toBeUndefined();
 	});
 
+	it("gives the tool 30 seconds to name its version", async () => {
+		const timeouts: number[] = [];
+		const call = async (_: string, __: readonly string[], timeout: number) => {
+			timeouts.push(timeout);
+			return version;
+		};
+		await ContainerAdapter.find(new FakeTool().options({ call }));
+		expect(timeouts).toEqual([30_000]);
+	});
+
 	it("opens nothing off macOS, without asking the tool", async () => {
 		const tool = new FakeTool();
 		const adapter = await ContainerAdapter.find(tool.options({ platform: "linux" }));
@@ -814,6 +824,7 @@ describe("what an earlier Melian left", () => {
 		const name = folder();
 		const { answers, adapter, removals } = await holding([owned("melian-ws-dead", by(dead))]);
 		answers.set("network list --format json", answer);
+		await (await adapter.left()).at(-1)!.end();
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
 		expect(readdirSync(folders)).toEqual([name]);

@@ -100,7 +100,7 @@ export interface ContainerAdapterOptions {
 	/** Names each prepare's network; every name starts `melian-prepare-`. */
 	readonly network?: () => string;
 	readonly grace?: number;
-	/** How long one call to the tool may take, in place of {@link containerSettings}' own. */
+	// How long one call to the tool may take, in place of containerSettings' own.
 	readonly callTimeout?: number;
 }
 
