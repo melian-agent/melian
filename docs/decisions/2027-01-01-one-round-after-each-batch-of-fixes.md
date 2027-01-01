@@ -27,7 +27,7 @@ Those rules were to end once the owed round could do their work. The maintainer 
 ## Choice
 
 1. **After the first reviewed head, each batch of fixes gets one round on GitHub,** and nothing else. It reads what is owed and decides the status. Nobody sets `melian/review` by hand.
-2. **Nothing calls for another full review.** A file that a fix, a merge or a hand-resolved conflict changed is owed again, and so is one whose rules changed. An exception is the maintainer's, for one pull request.
+2. **Nothing calls for another full review.** A file that a fix, a merge or a hand-resolved conflict changed is owed again, and so is one for which `melian.yaml` or a standard changed. An edited reviewer is the exception, under "What this gives up". An exception is the maintainer's, for one pull request.
 3. **A round of the branch's own build is for the first reviewed head** of a change to Melian's review code.
 4. **Fixes come in one batch.** The maintainer, 27 December 2026: "Batch and test". An advisory alone starts none.
 5. **A fix stays with the pull request it was found on.** The maintainer, 28 December 2026: "with delta reviews, why not keep the fix with the PR it was found on?" It gets an issue of its own only when the problem was there before and is unrelated, or needs a design or a ruling.
@@ -52,6 +52,7 @@ Those rules were to end once the owed round could do their work. The maintainer 
 ## What this gives up
 
 - **No build of the branch reads a fix to Melian's own review code.** The round on GitHub runs `main`'s build. Tests and the mutation proof stand in for it, as does the next pull request's round, which runs the merged code.
+- **An edited reviewer reads nothing again.** When `main` changes a `LENS.md`, files already read under the old one stay read. The rule this replaces asked for a full review there. The maintainer accepted it on 1 January 2027, his time: "1003 accept it".
 - **No second agent reads each source fix.** The round does, with every reviewer that is due.
 - **A fix that breaks a file nobody changed is found only if a reviewer goes looking,** as since 24 December.
 - **A large batch costs as much as a full review.** On [pull request #945](https://github.com/melian-agent/melian/pull/945#issuecomment-8147189657), one that touched 22 files cost $22.46, where the first had cost $17.88. So a batch should touch few files.
