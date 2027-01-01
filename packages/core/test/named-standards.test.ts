@@ -314,12 +314,33 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		)!;
 	};
 
+	it("checks only matching unlisted paths when the carried text exceeds its budget", async () => {
+		const paths = ["src/file.ts"];
+		const standards = await Standards.load(repo, sourceFor(repo, kind), paths);
+		const name = "guide*.md#Rule";
+		const reading = StandardsReading.from(
+			[
+				{ path: "large.md", content: "x".repeat(standardsLimits.totalBytes) },
+				{ path: "guide1.md", content: "# Rule\n" },
+				{ path: "guide2.md", content: "# Other\n" },
+				{ path: "other.md", content: "# Other\n" },
+			],
+			[],
+			[],
+			[],
+			[name],
+		);
+		expect(reading.omitted).toContain("guide2.md");
+		vi.spyOn(standards, "forFiles").mockReturnValueOnce(reading);
+		expect(standards.lookupGaps(paths, name)).toEqual(["guide2.md"]);
+	});
+
 	it("reports only the files missing a unique, readable lookup under a glob", async () => {
 		writeFiles(repo, {
 			"AGENTS.md": lines("# Root", "@a.md @b.md @c.md @d.md @e.md"),
 			"a.md": lines("# Rule", "# Other", "# More"),
 			"b.md": lines("# Other"),
-			"c.md": lines("# Rule", "# Rule"),
+			"c.md": lines("# Rule", "# Other", "# Rule"),
 			"d.md": lines("# Rule", "x".repeat(shownLimits.bytes)),
 			"e.md": lines("# Rule", "## Rule"),
 		});
