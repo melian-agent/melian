@@ -19,6 +19,7 @@ import {
 } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
 import type { ReasonedDismissal } from "@melian-agent/pipeline";
+import * as pipeline from "@melian-agent/pipeline";
 import {
 	backgroundContext as context,
 	createMemoryStorage,
@@ -817,8 +818,8 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const refs = pullRequestRefs(7);
 		gitIn(repo, "update-ref", refs.base, "main");
 		gitIn(repo, "update-ref", refs.head, "feature");
-		const { id: changeset } = await pullRequestChangeset(repo, 7);
-		const machine = await host(await openStorage(await storagePath(repo, changeset, state, false)));
+		const changeset = await pullRequestChangeset(repo, 7);
+		const machine = await host(await openStorage(await storagePath(repo, changeset.id, state, false)));
 		const { verdict } = await review({ on: machine, reports: [report], ...(owedFrom === null ? { owedFrom } : {}) });
 		await machine.harness.close(context);
 		open.splice(open.indexOf(machine.harness), 1);
@@ -830,9 +831,17 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			stderr: vi.fn<(text: string) => void>(),
 		} satisfies Io;
 		const [id] = shown(verdict) as [string];
+		const lost = {
+			id: "0123456789abcdef",
+			revision: Revision.key(changeset.revision),
+			hash: "gone",
+			record: undefined,
+		};
+		vi.spyOn(pipeline, "plantedReports").mockResolvedValue([lost]);
 
 		expect(await main(["dismiss", "#7", id, "--kind", "false-positive", "--reason", "Constant."], io)).toBe(0);
 
+		expect(io.stderr.mock.calls.flat().join("")).toContain(`finding ${lost.id}, and its record never landed`);
 		const printed = io.stdout.mock.calls.map(([text]) => text).join("");
 		if (owedFrom === null) {
 			expect(printed).toContain("Verdict now: passed.");
