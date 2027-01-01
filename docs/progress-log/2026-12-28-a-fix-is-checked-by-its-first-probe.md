@@ -19,3 +19,7 @@ This also holds the four small edits [the review of record of pull request #972]
 - R3: `sightingsOf` in core loses a parameter nothing passes, and a comment in the coverage reader gets its "or" back.
 
 [The inventory](2026-12-28-issue-922-the-first-probe-is-evidence-mutants.json) holds 500 mutants that owe a claim. Each ran against one named test alone: 494 were killed, and six are equivalent, each with its reason. The first pass ran 478 at 65bb1614b. The second ran 328 again at 737379995, after its fixes, and the last two at a94e962d9. The gate then found that core did not count the records a claim's `proofs` name, so the 71 of that file ran again after the fix. One test failed at random, since it renamed a record a round names and left the round's list out of order. It failed 13 times in 25, and none in 25 once fixed. Every kill that rested on it was run again.
+
+Pull request [#988](https://github.com/melian-agent/melian/pull/988) then reached `main` and was merged in here. Five files conflicted, two of them source. Since it changed files this proof covers, all 500 ran again at c3a57c443, with the same result: 494 killed, and the same six equivalent.
+
+That pull request has every review write its records to the machine it ran on. So a test now holds what such a review does with a kept script. Without `--owed-from` it runs none, and it closes no earlier finding.
