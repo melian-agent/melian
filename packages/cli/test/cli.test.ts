@@ -1651,7 +1651,9 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 		expect(again.status).toBe(0);
 		expect(again.stdout).toContain(`Updated the dismissal of null-dereference in src/user.ts line 7 (${id})`);
-		expect(again.stdout).toContain(`It was dismissed by Melian Test <test@melian.invalid>: ${reason}\n`);
+		expect(again.stdout).toContain(
+			`It replaces what Melian Test <test@melian.invalid> said of ${id}, false-positive: ${reason}\n`,
+		);
 		const all = melian(repo, ["findings", range, "--all"], env).stdout;
 		expect(all).toContain(": Covered by the caller's check.\n");
 		expect(all).toMatch(
@@ -1749,7 +1751,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		);
 		expect(refused).toMatchObject({
 			status: 1,
-			stderr: "melian: the head holds no file at src/nowhere.ts, which the dismissal names\n",
+			stderr: "melian: the head holds no regular file at src/nowhere.ts, which the dismissal names\n",
 		});
 	});
 

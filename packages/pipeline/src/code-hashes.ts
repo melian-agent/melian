@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "bed8f8a0930f8402396785a7c65086ab5e06deb3fa6455693d73ab5080e9dd2d",
+	"packages/core/src/adjudication.ts": "ffdd317af46555bf6f044c5d35420ae8632b8eaa58e155c89d6b8d3c9c62be60",
 
 	"packages/core/src/analyser.ts": "ff7133210e79be3fe940c0e00c6b2721da26bb3091afc35cd6e677c82d57ff70",
 
@@ -152,7 +152,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 
-	"packages/pipeline/src/answered-reports.ts": "54a1a80ffb8dafee4992eae80840070987d0fdc84d32f3e0e5247e3833fc9296",
+	"packages/pipeline/src/answered-reports.ts": "ab0c5de9a284918f62374bdc716ec7da174583e46df6ed1f1739c9bffbf2311a",
 
 	"packages/pipeline/src/built-by.ts": "b95b74ad7b9ad4cd63628b825856e6e96956b36bf812a311119b9f7a448e4d7e",
 
@@ -188,7 +188,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
 
-	"packages/pipeline/src/coverage-reader.ts": "9a24fd05409e8ea88f14587576889322543964bd73952186e3d7429c85880f88",
+	"packages/pipeline/src/coverage-reader.ts": "3cf2f02ad93f9e141a66867aad3f2cface71e8e4fd26b225808488636dc0b0d9",
 
 	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
 
@@ -230,7 +230,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "c38ba7e885ab208a40014db16bedc6fc794e5f34970991084d65eb4230437fda",
+	"packages/pipeline/src/lens-tools.ts": "43f30b50a46d5bd50c904182e61f8f0ed65405edc250c00a537434c3938ba9d5",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -278,9 +278,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-index.ts": "5d06460b965c86104b36e2f699fb92249bf29d02fc98c4af37fbf3b0ff35ba4f",
 
-	"packages/pipeline/src/review-records.ts": "2c87ff09fc336256fe6b2265ac05b57e156fdc846a4c2f848b60877762c6e965",
+	"packages/pipeline/src/review-records.ts": "adb2b151bc12b9d4954e2bd91edeeefe0a99fd9eeb39a6ac86bf80c9e9f6567b",
 
-	"packages/pipeline/src/review.ts": "99c07da1967085a1718399901b7a5bd2f0091c73b79390d518736435bb952aa3",
+	"packages/pipeline/src/review.ts": "14c6888faacfbb835234c943edbf7b867b7a0bc3a9bff6c19ee48b030e4fd0b5",
 
 	"packages/pipeline/src/round-account.ts": "e67f96a01e6810496934e4e28d11243b64a57d81f18716fe997808bf9035e3aa",
 

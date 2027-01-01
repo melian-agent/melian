@@ -331,6 +331,8 @@ it("keeps changesets, scripted stores, links, scratch and anything it does not r
 	await writeFile(join(state, "pull-1111111111111111.sqlite-shm"), "12");
 	await mkdir(join(state, "scripted"), { recursive: true });
 	await writeFile(join(state, "scripted", "pull-3333333333333333.sqlite"), "x");
+	await mkdir(join(state, "records"), { recursive: true });
+	await writeFile(join(state, "records", "stray"), "x");
 	await mkdir(join(state, "ledger"), { recursive: true });
 	await writeFile(join(state, "notes.txt"), "x");
 	await mkdir(join(state, "graphs", "not-a-key"), { recursive: true });
@@ -347,7 +349,8 @@ it("keeps changesets, scripted stores, links, scratch and anything it does not r
 	await writeFile(join(state, "coverage", `x.${process.pid}.${crypto.randomUUID()}.tmp`), "x");
 	const nearScratch = `x.${process.pid}.${crypto.randomUUID()}.tmpx`;
 	await writeFile(join(state, "coverage", nearScratch), "x");
-	for (const path of ["graphs", "coverage", "mutation", "tools", "ledger", "scripted"]) await age(path, 400 * day);
+	for (const path of ["graphs", "coverage", "mutation", "tools", "ledger", "scripted", "records"])
+		await age(path, 400 * day);
 	const prune = await plan();
 	expect(prune.entries).toEqual([]);
 	expect([...prune.kept].sort()).toEqual(

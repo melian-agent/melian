@@ -21,13 +21,18 @@ import {
 } from "@melian-agent/core";
 import { AnsweredReports, type NamingDismissal, reportsOf } from "./answered-reports.ts";
 import { configsFor } from "./configurations.ts";
-import type { CoverageAnswer } from "./coverage-reader.ts";
+import { type CoverageAnswer, CoverageReader } from "./coverage-reader.ts";
 import { DismissError } from "./errors.ts";
 import type { Dismissal } from "./findings.ts";
 import { asNew, type CountedSighting, countedSightings, refutedAway, settle } from "./settled-round.ts";
 
 /** A dismissal that says why it was made, as every shared one must. */
 export type ReasonedDismissal = Dismissal & { readonly kind: DismissalKind };
+
+// The most git may print of the files a change touches, on both sides, to look for a text in them.
+const mostBytes = 64 * 1024 * 1024;
+// The most one of them may hold, since the look takes some sixty times the memory of the file it is in.
+const mostFileBytes = 16 * 1024 * 1024;
 
 type Name = DismissalPayloadV3["sightings"][number];
 type NamedReport = CountedSighting & { readonly id: string; readonly name: Name };
@@ -106,6 +111,13 @@ export class StoreFindings {
 				.find((candidate) => finds(id, candidate));
 			return name === undefined ? [] : [{ ...each, id, name }];
 		});
+		// Planted text waits whether or not its review finished, so a person can answer each report of it.
+		for (const { record, sighting } of CoverageReader.of(records, changeset.id).unfinished()) {
+			const { id } = sighting.properties;
+			const name = { round: record, record, finding: canonicalHash(sighting) };
+			const [each] = countedSightings({ settled: [], covering: answer.covering }, [sighting]);
+			if (finds(id, name)) named.push({ ...each!, record, id, name });
+		}
 		const config = await configsFor(
 			changeset.repoRoot,
 			policy,
@@ -230,18 +242,33 @@ export class StoreFindings {
 		const refuse = (why: string) => {
 			throw new DismissError("stillThere", why, where);
 		};
+		const held: { readonly path: string; readonly oid: string; readonly side: string }[] = [];
 		for (const { commit, paths } of touched) {
 			const entries = await TreeEntries.at(repoRoot, commit, [...paths, report.properties.path]);
 			for (const path of new Set([...paths, report.properties.path])) {
 				const entry = entries.get(path);
 				// The reported file can be gone, and a folder or a submodule holds no text of its own.
 				if (entry === null || ["040000", "160000"].includes(entry.mode)) continue;
-				const read = await git(repoRoot, ["cat-file", "blob", entry.oid], { maxBytes: 16 * 1024 * 1024 });
-				if (read.code !== 0) refuse(`${path}, where the reported text could be, cannot be read whole`);
-				const line = snippetLine(read.stdout, report.reportedText());
-				const side = commit === head ? "" : ", as the base has it";
-				if (line !== undefined) refuse(`the change still shows the reported text in ${path} line ${line}${side}`);
+				held.push({ path, oid: entry.oid, side: commit === head ? "" : ", as the base has it" });
 			}
+		}
+		const oids = [...new Set(held.map(({ oid }) => oid))];
+		const read = await git(repoRoot, ["cat-file", "--batch"], { input: `${oids.join("\n")}\n`, maxBytes: mostBytes });
+		const unread =
+			"the files this change touches come to more than 64 MiB, or one to more than 16 MiB, or git could not read one, so nothing says the text is gone from them";
+		if (read.code !== 0) refuse(unread);
+		let at = 0;
+		for (const oid of oids) {
+			// Git prints "<id> <type> <size>", the file, and a line end.
+			const end = read.stdoutBytes.indexOf("\n", at);
+			const [, type, bytes] = read.stdoutBytes.toString("utf8", at, end).split(" ");
+			// Git says "<id> missing" of one the clone lacks, and succeeds.
+			const size = Number(bytes);
+			if (type !== "blob" || size > mostFileBytes) refuse(unread);
+			const line = snippetLine(read.stdoutBytes.toString("utf8", end + 1, end + 1 + size), report.reportedText());
+			const { path, side } = held.find((each) => each.oid === oid)!;
+			if (line !== undefined) refuse(`the change still shows the reported text in ${path} line ${line}${side}`);
+			at = end + size + 2;
 		}
 	}
 

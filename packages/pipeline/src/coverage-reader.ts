@@ -393,6 +393,9 @@ export class CoverageAnswer {
 /** A report of planted text no person has answered: the lens record that holds it, and its finding's ID. */
 export type PlantedReport = { readonly record: string; readonly finding: string };
 
+/** One of those, and where it was reported when its record says so. */
+export type WaitingReport = PlantedReport & { readonly at?: { readonly path: string; readonly line: number } };
+
 /** A report of planted text a person said was real and is removed, and the revisions they said so at, sorted. */
 export type RemovedReport = PlantedReport & { readonly since: readonly string[] };
 
@@ -814,6 +817,7 @@ export class PresentChange {
 // A lens record of the changeset, and what it read. Only one a round of its own revision names may cover (rules 1 and 2).
 class CountedRead {
 	readonly id: string;
+	readonly key: string;
 	readonly revision: string;
 	// The head the run read: a round names the record, and a round names its revision.
 	readonly head: string;
@@ -823,6 +827,7 @@ class CountedRead {
 	// A record that names no revision has no head either, and so never covers.
 	constructor(record: SharedRecord, payload: LensPayload, shown: readonly Shown[]) {
 		this.id = record.id;
+		this.key = record.key;
 		this.revision = record.revision ?? "";
 		this.head = Revision.parseKey(this.revision)?.head ?? "";
 		this.payload = payload;
@@ -882,6 +887,12 @@ class Sighting {
 		this.citation = FindingCitation.from(finding);
 		this.cited = cited;
 		this.key = FindingKey.of(record.id, stored);
+	}
+
+	// Whether `named` is this report, in this copy of its run or the other one, since a person can answer the early copy
+	// before the final one lands.
+	isNamed({ run, revision, hash }: AnsweredReport): boolean {
+		return run === this.record.key && revision === this.record.revision && hash === this.key.finding;
 	}
 
 	// Whether only a judgement shown this sighting's own probes can close it: a probing run's, not its planner's.
@@ -1269,7 +1280,7 @@ class Judgements {
 		const removed = this.removing(sighting).map(({ record }) => record.id);
 		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
 			const { revision } = payload;
-			const named = reports.find((each) => sighting.key.names({ record: each.record, finding: each.hash }));
+			const named = reports.find((each) => sighting.isNamed(each));
 			if (named === undefined) return [];
 			if (removed.includes(record.id))
 				return [namingDismissal(record, payload, acceptedTrigger(named.finding.properties))];
@@ -1438,7 +1449,7 @@ class Judgements {
 			.flatMap(({ taken, alarm }) =>
 				alarm === undefined &&
 				taken.payload.kind === "removed" &&
-				taken.reports.some((each) => sighting.key.names({ record: each.record, finding: each.hash })) &&
+				taken.reports.some((each) => sighting.isNamed(each)) &&
 				this.#present.follows(taken.payload.revision, this.#present.revision)
 					? [taken]
 					: [],
@@ -1529,6 +1540,33 @@ export class CoverageReader {
 		// No claim closes a report here, so no verifier is asked about.
 		const judgements = new Judgements(this.#counted, present, () => false);
 		return (report) => judgements.covering(report, report.regions());
+	}
+
+	/**
+	 * The reports of planted text no person has answered, by the answer's own rule, for a caller that decides a review no
+	 * coverage answer speaks for. A dismissal alone answers one, so no policy is asked.
+	 */
+	waiting(present: PresentChange): WaitingReport[] {
+		const planted = new PlantedText(
+			this.#counted,
+			new Judgements(this.#counted, present, () => false),
+			present.follows,
+		);
+		return [
+			...this.#counted.unanswerable,
+			...planted.sightings.map(({ record, finding }) => ({
+				record: record.id,
+				finding: finding.id,
+				at: { path: finding.properties.path, line: finding.locations[0]!.physicalLocation.region.startLine },
+			})),
+		];
+	}
+
+	/** The reports of planted text in a record no round names, as a review cut off leaves them, answered or not. */
+	unfinished(): { readonly record: string; readonly sighting: StoredFinding }[] {
+		return this.#counted.planted
+			.filter(({ record }) => !this.#counted.vouchers.has(record.id))
+			.map(({ record, stored }) => ({ record: record.id, sighting: stored as StoredFinding }));
 	}
 
 	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */

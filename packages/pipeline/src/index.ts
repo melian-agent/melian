@@ -41,6 +41,7 @@ export {
 	type ReadFinding,
 	type ReadReason,
 	type ReadRow,
+	type WaitingReport,
 } from "./coverage-reader.ts";
 export {
 	createReviewModels,
@@ -188,6 +189,7 @@ export { CoverageCache } from "./coverage-cache.ts";
 export { DockerAdapter, type DockerCause, type DockerRefusal, dockerSettings } from "./docker-workspace.ts";
 export { EnolaCoverage } from "./enola-coverage.ts";
 export { GraphCache } from "./graph-cache.ts";
+export { type PlantedReport, plantedReports } from "./planted-records.ts";
 export { FilePolicies, PolicyDigest } from "./policy-digest.ts";
 export {
 	type CleanupOutcome,

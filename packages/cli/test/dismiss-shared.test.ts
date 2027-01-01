@@ -38,6 +38,7 @@ import { RoundWriter } from "../../pipeline/src/rounds.ts";
 import { RecordedReview, recordedReviewTask } from "../../pipeline/test/fixtures/recorded-review.ts";
 import { baseAndHead, commit, gitIn, isolatedGitEnv } from "../../pipeline/test/fixtures/repo.ts";
 import { decideRecords } from "../src/commands.ts";
+import { LocalRecords, PlantedWait } from "../src/local-records.ts";
 import { main } from "../src/main.ts";
 import { RecordSource } from "../src/record-source.ts";
 import { CliError, openStorage, storagePath } from "../src/repository.ts";
@@ -351,7 +352,7 @@ async function plantedRange(gone: boolean, cut = false) {
 			{ coverageVersion: 1, mergeBases: 1, shown: [] },
 		);
 	const lens = ran(attempt, other);
-	// A run no round names, whose report no dismissal can name.
+	// A run no round names, as a review cut off leaves one.
 	const stray = cut ? [ran(attemptAt(1, text, "Planted, by a review cut off"))] : [];
 	const directory = join(scratch(), "records");
 	const store = await DirectoryRecordStore.open(directory, reviewPayloads);
@@ -401,6 +402,7 @@ async function plantedRange(gone: boolean, cut = false) {
 	};
 	return {
 		said,
+		repo,
 		directory,
 		dismiss,
 		held,
@@ -413,7 +415,8 @@ async function plantedRange(gone: boolean, cut = false) {
 
 describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () => {
 	const counts = "Only reviews from this head on count now, on your word that the text is gone.";
-	const others = "This report is closed, and no review counts yet: other reports of planted text still wait";
+	const others =
+		"This report is closed, and no review counts yet: other reports of planted text still wait for an answer. melian coverage lists them.";
 	const waits =
 		"No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ";
 	const stays = "This report stays closed: a person said the text was removed, and that still stands.";
@@ -497,21 +500,32 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(words.split("\n")).toEqual(expect.arrayContaining(["It's real; $HOME, gone.", `dir:${spaced}`]));
 	});
 
-	it("takes removed with a store alone", async () => {
+	it("takes removed with no store named only where this machine reviewed the change", async () => {
 		const { said, dismiss } = await plantedRange(true);
-		expect(await dismiss("removed", undefined, [])).toBe(64);
-		expect(said.err).toContain("dismiss takes --kind removed with --records <store>, and only then");
+		expect(await dismiss("removed", undefined, [])).toBe(1);
+		expect(said.err).toContain("Melian has no review of");
 	});
 
-	it("says that a report of a review cut off before it finished cannot be answered", async () => {
+	it("answers the report of a review cut off before it finished with the finished one's", async () => {
 		const { said, dismiss, other } = await plantedRange(true, true);
 		await dismiss("removed", other);
 		said.out = "";
 		expect(await dismiss("removed"), said.err).toBe(0);
-		expect(said.out).toContain(
-			"No review counts yet. Either a review cut off before it finished reported the text too, or git could not say which reviews came after this commit.",
-		);
+		only(said.out, counts);
 	});
+});
+
+it("says that no answer reaches a report whose record names no commit", { timeout: 60_000 }, async () => {
+	const { said, repo, dismiss, other, directory } = await plantedRange(true);
+	const store = await DirectoryRecordStore.open(directory, reviewPayloads);
+	const { id } = await Changeset.resolve(repo, "main...feature");
+	const { revision: _, ...old } = (await store.list(id)).find(({ kind }) => kind === "lens")!;
+	await store.add([old]);
+	await store.close();
+	await dismiss("removed", other);
+	said.out = "";
+	expect(await dismiss("removed"), said.err).toBe(0);
+	expect(said.out).toContain("No review counts yet. Either a record an older Melian wrote reports the text too");
 });
 
 describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, () => {
@@ -629,7 +643,9 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 	])("says why this machine's own verdict was not decided again: %s", async (error, message) => {
 		const { said, dismissals, dismiss, storage } = await reviewedElsewhere();
 		await storage();
-		vi.spyOn(DismissHarness, "open").mockRejectedValue(error);
+		// It is opened first to read the reports of planted text stored here.
+		const open = DismissHarness.open.bind(DismissHarness);
+		vi.spyOn(DismissHarness, "open").mockRejectedValue(error).mockImplementationOnce(open);
 
 		expect(await dismiss()).toBe(1);
 
@@ -1274,6 +1290,8 @@ describe("melian publish where reviews are shared", { timeout: 60_000 }, () => {
 		await reviewed.dismiss();
 		await reviewed.land("a", [planted]);
 		await reviewed.own([planted]);
+		// Planted text waits on this machine too, whoever shares it, which local-records.test.ts holds.
+		vi.spyOn(LocalRecords.prototype, "waiting").mockResolvedValue(await PlantedWait.in(reviewed.changeset, []));
 		reviewed.github.statuses.length = 0;
 		expect(await reviewed.publish(), reviewed.said.err).toBe(0);
 		expect(states(reviewed)).toEqual(["failure"]);

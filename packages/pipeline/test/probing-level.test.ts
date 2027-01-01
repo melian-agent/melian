@@ -6086,7 +6086,11 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(verdict.counted().map((each) => each.ruleId)).toContain("path-traversal");
 	});
 
-	it("lets the prober refute a finding a quick run carried, with a probe that passed", async () => {
+	it.each([
+		["", []],
+		// The finding the planner reports fills the budget, which no refutation spends.
+		[", at its findings budget", [{ rule: "melian/injection-attempt", severity: "P1" }]],
+	])("lets the prober refute a finding a quick run carried, with a probe that passed%s", async (_name, planned) => {
 		const fake = createFakeModels();
 		const { probe: _, ...plain } = finding("p0");
 		let probe = "p0";
@@ -6103,13 +6107,26 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				fauxAssistantMessage("Refuted 1 finding."),
 			],
 			others: [
-				{ match: planner, replies: plan },
+				{
+					match: planner,
+					replies: [...planned.map((each) => call("report_finding", { ...plain, ...each })), ...plan],
+				},
 				{ match: reviewer, replies: [call("report_finding", plain), fauxAssistantMessage("Reported 1 finding.")] },
 			],
 		};
 		const route = `${fake.ref().provider}/${fake.ref().modelId}`;
 		const careful = (lens: Lens) =>
-			Lens.from({ ...lens.toJSON(), levels: { ...lens.levels, careful: { ...lens.level("careful"), probe: {} } } });
+			Lens.from({
+				...lens.toJSON(),
+				levels: {
+					...lens.levels,
+					careful: {
+						...lens.level("careful"),
+						probe: {},
+						budget: { ...lens.level("careful").budget, findings: 1 },
+					},
+				},
+			});
 		const decider = new RecordedDecider(
 			{ triage: { version: "1", answers: { "trust-boundary": { distribution: { quick: 1 } } } } },
 			{ name: "recorded" },

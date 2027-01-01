@@ -51,7 +51,7 @@ export async function storePrune(io: Io, apply: boolean): Promise<number> {
 	lines.push(summary(listed));
 	const { files, bytes } = prune.changesets;
 	lines.push(
-		`Kept ${files} changeset ${files === 1 ? "file" : "files"}, ${size(bytes)}, the evidence of valid misses, ${size(prune.evidence.bytes)}, and scripted/.\n`,
+		`Kept ${files} changeset ${files === 1 ? "file" : "files"}, ${size(bytes)}, the evidence of valid misses, ${size(prune.evidence.bytes)}, records/ and scripted/.\n`,
 	);
 	const aged = prune.agedEvidence;
 	if (aged.length > 0) {

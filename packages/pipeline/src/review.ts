@@ -1025,7 +1025,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				let { told } = document;
 				if (told === undefined) {
 					const plan = (await runtime.snapshot(ProbingDocument, id, context))?.plan;
-					// A planner with no plan fails its level whatever it reads; a lens at its findings budget could report nothing.
+					// A planner with no plan fails its level whatever it reads; a lens at its findings budget could report no defect.
 					if (planner && plan === undefined) return { answered };
 					if ((await sighted(lens)).length >= lens.budget.findings) return { answered };
 					const files = await unreadDiffs(runtime, id, lens.given ?? [], context);
@@ -1923,8 +1923,8 @@ interface ReviewSettings {
 	readonly writer?: WriterTrust;
 	/** Run `static.mutation` from nothing in the automatic checks, as a review that may pass must; see `RunChecksInput`. */
 	readonly cold?: boolean;
-	/** The store a review exports its records to as its tasks finish. */
-	readonly records?: RecordStore;
+	/** The store a review exports its records to as its tasks finish. The caller closes it. */
+	readonly records?: Pick<RecordStore, "add" | "list">;
 	/**
 	 * The answer of what the review owes, from the host's store: each lens variant runs on only the files a row owes it,
 	 * and a lens owed nothing is skipped as `covered`, which the tier lets pass. Static checks run whatever it says. Its
@@ -5084,6 +5084,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			]));
 		// The round waits for the walkthrough for what is left of the wait, and a walkthrough that has not settled by then,
 		// or that failed or is not the one publication posts, leaves it with none.
+		// That wait is no part of the review's own work.
+		if (walkthrough !== undefined) spans.end();
 		const written =
 			walkthrough === undefined
 				? undefined
