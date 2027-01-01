@@ -314,6 +314,22 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 		)!;
 	};
 
+	it("reports only the files missing a unique, readable lookup under a glob", async () => {
+		writeFiles(repo, {
+			"AGENTS.md": lines("# Root", "@a.md @b.md @c.md @d.md @e.md"),
+			"a.md": lines("# Rule", "# Other", "# More"),
+			"b.md": lines("# Other"),
+			"c.md": lines("# Rule", "# Rule"),
+			"d.md": lines("# Rule", "x".repeat(shownLimits.bytes)),
+			"e.md": lines("# Rule"),
+		});
+		const paths = ["src/file.ts"];
+		const standards = await Standards.load(repo, sourceFor(repo, kind), paths);
+		expect(standards.lookupGaps(paths, "missing.md")).toBeUndefined();
+		expect(standards.lookupGaps(paths, "a.md")).toEqual([]);
+		expect(standards.lookupGaps(paths, "?.md#Rule")).toEqual(["b.md", "c.md", "d.md"]);
+	});
+
 	it("is told of each by name and title, and carries the rest", async () => {
 		const lens = await lensWith("standards:", "  name:", "    - docs/*.md", "    - AGENTS.md#Learnings");
 		expect(lens.standards).toEqual({ name: ["docs/*.md", "AGENTS.md#Learnings"] });

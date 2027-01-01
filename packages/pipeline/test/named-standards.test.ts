@@ -130,6 +130,12 @@ describe("read_standards", { timeout: 60_000 }, () => {
 		expect(missed.verdict.status).toBe("not-reviewed");
 	});
 
+	it.each(["base", "head"] as const)("needs no citation warning for lines from the %s", async (side) => {
+		const made = await opened([everything(), looks({ name: "docs/guide.md" }), done()]);
+		await made.review(made.changeset.revision[side]);
+		expect(results(made)[1]).toMatch(/^<untrusted-/);
+	});
+
 	it("finds lines in any letter case, and says when none holds the text", async () => {
 		const made = await opened([
 			everything(),
@@ -345,6 +351,7 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		]);
 		await made.review("worktree");
 		expect(results(made)[1]).toContain("3\tKeys are stable.");
+		expect(results(made)[1]).toContain("lines from the working tree");
 		expect(results(made)[2]).toContain("could not be read");
 	});
 });
