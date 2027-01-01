@@ -1,0 +1,32 @@
+#!/bin/bash -p
+# bubblewrap, with the kernel's keyrings out of reach of what it runs. A keyring is no file, so no path denied hides it,
+# and a command inherits the one its parent holds. So bubblewrap loads the filter below before it starts the command:
+# each line is one seccomp instruction, as eight bytes. It names the calls by each architecture's own numbers, those a
+# 32-bit program makes on a 64-bit kernel included. bubblewrap starts nothing where the filter does not load.
+# -p keeps bash from a startup file or a function that the environment names: this runs on the host, before any sandbox.
+filter=(
+	'\x20\x00\x00\x00\x04\x00\x00\x00' # the call's architecture
+	'\x15\x00\x04\x00\x3e\x00\x00\xc0' # x86_64
+	'\x15\x00\x07\x00\x03\x00\x00\x40' # i386
+	'\x15\x00\x09\x00\xb7\x00\x00\xc0' # aarch64
+	'\x15\x00\x0b\x00\x28\x00\x00\x40' # arm
+	'\x06\x00\x00\x00\x00\x00\x00\x80' # any other: end the process
+	'\x20\x00\x00\x00\x00\x00\x00\x00' # x86_64: the call's number
+	'\x54\x00\x00\x00\xff\xff\xff\xbf' # x32 numbers a call as x86_64 does, with one bit more
+	'\x35\x00\x00\x0a\xf8\x00\x00\x00' # from add_key, 248
+	'\x25\x00\x09\x0a\xfa\x00\x00\x00' # to keyctl, 250
+	'\x20\x00\x00\x00\x00\x00\x00\x00' # i386: the call's number
+	'\x35\x00\x00\x07\x1e\x01\x00\x00' # from add_key, 286
+	'\x25\x00\x06\x07\x20\x01\x00\x00' # to keyctl, 288
+	'\x20\x00\x00\x00\x00\x00\x00\x00' # aarch64: the call's number
+	'\x35\x00\x00\x04\xd9\x00\x00\x00' # from add_key, 217
+	'\x25\x00\x03\x04\xdb\x00\x00\x00' # to keyctl, 219
+	'\x20\x00\x00\x00\x00\x00\x00\x00' # arm: the call's number
+	'\x35\x00\x00\x01\x35\x01\x00\x00' # from add_key, 309
+	'\x25\x00\x00\x01\x37\x01\x00\x00' # to keyctl, 311
+	'\x06\x00\x00\x00\x00\x00\xff\x7f' # allow
+	'\x06\x00\x00\x00\x26\x00\x05\x00' # refuse, as a kernel with no keyrings does: ENOSYS
+)
+# The shell picks a descriptor that is free: sandbox-runtime may already hold bubblewrap's mounts open on one.
+exec {descriptor}< <(printf '%b' "${filter[@]}")
+exec bwrap --seccomp "$descriptor" "$@"

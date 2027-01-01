@@ -1,0 +1,914 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "7075f5f0df9284d50da95e7d8988fc9b62e87322",
+		"head": "6fb7244e4cbd02c542ff6d2f3372e7e1fe7b5213"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/probe.ts",
+		"scripts/code-hashes.mjs"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "e9fab575a333cddd59e336a7ac9af048d5753447e4c3916cd7895800f887b329",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 151,
+			"column": 49,
+			"endLine": 151,
+			"endColumn": 115,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c0e3b22b1b20eaa2b651979ee381bc1c03508988f9975bc8eb7f77cea146ce00"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 265,
+			"column": 35,
+			"endLine": 265,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cf18d041b1006dae5dbd79a833106445cbb1de3fccff94c3f70348afd8767e97"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 477,
+			"column": 2,
+			"endLine": 477,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "28ffe78905c1653898c7c87e28b5535f666f5c8cb95e2433af187c66d3528387"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 763,
+			"column": 2,
+			"endLine": 763,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9b9fc6e106e06e3a50b5c306dc43238ec7f3dd597905fc63f7388fc84d79ca0c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1023,
+			"column": 2,
+			"endLine": 1023,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3d6f2471f3004e0a62762536a956e11ac86295158bd03501431e72aafb5c2f50"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1331,
+			"column": 2,
+			"endLine": 1331,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3980aa881130f92fccf5f0975c8fa3d95e17ae2e71a9e8bde9628d8abe57ba8c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1619,
+			"column": 2,
+			"endLine": 1619,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "49f7ec4ecbbc358702e24a322c460b6ec65c596debf67070f52c0de3c6ebea73"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1927,
+			"column": 2,
+			"endLine": 1927,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "10228a6a143260f0a97dc87d08bc398a4ebedb9791c77fa0c6a090f53282cb5f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 2213,
+			"column": 2,
+			"endLine": 2213,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "41d69f6b1d5543471ef8df663f3a9bb5ccf06737dae96cc762fb61346649f176"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 773,
+			"column": 43,
+			"endLine": 780,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "914a851c42e13fa4214b348e81f53de97478a55b48a513f54583bbc43fa5d1e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 774,
+			"column": 5,
+			"endLine": 777,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8b312d25209c93d2dc38aeab7efea6b75aa3acfcfdffa9f3c11f88de9de46bb0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 775,
+			"column": 2,
+			"endLine": 775,
+			"endColumn": 35,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "17012e3f32165c65cd028fcc9a1ad3a34fc037cd95431f8428fbd9fb30e79238",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 777,
+			"column": 9,
+			"endLine": 779,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "26f7a1735cc62df8fd6d3944bf747e9856a869d6b98a60b6d9222b942ed6a08d",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The function then returns undefined, and its one caller asks only whether the answer is false."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 778,
+			"column": 9,
+			"endLine": 778,
+			"endColumn": 14,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "84c4cb8a9fe4ea68bf1e72d6d61dd6636ee9f29b97effd2852ef18c82c21f229",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 783,
+			"column": 55,
+			"endLine": 783,
+			"endColumn": 86,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "41eaf3138517078b9408a50e8e1ecb8fd9dbd46eb0b39f99b970f576509e767e"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 835,
+			"column": 19,
+			"endLine": 835,
+			"endColumn": 96,
+			"mutatorName": "LogicalOperator",
+			"replacement": "sessionsOf.get(runtime) && {\n  count: 0,\n  queue: Promise.resolve(),\n  bubblewrap\n}",
+			"status": "generated",
+			"id": "c255fe1b7321380985b245e28f73538cea6365801484798f074578f79feca418",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"closes an open that settles after the setup bound gave up, so no session leaks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 835,
+			"column": 46,
+			"endLine": 835,
+			"endColumn": 96,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "270be451c83c535c5e5a8811ccaa50d401b97a466b88c2cf5b4bcad997f181e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"closes an open that settles after the setup bound gave up, so no session leaks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 850,
+			"column": 6,
+			"endLine": 850,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c797f9092ca273e45e357a606f0adb677606da0cb53b7217af39c7832d71dd20",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 850,
+			"column": 6,
+			"endLine": 850,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "39fcf316aa745203a42545b2b1bc0445d508b8d8bab0ceadd85668f8d8b776a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 850,
+			"column": 6,
+			"endLine": 850,
+			"endColumn": 64,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.platform === \"linux\" || !executable(this.#bubblewrap)",
+			"status": "generated",
+			"id": "2065c1479e37c752387a4d0acfb45d7230712d79571ff2d38c4930cc7836da29",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 850,
+			"column": 6,
+			"endLine": 850,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4326647d88306909f7f4b19ca16e32bc02f8a70f4ecc9d54a39d17cdf23c18dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 850,
+			"column": 6,
+			"endLine": 850,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.platform !== \"linux\"",
+			"status": "generated",
+			"id": "c4050cb5ef5ab02d55bdbe49224983b09faf409c2de625c3d5eac37b1352a783",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 850,
+			"column": 24,
+			"endLine": 850,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4ad7fac91054cc394c3cbfaeb33327051af4d341ed692274c5ee7e81a18d0d1d"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 850,
+			"column": 35,
+			"endLine": 850,
+			"endColumn": 64,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "executable(this.#bubblewrap)",
+			"status": "generated",
+			"id": "17e9f70e05a2bc9fb7a435f6122734a09b09afaf6fffeb1bc4dc821b06cbe894",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 851,
+			"column": 10,
+			"endLine": 851,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ab5002b6587868310f3eb4c8e1c08e92ddb8d29a679c253556a534686d17df04"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 872,
+			"column": 7,
+			"endLine": 872,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e11ff184c992865c8a568cf59713494354c5aaac325af4949ec6e9b29ac3fa72",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"shares one session count among every wrapper of one runtime, so closing one never resets another's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 872,
+			"column": 7,
+			"endLine": 872,
+			"endColumn": 33,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "41b723c66fd07fa9b310c939b89010bcd25c1592f3440e6e7d26d8f7e096d789",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"closes an open that settles after the setup bound gave up, so no session leaks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 872,
+			"column": 7,
+			"endLine": 872,
+			"endColumn": 33,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.#sessions.count !== 0",
+			"status": "generated",
+			"id": "f47271ef27b4748e7af631640fa1228fb13aee5a5fc3f3a2d4fd55582fb1b49e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"closes an open that settles after the setup bound gave up, so no session leaks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 877,
+			"column": 9,
+			"endLine": 877,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "01aec1fa53b74f92be717a7fb7afce62f67e3805400f517f9008a9f8d6a58be2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 877,
+			"column": 9,
+			"endLine": 877,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "71c55d5c4883035fdb60c24e8766b6b3fd511e28346f8e2b3481e872b7cefbdf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 877,
+			"column": 9,
+			"endLine": 877,
+			"endColumn": 34,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.platform !== \"linux\"",
+			"status": "generated",
+			"id": "1411c74aa1c84115807e84a039a57a47b7ba1297518dde65d0f7d57de24ddfd7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 877,
+			"column": 27,
+			"endLine": 877,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "711ea3a2c105243fe78c440142d196874ffe058b4080a9be9246c11eaf4afb16"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 877,
+			"column": 37,
+			"endLine": 877,
+			"endColumn": 68,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ece3241fc5eeeb2613ca51ece0a6f5e51d74573c362b6cfdc8fdfa28953300ac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 879,
+			"column": 14,
+			"endLine": 879,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "057e6a997f6ce33fd97f22b33f4af91fbc12f370aa01907da292ce192e9ed3a3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"shares one session count among every wrapper of one runtime, so closing one never resets another's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 879,
+			"column": 14,
+			"endLine": 879,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "11d02da1cd6fbac904651c368ac956408fdd00468b8eb8eb2a50dbdc64252982",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses a session under another script than the one the shared runtime already starts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 879,
+			"column": 14,
+			"endLine": 879,
+			"endColumn": 60,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.#sessions.bubblewrap === this.#bubblewrap",
+			"status": "generated",
+			"id": "1f7b0a977de5348f70e456d095750a58dc7f903a67005ab5feb3759a2837f411",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"shares one session count among every wrapper of one runtime, so closing one never resets another's"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 880,
+			"column": 4,
+			"endLine": 882,
+			"endColumn": 6,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "fc53b0ce41b3922359111dd1dacc61f86467cbbb46e1bb853ef5585202684fee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses a session under another script than the one the shared runtime already starts"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 881,
+			"column": 5,
+			"endLine": 881,
+			"endColumn": 123,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f4de9de1b876ae86e18c8087da8aa6bfef43207ce967fb5fb0fb8d23b5d3922a"
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 40,
+			"column": 23,
+			"endLine": 42,
+			"endColumn": 1,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a6f3f2498bb0637b409966fe2e64262e7182bc072a5c1d23cea4854b4cb72dda",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 41,
+			"column": 35,
+			"endLine": 41,
+			"endColumn": 83,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "6e1f347689fae82f335b86e46456ddd16c325adcb98cb92d09b57d0d1efab337",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 41,
+			"column": 36,
+			"endLine": 41,
+			"endColumn": 82,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "aabba56c48854a453cb17616735c3d404e3e671fd416133795f0692cb0c487ad"
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 107,
+			"column": 26,
+			"endLine": 107,
+			"endColumn": 96,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...modules, ...modules.flatMap(path => started[path] ?? [])]",
+			"status": "generated",
+			"id": "f4e8afb2726c0085c8c38799144d405f697ca7cf81ceef64deec7a00cdad3822",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the check over a scratch repository",
+						"names a script that changed alone, which a module it reaches starts by its path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 107,
+			"column": 26,
+			"endLine": 107,
+			"endColumn": 89,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "7d18dcb51b050f146a9ef45e4cc2a12bf2d4ed2fe5ca8d1fd6fb9395da18a283",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 107,
+			"column": 58,
+			"endLine": 107,
+			"endColumn": 87,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3b87bfd762cdf9fc91b54830dfa97083bac9a326480b0e42b3f3d51c36cfc473",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 107,
+			"column": 68,
+			"endLine": 107,
+			"endColumn": 87,
+			"mutatorName": "LogicalOperator",
+			"replacement": "started[path] && []",
+			"status": "generated",
+			"id": "2585624a0f196dd0f3451678a4ce6eebdcb6d53d4c93bf09edb155eb52f2fe72",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 107,
+			"column": 85,
+			"endLine": 107,
+			"endColumn": 87,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "4b9a6d37c4314e78fbf884aacc22834df8a2f4628d40331a441f38b02b48f28c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/code-hashes.test.mjs",
+					"path": [
+						"the recorded code hashes",
+						"match what each producer reaches now"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/code-hashes.mjs",
+			"line": 151,
+			"column": 2,
+			"endLine": 151,
+			"endColumn": 148,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8e13ba21bad7c438f4d81604d1ef85382940e920813a098da7b1a06afcc739b8"
+		}
+	],
+	"total": 47,
+	"omitted": 0,
+	"unmutated": [
+		{
+			"file": "packages/pipeline/bin/bwrap-without-keyrings",
+			"reason": "no mutation adapter handles this language"
+		}
+	]
+}

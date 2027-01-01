@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { moduleHashes, producerModules } from "../packages/pipeline/src/code-hashes.ts";
-import { producers as committed, computeRecord, differences, reachedModules, render } from "./code-hashes.mjs";
+import { producers as committed, computeRecord, differences, reachedModules, render, scripts } from "./code-hashes.mjs";
 
 // The entries a scratch repository stubs, beside the two its tests write themselves.
 const stubbed = Object.entries(committed)
@@ -49,6 +49,16 @@ describe("the recorded code hashes", () => {
 		// The adapter shapes each prepare machine and its network, so a change to it must prepare again.
 		for (const adapter of ["container-workspace.ts", "sandbox-workspace.ts", "docker-workspace.ts"])
 			expect(reachedModules(committed.workspace)).toContain(`packages/pipeline/src/${adapter}`);
+	});
+
+	it("holds each script the pipeline starts by its path, for every producer that reaches its starter", () => {
+		const started = readdirSync(join(root, "packages/pipeline/bin")).map((name) => `packages/pipeline/bin/${name}`);
+		expect(Object.values(scripts).flat().sort()).toEqual(started.sort());
+		for (const [starter, files] of Object.entries(scripts)) {
+			const reaching = Object.values(producerModules).filter((paths) => paths.includes(starter));
+			expect(reaching).toContain(producerModules.lens);
+			for (const paths of reaching) expect(paths).toEqual(expect.arrayContaining(files));
+		}
 	});
 });
 
@@ -151,14 +161,16 @@ describe("the check over a scratch repository", () => {
 			});
 			expect(run.status, run.stderr).toBe(0);
 		};
+		write("packages/pipeline/bin/start", "echo one\n");
+		const started = { "src/a.ts": ["packages/pipeline/bin/start"] };
 		git("init", "-q");
-		git("add", ".gitattributes", "src");
+		git("add", ".gitattributes", "src", "packages");
 		git("commit", "-q", "-m", "lf");
-		const recorded = computeRecord(repo, producers);
+		const recorded = computeRecord(repo, producers, started);
 		git("config", "core.autocrlf", "true");
-		rmSync(join(repo, "src"), { recursive: true });
-		git("checkout", "--", "src");
-		expect(computeRecord(repo, producers)).toEqual(recorded);
+		for (const folder of ["src", "packages"]) rmSync(join(repo, folder), { recursive: true });
+		git("checkout", "--", "src", "packages");
+		expect(computeRecord(repo, producers, started)).toEqual(recorded);
 	});
 
 	it("leaves no scratch directory behind", { timeout: 60_000 }, () => {
@@ -177,6 +189,17 @@ describe("the check over a scratch repository", () => {
 		write("src/a.ts", "export const a = 3;\n");
 		expect(differences(recorded, computeRecord(repo, producers))).toEqual([
 			"lens: src/a.ts changed since its hash was recorded",
+		]);
+	});
+
+	it("names a script that changed alone, which a module it reaches starts by its path", { timeout: 60_000 }, () => {
+		write("bin/start", "echo one\n");
+		const started = { "src/a.ts": ["bin/start"], "src/b.ts": ["bin/unreached"] };
+		const recorded = computeRecord(repo, producers, started);
+		expect(recorded.producerModules).toEqual({ lens: ["bin/start", "src/a.ts", "src/entry.ts"] });
+		write("bin/start", "echo two\n");
+		expect(differences(recorded, computeRecord(repo, producers, started))).toEqual([
+			"lens: bin/start changed since its hash was recorded",
 		]);
 	});
 
