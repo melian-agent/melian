@@ -46,6 +46,7 @@ const refused: [string, (payload: object) => object][] = [
 	["of version 2", () => copied("false-positive")],
 	["with a field no dismissal has", (payload) => ({ ...payload, note: "x" })],
 	["that names no report", (payload) => ({ ...payload, sightings: [] })],
+	["whose time is none, in the right shape", (payload) => ({ ...payload, at: "not-a-time" })],
 ];
 
 beforeEach(() => {
@@ -311,8 +312,10 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 		try {
 			const run = earlier(["a.ts", "b.ts"], "e".repeat(64));
 			const basis = await land([...run, dismissal(run)]);
-			await land([dismissal(run, undefined, "b".repeat(16))]);
-			const late = dismissal(run, undefined, "c".repeat(16));
+			const of = (kind: string, key: string, mitigatedBy: string[] | null = null) =>
+				dismissal(run, (payload) => ({ ...payload, kind, mitigatedBy }), key.repeat(16));
+			await land([of("wont-fix", "b"), of("removed", "c")]);
+			const late = of("mitigated-elsewhere", "d", ["a.ts"]);
 			const push = RecordRepository.prototype.push;
 			const pushes = vi.spyOn(RecordRepository.prototype, "push").mockImplementationOnce(async function (
 				this: RecordRepository,
@@ -321,7 +324,7 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 				await landUnchecked([late]);
 				return push.apply(this, args);
 			});
-			expect([await relay(skipping(basis)), await held(), err()]).toEqual([0, 7, ""]);
+			expect([await relay(skipping(basis)), await held(), err()]).toEqual([0, 8, ""]);
 			// The relay's own, lost; the dismissal's; and the relay's again.
 			expect(pushes).toHaveBeenCalledTimes(3);
 		} finally {

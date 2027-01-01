@@ -18,6 +18,8 @@ Four read `2e107e098`, and none found a way to break the rule. They found parts 
 - **Eight mistakes were put into the code by hand,** each one a reviewer had named, and each fails its test.
 - **The reason:** a dismissal that takes back a false alarm about planted text does undo earlier reviews. The records land, and no reader counts them.
 
+**The next review** passed, and named two more gaps in the tests. Every kind of dismissal is now tried, and one that is right in shape and wrong in content. Five more mistakes put in by hand each fail a test.
+
 ## Mutants
 
 [The inventory](2026-12-26-issue-942-dismissal-lands-mutants.json) covers `34e69d461...6cfa10907`: 29 mutants. 27 are killed, each run alone against its named test at that head, and every named test passes unmutated. One is equivalent, and one is ignored by the configuration.
