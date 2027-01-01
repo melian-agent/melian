@@ -1992,9 +1992,9 @@ describe("RuntimeSandbox", () => {
 	it("ends what still connects to a session's own servers before it resets, and no other connection", async () => {
 		const listening = async () => {
 			const server = createServer();
-			const accepted = new Promise<Socket>((resolve) => server.once("connection", resolve));
 			await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 			const reach = async () => {
+				const accepted = new Promise<Socket>((resolve) => server.once("connection", resolve));
 				const client = connect((server.address() as AddressInfo).port, "127.0.0.1");
 				client.on("error", () => {});
 				return { client, held: await accepted };
@@ -2021,6 +2021,14 @@ describe("RuntimeSandbox", () => {
 		try {
 			await sandbox.open();
 			await sandbox.open();
+			expect([own, other].map(({ server }) => server.listenerCount("connection"))).toEqual([1, 0]);
+			// One that has closed is forgotten, or a long session would hold every connection it ever had.
+			const gone = await own.reach();
+			const closed = new Promise((resolve) => gone.held.once("close", resolve));
+			gone.client.destroy();
+			gone.held.resume();
+			await closed;
+			const destroyed = vi.spyOn(gone.held, "destroy");
 			for (const each of [own, other]) {
 				const reached = await each.reach();
 				clients.push(reached.client);
@@ -2030,6 +2038,7 @@ describe("RuntimeSandbox", () => {
 			expect(held.map((each) => each.destroyed)).toEqual([false, false]);
 			await sandbox.close();
 			expect(atReset).toEqual([true, false]);
+			expect(destroyed).not.toHaveBeenCalled();
 		} finally {
 			for (const each of [...clients, ...held]) each.destroy();
 			own.server.close();
