@@ -14,3 +14,5 @@ The tests came first. Against the stand-in tool, the next open deleted nothing. 
 ## Mutants
 
 [The inventory](2026-12-31-issue-940-a-dead-runs-machine-on-a-mac-mutants.json) covers `34e69d461...1f976d53c`: 82 mutants to prove, 69 killed by this change's tests and 13 by tests that were there before, none equivalent. Each ran by hand, alone against its named test, which passes unmutated. A first run killed 79. The other three, two seeded defaults and a `some` turned to `every`, got assertions and died in a second run.
+
+`docker-workspace.ts` changed by one line, which reads the label's name from the sweep. The enumerator finds nothing to mutate there, so the inventory claims nothing for it. The tests in `docker-workspace.test.ts` that name the label hold it.

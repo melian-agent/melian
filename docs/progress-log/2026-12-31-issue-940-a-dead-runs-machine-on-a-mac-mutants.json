@@ -6,8 +6,7 @@
 	},
 	"claimsIn": [
 		"packages/pipeline/src/container-workspace.ts",
-		"packages/pipeline/src/workspace-sweep.ts",
-		"packages/pipeline/src/docker-workspace.ts"
+		"packages/pipeline/src/workspace-sweep.ts"
 	],
 	"adapters": [
 		{
