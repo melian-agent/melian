@@ -92,8 +92,8 @@ function writtenBy(entry: ListedEntry): string[] {
 	return (mountedBy(entry) ?? [undefined]).flatMap((source) => {
 		if (typeof source !== "string") return [""];
 		return source.split("/").flatMap((part) => {
-			const run = runOf(part);
-			return run !== undefined && Owner.parse(run) !== undefined ? [run] : [];
+			const run = runOf(part) ?? "";
+			return Owner.parse(run) === undefined ? [] : [run];
 		});
 	});
 }

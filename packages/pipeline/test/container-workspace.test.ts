@@ -844,13 +844,16 @@ describe("what an earlier Melian left", () => {
 		["a run's copy beside a folder of its own", mounting("database", "/Users/someone/data", `${ofDead}/copy-1`)],
 		["what the tool does not say", { id: "database" }],
 		["something with no source", { id: "database", configuration: { mounts: [null] } }],
-	])("never ends a machine of another name that mounts %s, and keeps the folder", async (_, machine) => {
-		const name = folder();
-		const { adapter, removals } = await holding([machine]);
-		await sweepWorkspaces(adapter, table, folders);
-		expect(removals()).toEqual([]);
-		expect(readdirSync(folders)).toEqual([name]);
-	});
+	])(
+		"never ends a machine of another name that mounts %s, keeps the folder, and ends the dead run's",
+		async (_, machine) => {
+			const name = folder();
+			const { adapter, removals } = await holding([machine, running("melian-ws-dead", by(dead))]);
+			await sweepWorkspaces(adapter, table, folders);
+			expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
+			expect(readdirSync(folders)).toEqual([name]);
+		},
+	);
 
 	it("keeps the folder that a machine of another name mounts, and removes another run's", async () => {
 		const name = folder();
