@@ -802,11 +802,14 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 			["review", "read", "the store is away"],
 			["dismissal", "open", "shut"],
 			["review", "open", "shut"],
+			["dismissal", "write", "is not recorded, because the record store"],
+			["review", "write", "the disk is full"],
 		])("keeps it here when a %s cannot %s the store it names", async (command, what, why) => {
 			const id = await unsaved();
 			writeFileSync(join(outside, "shut"), "");
-			unreadable("team");
-			const store = what === "read" ? team() : `dir:${join(outside, "shut")}`;
+			if (what === "write") failing("team");
+			else unreadable("team");
+			const store = what === "open" ? `dir:${join(outside, "shut")}` : team();
 
 			const { code, stderr } =
 				command === "review"
