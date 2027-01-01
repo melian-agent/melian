@@ -864,9 +864,9 @@ async function linuxWorkspace(
 	};
 }
 
-// What a prepare left, whatever repository doctor runs in, since the tool's machines belong to the Mac. By the
-// maintainer's ruling of 2026-12-13, a crash mid-prepare may leave a machine running with
-// the host in reach until someone removes it, so doctor shows them and says how. It creates and deletes nothing.
+// What a prepare left, whatever repository doctor runs in, since the tool's machines belong to the Mac. A crash
+// mid-prepare leaves a machine running with the host in reach until the next workspace opens, so doctor shows them and
+// says how to remove them sooner. It creates and deletes nothing.
 async function leftoverCheck(adapter: ContainerAdapter): Promise<Check[]> {
 	// Short enough that the name column keeps its width on a Mac with the tool, where the line always prints.
 	const name = "leftovers";
