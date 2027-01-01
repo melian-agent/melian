@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, sep } from "node:path";
+import { dirname, join, posix, sep } from "node:path";
 import {
 	checksOfTier,
 	Lens,
@@ -12,6 +12,7 @@ import {
 	type MelianConfig,
 	melianPaths,
 	nodeSupported,
+	openSource,
 	RecordError,
 	resolutionOverrides,
 	Standards,
@@ -347,15 +348,19 @@ async function namedStandardsCheck(cwd: string): Promise<Check | undefined> {
 	if (root === undefined) return undefined;
 	try {
 		const source = { kind: "worktree" } as const;
-		const inventory = await StandardsInventory.inspect(root, source);
-		const paths = inventory.entries.map(({ path }) => path);
 		const lenses = (await Lens.everywhere(root, source)).filter((lens) => lens.standardNames().length > 0);
 		if (lenses.length === 0) return undefined;
-		const loaded = await Standards.load(root, source, [...paths, ...lenses.map(({ scope }) => scope || ".")]);
-		const stale = lenses.flatMap((lens) => {
-			// Carriers belong to a folder even when the lens reviews only source files in it.
-			const coverage = { scope: lens.scope, nearer: lens.nearer ?? [], paths: ["**"] };
-			const files = [lens.scope || ".", ...paths.filter((path) => lensCovers(coverage, path))];
+		const { config } = await loadConfig(root, source, ".");
+		const paths = await (await openSource(root, source)).findPaths(/./s);
+		const scopes = lenses.map((lens) => {
+			const settings = Object.hasOwn(config.lenses, lens.name) ? config.lenses[lens.name] : undefined;
+			const coverage = { scope: lens.scope, nearer: lens.nearer ?? [], paths: lens.configured(settings).paths };
+			// Each folder has one standards chain, regardless of how many source files select it.
+			const folders = paths.filter((path) => lensCovers(coverage, path)).map((path) => posix.dirname(path));
+			return { lens, files: [...new Set([lens.scope || ".", ...folders])] };
+		});
+		const loaded = await Standards.load(root, source, [...new Set(scopes.flatMap(({ files }) => files))]);
+		const stale = scopes.flatMap(({ lens, files }) => {
 			return lens.standardNames().flatMap((name) => {
 				const gaps = loaded.lookupGaps(files, name);
 				const label = `lens.${lens.name} names ${visibleText(name)}`;

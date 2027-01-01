@@ -652,23 +652,22 @@ export class Standards {
 		);
 	}
 
-	/** The files where a section name misses or repeats a heading, or `undefined` if the name offers no lookup at all. */
+	/** Files a name matches but cannot fully serve, or `undefined` if it gives no lookup at all. */
 	lookupGaps(files: readonly string[], name: string): string[] | undefined {
 		const reading = this.forFiles(files, [name]);
 		if (reading.named.length === 0) return undefined;
 		const { glob, heading } = naming(name);
-		if (heading === undefined) return [];
-		const matches = new Map<string, string>();
 		const listed = new Set(reading.named.map(({ path }) => path));
-		for (const file of files) {
-			const directory = this.#directories.get(repoPath(this.#repoRoot, file))!;
-			for (const { path, content } of this.#chains.get(directory)!) {
-				if (matchesGlobs([glob], path)) matches.set(path, content);
-			}
-		}
-		return [...matches].flatMap(([path, content]) =>
-			!listed.has(path) || headings(content).filter(({ title }) => title === heading).length !== 1 ? [path] : [],
+		// A nested title inside a served section went with it. Only a separate, unserved copy remains.
+		const gaps = reading.sections.filter(
+			({ path, content }) =>
+				matchesGlobs([glob], path) &&
+				(!listed.has(path) || headings(content).some(({ title }) => title === heading)),
 		);
+		return [
+			...gaps.map(({ path }) => path),
+			...reading.omitted.filter((path) => matchesGlobs([glob], path) && !listed.has(path)),
+		];
 	}
 
 	#split(section: StandardsSection, names: readonly string[]): ReturnType<typeof splitStandard> {

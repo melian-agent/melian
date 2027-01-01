@@ -118,6 +118,51 @@ describe("doctor standards branches", { timeout: 60_000 }, () => {
 		writeFileSync(join(repo, "guide.md"), "# Guide\n");
 		await doctor(io);
 		expect(output).toMatch(/^warn\s+lookups\s+lens\.conventions names guide\.md,/m);
+		expect(output).not.toMatch(/lookups.*names AGENTS\.md/);
+	});
+
+	it("checks imports only from folders with source paths the lens reviews", async () => {
+		const lens = join(repo, ".melian/lenses/conventions");
+		mkdirSync(lens, { recursive: true });
+		mkdirSync(join(repo, "app/src"), { recursive: true });
+		mkdirSync(join(repo, "other"));
+		writeFileSync(
+			join(lens, "LENS.md"),
+			'---\nname: conventions\nextends: conventions\npaths: ["app/src/**"]\nstandards: { name: ["guide*.md#Rule"] }\n---\n',
+		);
+		writeFileSync(join(repo, "app/src/a.ts"), "");
+		writeFileSync(join(repo, "other/AGENTS.md"), "@../guide1.md\n");
+		writeFileSync(join(repo, "guide1.md"), "# Rule\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups.*nothing to look up/m);
+		output = "";
+		writeFileSync(join(repo, "app/AGENTS.md"), "@../guide1.md\n");
+		writeFileSync(join(repo, "guide1.md"), "# Rule\n## Rule\n");
+		await doctor(io);
+		expect(output).toMatch(/^ok\s+lookups/m);
+		output = "";
+		writeFileSync(join(repo, "app/src/AGENTS.md"), "@../../guide\u001b2.md\n");
+		writeFileSync(join(repo, "guide\u001b2.md"), "# Other\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups.*guide\\u001b2\.md/m);
+		expect(output).not.toContain("\u001b");
+	});
+
+	it("does not count a guide imported only beneath a nearer lens definition", async () => {
+		for (const folder of ["", "app"]) {
+			const lens = join(repo, folder, ".melian/lenses/conventions");
+			mkdirSync(lens, { recursive: true });
+			writeFileSync(
+				join(lens, "LENS.md"),
+				"---\nname: conventions\nextends: conventions\nstandards: " +
+					(folder ? "false" : '{ name: ["guide.md"] }') +
+					"\n---\n",
+			);
+		}
+		writeFileSync(join(repo, "app/AGENTS.md"), "@../guide.md\n");
+		writeFileSync(join(repo, "guide.md"), "# Rule\n");
+		await doctor(io);
+		expect(output).toMatch(/^warn\s+lookups.*names guide\.md, which gives it nothing/m);
 	});
 
 	it.each(["# Other", "# Rule\n# Rule"])(

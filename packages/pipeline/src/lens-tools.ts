@@ -1538,7 +1538,7 @@ export const readStandards = defineLensTool({
 			const show = (body: string) =>
 				origin === review.base || origin === review.head
 					? quote(body)
-					: `[lines from ${origin}. Use read_file at base or head to verify the line before citing it.]\n${quote(body)}`;
+					: `[lines from ${origin}. Verify the line at base or head before citing it.]\n${quote(body)}`;
 			if (args.find !== undefined) {
 				const wanted = args.find.toLowerCase();
 				const found = rows.filter((row) =>

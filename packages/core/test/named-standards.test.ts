@@ -321,12 +321,14 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 			"b.md": lines("# Other"),
 			"c.md": lines("# Rule", "# Rule"),
 			"d.md": lines("# Rule", "x".repeat(shownLimits.bytes)),
-			"e.md": lines("# Rule"),
+			"e.md": lines("# Rule", "## Rule"),
 		});
 		const paths = ["src/file.ts"];
 		const standards = await Standards.load(repo, sourceFor(repo, kind), paths);
 		expect(standards.lookupGaps(paths, "missing.md")).toBeUndefined();
 		expect(standards.lookupGaps(paths, "a.md")).toEqual([]);
+		expect(standards.lookupGaps(paths, "?.md")).toEqual(["d.md"]);
+		expect(standards.lookupGaps(paths, "e.md#Rule")).toEqual([]);
 		expect(standards.lookupGaps(paths, "?.md#Rule")).toEqual(["b.md", "c.md", "d.md"]);
 	});
 

@@ -109,7 +109,8 @@ describe("read_standards", { timeout: 60_000 }, () => {
 		for (const result of results(made).slice(1)) {
 			expect(result).toContain("4\tA trap.");
 			expect(result).toContain(tip);
-			expect(result).toContain("read_file");
+			expect(result).not.toContain("read_file");
+			expect(result).toContain("Verify the line at base or head");
 		}
 		expect(results(made)).toHaveLength(3);
 		expect(results(made)[1]).not.toContain("## Learnings");
@@ -275,7 +276,7 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 			{ names, policy: true },
 		);
 		await made.review(tip);
-		const note = `[lines from ${tip}. Use read_file at base or head to verify the line before citing it.]\n`;
+		const note = `[lines from ${tip}. Verify the line at base or head before citing it.]\n`;
 		expect(results(made).slice(1)).toEqual([
 			`${note}2\ttwo`,
 			"[it ends at line 2]",
@@ -336,6 +337,24 @@ describe("what read_standards serves", { timeout: 60_000 }, () => {
 		const made = await opened([everything(), looks(args), done()], { names, policy: true });
 		await made.review();
 		expect(results(made)[1]).toContain(`${field}: `);
+	});
+
+	it.each(["worktree", "revision"])("quotes untrusted %s pages and searches after the source note", async (kind) => {
+		const made = await opened([
+			everything(),
+			looks({ name: "docs/guide.md", startLine: 3 }),
+			looks({ name: "docs/guide.md", find: "stable" }),
+			done(),
+		]);
+		const at = mainMoves({ "docs/guide.md": `${guide}Extra.\n` });
+		await made.review(kind === "worktree" ? "worktree" : at);
+		const [, page, search] = results(made);
+		expect(page).toMatch(
+			/^\[lines from [^\n]+\]\n<untrusted-\w+ label="standards">\n3\tKeys are stable\.\n4\tLimits have tests\.\n5\tExtra\.\n<\/untrusted-\w+>$/,
+		);
+		expect(search).toMatch(
+			/^\[lines from [^\n]+\]\n<untrusted-\w+ label="standards">\n3\tKeys are stable\.\n<\/untrusted-\w+>$/,
+		);
 	});
 
 	it("says a working-tree standard cannot be read once someone has edited it", async () => {
