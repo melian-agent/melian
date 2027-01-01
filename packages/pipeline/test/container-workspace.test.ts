@@ -892,6 +892,7 @@ describe("what an earlier Melian left", () => {
 		["a live run's folder that is no longer there", () => running("melian-ws-1", by(live))],
 	])("never ends a machine with %s", async (_, machine) => {
 		const { adapter, removals } = await holding([machine(places()), running("melian-ws-dead", by(dead))]);
+		expect(typeof (await adapter.left())[0]?.owner).toBe("string");
 		await sweepWorkspaces(adapter, table, folders);
 		expect(removals()).toEqual([["delete", "--force", "melian-ws-dead"]]);
 	});

@@ -25,6 +25,10 @@ The round on `a72d4e98f` found that a machine without a name of Melian's was not
 
 Melian looked for the tool only where Apple's installer puts it, so a Mac with Homebrew's copy opened no workspace. The maintainer ruled "Trust Homebrew" on 1 January 2027, in the coordinator's session. `0b9c3f482` adds that place, second. Before it, the real tests skipped on such a Mac unless they were handed the path. Now they find the tool as Melian does, and all 20 pass. The enumerator finds nothing to prove in that commit: its change is two strings in a list, which one test holds word for word and failed without.
 
+## What the fourth round found
+
+The round on `753c35dde` found one class in four forms: Melian read who can write a folder from the spelling of a path. A folder above, a link, and a folder renamed to `.trash` each hid a run. `9bf16b18a` compares real paths instead, in the sweep, where the folders go. Any listed machine keeps every folder it can write, and a path that cannot be resolved keeps them all. It also stops a call that ignores the first signal. An earlier build's round had found that, and no comment had shown it.
+
 ## Runs
 
 Each test came first. Against the stand-in tool, the next open deleted nothing. On a real Mac, with `main`'s adapter, the dead run's machine was still listed, in prepare and after it. For the reviews, 19 tests failed at `154f57c2d`, and on the real Mac a machine with no label ran on. For the next round, 20 failed at `fc3226e9e`. The test that the last listing can fail alone passed there, since that code was right; it fails on `154f57c2d`, which listed once.
@@ -33,6 +37,6 @@ With the change, all 20 tests of `container-workspace-real.test.ts` pass on `con
 
 ## Mutants
 
-[The inventory](2026-12-31-issue-940-a-dead-runs-machine-on-a-mac-mutants.json) covers `c84023467...d333d1d28`: 146 mutants to prove, 95 killed by this change's tests, 49 by tests that were there before, and 2 equivalent. Each kill ran by hand, alone against its named test, which passes unmutated. Two more survived a first run: one got a stronger test, and the other showed a check the code did not need, which is gone.
+[The inventory](2026-12-31-issue-940-a-dead-runs-machine-on-a-mac-mutants.json) covers `7075f5f0d...fd64f3259`: 158 mutants to prove, 102 killed by this change's tests, 54 by tests that were there before, and 2 equivalent. Each kill ran by hand, alone against its named test, which passes unmutated. `container-workspace.ts` now names a signal, which ends only the one process a call started. So no mutant ran against a test that reaches the time limit. The signal's own proof is that test, which failed four times of four without it.
 
 `docker-workspace.ts` changed by one line, which reads the label's name from the sweep. The enumerator finds nothing to mutate there, so the inventory claims nothing for it. The tests in `docker-workspace.test.ts` that name the label hold it.

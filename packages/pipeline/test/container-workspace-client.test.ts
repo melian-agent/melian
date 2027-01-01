@@ -157,6 +157,12 @@ describe("the adapter's calls to the tool", () => {
 		expect(new Set(seen)).toEqual(new Set(["canary="]));
 	});
 
+	it("hands on a call's exit code and what it printed, and 1 for a tool that cannot start", async () => {
+		writeFileSync(tool, "#!/bin/sh\necho out; echo err >&2; exit 3\n");
+		expect(await called(tool, [], 30_000)).toEqual({ code: 3, stdout: "out\n", stderr: "err\n" });
+		expect((await called(join(scratch, "absent"), [], 30_000)).code).toBe(1);
+	});
+
 	it("says the service is not running when the tool's status call fails", async () => {
 		writeFileSync(`${tool}.stopped`, "");
 		const adapter = await ContainerAdapter.find({ platform: "darwin", paths: [tool] });
