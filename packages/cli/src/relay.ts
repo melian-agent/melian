@@ -104,8 +104,8 @@ export async function relayRecords(
 	return 0;
 }
 
-// The lenses that owe nothing at the basis, and the records it held; `undefined` when the basis is off the branch or a
-// record not the batch's own landed since, by `sameRecords`.
+// The lenses that owe nothing at the basis, and the records it held; `undefined` when the basis is off the branch or what
+// landed since is not what `stillStands` allows.
 async function coveredAt(
 	store: GitRecordStore,
 	changeset: Changeset,
@@ -131,7 +131,7 @@ async function coveredAt(
 
 // Whether a round that read `held` may land its `batch` on `tip`, the changeset's records there: `sameRecords` holds once
 // each dismissal that landed since is set aside. A dismissal adds no finding the round could have missed, and whoever
-// decides later reads it whenever it landed. Its whole payload must pass its check: a record that only calls itself one,
+// decides later reads it whenever it landed, one that takes back an earlier answer included. Its whole payload must pass its check: a record that only calls itself one,
 // and one of an earlier version, are held against the round.
 function stillStands(tip: readonly RecordEnvelope[], held: readonly string[], batch: readonly string[]): boolean {
 	const atBasis = new Set(held);

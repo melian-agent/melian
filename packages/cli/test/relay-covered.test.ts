@@ -4,12 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	Changeset,
+	canonicalHash,
 	DirectoryRecordStore,
 	pullRequestChangesetId,
 	RecordError,
 	Revision,
 	reviewPayloads,
 	SharedRecord,
+	type StoredFinding,
 } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
 import { TreePairs } from "@melian-agent/pipeline";
@@ -19,8 +21,10 @@ import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import { diffRowsDigest, reviewFiles } from "../../pipeline/src/lens-tools.ts";
 import { ReviewRecords } from "../../pipeline/src/review-records.ts";
+import { copiedDismissal } from "../../pipeline/test/fixtures/dismissal-records.ts";
 import { finding } from "../../pipeline/test/fixtures/naming-dismissals.ts";
 import { baseAndHead, gitIn, isolatedGitEnv } from "../../pipeline/test/fixtures/repo.ts";
+import { RecordRepository } from "../../state-git/src/repository.ts";
 import { ReviewSource } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { sameRecords } from "../src/relay.ts";
@@ -31,12 +35,18 @@ import { ownRemote, sshServing } from "./fixtures/github-remote.ts";
 const policy =
 	"trust:\n  writers: true\ntiers:\n  full: [lens.correctness]\nmodels:\n  medium: { model: fake/medium }\n  heavy: { model: fake/heavy }\n";
 const cleanup: string[] = [];
-// A dismissal as version 1 wrote it, whole, so its version alone decides.
-const earlierDismissal = {
-	...{ v: 1, by: "Ana", reason: "Handled.", at: "2026-12-26T00:00:00.000Z", severity: "P1" },
-	sighting: { revision: `${"1".repeat(40)}..${"2".repeat(40)}`, finding: finding({ check: "static.biome" }) },
-	...{ head: "2".repeat(40), rounds: [], frontier: [], trigger: { hash: "a".repeat(64), proof: [] } },
-};
+// The payload of a dismissal as version 1 or 2 wrote it, which its own check finds whole, so its version alone decides.
+const copied = (kind?: "false-positive") =>
+	copiedDismissal("gh-7", finding({ check: "static.biome" }), `${"1".repeat(40)}..${"2".repeat(40)}`, {
+		...{ by: "Ana", reason: "Handled.", at: "2026-12-26T00:00:00.000Z", kind },
+	}).payload as object;
+// Each dismissal that counts against a round it landed under.
+const refused: [string, (payload: object) => object][] = [
+	["of version 1", () => copied()],
+	["of version 2", () => copied("false-positive")],
+	["with a field no dismissal has", (payload) => ({ ...payload, note: "x" })],
+	["that names no report", (payload) => ({ ...payload, sightings: [] })],
+];
 
 beforeEach(() => {
 	for (const [key, value] of Object.entries(isolatedGitEnv)) vi.stubEnv(key, value);
@@ -97,13 +107,13 @@ async function pullRequest() {
 	// The careful floor is the one a pull request's review takes, so its digests are those the relay reads.
 	const { policies } = await ReviewSource.of(changeset, source).filePolicies("careful", []);
 	const pairs = await TreePairs.ofChange(changeset);
+	const lens = policies.lenses("a.ts").find(({ name }) => name === "correctness")!;
 	// A counted correctness run that read `keys` whole at careful, with its round, as an earlier round left them.
-	const earlier = (keys: string[], request: string) => {
-		const lens = policies.lenses("a.ts").find(({ name }) => name === "correctness")!;
+	const earlier = (keys: string[], request: string, found: StoredFinding[] = []) => {
 		const run = records.lens(
 			{ name: lens.name, version: lens.version, level: "careful", request, probe: false },
 			{ status: "done", model: "fake/heavy" },
-			[],
+			found.map((each) => ({ finding: each, cited: [pairs.entries(each.properties.path)] })),
 			{
 				name: "lens.correctness",
 				status: "ran",
@@ -194,16 +204,21 @@ async function pullRequest() {
 	};
 	const held = async () => (await store.read(changeset.id)).records.length;
 	// A dismissal of a report the round `run` names, its payload as `change` leaves it, and written with no check of it.
-	const dismissal = (run: SharedRecord[], change: (payload: object) => object = (payload) => payload, key = "a") =>
+	const dismissal = (
+		run: SharedRecord[],
+		change: (payload: object) => object = (payload) => payload,
+		key = "a".repeat(16),
+		report = "f".repeat(64),
+	) =>
 		SharedRecord.parseEnvelope({
 			v: 1,
 			changeset: changeset.id,
 			kind: "dismissal",
-			key: key.repeat(16),
+			key,
 			payload: change({
 				...{ v: 3, by: "Ana", reason: "Handled.", at: "2026-12-26T00:00:00.000Z", kind: "false-positive" },
 				...{ mitigatedBy: null, revision: Revision.key(changeset.revision) },
-				sightings: [{ round: run.at(-1)!.id, record: run[0]!.id, finding: "f".repeat(64) }],
+				sightings: [{ round: run.at(-1)!.id, record: run[0]!.id, finding: report }],
 			}) as never,
 		});
 	const landUnchecked = async (written: SharedRecord[]) => {
@@ -213,7 +228,21 @@ async function pullRequest() {
 		await any.close();
 	};
 	return {
-		...{ earlier, running, land, landUnchecked, dismissal, skipping, relay, relayFrom, held, store, io, changeset },
+		...{
+			earlier,
+			running,
+			land,
+			landUnchecked,
+			dismissal,
+			skipping,
+			relay,
+			relayFrom,
+			held,
+			store,
+			io,
+			changeset,
+			lens,
+		},
 		err: () => stderr,
 	};
 }
@@ -277,31 +306,65 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 	});
 
 	// Issue #942: a dismissal made while a round ran threw the whole round away.
-	it("relays a skip under dismissals that landed after its basis, one of them during its push", async () => {
+	it("relays a skip under dismissals in its basis, landed after it, and landed while its push is lost to one", async () => {
 		const { earlier, land, landUnchecked, dismissal, skipping, relay, held, store, err } = await pullRequest();
 		try {
 			const run = earlier(["a.ts", "b.ts"], "e".repeat(64));
-			const basis = await land(run);
-			await land([dismissal(run)]);
-			const add = GitRecordStore.prototype.add;
-			vi.spyOn(GitRecordStore.prototype, "add").mockImplementationOnce(async function (
-				this: GitRecordStore,
+			const basis = await land([...run, dismissal(run)]);
+			await land([dismissal(run, undefined, "b".repeat(16))]);
+			const late = dismissal(run, undefined, "c".repeat(16));
+			const push = RecordRepository.prototype.push;
+			const pushes = vi.spyOn(RecordRepository.prototype, "push").mockImplementationOnce(async function (
+				this: RecordRepository,
 				...args
 			) {
-				await landUnchecked([dismissal(run, undefined, "b")]);
-				return add.apply(this, args);
+				await landUnchecked([late]);
+				return push.apply(this, args);
 			});
-			expect([await relay(skipping(basis)), await held(), err()]).toEqual([0, 6, ""]);
+			expect([await relay(skipping(basis)), await held(), err()]).toEqual([0, 7, ""]);
+			// The relay's own, lost; the dismissal's; and the relay's again.
+			expect(pushes).toHaveBeenCalledTimes(3);
 		} finally {
 			await store.close();
 		}
 	});
 
-	it.each<[string, (payload: object) => object]>([
-		["of an earlier version", () => earlierDismissal],
-		["with a field no dismissal has", (payload) => ({ ...payload, note: "x" })],
-		["that names no report", (payload) => ({ ...payload, sightings: [] })],
-	])("refuses a skip under a dismissal %s that landed after its basis", async (_, change) => {
+	it.each(refused)("refuses a skip when a dismissal %s lands as the relay adds its records", async (_, change) => {
+		const { earlier, land, landUnchecked, dismissal, skipping, relay, held, store, err } = await pullRequest();
+		try {
+			const run = earlier(["a.ts", "b.ts"], "e".repeat(64));
+			const basis = await land(run);
+			const add = GitRecordStore.prototype.add;
+			vi.spyOn(GitRecordStore.prototype, "add").mockImplementationOnce(async function (
+				this: GitRecordStore,
+				...args
+			) {
+				await landUnchecked([dismissal(run, change)]);
+				return add.apply(this, args);
+			});
+			expect([await relay(skipping(basis)), await held()]).toEqual([1, 3]);
+			expect(err()).toContain("the changeset's records on melian/state changed since the round's basis");
+		} finally {
+			await store.close();
+		}
+	});
+
+	it("judges a skip by the records at its basis, and not by what a dismissal answered since", async () => {
+		const { earlier, land, dismissal, skipping, relay, store, err, lens } = await pullRequest();
+		try {
+			const planted = finding({ rule: "melian/injection-attempt", version: lens.version, at: 1, snippet: "a2" });
+			const run = earlier(["a.ts", "b.ts"], "e".repeat(64), [planted]);
+			const basis = await land(run);
+			const answered = await land([dismissal(run, undefined, planted.properties.id, canonicalHash(planted))]);
+			expect(await relay(skipping(basis))).toBe(1);
+			expect(err()).toContain("(otherSkips)");
+			expect(await relay(skipping(answered))).toBe(0);
+		} finally {
+			await store.close();
+		}
+	});
+
+	it.each(refused)("refuses a skip under a dismissal %s that landed after its basis", async (_, change) => {
 		const { earlier, land, landUnchecked, dismissal, skipping, relay, store, err } = await pullRequest();
 		try {
 			const run = earlier(["a.ts", "b.ts"], "e".repeat(64));
@@ -326,10 +389,6 @@ describe("melian records relay, with a lens skipped as covered", { timeout: 60_0
 		} finally {
 			await store.close();
 		}
-	});
-
-	it("holds an earlier version's dismissal to be whole, so its version alone refuses it", () => {
-		expect(reviewPayloads.dismissal!(earlierDismissal as never)).toBeUndefined();
 	});
 
 	it("refuses a skip where another round landed beside a dismissal", async () => {
