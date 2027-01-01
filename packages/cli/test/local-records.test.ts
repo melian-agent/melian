@@ -336,11 +336,13 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 	it("starts no later review, which could clear the report, while its record cannot be written", async () => {
 		const id = await cutOff(none);
 		const open = failing("records", none);
+		const asked = vi.spyOn(pipeline, "reviewChangeset");
 
 		expect(await melian(["review", range])).toMatchObject({
 			code: 2,
 			stderr: expect.stringContaining("disk is full"),
 		});
+		expect(asked).not.toHaveBeenCalled();
 		expect(await dismiss(id, "false-positive")).toMatchObject({
 			code: 1,
 			stderr: expect.stringContaining("this machine's record store failed: the disk is full"),
@@ -386,6 +388,11 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 			await onGitHub();
 			const publish = vi.spyOn(pipeline, "publishReview").mockRejectedValue(new Error("GitHub is down"));
 			warns.push(await melian(["publish", "#7"], [], false), await dismiss(other, "wont-fix"));
+			// A dismissal at a version this machine has not reviewed decides no verdict, and warns too.
+			push({ "b.ts": thirty("b", { 6: `${refuses === none}` }) });
+			const here = await review([{ ...planted, line: 9, evidence: [{ file: "a.ts", line: 9, role: "cause" }] }]);
+			push({ "b.ts": thirty("b", { 7: `${refuses === none}` }) });
+			warns.push(await dismiss(here.id!, "false-positive"));
 			// One whose record landed still waits, so nothing is published over it.
 			expect(publish).toHaveBeenCalledTimes(refuses === none ? 1 : 0);
 			vi.restoreAllMocks();
@@ -663,6 +670,7 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		const { code, stderr } = await melian(["review", range, "--records", team()], [planted]);
 		open.mockRestore();
 		expect([code, stderr]).toEqual([2, expect.stringContaining("the disk is full")]);
+		expect((await local()).some(({ kind }) => kind === "lens")).toBe(true);
 		expect(await status()).toBe("not-reviewed");
 		push({ "b.ts": thirty("b", { 5: "b five" }) });
 
@@ -721,6 +729,38 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		await review([{ ...ordinary, severity: "P0" }], "--records", team());
 
 		expect(await status()).toBe("findings");
+	});
+
+	it("writes nothing to the store it names when this machine's own fails", async () => {
+		const open = failing("scripted/records", (records) => records.length > 0);
+		expect((await melian(["review", range, "--records", team()], [planted])).code).toBe(2);
+		open.mockRestore();
+
+		expect(await held(join(outside, "team"))).toEqual([]);
+	});
+
+	it("asks nothing again of text the store it names says is removed", async () => {
+		const { id } = await review([planted], "--records", team());
+		rmSync(join(folder(), "scripted/records"), { recursive: true });
+		const mine = join(outside, "mine");
+		renameSync(join(outside, "state"), mine);
+		push({ "a.ts": thirty("a", { 5: "a five" }) });
+		expect((await dismiss(id!, "removed", "--head", head(), "--records", team())).code).toBe(0);
+		rmSync(join(outside, "state"), { recursive: true });
+		renameSync(mine, join(outside, "state"));
+
+		expect((await review([], "--records", team())).verdict.status).toBe("passed");
+	});
+
+	it("refuses an ordinary finding here on a machine that reviewed nothing", async () => {
+		const { ordinary: id } = await review([ordinary], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		expect((await dismiss(id!, "wont-fix", "--records", team())).code).toBe(0);
+
+		expect(await dismiss(id!, "false-positive")).toMatchObject({
+			code: 1,
+			stderr: expect.stringContaining("Melian has no review of"),
+		});
 	});
 
 	it("copies here what a dismissal read, on a machine that reviewed nothing", async () => {

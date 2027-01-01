@@ -439,13 +439,15 @@ export async function review(
 		own = await local.open();
 		await own.add([...owedRecords]);
 		const stored = async () => plantedReports(harness, (await harness.root(context)).id, changeset, context);
-		await local.complete(changeset, await stored());
 		if (trustsWriters)
 			named = await DirectoryRecordStore.open(
 				resolve(io.cwd, options.records!.slice("dir:".length)),
 				reviewPayloads,
 			);
 		const records = named === undefined ? own : new CopiedRecords(named, own);
+		// A report whose own record the named store holds needs none made, so that is copied here first.
+		await records.list(changeset.id);
+		await local.complete(changeset, await stored());
 		// Every review that decides drops the kept commit, one without --owed-from included, so no later resume reads it.
 		const owedRead = OwedRead.of(harness, Revision.key(changeset.revision));
 		if (owedCommit !== undefined) await owedRead.record(owedCommit);
@@ -1410,16 +1412,16 @@ export async function dismiss(
 		options.records === undefined
 			? await SharedDismissal.here(io, stored, id, dismissal, options.only)
 			: await SharedDismissal.of(io, stored, options.records, id, dismissal, options.only);
-	if (!reviewed && shared === undefined) throw stored.missing();
+	// Of this machine's own records a later review reads only what was said of planted text.
+	const read = options.records !== undefined || shared?.told.finding.injectionAttempt() === true;
+	if (!reviewed && !read) throw stored.missing();
 	if (options.kind === "removed" && shared === undefined)
 		throw new CliError(`the records on this machine report no planted text as finding ${id}`);
 	const by = shared?.by ?? (await gitAuthor(changeset.repoRoot));
 	const recorded = !reviewed
 		? undefined
 		: await dismissHere(io, stored, path, id, { ...dismissal, by }, options, shared).catch((error: unknown) => {
-				// The store alone answers for a finding this machine never reviewed, or not since it reviewed a later head. Of
-				// this machine's own records a later review reads only what was said of planted text.
-				const read = options.records !== undefined || shared?.told.finding.injectionAttempt() === true;
+				// The store alone answers for a finding this machine never reviewed, or not since it reviewed a later head.
 				if (read && error instanceof DismissError && notHere.has(error.code)) return undefined;
 				if (!(error instanceof DismissError)) throw error;
 				if (error.code === "notReviewed") throw stored.missing();
@@ -1473,6 +1475,8 @@ export async function dismiss(
 				),
 		);
 	}
+	const waiting = await local.waiting(changeset, planted);
+	for (const warning of waiting.warnings()) io.stderr(`melian: ${warning}\n`);
 	if (recorded === undefined) {
 		io.stdout(
 			`This machine holds no verdict of ${short(changeset.revision.head)} with the finding that it can decide again, so it decided none. The next review that reads ${options.records === undefined ? "this machine's records" : "the store"} counts the dismissal.\n`,
@@ -1492,8 +1496,6 @@ export async function dismiss(
 		return 0;
 	}
 	const { verdict: stands } = recorded;
-	const waiting = await local.waiting(changeset, planted);
-	for (const warning of waiting.warnings()) io.stderr(`melian: ${warning}\n`);
 	const verdict = waiting.over(stands);
 	io.stdout(`Verdict now: ${verdictWords[verdict.status]}${verdict.blocking ? ", blocking" : ""}.\n`);
 	if (options.records === undefined)
