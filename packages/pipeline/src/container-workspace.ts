@@ -154,6 +154,8 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	 * 2026-12-12. The maintainer accepted that for prepare on 2026-12-13.
 	 */
 	readonly reach: NetworkReach = "internet-and-host";
+	readonly unprepared = undefined;
+	readonly keeps = true;
 	readonly outlives = true;
 	readonly #tool: string | undefined;
 	readonly #reason: string | undefined;

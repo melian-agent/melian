@@ -36,6 +36,7 @@ import {
 	isMutationProduction,
 	type LinuxRoute,
 	melianInstall,
+	namesProxy,
 	Probe,
 	piAuthPath,
 	providersWithCredentials,
@@ -803,7 +804,7 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 	if (root === undefined) return { name, state: "warn", detail: "not inside a git repository; its policy is unknown" };
 	const policy = await committedPolicy(root);
 	if ("unknown" in policy) return { name, state: "warn", detail: policy.unknown };
-	const { image, prepare, read } = policy.config.workspace;
+	const { image, prepare, read, hosts } = policy.config.workspace;
 	// A recipe from local main or the branch's own HEAD is not settled base policy, so the line warns and says so.
 	const caveat = policy.caveat === undefined ? "" : `; ${policy.caveat}`;
 	const settled = policy.caveat === undefined ? "ok" : "warn";
@@ -812,7 +813,7 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
 	const recipe = { image, prepare };
 	if (process.platform === "linux") {
-		const { state, detail } = await linuxWorkspace(root, recipe, read, source, named);
+		const { state, detail } = await linuxWorkspace(root, recipe, { read, hosts }, source, named);
 		return { name, state: state === "ok" ? settled : state, detail: `${detail}${caveat}` };
 	}
 	const availability = await Workspace.availability(recipe, container);
@@ -821,7 +822,7 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 	// By the maintainer's ruling of 2026-12-13, prepare may reach the host on macOS; the reviewer is told.
 	const reach =
 		prepare.length > 0 && container.reach === "internet-and-host"
-			? "; its prepare commands run with a network that can reach this Mac and its local network"
+			? `; its prepare commands run with a network that can reach this Mac and its local network${hosts.length === 0 ? "" : ", whatever workspace.hosts names, which holds on Linux alone"}`
 			: "";
 	return {
 		name,
@@ -846,12 +847,18 @@ function dockerUnavailable({ cause, reason, detail }: DockerRefusal, image: stri
 	return `${reason}${detail === undefined ? "" : ` (${detail})`}${next}`;
 }
 
+// What prepare reaches under sandbox-runtime, whose proxy refuses a name that leads to this machine or a cloud's metadata
+// address. Through a proxy of the host's own it never learns where a name leads, so it refuses none.
+function prepareReach(hosts: readonly string[]): string {
+	return `; its prepare commands alone reach ${hosts.join(", ")}${namesProxy() ? "; this machine names a proxy, and Melian cannot refuse a host reached through it that leads to this machine or to a cloud's metadata address" : ""}`;
+}
+
 // Which adapter a trusted head would open under, by the rule a workspace's own open will follow, and what an untrusted
 // head gets beside it.
 async function linuxWorkspace(
 	root: string,
 	recipe: WorkspaceRecipe,
-	read: readonly string[],
+	{ read, hosts }: Pick<MelianConfig["workspace"], "read" | "hosts">,
 	source: string,
 	named: LinuxRoute | undefined,
 ): Promise<Pick<Check, "state" | "detail">> {
@@ -870,7 +877,7 @@ async function linuxWorkspace(
 					},
 				);
 				// No workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
-				return SandboxAdapter.find(read, { listed: [root, common], checkout: root });
+				return SandboxAdapter.find(read, { hosts, listed: [root, common], checkout: root });
 			},
 			...(named === undefined ? {} : { named }),
 		});
@@ -903,7 +910,7 @@ async function linuxWorkspace(
 	}
 	return {
 		state: "warn",
-		detail: `a trusted head opens under ${kind}${why === undefined ? "" : `, since ${why}`}, and its commands run this machine's programs, not ${image}, by ${source}; an untrusted head opens none`,
+		detail: `a trusted head opens under ${kind}${why === undefined ? "" : `, since ${why}`}, and its commands run this machine's programs, not ${image}, by ${source}${recipe.prepare.length === 0 ? "" : prepareReach(hosts)}; an untrusted head opens none`,
 	};
 }
 

@@ -593,17 +593,19 @@ describe("tool text", () => {
 });
 
 describe("refusal", () => {
-	it("refuses a recipe with prepare commands until issue #800", async () => {
+	it("refuses a recipe with prepare commands until issue #1015", async () => {
 		const adapter = await DockerAdapter.find(new FakeDocker().options());
 		expect(await adapter.refusal({ image, prepare: ["npm ci"] })).toEqual({
 			cause: "prepare-unsupported",
-			reason: "a recipe with prepare commands opens no Docker workspace until issue #800",
+			reason: "a recipe with prepare commands opens no Docker workspace until issue #1015",
 		});
-		await expect(adapter.prepare()).rejects.toThrow("prepare runs nothing under Docker until issue #800");
+		await expect(adapter.prepare()).rejects.toThrow("prepare runs nothing under Docker until issue #1015");
+		// What `Workspace.availability`, and so doctor, says of it.
+		expect(adapter.unprepared).toBe("a recipe with prepare commands opens no Docker workspace until issue #1015");
 	});
 
-	// Until issue #800 puts the image ID Docker resolved in the prepare key, nothing is prepared or kept under Docker.
-	it("keeps no prepare result under Docker until issue #800", async () => {
+	// Until issue #1015 puts the image ID Docker resolved in the prepare key, nothing is prepared or kept under Docker.
+	it("keeps no prepare result under Docker until issue #1015", async () => {
 		const docker = new FakeDocker();
 		const keep = await mkdtemp(join(tmpdir(), "melian-docker-keep-"));
 		try {
@@ -616,7 +618,7 @@ describe("refusal", () => {
 			}).catch((error: unknown) => error);
 			expect(failure).toBeInstanceOf(WorkspaceError);
 			expect((failure as WorkspaceError).code).toBe("unavailable");
-			expect((failure as Error).message).toContain("until issue #800");
+			expect((failure as Error).message).toContain("until issue #1015");
 			expect(await readdir(keep)).toEqual([]);
 			expect(docker.runs).toEqual([]);
 		} finally {
