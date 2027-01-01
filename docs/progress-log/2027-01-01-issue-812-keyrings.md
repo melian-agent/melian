@@ -19,3 +19,8 @@ Four reviews read d93818d0f. None got past the filter. One commit answers each f
 - **A folder passed for the script.** It must now be a file.
 
 The round of those fixes, at 1b8bdda0b, found that no test held the rule in `.gitattributes` that keeps the script's line endings. The checkout test now holds a script too, and fails without the rule.
+
+The round after `main` was merged in, at 595356c35, read the script again and found two more:
+
+- **A startup file could run on the host, outside any sandbox,** with Melian's own environment in reach. Bash reads the file that `BASH_ENV` names, so someone had to have set that already. The script now runs under `bash -p`.
+- **A second sandbox that named another script ran under the first's.** The two share one manager. It is now refused. Only tests name a script.

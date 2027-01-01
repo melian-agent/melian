@@ -23,6 +23,7 @@ On Linux, sandbox-runtime starts Melian's script, `packages/pipeline/bin/bwrap-w
 - **Each architecture's own numbers are refused,** those a 32-bit program uses on a 64-bit kernel included. A call made as an architecture the filter does not know ends its process.
 - **It fails closed.** bubblewrap starts nothing when it cannot load the filter. Where the script is missing or cannot be run, no probe runs and no workspace opens, and the reason says so.
 - **bubblewrap reads the option itself.** sandbox-runtime takes the program's path as a setting, so nothing is cut into the command line it builds. It may hold the mounts open for bubblewrap as descriptor 9, so the script has the shell pick a free one for the filter.
+- **The environment cannot steer the script.** sandbox-runtime also starts it on the host, with all that Melian's own environment holds, to ask for a version. So bash runs with `-p`, and reads neither the startup file `BASH_ENV` names nor a function the environment defines.
 - **A changed script counts as changed code.** TypeScript lists no file that a module starts by its path. So `scripts/code-hashes.mjs` names the script under `probe.ts`, and each producer that reaches `probe.ts` records the script's hash with the rest. Without that, a changed filter would leave an old probing run's key as it was, and the run would be reused.
 
 With this the gate lifts under sandbox-runtime, as the Docker decision says it does once [issue #812](https://github.com/melian-agent/melian/issues/812) lands.
