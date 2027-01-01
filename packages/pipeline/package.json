@@ -36,6 +36,7 @@
 	"files": [
 		"bin",
 		"dist",
+		"NOTICE",
 		"README.md",
 		"tools.yaml",
 		"release-policy.npmrc"

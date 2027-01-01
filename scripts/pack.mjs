@@ -1,8 +1,10 @@
 // Builds every workspace package and packs each into the directory given, with lifecycle scripts off, so a release
 // tarball depends neither on prepack running nor on the user's ignore-scripts setting. Usage: npm run pack -- <dir>
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { carrySandboxRuntime } from "./carry-sandbox-runtime.mjs";
 
 const [destination] = process.argv.slice(2);
 if (destination === undefined) {
@@ -19,3 +21,8 @@ copyFileSync(
 	new URL("../packages/pipeline/release-policy.npmrc", import.meta.url),
 );
 npm("pack", "--workspaces", "--ignore-scripts", "--pack-destination", directory);
+const { version } = JSON.parse(readFileSync(new URL("../packages/pipeline/package.json", import.meta.url), "utf8"));
+carrySandboxRuntime({
+	root: fileURLToPath(new URL("..", import.meta.url)),
+	tarball: join(directory, `melian-agent-pipeline-${version}.tgz`),
+});
