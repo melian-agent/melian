@@ -193,6 +193,8 @@ export { type PlantedReport, plantedReports } from "./planted-records.ts";
 export { FilePolicies, PolicyDigest } from "./policy-digest.ts";
 export {
 	type CleanupOutcome,
+	type HostPass,
+	type HostPassSandbox,
 	Probe,
 	type ProbeAvailability,
 	ProbeError,
@@ -226,7 +228,7 @@ export {
 } from "./record-relay.ts";
 export { ReviewTranscript } from "./review-coverage.ts";
 export { Round, RoundError, RoundReader } from "./rounds.ts";
-export { asRoot, SandboxAdapter, type SandboxAdapterOptions } from "./sandbox-workspace.ts";
+export { asRoot, namesProxy, SandboxAdapter, type SandboxAdapterOptions } from "./sandbox-workspace.ts";
 export { type PrepareRecord, PrepareSpans, type Span } from "./spans.ts";
 export { type AnsweringDismissal, type ReasonedDismissal, StoreFindings } from "./store-findings.ts";
 export {
