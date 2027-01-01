@@ -1,0 +1,63 @@
+name: melian state prune
+
+# Once a day, removes from melian/state the records of pull requests that merged, and were last written to, more than 14
+# days ago, so the branch every status is decided from never fills. They stay in the branch's history. It fails, and
+# GitHub mails, when something it met needs a person or the branch is still past half of what it may hold. It runs the
+# default branch's own code, fetches no pull request, and holds no login but this job's own token.
+
+on:
+  schedule:
+    - cron: "37 2 * * *"
+  workflow_dispatch:
+    inputs:
+      remove:
+        description: Remove them. Left unticked, it lists what it would remove and removes nothing.
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # to push the removal to melian/state
+  pull-requests: read # to ask which merged, and when
+
+concurrency:
+  group: melian-state-prune
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # A run by hand can name any branch, whose code this token must never run.
+      - name: Refuse any branch but the default
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          default=$(gh api "repos/$REPOSITORY" --jq .default_branch) || default=""
+          if [ -z "$default" ] || [ "$REF" != "refs/heads/$default" ]; then
+            echo "::error::this run is not known to be of the default branch, so nothing is removed"
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Refuse unless rulesets keep the default branch and melian/state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: bash scripts/state-rulesets.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+      - run: npm ci --ignore-scripts
+      # `gh auth setup-git` writes a credential helper into the runner's global git configuration, which the push reads.
+      - name: Remove the records of pull requests merged more than 14 days ago
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPLY: ${{ (github.event_name == 'schedule' || inputs.remove) && '--apply' || '' }}
+        run: |
+          gh auth setup-git
+          export MELIAN_STATE_DIR="$RUNNER_TEMP/state" XDG_CONFIG_HOME="$RUNNER_TEMP/config"
+          node packages/cli/bin/melian.js records prune $APPLY

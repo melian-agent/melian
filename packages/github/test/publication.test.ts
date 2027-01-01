@@ -288,7 +288,7 @@ describe("unresolved acknowledge status", () => {
 			},
 			links,
 		);
-		expect(body).toContain("melian/review: failure (2 findings, 0 blocking, 1 unresolved acknowledgement).");
+		expect(body).toContain("This review alone: failure (2 findings, 0 blocking, 1 unresolved acknowledgement).");
 		expect(body).toContain("Dismiss unresolved acknowledgements with a reason, then publish.");
 		expect(body).toContain('`melian dismiss "#7" <id> --kind <kind> --reason <text>`');
 	});
@@ -317,7 +317,7 @@ describe("unresolved acknowledge status", () => {
 			links,
 		);
 		expect(body).toContain("**findings**.");
-		expect(body).toContain("melian/review: failure (1 finding, 0 blocking, 1 unresolved acknowledgement).");
+		expect(body).toContain("This review alone: failure (1 finding, 0 blocking, 1 unresolved acknowledgement).");
 		expect(body).toContain("Dismiss unresolved acknowledgements with a reason, then publish.");
 		expect(body).toContain('`melian dismiss "#7" <id> --kind <kind> --reason <text>`');
 	});
@@ -654,7 +654,7 @@ describe("markers", () => {
 			[
 				`${marker(revision, "verdict", "0123456789abcdef", secret, { round: 1 })}\nMelian reviewed \`aaaaaaaaaaaa\`: **passed**.`,
 				"No findings need attention.",
-				"<details>\n<summary>Verification and status</summary>\n\nmelian/review: success (Passed).\n\n</details>",
+				"<details>\n<summary>Verification and status</summary>\n\nThis review alone: success (Passed).\n\n</details>",
 			].join("\n\n"),
 		);
 	});
@@ -1031,7 +1031,7 @@ describe("a quiet review body", () => {
 		);
 		const body = bodyOf(dismissed);
 		expect(body).toContain("This review was cut to fit GitHub's limit");
-		expect(body).toContain("melian/review: success (0 findings, 70 dismissed).");
+		expect(body).toContain("This review alone: success (0 findings, 70 dismissed).");
 	});
 
 	it("lists dismissals that share a reason once, under the reason, and one with its own reason on its line", () => {
@@ -1184,7 +1184,7 @@ describe("an all-advisory review", () => {
 					"",
 					`Verification: ${verdict.verificationSummary()}; 0 refuted findings not posted.`,
 					"",
-					"melian/review: success (2 findings, none blocking).",
+					"This review alone: success (2 findings, none blocking).",
 					"",
 					"</details>",
 				].join("\n"),
@@ -1397,7 +1397,7 @@ describe("the status fold", () => {
 	it("keeps the status when a check's reason alone would fill the body, and caps the reason it shows", () => {
 		const body = bodyFor([{ name: "lens.design", status: "failed", reason: "r".repeat(65_000) }]);
 		expect(body.length).toBeLessThanOrEqual(maxBodyLength);
-		const status = body.split("\n").find((line) => line.startsWith("melian/review:"));
+		const status = body.split("\n").find((line) => line.startsWith("This review alone:"));
 		expect(status).toBeDefined();
 		expect(status!.length).toBeLessThan(400);
 		expect(status).toContain('`melian findings "#7"` shows it whole');
@@ -1417,7 +1417,7 @@ describe("the status fold", () => {
 		const at = (length: number) =>
 			bodyFor([{ name: "lens.design", status: "failed", reason: "r".repeat(length - fixed) }])
 				.split("\n")
-				.find((line) => line.startsWith("melian/review:"))!;
+				.find((line) => line.startsWith("This review alone:"))!;
 		expect([...description("r".repeat(200 - fixed))]).toHaveLength(200);
 		expect(at(200)).not.toContain("shows it whole");
 		expect(at(200)).not.toContain("…");
@@ -1428,7 +1428,7 @@ describe("the status fold", () => {
 		const caveats = Array.from({ length: 80 }, (_, index) => `${index} ${"c".repeat(1000)}`);
 		const body = bodyFor([{ name: "lens.correctness", status: "ran", level: "careful", caveats }]);
 		expect(body.length).toBeLessThanOrEqual(maxBodyLength);
-		expect(body).toContain("melian/review: success (Passed).");
+		expect(body).toContain("This review alone: success (Passed).");
 	});
 
 	it("keeps the whole fold when the limit would otherwise cut inside it", () => {
@@ -1436,7 +1436,7 @@ describe("the status fold", () => {
 		const body = bodyFor([{ name: "lens.correctness", status: "ran", level: "careful", caveats }], 900);
 		expect(body.length).toBeLessThanOrEqual(900);
 		expect(body).toContain(
-			"<summary>Verification and status</summary>\n\nmelian/review: success (Passed).\n\n</details>",
+			"<summary>Verification and status</summary>\n\nThis review alone: success (Passed).\n\n</details>",
 		);
 	});
 });

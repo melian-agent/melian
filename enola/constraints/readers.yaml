@@ -1,0 +1,33 @@
+components:
+  - name: review-readers
+    kind: dependency
+    match:
+      - packages/pipeline/src/recorded-round.ts
+      - packages/pipeline/src/settled-round.ts
+      - packages/pipeline/src/coverage-reader.ts
+  - name: review-writers
+    match:
+      - packages/pipeline/src/index.ts
+      - packages/pipeline/src/publish.ts
+      - packages/pipeline/src/review.ts
+rules:
+  - id: readers-no-execution
+    forbid: review-readers
+    to: review-writers
+    via: imports
+    because: "Keep direct imports of review and publication code out of readers so hosts can read stored evidence offline."
+  - id: readers-no-entrypoint
+    forbid: review-readers
+    to_name:
+      - "@melian-agent/cli"
+      - "@melian-agent/cli/*"
+      - "@melian-agent/github"
+      - "@melian-agent/github/*"
+      - "@melian-agent/pipeline"
+      - packages/pipeline/src/index.js
+      - packages/pipeline/src/publish.js
+      - packages/pipeline/src/review.js
+      - packages/cli/src/*
+      - packages/github/src/*
+    via: imports
+    because: "Import evidence helpers directly. Host packages and the pipeline entry point expose publication or execution."
