@@ -1104,11 +1104,14 @@ describe("planted text a review reported before it was cut off", slow, () => {
 		expect(await both(S, d)).toEqual(["success", 0]);
 		goto(then);
 		const landed = await round([final]);
-		const other = await round([await run([met("Another run")])]);
+		const other = await round([await run([met()])]);
+		const moved = { ...final.toJSON(), revision: final.revision!.replace(/^([0-9a-f]+)\.\..*$/, "$1..$1") };
 		goto(at);
 		expect((await both([...S, ...landed], d))[1]).toBe(0);
-		// Another run's report is its own, and the lines a false alarm was given for had fallen.
+		// The same words from another run, or from this one at another commit, are a report of their own.
 		expect((await both([...S, ...landed, ...other], d))[1]).toBe(1);
+		const elsewhere = SharedRecord.parse(moved as never, reviewPayloads);
+		expect((await both([...S, ...landed, elsewhere], d))[1]).toBe(1);
 	});
 
 	it("is answered with a finished review's report of the same text, by one dismissal", async () => {
