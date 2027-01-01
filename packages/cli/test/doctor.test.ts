@@ -5,13 +5,15 @@ import * as core from "@melian-agent/core";
 import * as githubProvider from "@melian-agent/github";
 import * as pipeline from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
-import { GitRecordStore } from "@melian-agent/state-git";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { GitRecordStore, TipSize } from "@melian-agent/state-git";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, onTestFinished, vi } from "vitest";
 import { gitIn, isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
 import { fakeGitHub, fakeState } from "../../github/test/fixtures/fake-github.ts";
+import { RecordRepository } from "../../state-git/src/repository.ts";
 import type { Io } from "../src/commands.ts";
 import { doctor } from "../src/doctor.ts";
 
+let fetched: MockInstance<RecordRepository["fetch"]>;
 let repo: string;
 let home: string;
 
@@ -31,7 +33,9 @@ beforeEach(() => {
 	vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
 	vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
 	// The origin below is GitHub's; the record store line has tests of its own against a local remote.
+	vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValue(new TipSize({ entries: 0, bytes: 0, listing: 0 }));
 	vi.spyOn(GitRecordStore.prototype, "strays").mockResolvedValue([]);
+	fetched = vi.spyOn(RecordRepository.prototype, "fetch").mockRejectedValue(new Error("no test here may fetch"));
 	const fallback = github();
 	fallback.login = "global-viewer";
 	vi.stubGlobal("fetch", fakeGitHub(fallback));
@@ -60,6 +64,7 @@ const outsideGit = () => {
 };
 
 afterEach(() => {
+	const origins = fetched.mock.calls.map(([url]) => url);
 	for (const each of outside.splice(0)) rmSync(each, { recursive: true, force: true });
 	vi.useRealTimers();
 	vi.unstubAllEnvs();
@@ -67,6 +72,9 @@ afterEach(() => {
 	vi.restoreAllMocks();
 	rmSync(repo, { recursive: true, force: true });
 	rmSync(home, { recursive: true, force: true });
+	// Doctor only warns of a fetch that fails, so a store method left unstubbed would pass, and ask GitHub on every run.
+	// A hook that throws stops the cleanup after it, so this comes last.
+	expect(origins, "doctor fetched; stub what it asked the record store").toEqual([]);
 });
 
 function github() {
