@@ -141,6 +141,8 @@ export interface WorkspaceAdapter extends CommandStarter {
 	unavailable(recipe: WorkspaceRecipe): Promise<string | undefined>;
 	/** Why no prepare command can run here, or `undefined` when one can. */
 	readonly unprepared: string | undefined;
+	/** Whether `reach` says all that prepare reaches now, so a prepare result may be kept, and a kept one used. */
+	readonly keeps: boolean;
 	/** Whether a command can outlive the Melian that started it, so a folder it may write waits for {@link left}. */
 	readonly outlives: boolean;
 	/**
@@ -415,7 +417,7 @@ export class Workspace {
 			build: builtBy("workspace"),
 		}).key;
 		// An install Melian cannot identify could be any build, so nothing it prepares is kept or reused.
-		const keep = options.keep !== undefined && install.identified ? options.keep : undefined;
+		const keep = install.identified && options.adapter.keeps ? options.keep : undefined;
 		if (keep !== undefined) {
 			// Looked at without following a link: a link at the name would be cloned as a link, and its target mounted.
 			const kept = await lstat(join(keep, key)).catch((error: NodeJS.ErrnoException) => {

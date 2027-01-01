@@ -335,6 +335,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 	// Prepare runs nothing under Docker until issue #1015, so no prepare network reaches anything.
 	readonly reach: NetworkReach = "none";
 	readonly unprepared = dockerReasons["prepare-unsupported"];
+	readonly keeps = true;
 	readonly outlives = true;
 	readonly #tool: string | undefined;
 	readonly #refusal: DockerRefusal | undefined;

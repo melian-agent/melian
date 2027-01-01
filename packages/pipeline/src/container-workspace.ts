@@ -155,6 +155,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	 */
 	readonly reach: NetworkReach = "internet-and-host";
 	readonly unprepared = undefined;
+	readonly keeps = true;
 	readonly outlives = true;
 	readonly #tool: string | undefined;
 	readonly #reason: string | undefined;

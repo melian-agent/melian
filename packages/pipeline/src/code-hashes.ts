@@ -182,7 +182,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/container-command.ts": "460c2ef7641ba99af1d5e1b81867eff766bc2ddd2098e511c71cb0732169bfa8",
 
-	"packages/pipeline/src/container-workspace.ts": "151666a9554ae9a20bbe172d10abf0c1435582abc30c8a243f9186714ed8ab17",
+	"packages/pipeline/src/container-workspace.ts": "f7566a0bbae1045500457849ca936e3220fd8ec03e6b2973ca661a82ff81e6b4",
 
 	"packages/pipeline/src/coverage-cache.ts": "51e98d40c06cb5eeaaad094d67f3d696686ad90fd498efc818e8a91fdb051fa3",
 
@@ -202,7 +202,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/docker-runsc.ts": "d409807dedcf34e0a66e3ab574b338862c31bfbcbef59e1b29b042b922efd07e",
 
-	"packages/pipeline/src/docker-workspace.ts": "ea17110d5d6198e277da9d452f26299416a0e8d7484d18e45332e88abe97a203",
+	"packages/pipeline/src/docker-workspace.ts": "ee8e19ee284d83be3183244c8d655b54335bcf66790f179062edcfc0aefbc542",
 
 	"packages/pipeline/src/enclosing-functions.ts": "0d41a19ef3051b3c1b8d3bdea23b4864e853ada094d1c65ec51f8e887366c67d",
 
@@ -286,7 +286,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
-	"packages/pipeline/src/sandbox-workspace.ts": "14552b668713071dce0a18ee633f4ddd5ded5ceffcb0523a3b6b309e7f990506",
+	"packages/pipeline/src/sandbox-workspace.ts": "a2dd3a1b5068c0ba7657155596fb4b72e4f850401a94b3b35c66c29262d05072",
 
 	"packages/pipeline/src/settled-round.ts": "3cab98515fa650e9e34156a9eb1bfc8530dce2f86092beb7a2d78a6a5c9eb1c4",
 
@@ -323,7 +323,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/workspace-sweep.ts": "2eac8fae029a7378b4df6736692376430a4a69eb2ce7c79966768295979cc9e5",
 
-	"packages/pipeline/src/workspace.ts": "425f4b35fbc77cb05fbd15da76cc33317cb66c0a5b431340da26ad72ef5e82f3",
+	"packages/pipeline/src/workspace.ts": "5ddfdd13f32af405881d97dde70db285fb040af26f0f6a7d367cc44945b9e17c",
 };
 
 export const producerModules: Readonly<Record<string, readonly string[]>> = {

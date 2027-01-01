@@ -60,6 +60,7 @@ class FakeAdapter implements WorkspaceAdapter {
 	reason: string | undefined;
 	// Why no prepare command can run, as an adapter with no network for one says.
 	unprepared: string | undefined;
+	keeps = true;
 	endFails = false;
 	script: Script = async () => ({ exitCode: 0, signal: null });
 
@@ -1386,6 +1387,22 @@ describe("prepare", { timeout: 60_000 }, () => {
 		await open({ recipe });
 		await open({ recipe });
 		expect(adapter.requests.filter((request) => request.reach !== "none")).toHaveLength(4);
+	});
+
+	it("neither keeps nor takes a kept result where the adapter says that none may serve again", async () => {
+		const keep = join(scratch, "unkept");
+		const prepares = () => adapter.events.filter((event) => event === "prepare").length;
+		const again = () => open({ keep, recipe: { image, prepare: ["npm ci"] } });
+		adapter.keeps = false;
+		await again();
+		expect([prepares(), existsSync(keep)]).toEqual([1, false]);
+		adapter.keeps = true;
+		await again();
+		await again();
+		expect([prepares(), readdirSync(keep).length]).toEqual([2, 1]);
+		adapter.keeps = false;
+		await again();
+		expect([prepares(), readdirSync(keep).length]).toEqual([3, 1]);
 	});
 
 	it("opens no prepare network for a kept result, and prepares again for another reach", async () => {

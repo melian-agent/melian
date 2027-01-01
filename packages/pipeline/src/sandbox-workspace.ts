@@ -619,8 +619,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		this.#read = read;
 		// One spelling of one list, so two that name the same hosts give a kept prepare result one key.
 		this.#hosts = [...new Set(options.hosts)].sort();
-		this.reach =
-			this.#hosts.length === 0 ? "none" : `hosts ${this.#hosts.join(", ")}${namesProxy() ? " through a proxy" : ""}`;
+		this.reach = this.#hosts.length === 0 ? "none" : `hosts ${this.#hosts.join(", ")}`;
 		this.unprepared = this.#hosts.length === 0 ? noPrepareHosts : undefined;
 		this.#sandbox = options.sandbox ?? new RuntimeSandbox();
 		this.#host = host;
@@ -657,6 +656,12 @@ export class SandboxAdapter implements WorkspaceAdapter {
 								? listed.refused
 								: (options.sandbox ?? new RuntimeSandbox()).unavailable();
 		return new SandboxAdapter(kind, reason, sorted, options, host, "paths" in listed ? listed.paths : []);
+	}
+
+	// Through a proxy of this machine's own, which host leads where is for that proxy and `NO_PROXY` to say, and not for
+	// `reach`. Asked as prepare starts, since the host can set one at any time.
+	get keeps(): boolean {
+		return !namesProxy();
 	}
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {

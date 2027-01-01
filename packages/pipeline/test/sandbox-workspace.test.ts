@@ -1302,28 +1302,29 @@ describe("SandboxAdapter.start", () => {
 			]);
 		});
 
-		// Behind one, sandbox-runtime refuses no name that leads to this machine, so its result may hold what this machine served.
-		it.each(proxies)("names another reach where this machine has the proxy of %s", (name) => {
+		// Behind one, sandbox-runtime refuses no name that leads to this machine, so a result may hold what it served. The
+		// host can set one after the adapter is made, and sandbox-runtime reads it only as a session starts.
+		it.each(proxies)("keeps no result where this machine has the proxy of %s, whenever it was set", (name) => {
+			const { found } = adapter([], { hosts });
+			expect(found.keeps).toBe(true);
 			vi.stubEnv(name, "http://proxy.example:3128");
-			expect(adapter([], { hosts }).found.reach).toBe(`${reach} through a proxy`);
-			expect(adapter().found.reach).toBe("none");
+			expect([found.keeps, found.reach]).toEqual([false, reach]);
 		});
 
 		it("ends a command that still runs when prepare closes, and says so when it cannot", async () => {
 			const stuck = new FakeProcess();
 			stuck.dies = false;
-			const processes = [new FakeProcess(), stuck];
-			const { sandbox, scope } = await preparing({ next: () => processes.shift()!, grace: 1 });
-			const first = scope.start(request({ reach }), () => {});
+			const { sandbox, scope } = await preparing({ next: () => new FakeProcess(), grace: 1 });
+			const both = [scope.start(request({ reach }), () => {}), scope.start(request({ reach }), () => {})];
 			await tick();
 			await scope.close();
-			expect(sandbox.calls).toContain("end pass-1");
-			await expect(first.wait()).rejects.toThrow("the command never started");
+			expect(sandbox.calls).toEqual(expect.arrayContaining(["end pass-1", "end pass-2"]));
+			for (const each of both) await expect(each.wait()).rejects.toThrow("the command never started");
 			const again = await preparing({ sandbox, next: () => stuck, grace: 1 });
 			again.scope.start(request({ reach }), () => {});
 			await tick();
 			await expect(again.scope.close()).rejects.toThrow("the sandbox did not exit after 3 kills");
-			expect(sandbox.calls).toContain("end pass-2");
+			expect(sandbox.calls).toContain("end pass-3");
 		});
 
 		it("gives each prepare command a pass of its own, ended with it, and a later command none", async () => {
