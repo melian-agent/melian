@@ -1698,12 +1698,15 @@ describe("SandboxAdapter.start", () => {
 	});
 
 	it.each([
-		["the temporary folder", "scratch"],
-		["a folder above it", "."],
-	])("opens no workspace that reads %s", async (_, read) => {
+		["the temporary folder", "scratch", "scratch"],
+		["a folder above it", ".", "scratch"],
+		["the folder its scratches are in, where the copies are in another", "scratch", "copies"],
+		["the folder its copies are in, where the scratches are in another", "copies", "copies"],
+	])("opens no workspace that reads %s", async (_, read, temporary) => {
 		const path = join(root, read);
+		mkdirSync(join(root, "copies"));
 		const { found } = adapter([path]);
-		vi.stubEnv("TMPDIR", join(root, "scratch"));
+		vi.stubEnv("TMPDIR", join(root, temporary));
 		expect(await found.unavailable(recipe)).toBe(
 			`the workspace reads ${path}, which holds the files of every other workspace`,
 		);
