@@ -1,0 +1,440 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "0755131560ccfcc43d79c1cd933624ae8940eb36",
+		"head": "d01c7228bb78d67eff9a861de7daf50573e1adeb"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/probe.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "e9fab575a333cddd59e336a7ac9af048d5753447e4c3916cd7895800f887b329",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 263,
+			"column": 35,
+			"endLine": 263,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "09e219ad12fbbe1d4538315a5053b8430489774810dc9480a3ae5a6ad383d280"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 773,
+			"column": 43,
+			"endLine": 780,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "914a851c42e13fa4214b348e81f53de97478a55b48a513f54583bbc43fa5d1e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 774,
+			"column": 5,
+			"endLine": 777,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8b312d25209c93d2dc38aeab7efea6b75aa3acfcfdffa9f3c11f88de9de46bb0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 775,
+			"column": 2,
+			"endLine": 775,
+			"endColumn": 35,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "17012e3f32165c65cd028fcc9a1ad3a34fc037cd95431f8428fbd9fb30e79238",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 776,
+			"column": 9,
+			"endLine": 776,
+			"endColumn": 13,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fba34525f50078bd86d3bdaa580aca99102119f9a8d9ae60190d7c4524160284",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 777,
+			"column": 9,
+			"endLine": 779,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "26f7a1735cc62df8fd6d3944bf747e9856a869d6b98a60b6d9222b942ed6a08d",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The function then returns undefined, and its one caller asks only whether the answer is false."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 778,
+			"column": 9,
+			"endLine": 778,
+			"endColumn": 14,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "84c4cb8a9fe4ea68bf1e72d6d61dd6636ee9f29b97effd2852ef18c82c21f229",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 783,
+			"column": 55,
+			"endLine": 783,
+			"endColumn": 86,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "41eaf3138517078b9408a50e8e1ecb8fd9dbd46eb0b39f99b970f576509e767e"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 849,
+			"column": 6,
+			"endLine": 849,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4eced26fd2b68fde572355641ebd2e129e0eaebffdbb579957bcdd734114d79c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 849,
+			"column": 6,
+			"endLine": 849,
+			"endColumn": 64,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "be6ef0c0cedd6a3aad8d516d2cfa77133a9abdf522b1618181bd43979cc6c228",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 849,
+			"column": 6,
+			"endLine": 849,
+			"endColumn": 64,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.platform === \"linux\" || !executable(this.#bubblewrap)",
+			"status": "generated",
+			"id": "8570740ac22826d699c8b1b24960892395fe37b8af6920c98a8a991b5cfdfa9e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 849,
+			"column": 6,
+			"endLine": 849,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2194fbe283c4607dba43fd5b60c349f78dab31b5b7662755ca5853e767e9436c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 849,
+			"column": 6,
+			"endLine": 849,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.platform !== \"linux\"",
+			"status": "generated",
+			"id": "b9c809799b7f06c77a7a3a2f39af479d068ccaa2e95a2e35300d46fdd2c65a1e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 849,
+			"column": 24,
+			"endLine": 849,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a96a8ff1dbbe15c5641f2c659878413adadecb7c6030a43a1ba5a401749e7fc6"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 849,
+			"column": 35,
+			"endLine": 849,
+			"endColumn": 64,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "executable(this.#bubblewrap)",
+			"status": "generated",
+			"id": "7a43fe7625fbbf6de29ff32e101c36a220d84640136a6da67dff5447ae6d74dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"refuses Linux without unshare, before asking sandbox-runtime, and never needs it on macOS"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 850,
+			"column": 10,
+			"endLine": 850,
+			"endColumn": 110,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "68ddad71788d7a952e7b223b4c83306ccdc7605ee9f087537797891fecb311ca"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 875,
+			"column": 9,
+			"endLine": 875,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "52713a9125d2deaa1a414fb699dc5b7ba389f5e8c661d75efb7928dcf1727624",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 875,
+			"column": 9,
+			"endLine": 875,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "51ee64828a4d5c8c6ca12c63b50056279c48a10836817968138501a09a61317f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 875,
+			"column": 9,
+			"endLine": 875,
+			"endColumn": 34,
+			"mutatorName": "EqualityOperator",
+			"replacement": "this.platform !== \"linux\"",
+			"status": "generated",
+			"id": "6572536907e280cb7f77c97d8017ef34a8eeaa3360d63d726fa967159ee69adb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 875,
+			"column": 27,
+			"endLine": 875,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c24094e3da49df51d103928da700a79313ae54241ae6d8ddafc53ce14a1b7d5a"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 875,
+			"column": 37,
+			"endLine": 875,
+			"endColumn": 68,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8a0108483f7724dc47fae2d7326ac934e2e785ffcfda09faa94de438aad192b0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/probe.test.ts",
+					"path": [
+						"RuntimeSandbox",
+						"gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 21,
+	"omitted": 0,
+	"unmutated": [
+		{
+			"file": "packages/pipeline/bin/bwrap-without-keyrings",
+			"reason": "no mutation adapter handles this language"
+		}
+	]
+}
