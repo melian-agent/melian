@@ -1509,3 +1509,46 @@ it("counts a model set on a lens alone", async () => {
 	expect(stdout).toContain("heavy:");
 	expect(stdout).not.toContain("No model configured");
 });
+
+describe("review setup evidence", () => {
+	it.each([
+		["static.tsc", "static.mutation"],
+		["static.mutation", "static.tsc"],
+	])("uses %s from the selected stage instead of %s from full", async (selected, other) => {
+		writeFileSync(
+			join(repo, "melian.yaml"),
+			`stages: { pull-request: audit }
+tiers: { full: [${other}], audit: [${selected}] }
+static: { mutation: { enabled: true } }
+`,
+		);
+		const { stdout } = await run(github());
+		const setup = stdout.split("\n").filter((line) => /^warn +setup +static\./.test(line));
+		expect(setup).toEqual([expect.stringContaining(selected)]);
+	});
+	it.each([true, false])(
+		"preserves the exit code on a failed project lookup with decision provider %s",
+		async (configured) => {
+			if (configured) writeFileSync(join(repo, "melian.yaml"), "decisions: { provider: clef }");
+			vi.spyOn(pipeline, "missingTscProject").mockImplementation(async (_, project) => {
+				expect(project).toBe("tsconfig.json");
+				throw new Error("project unreadable\n\u001b[31m");
+			});
+			const { status, stdout } = await run(github());
+			expect(status).toBe(configured ? 1 : 0);
+			expect(stdout.includes("decisions.provider")).toBe(configured);
+			expect(stdout).toMatch(/^warn +setup +project unreadable\\u000a\\u001b\[31m$/m);
+		},
+	);
+	it.each(["./packages/app/tsconfig.json", "packages/app/../app/tsconfig.json"])(
+		"recognises an existing project at %s",
+		async (project) => {
+			mkdirSync(join(repo, "packages/app"), { recursive: true });
+			writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
+			writeFileSync(join(repo, "melian.yaml"), `static: { tsc: { project: ${project} } }`);
+			const { stdout } = await run(github());
+			expect(stdout).toContain("No model configured");
+			expect(stdout).not.toContain("static.tsc will skip");
+		},
+	);
+});
