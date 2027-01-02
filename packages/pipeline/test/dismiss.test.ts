@@ -1041,6 +1041,23 @@ describe("recording a dismissal", () => {
 			expect(write).toHaveBeenCalledOnce();
 		});
 
+		it("says the verdict was not decided again when a later write took away all it dismisses", async () => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const at = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const { items } = await tx.doc(FindingsDocument, root.id);
+				for (const id of ids) items[id]!.sightings[at] = {};
+			}, context);
+			// The verdict of before the write is the one read back.
+			vi.spyOn(harness, "resume").mockImplementation(() => {});
+			vi.spyOn(harness, "waitForTask").mockResolvedValue({
+				state: { status: "terminal", outcome: { status: "completed", result: "recorded" } },
+			} as never);
+
+			await expect(dismissAll(harness, ids)).rejects.toMatchObject({ code: "adjudicationFailed" });
+		});
+
 		it("asks nothing of its own verdict about a finding only another store holds, answers given or not", async () => {
 			const { harness, ids } = await two();
 			const elsewhere = { id: unknown[0]!, elsewhere: true };

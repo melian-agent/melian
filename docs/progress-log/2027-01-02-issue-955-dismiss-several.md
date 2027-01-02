@@ -31,6 +31,15 @@ Codex, a GitHub round, a round on the branch's own build and the review of recor
 - **A store in a folder that stops half way can need a third run** before this machine decides its own verdict. The decision now says so, and where `--head` compares without a store.
 - **`melian dismiss` read the pull request twice** ([issue #918](https://github.com/melian-agent/melian/issues/918)'s check found it). It now answers for the version it read first.
 
+## What the next round found
+
+The owed round at 07da4650d passed, with seven findings to acknowledge. One was the `AGENTS.md` sentence the maintainer had read. Three were one defect.
+
+- **A finding left to another store failed the whole batch**, when a caller of `recordDismissals` gave no store's answer for it. The dismissals had landed. The CLI always gives one.
+- **The command printed for planted text wrote a line break in a reason as `\u000a`.** It now prints the reason on one line.
+- **`--head` without a store had a test for `removed` alone.** Another kind has one now.
+- **A round's comment that says why the round counts for nothing could pass GitHub's limit**, and so not post. It now leaves out what the shared records decided, and keeps the reason.
+
 ## Proof
 
-[The inventory](2027-01-02-issue-955-dismiss-several-mutants.json) claims 410 mutants in the four files that guard trust or durability: `commands.ts`, `shared-dismissal.ts` and `main.ts` in the CLI, and `dismiss.ts` in the pipeline. Each ran against one named test, which passed first on the unchanged code. 407 were killed and 3 are equivalent. 403 of the 407 died at 2d715c59c. The other four, all in what the command says of planted text, died at 3e59e0fdb, once two tests asserted it. Merging `main` after that changed none of the four files.
+[The inventory](2027-01-02-issue-955-dismiss-several-mutants.json) claims 419 mutants in the four files that guard trust or durability: `commands.ts`, `shared-dismissal.ts` and `main.ts` in the CLI, and `dismiss.ts` in the pipeline. Each ran against one named test, which passed first on the unchanged code. 416 were killed and 3 are equivalent. Most ran at 2d715c59c, and each line changed since ran again after its change. Merging `main` changed none of the four files.
