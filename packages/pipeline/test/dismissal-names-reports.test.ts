@@ -2,6 +2,7 @@
 // its first draft, under the names they had then.
 import { rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
+import * as core from "@melian-agent/core";
 import {
 	ChangesetError,
 	canonicalHash,
@@ -44,6 +45,12 @@ import {
 	verify,
 } from "./fixtures/naming-dismissals.ts";
 import { commit, gitIn } from "./fixtures/repo.ts";
+
+// Git, spied on and run as it is, so a test can see what it was asked.
+vi.mock("@melian-agent/core", async (original) => {
+	const actual = await original<typeof core>();
+	return { ...actual, git: vi.fn(actual.git) };
+});
 
 let repo: string;
 beforeEach(async () => {
@@ -1308,6 +1315,19 @@ describe("what a second attack found in the built reader", slow, () => {
 			["is put back, whichever it is", { "src/guard.ts": thirty("g") }, ["b.ts", "c.ts"]],
 		])("lapses once a file beside the code %s", async (_, files, shown) => {
 			expect(await after(() => commit(repo, files), shown)).toBe("not-reviewed");
+		});
+		it("gives git what time is left to list the files a dismissal was made on", async () => {
+			const S = await sighted();
+			const d = (await dismiss(S, finding()))!;
+			const set = RecordSet.of([...S, recordOf(d)], { counts: everyRecordCounts, payloads: reviewPayloads });
+			const given = async (late: number) => {
+				vi.mocked(core.git).mockClear();
+				const times = [0];
+				await PresentChange.read(await change(), set, { clock: () => times.shift() ?? late });
+				const calls = vi.mocked(core.git).mock.calls.filter(([, args]) => args.includes("diff-tree"));
+				return calls.map(([, , options]) => options?.deadlineMs);
+			};
+			expect([await given(0), await given(59_000), await given(61_000)]).toEqual([[60_000], [1_000], [1]]);
 		});
 		it("lapses once the change gains a file", async () => {
 			expect(await after(() => commit(repo, { "new.ts": "n\n" }), ["b.ts", "c.ts", "src/guard.ts", "new.ts"])).toBe(
