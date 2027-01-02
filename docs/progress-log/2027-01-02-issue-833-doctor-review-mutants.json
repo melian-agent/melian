@@ -1,0 +1,2532 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "8444c34b14b043687ef4ea44b6bd5d5045052d5f",
+    "head": "69588bbeb664cd12e8cb84bd17456560572f2f0c"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/credentials.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "391f773a5a47a6554291e1ac3e7e51e9b2582c535511f051c0979a6aa9adba12",
+  "mutants": [
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 86,
+      "column": 36,
+      "endLine": 86,
+      "endColumn": 43,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "b1c73e9f6da1b556d63eb3a5342bbf27fbcc97326e75aa10d14ff324c44cc22e"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 87,
+      "column": 14,
+      "endLine": 87,
+      "endColumn": 24,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "supported",
+      "status": "generated",
+      "id": "4ba35c4acdc6780fe95d2be728fa539a1dec92b65c1ddde792c82c20111a0325"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 88,
+      "column": 4,
+      "endLine": 88,
+      "endColumn": 34,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "bfff6f4bf0a296ded29a53a6363dbdc0ac6bc2be81b8eece513fc6ef18083794"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 90,
+      "column": 5,
+      "endLine": 90,
+      "endColumn": 7,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f15f7341ee8a58f50fc652e833b4868fa0ba9dd28e6061ef9dd0fd34e94456ca"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 91,
+      "column": 5,
+      "endLine": 91,
+      "endColumn": 47,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "265bb03928d02803b0086aefb9a6f78ddb01e6c15fd7c1779a6b66628d8b7470"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 94,
+      "column": 9,
+      "endLine": 94,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "b9ac14c5a1f959c0a2042cd3f6e712e4991a6be26b150aba8580e3ce12d78e7c"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 94,
+      "column": 9,
+      "endLine": 94,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "acba0d10c913c9688b66b6532a0cc2235d25740298ee5481d70b332380875d4e"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 94,
+      "column": 9,
+      "endLine": 94,
+      "endColumn": 32,
+      "mutatorName": "LogicalOperator",
+      "replacement": "supported || attrSource",
+      "status": "generated",
+      "id": "7682a71094320a54c00a69e9265ca2749b64cfe0d101a0960cc30d5911d6ccd9"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 94,
+      "column": 35,
+      "endLine": 94,
+      "endColumn": 39,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "9fed694655cd66e8b970b76d80639b6afb44d88be1ae467853981bd2885f5bad"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 94,
+      "column": 42,
+      "endLine": 94,
+      "endColumn": 48,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "baf52d6435917312eeaef5dda75ae71db336be6fbc7c177a49ebea670672d96a"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 95,
+      "column": 10,
+      "endLine": 95,
+      "endColumn": 88,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "c89ad79c96be45f8510cb2f32d708678b4fd1d5ee5904c4298139619ed4e82dc"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 95,
+      "column": 52,
+      "endLine": 95,
+      "endColumn": 63,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "fa634cd5d75c5d14e84bd00886326aeda91abb86be240fef59b6cc23a5ee1be5"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 95,
+      "column": 66,
+      "endLine": 95,
+      "endColumn": 79,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4163adf2648a65f0c7d280393b1625e17a22d5556989eafc43b464f858658b79"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 99,
+      "column": 107,
+      "endLine": 116,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "03f8a5dff35405e2225ad65cbeb088f2965e44ecac1a3a760ab3b7d0dd01a7a7"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 102,
+      "column": 50,
+      "endLine": 115,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "fd631163a382e4dee327e83b3b4e3b5fc8f1a998855710f4d5d6362d9841412c"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 103,
+      "column": 15,
+      "endLine": 103,
+      "endColumn": 28,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "138099bdf36562726c2c97a605d3191da50e7c751a57e25cef8d2f89c62603df"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 104,
+      "column": 6,
+      "endLine": 104,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "06ba5b55d307081f3d5f8a87cea58125039f3b5c4a5969f19d93a3cd4c9c2fc4"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 104,
+      "column": 6,
+      "endLine": 104,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "f6b469e4bf6e436bc34c2f242161b7651e45d67b70dd853a74d2079c2eaf54c7"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 104,
+      "column": 6,
+      "endLine": 104,
+      "endColumn": 32,
+      "mutatorName": "EqualityOperator",
+      "replacement": "typeof expiry !== \"string\"",
+      "status": "generated",
+      "id": "5492d85eaa5bc9c80ef0b7dc702bef10ee0115637760b6339c9252b862525e96"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 104,
+      "column": 24,
+      "endLine": 104,
+      "endColumn": 32,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4e1693e48b2b9493ecd381668cdb6f0ec4bb0435ee01a8d620d06a379d993725"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 104,
+      "column": 41,
+      "endLine": 104,
+      "endColumn": 112,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "a6287fca8506f6ce168544a8afb88860a6e8d35f687f1083b17d504ef795b385"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 104,
+      "column": 56,
+      "endLine": 104,
+      "endColumn": 62,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8b0b943fbccfd5ec8b6d1a0c14f91ea5babc76b59f5fbee947c9bdd98314d075"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 104,
+      "column": 72,
+      "endLine": 104,
+      "endColumn": 110,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "a6e15231b1dc67e253e8844c2485907468b04324470b32cd2dc916e76db21799"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 105,
+      "column": 15,
+      "endLine": 105,
+      "endColumn": 27,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "expiry + now",
+      "status": "generated",
+      "id": "e142c4dd7808b13d49571da361123c73cb8095815be090a31c8e5dbf839241b7"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 106,
+      "column": 29,
+      "endLine": 106,
+      "endColumn": 52,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "Math.abs(left) * 60_000",
+      "status": "generated",
+      "id": "89e2b8e9ba322c47c428e993c48c081f9347f2ca58dfa40d45b2c17a9cc34656"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 107,
+      "column": 19,
+      "endLine": 107,
+      "endColumn": 66,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "db9b18322a7a39e07d80a6e46e0fd16de751a3f870571e09985daa3046313d7a"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 107,
+      "column": 33,
+      "endLine": 107,
+      "endColumn": 45,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "minutes * 60",
+      "status": "generated",
+      "id": "df00822f7513b39c7f5b9112f4598d24e099a16d57cbc10c37f64557d267b3cf"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 107,
+      "column": 51,
+      "endLine": 107,
+      "endColumn": 63,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "minutes * 60",
+      "status": "generated",
+      "id": "97169a08d9c14d1044d7d7b96d9b4a754a276e7ceed55cb2e7ada4596751b4f1"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 108,
+      "column": 54,
+      "endLine": 108,
+      "endColumn": 61,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "301bec0b5132d3899679f310476721337a3f2503d40cc0f24a54d8e42a0fd465"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 108,
+      "column": 63,
+      "endLine": 108,
+      "endColumn": 66,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4600ffe102a4274e8158c1efbf9c907edcbf9d012cb6830f1dbcf54ac57580ca"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 109,
+      "column": 9,
+      "endLine": 114,
+      "endColumn": 3,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "c534dc91672711a49f0fb322c022d2782715e47bf4edfdc1ec96567ac8e1d7d0"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 111,
+      "column": 10,
+      "endLine": 111,
+      "endColumn": 30,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "12e90f34e7d3f876283de444194600026e7fca92b307a97405d11c59dc3fe9c5"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 111,
+      "column": 10,
+      "endLine": 111,
+      "endColumn": 30,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "2dd0282a64aa1a33c54f92b9d3862e8f543c9efa80e32913902bbb5f92300681"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 111,
+      "column": 10,
+      "endLine": 111,
+      "endColumn": 30,
+      "mutatorName": "EqualityOperator",
+      "replacement": "left <= 48 * 3600_000",
+      "status": "generated",
+      "id": "ec8d2c3cfcf77434a29f2dab1f7b0ca537015594aadb6ae5d94474545a77865a"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 111,
+      "column": 10,
+      "endLine": 111,
+      "endColumn": 30,
+      "mutatorName": "EqualityOperator",
+      "replacement": "left >= 48 * 3600_000",
+      "status": "generated",
+      "id": "eef80216e737d4dec8f4aa01582272f13201c6aeb4824c67c0e351fb4a62f282"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 111,
+      "column": 17,
+      "endLine": 111,
+      "endColumn": 30,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "48 / 3600_000",
+      "status": "generated",
+      "id": "41aad5094b9012720ccd1e098af5ee52be106b5d87e90eae65802412e806709f"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 111,
+      "column": 33,
+      "endLine": 111,
+      "endColumn": 39,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "294ab6b467c701fc5ec8f82d6e515270be1a217ebf15703c741ccff67d9932a9"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 111,
+      "column": 42,
+      "endLine": 111,
+      "endColumn": 46,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "66cc72af8d3a308eeb79bcd5b9555bed63bc59d11fbb5d388ad34859d6c06f79"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 113,
+      "column": 4,
+      "endLine": 113,
+      "endColumn": 12,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "6eac54c8cd90469aaf83323226f070d3bf60e3cf891c740f192b5c775dacd65d"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 113,
+      "column": 4,
+      "endLine": 113,
+      "endColumn": 12,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b316b962f06e783dd3ae80767ed8b5321ce8dde627099cdb6de87dda5f8aaf88"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 113,
+      "column": 4,
+      "endLine": 113,
+      "endColumn": 12,
+      "mutatorName": "EqualityOperator",
+      "replacement": "left >= 0",
+      "status": "generated",
+      "id": "aff62637541e31ac1cf93259cd90edc8d0ba1f60680617a13ee097de23dc7b8d"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 113,
+      "column": 4,
+      "endLine": 113,
+      "endColumn": 12,
+      "mutatorName": "EqualityOperator",
+      "replacement": "left <= 0",
+      "status": "generated",
+      "id": "7f7a60e299e7214f63c34f20bed27293001061feebcf4399021389d84769a00e"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 113,
+      "column": 15,
+      "endLine": 113,
+      "endColumn": 61,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "df934c7ca128bc7951474b5409f4b06411ecbe126371f184e5d4d4aaf5ce9556"
+    },
+    {
+      "file": "packages/cli/src/doctor.ts",
+      "line": 113,
+      "column": 64,
+      "endLine": 113,
+      "endColumn": 109,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "93cfac3fcd684a78f24b134a0f9cfcd8262c43b57c62239e5c7e7829957a1146"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 195,
+      "column": 41,
+      "endLine": 195,
+      "endColumn": 107,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "b2f0db155ee51288ca494ac2533463015f63e9319b3297e0c476017f38a51a6a"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 76,
+      "column": 80,
+      "endLine": 96,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "dd07c16e0792cead4fab80a3e7e3e6a4d87939b450b378dd06b10780ad95bba4",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 77,
+      "column": 64,
+      "endLine": 77,
+      "endColumn": 66,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "a2357dbe988f180d28c85bc54efbefd69aa3b14cb39c52c22ba862b86838a074",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 78,
+      "column": 55,
+      "endLine": 87,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "0169c085d19d720af5fda99b2c7663cb1fe36ff49d7caee0b70860ae420985f0",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 79,
+      "column": 7,
+      "endLine": 79,
+      "endColumn": 34,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "f60a96b9ac26643527a333583a21bbf7ff0becd537bf0fcfe66039d14b3a665f",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 79,
+      "column": 7,
+      "endLine": 79,
+      "endColumn": 34,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "2e22409da713cdc377c206d8740e8a5ab9eacf2c2f7bb28711f887b47ede7ca9",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 79,
+      "column": 7,
+      "endLine": 79,
+      "endColumn": 34,
+      "mutatorName": "EqualityOperator",
+      "replacement": "provider === \"openai-codex\"",
+      "status": "generated",
+      "id": "bee9554909b14dc96ccd51034378d5405c538e7e4593d70370ffb9b4f209d219",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 79,
+      "column": 20,
+      "endLine": 79,
+      "endColumn": 34,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "11ccda28b46971cf3fd2eba66bb0a916b765ed1e8470485c808a01d64ec607e9"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 80,
+      "column": 30,
+      "endLine": 80,
+      "endColumn": 50,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "b68e319902f9d56edac347276cbcf9fba8d8f3e3929e981d22ab5dc31dc64dee"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 81,
+      "column": 7,
+      "endLine": 81,
+      "endColumn": 31,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "7ce70ba2ee16ac956f738048569bbdc409fb32f1d20b7b07c6ca6c2b2bd4a682",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 81,
+      "column": 7,
+      "endLine": 81,
+      "endColumn": 31,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "11817a10cbdd85cfeecef192c215dc1844235da4e71db218ea212915f7b85ef0",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 81,
+      "column": 7,
+      "endLine": 81,
+      "endColumn": 31,
+      "mutatorName": "EqualityOperator",
+      "replacement": "value.kind !== \"command\"",
+      "status": "generated",
+      "id": "42c82883aa842104618de1a0021ee84b2e4e5dd2c6c5f3e4270918281c818e32",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 81,
+      "column": 22,
+      "endLine": 81,
+      "endColumn": 31,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f32d77752b60903969c3ab8ff37240edefcd8b8b8667d01ac74ebb2f53bfe126"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 81,
+      "column": 33,
+      "endLine": 84,
+      "endColumn": 4,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "7c3a84396145d0f40a8d28a9198a92642cbd2091e7ef5df2c6a9d97f5132ad3e",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 82,
+      "column": 16,
+      "endLine": 82,
+      "endColumn": 72,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "20330d566118e34b07bdee07fa9794eb2b5efc2ec877106f15119b2bcff63ca0",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 82,
+      "column": 34,
+      "endLine": 82,
+      "endColumn": 70,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "9878a093315ba4116f1ae3896beb4d20c7775d213860872f4c4db6625ad195ee"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 85,
+      "column": 17,
+      "endLine": 85,
+      "endColumn": 41,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "23ef20bf5a751845e64c5914d5dc8fac226bd7ad637154ba947370f25c8c8e38",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 85,
+      "column": 17,
+      "endLine": 85,
+      "endColumn": 41,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "9e3e75a2ebd82f5a89465bb53b747f1ec5d8f90a4f5557e070db5957e6f78e76",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 85,
+      "column": 17,
+      "endLine": 85,
+      "endColumn": 41,
+      "mutatorName": "EqualityOperator",
+      "replacement": "value.kind !== \"literal\"",
+      "status": "generated",
+      "id": "abfc744d5f871c51adc3177230c4ab9e0a12332cea8738f10c1ac520fa5f1f22",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 85,
+      "column": 32,
+      "endLine": 85,
+      "endColumn": 41,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "e6f4d41009a6dc390a942b07fc4d053a444c64454fdf131ddb79257eec394b59"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 85,
+      "column": 56,
+      "endLine": 85,
+      "endColumn": 113,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "4f93062b20e01182ebfb7fdc6018cb348f6bc2dcf65bebe4cee3adc284a0b75a",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 85,
+      "column": 56,
+      "endLine": 85,
+      "endColumn": 113,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "22268a73859d0f4d17d0336312dec91e5c3f5c90850a4b0a6dee647198065a6d",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 85,
+      "column": 56,
+      "endLine": 85,
+      "endColumn": 113,
+      "mutatorName": "LogicalOperator",
+      "replacement": "Object.hasOwn(env, value.variable) || env[value.variable]",
+      "status": "generated",
+      "id": "26b19237e972e66371fa25274e7a43bb4505dca66e7dcf44fbcb85dfe6c815ad",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 86,
+      "column": 15,
+      "endLine": 86,
+      "endColumn": 101,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "0c121ee4e3bb4c2c6d472e2561e15ed37b2d4c737da707c25c8917235b62d4ba",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 86,
+      "column": 62,
+      "endLine": 86,
+      "endColumn": 99,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "857ab164f50a056985d957a9a4745e22730517e6fcdd6ca9038c4c95b7a01648"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 88,
+      "column": 6,
+      "endLine": 92,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "c5a19db1adbadcd77b213512477a0da756e03bf0e200decdf1d9b3ac2bf104c2",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 90,
+      "column": 37,
+      "endLine": 90,
+      "endColumn": 51,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "6763e9276aacb5f39fc5a477affa2463be9e8ddc7ea36879ca750df2a967199f"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 91,
+      "column": 7,
+      "endLine": 91,
+      "endColumn": 30,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "824e02e5efeb54c5980e7b8ff849d95257828e682b4a7752d38dc56a24d9d7a5",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 91,
+      "column": 7,
+      "endLine": 91,
+      "endColumn": 30,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "7b2988acbb8ca849f861f3231bd9952c844ed1dcf504ebf5626315823161a056",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 91,
+      "column": 7,
+      "endLine": 91,
+      "endColumn": 30,
+      "mutatorName": "EqualityOperator",
+      "replacement": "login?.type !== \"oauth\"",
+      "status": "generated",
+      "id": "b4f928936337bf276b1aa1ea5dc593a61e3828b384c5f2a55ba6476c2745409e",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 91,
+      "column": 7,
+      "endLine": 91,
+      "endColumn": 18,
+      "mutatorName": "OptionalChaining",
+      "replacement": "login.type",
+      "status": "generated",
+      "id": "a6f151b089d017d72ade230308c827c44133f0c158777c6fad4f2c4ad3b2f5d5",
+      "survivorClasses": [
+        "optional-chain"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 91,
+      "column": 23,
+      "endLine": 91,
+      "endColumn": 30,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "c7f9bcccb704cac4da6a256ca2311f976bfbec6f2a17b22e3ab0568e06fdceb4"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 91,
+      "column": 44,
+      "endLine": 91,
+      "endColumn": 95,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "6b9f099733f83e8443921c8cd80b1dca25f2e0879a33c769a24779d8d11eb0de",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 91,
+      "column": 54,
+      "endLine": 91,
+      "endColumn": 58,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "c220d52df8b702a3df69debcc3b98daf01799a5335f9347d8e6414a108079531"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 92,
+      "column": 10,
+      "endLine": 94,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "6929f414567d1d9223dcb63e9654f047b0ce95509f80879075339c9c76b2414a",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 93,
+      "column": 15,
+      "endLine": 93,
+      "endColumn": 65,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "cdd2368551903c9edcc10e7aad74093696abd9832579d9e8c065d7640e8f7ac7",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 93,
+      "column": 25,
+      "endLine": 93,
+      "endColumn": 29,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "fe7116fb54d44c86b8abd983573ee09db981d4cad45d65ff19a70c7b9b3ab445"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 93,
+      "column": 39,
+      "endLine": 93,
+      "endColumn": 63,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "959f925c353717492e42d4ebe540f63dc6736e0a4a205d95483b831e09e76e9d"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 201,
+      "column": 55,
+      "endLine": 210,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "4ae09e9c1954436f3ffa7ce526022c93d9e11e2a2ca72b2c7cb0db08e2f06767",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 202,
+      "column": 5,
+      "endLine": 207,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "602cefc0dd24b205c7e9ce1fefe209eb16b90eeea8434d05655b51e2875704f3",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 203,
+      "column": 58,
+      "endLine": 203,
+      "endColumn": 69,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "70552437d73a6add9c0bc1cd42d04c2b7f5d686cd2ea7063846616d551bc6203"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 203,
+      "column": 80,
+      "endLine": 203,
+      "endColumn": 86,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "2ed900dbd3228790f44a5570829d6cf12cd10098703988833ed27cdd01225af6"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 6,
+      "endLine": 204,
+      "endColumn": 107,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "00a7fcb5a77037e2778007d22c72d3ccdae9154bbe8dba73aa19ff9f14554fcf",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 6,
+      "endLine": 204,
+      "endColumn": 107,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "1094f699af3032f0d3f04595954e8f9532d6c1737990ca592f345c1a2ba68070",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 6,
+      "endLine": 204,
+      "endColumn": 107,
+      "mutatorName": "LogicalOperator",
+      "replacement": "(typeof claims !== \"object\" || claims === null || !(\"exp\" in claims)) && typeof claims.exp !== \"number\"",
+      "status": "generated",
+      "id": "77496b9db38288c8ccf95e3e08c2ae062f4b4fcf64063cfbe147679b23424c16",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 6,
+      "endLine": 204,
+      "endColumn": 73,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "5b1cef9fe5ed054c07ee0f32025e40edc8ec9b325edfd0b626a705e042cebe92",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 6,
+      "endLine": 204,
+      "endColumn": 73,
+      "mutatorName": "LogicalOperator",
+      "replacement": "(typeof claims !== \"object\" || claims === null) && !(\"exp\" in claims)",
+      "status": "generated",
+      "id": "ae04159826c5bdb689f2e409859b2edcbd3976d2582c7c0c3725cf22bec4166d",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 6,
+      "endLine": 204,
+      "endColumn": 51,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "976af450b5cf81f0e271f1fbb1dd6c811008eb928339910a6db4d5980ce78613",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 6,
+      "endLine": 204,
+      "endColumn": 51,
+      "mutatorName": "LogicalOperator",
+      "replacement": "typeof claims !== \"object\" && claims === null",
+      "status": "generated",
+      "id": "a7763515f3bd83e3274582eb36af0dd9909ec5908534c3bcacd8eda9095ed54e",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 6,
+      "endLine": 204,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "70021a1c24fcf1dcce922f8fa5c66c2725fc7fd4828aa081804fc5e6f8b0fe92",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 6,
+      "endLine": 204,
+      "endColumn": 32,
+      "mutatorName": "EqualityOperator",
+      "replacement": "typeof claims === \"object\"",
+      "status": "generated",
+      "id": "a470fa114b90adf12f6eb0cec68563e12f1aee65945f69a9a97f813b24548fa6",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 24,
+      "endLine": 204,
+      "endColumn": 32,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "e42d63865eff0e4d6d8f8fbf49c5e4e35f94cd87bd4a4e35156ec75cc4107fb0"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 36,
+      "endLine": 204,
+      "endColumn": 51,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "918483a6dcfbe03a80e7cfea6bca23526709175043bdfbde7257d334cda09939",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 36,
+      "endLine": 204,
+      "endColumn": 51,
+      "mutatorName": "EqualityOperator",
+      "replacement": "claims !== null",
+      "status": "generated",
+      "id": "6a90a5215096f346030bddee1f062dc64f3110bda1abd82eac38a343c8577e9b",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 55,
+      "endLine": 204,
+      "endColumn": 73,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "\"exp\" in claims",
+      "status": "generated",
+      "id": "bb7fc46a983c4bfb46d417a13f8f8a1b6a32205ad476e9b947a28d8502bd8f58",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 57,
+      "endLine": 204,
+      "endColumn": 62,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "df7355d1bd6119be3359169346ed552d98b874d3acb503c39b24871280328b35"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 77,
+      "endLine": 204,
+      "endColumn": 107,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "40670c8e89298ca8edb268a7fb2af210c5660748e1a89c51d8cecbc5c13c441b",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 77,
+      "endLine": 204,
+      "endColumn": 107,
+      "mutatorName": "EqualityOperator",
+      "replacement": "typeof claims.exp === \"number\"",
+      "status": "generated",
+      "id": "2a024dd7b6f1f00a4c1de48b91b62dc617993744f0af61ca769a8c79c97cd006",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 204,
+      "column": 99,
+      "endLine": 204,
+      "endColumn": 107,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "c274d60f6fdaf5a1cc43136988c9ef866c151a1f63adc276ec91f4444a641e4c"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 205,
+      "column": 10,
+      "endLine": 205,
+      "endColumn": 29,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "de9fb8b1d48869c2f90df94b958d060e97fd6d8697b63c47f46f21794439f974"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 206,
+      "column": 9,
+      "endLine": 206,
+      "endColumn": 26,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "claims.exp / 1000",
+      "status": "generated",
+      "id": "fdcfacb8cdf39cfdfd6ba9060c3ff929446a6f616264514189a10f386e4cf5a7",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 207,
+      "column": 9,
+      "endLine": 209,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "107bc96bf0bae9273d575a3cd061ef4b4f177449137cc43f629c879844b687a2",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 208,
+      "column": 9,
+      "endLine": 208,
+      "endColumn": 27,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5dfdffdf0019126d90c5722882a2281a56ee31099c00055c94079076b2e56d08"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 213,
+      "column": 53,
+      "endLine": 219,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "d6fc0f6e00a2699c81281891dca25aad2224e1874b02b2e17a7b96acb77d277c",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 214,
+      "column": 15,
+      "endLine": 214,
+      "endColumn": 27,
+      "mutatorName": "MethodExpression",
+      "replacement": "token",
+      "status": "generated",
+      "id": "4e7ce29f49b940de927496ad01df679a526f8e78eca721665c60bc3360bea085",
+      "survivorClasses": [
+        "some-every"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries before a final line break as routing does"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 214,
+      "column": 34,
+      "endLine": 214,
+      "endColumn": 37,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "7084e97dd64caa5de78d57ac657479853ac01fd38019e19dbfbba34cb69590ad"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 5,
+      "endLine": 215,
+      "endColumn": 80,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "5db71a0affbf745aa517c8d8917951a4c016251f548fa60bf8db88cc05dd5b5a",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 5,
+      "endLine": 215,
+      "endColumn": 80,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "78be8303d1e8c1115bce41ed39a4a3b90920ac0718c08cc8030ceece18cf9806",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 5,
+      "endLine": 215,
+      "endColumn": 80,
+      "mutatorName": "LogicalOperator",
+      "replacement": "parts.length !== 3 && !parts.every(part => /^[A-Za-z0-9_-]+$/.test(part))",
+      "status": "generated",
+      "id": "f1e5c3c3148ac32f65b22770f77afb3580d222186a6f1b6750809d40332f78fd",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 5,
+      "endLine": 215,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "966f9f00e66558f6eab2008f776f18d8903c02d14f9bfe6b15f2a8f3f6ece104",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 5,
+      "endLine": 215,
+      "endColumn": 23,
+      "mutatorName": "EqualityOperator",
+      "replacement": "parts.length === 3",
+      "status": "generated",
+      "id": "40ba5e12ab92c67a7342848502e75434765d40905b309c18040039531189563f",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 27,
+      "endLine": 215,
+      "endColumn": 80,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "parts.every(part => /^[A-Za-z0-9_-]+$/.test(part))",
+      "status": "generated",
+      "id": "a55d67ba8082307efadb25f77a04ca487790c7d348377b45543fd32720f9a44c",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 28,
+      "endLine": 215,
+      "endColumn": 80,
+      "mutatorName": "MethodExpression",
+      "replacement": "parts.some(part => /^[A-Za-z0-9_-]+$/.test(part))",
+      "status": "generated",
+      "id": "9fbe353e6b3f72ac1801bc1121805b323a08a70977815d112e2e6103d2feb51e",
+      "survivorClasses": [
+        "some-every"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 40,
+      "endLine": 215,
+      "endColumn": 79,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "e944691ecdb5b79bd12be4155a2b62548bba0b87e0144524e45601b83565b6f1",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 50,
+      "endLine": 215,
+      "endColumn": 68,
+      "mutatorName": "Regex",
+      "replacement": "/[A-Za-z0-9_-]+$/",
+      "status": "generated",
+      "id": "3ac06c4ff69f475c233573f21003bd1279ab0d6f07a1e6ae0b25d7c67f5aa352",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 50,
+      "endLine": 215,
+      "endColumn": 68,
+      "mutatorName": "Regex",
+      "replacement": "/^[A-Za-z0-9_-]+/",
+      "status": "generated",
+      "id": "f2d301957da3b6736627af0b9809263f246b99f6ec48364e4d831a36b77545d4",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 50,
+      "endLine": 215,
+      "endColumn": 68,
+      "mutatorName": "Regex",
+      "replacement": "/^[A-Za-z0-9_-]$/",
+      "status": "generated",
+      "id": "da02d30b4b9dc06b0c0ee32428409cc09c02703a363c479c3159e7b0aa3360e6",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 50,
+      "endLine": 215,
+      "endColumn": 68,
+      "mutatorName": "Regex",
+      "replacement": "/^[^A-Za-z0-9_-]+$/",
+      "status": "generated",
+      "id": "91e453068d2d828d745bcf6eec7ffa00db99cffaf7e2256ad83f3ebcb7ab594a",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries without running commands or revealing login text"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 215,
+      "column": 89,
+      "endLine": 215,
+      "endColumn": 107,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "66991139beac1c0557cc0c043e298315158a746beab86cc3e4903e97e19acff1"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 217,
+      "column": 5,
+      "endLine": 217,
+      "endColumn": 31,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "021d33aa6784a42c6e5357b93a5b52d56b3f42e00da582a0b8935e4840c352c9",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 217,
+      "column": 5,
+      "endLine": 217,
+      "endColumn": 31,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "fc903f5e3cf69a893039dc565302804b537550c872554af7ecc72ce6cab0c7c5",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 217,
+      "column": 5,
+      "endLine": 217,
+      "endColumn": 31,
+      "mutatorName": "EqualityOperator",
+      "replacement": "typeof expiry !== \"string\"",
+      "status": "generated",
+      "id": "1b054717df23ec00fb52e526a376ecc1a8b48439f5e4c488fd969ce46fe97e42",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reports unknown Codex expiries without guessing dates or quoting malformed input"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 217,
+      "column": 23,
+      "endLine": 217,
+      "endColumn": 31,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "29f8abd3c69ac09b685573a9839521222608e401ebb8e19ba75e1ff5490817db"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 218,
+      "column": 63,
+      "endLine": 218,
+      "endColumn": 77,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "1f96e0e2a23767fde11a57639c63d9393203b8c5472fbef8b0070312d96f41ed"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 6,
+      "endLine": 226,
+      "endColumn": 103,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e7f57a61a08f86b385bb6cd9c0aa8a58361172f22d4684b91de6dcbbba8434f5",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "gives e30.eyJleHAiOi0xZTk5OX0.signature a rolling hour on every read, including after the first lease cutoff"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 6,
+      "endLine": 226,
+      "endColumn": 103,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "8699381f661fc0f9306c062cdc351f3bfddd99a3e252e6bd84ce6f56a7bc6b69",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries before a final line break as routing does"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 6,
+      "endLine": 226,
+      "endColumn": 103,
+      "mutatorName": "LogicalOperator",
+      "replacement": "typeof expires === \"number\" && Number.isFinite(expires) || expires <= now + 30 * 24 * 60 * 60_000",
+      "status": "generated",
+      "id": "f826d2ea090612f809e52bb73be76bc9ef5e8e878edb399b6a9d1ab64f5dd023",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "gives e30.eyJleHAiOi0xZTk5OX0.signature a rolling hour on every read, including after the first lease cutoff"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 6,
+      "endLine": 226,
+      "endColumn": 61,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ab2039a34135e467392bc1c3aafa207b3fb7763353a33e99e2e3db2dc15fc368",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "gives e30.eyJleHAiOi0xZTk5OX0.signature a rolling hour on every read, including after the first lease cutoff"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 6,
+      "endLine": 226,
+      "endColumn": 61,
+      "mutatorName": "LogicalOperator",
+      "replacement": "typeof expires === \"number\" || Number.isFinite(expires)",
+      "status": "generated",
+      "id": "8f2589f24821a5cdb582bb90309a11920eb9baa10e9a88aa658ba7c1e2d5d8d1",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "gives e30.eyJleHAiOi0xZTk5OX0.signature a rolling hour on every read, including after the first lease cutoff"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 6,
+      "endLine": 226,
+      "endColumn": 33,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "7e75e1f447867179aa9517c4f02bca7acb0cb8cca5631d490efe5de4b8c7f545",
+      "survivorClasses": [],
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "Number.isFinite(expires) immediately follows the type check. It rejects every string without coercion, so replacing only the type check with true still admits exactly the finite numbers."
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 6,
+      "endLine": 226,
+      "endColumn": 33,
+      "mutatorName": "EqualityOperator",
+      "replacement": "typeof expires !== \"number\"",
+      "status": "generated",
+      "id": "b34592a3eee4a6d7d46b176a252c62376d484300f0a0c7d9d4fe30d5decb22ef",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries before a final line break as routing does"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 25,
+      "endLine": 226,
+      "endColumn": 33,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4158443d5884af09b169c81f86de5d1d3d8ffbce3cb489533bfc9cb91e9fbda3"
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 65,
+      "endLine": 226,
+      "endColumn": 103,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "5298bfc68fb114ce6e33be63e2a5f0b64c0ab937dba69e2770fd5ca1ed9c511d",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "bounds a JWT claim 31 days ahead to 30 days, otherwise using a rolling lease"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 65,
+      "endLine": 226,
+      "endColumn": 103,
+      "mutatorName": "EqualityOperator",
+      "replacement": "expires < now + 30 * 24 * 60 * 60_000",
+      "status": "generated",
+      "id": "47e06acddc1832134ecfa61321639c9967c76dfc477b013ed797eb1863188eda",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "bounds a JWT claim 30 days ahead to 30 days, otherwise using a rolling lease"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 65,
+      "endLine": 226,
+      "endColumn": 103,
+      "mutatorName": "EqualityOperator",
+      "replacement": "expires > now + 30 * 24 * 60 * 60_000",
+      "status": "generated",
+      "id": "4388b5be3d1287cc0ced3b725d0009a35614615ba066255cc3ea1383e35cb4d9",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries before a final line break as routing does"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 76,
+      "endLine": 226,
+      "endColumn": 103,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "now - 30 * 24 * 60 * 60_000",
+      "status": "generated",
+      "id": "36776d463638e83d765cd5fe4ea7476124c08598d787bae5f9313eefb882fadf",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries before a final line break as routing does"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 82,
+      "endLine": 226,
+      "endColumn": 103,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "30 * 24 * 60 / 60_000",
+      "status": "generated",
+      "id": "aab15bb461ab8f97e0803e9d4d7f447c84c5e3190e21cdd0e1f569ad3fe4bb9d",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries before a final line break as routing does"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 82,
+      "endLine": 226,
+      "endColumn": 94,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "30 * 24 / 60",
+      "status": "generated",
+      "id": "5b6d91bcb9533e56e7b0ebec2411ef513e5bcf907203360cf2592ffee4fb15f8",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "reads Codex expiries before a final line break as routing does"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/credentials.ts",
+      "line": 226,
+      "column": 82,
+      "endLine": 226,
+      "endColumn": 89,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "30 / 24",
+      "status": "generated",
+      "id": "7652f115d1807b3f268efbdb86ff0bdbab70bb494ab3b595efab0e240ab6005a",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/credentials.test.ts",
+          "path": [
+            "MelianCredentialStore",
+            "bounds a JWT claim 30 days ahead to 30 days, otherwise using a rolling lease"
+          ]
+        }
+      }
+    }
+  ],
+  "total": 143,
+  "omitted": 0,
+  "unmutated": []
+}

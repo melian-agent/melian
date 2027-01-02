@@ -158,6 +158,92 @@ describe("MelianCredentialStore", () => {
 		file = "/home/me/.config/melian/secrets.yaml",
 	): NamedCredential => ({ name, provider, type: "api_key", value, file });
 
+	it("reads Codex expiries without running commands or revealing login text", async () => {
+		const pi = new PiCredentialStore(authPath);
+		const marker = join(dir, "ran");
+		const provider = "openai-codex";
+		const token = (text: string) => `header.${Buffer.from(text).toString("base64url")}.signature`;
+		const key = token('{"exp":123}');
+		const env = { LOGIN: token('{"exp":456}'), EMPTY: "" };
+		const names = [
+			named("other", "anthropic", { kind: "literal", key }),
+			named("missing", provider, { kind: "env", variable: "UNSET" }),
+			named("empty", provider, { kind: "env", variable: "EMPTY" }),
+			named("action", provider, { kind: "env", variable: "LOGIN" }),
+			named("saved", provider, { kind: "literal", key }),
+			named("command", provider, { kind: "command", command: `touch "${marker}"` }),
+		];
+		store({ [provider]: { type: "oauth", access: token('{"exp":789}'), refresh: "private", expires: 0 } });
+		expect(await pi.codexExpiries(names, env)).toEqual([
+			{ source: "missing in /home/me/.config/melian/secrets.yaml", expiry: "environment variable unset or empty" },
+			{ source: "empty in /home/me/.config/melian/secrets.yaml", expiry: "environment variable unset or empty" },
+			{ source: "action in /home/me/.config/melian/secrets.yaml", expiry: 456000 },
+			{ source: "saved in /home/me/.config/melian/secrets.yaml", expiry: 123000 },
+			{ source: "command in /home/me/.config/melian/secrets.yaml", expiry: "doctor does not run login commands" },
+			{ source: "Pi", expiry: 789000 },
+		]);
+		expect(existsSync(marker)).toBe(false);
+		store({ [provider]: { type: "api_key", key } });
+		expect(await pi.codexExpiries([], {})).toEqual([]);
+		store({});
+		expect(await pi.codexExpiries([], {})).toEqual([]);
+		writeFileSync(authPath, "broken private file");
+		expect(await pi.codexExpiries([], {})).toEqual([{ source: "Pi", expiry: "unreadable login store" }]);
+	});
+
+	it("reads Codex expiries only from own environment variables", async () => {
+		const pi = new PiCredentialStore(authPath);
+		const login = named("empty", "openai-codex", { kind: "env", variable: "constructor" }, "user");
+		expect(await pi.codexExpiries([login], {})).toEqual([
+			{ source: "empty in user", expiry: "environment variable unset or empty" },
+		]);
+	});
+
+	it("keeps Codex expiries beyond thirty days and distinguishes escaped names and files", async () => {
+		const now = 1_800_000_000_000;
+		vi.spyOn(Date, "now").mockReturnValue(now);
+		const expires = now + 31 * 24 * 3_600_000;
+		const key = `e30.${Buffer.from(JSON.stringify({ exp: expires / 1000 })).toString("base64url")}.signature`;
+		const logins = ["local\nfile", "user"].map((file) =>
+			named("same\nname", "openai-codex", { kind: "literal", key }, file),
+		);
+		expect(await new PiCredentialStore(authPath).codexExpiries(logins, {})).toEqual([
+			{ source: "same\\u000aname in local\\u000afile", expiry: expires },
+			{ source: "same\\u000aname in user", expiry: expires },
+		]);
+	});
+
+	it("reads Codex expiries before a final line break as routing does", async () => {
+		const expires = Math.floor(Date.now() / 1000) + 3600;
+		const key = `e30.${Buffer.from(JSON.stringify({ exp: expires })).toString("base64url")}.signature\n`;
+		const login = named("login", "openai-codex", { kind: "literal", key }, "user");
+		const pi = new PiCredentialStore(authPath);
+		const credentials = new MelianCredentialStore([login], () => ({ apiKey: false, oauth: true }), pi, {});
+		expect(await credentials.read("openai-codex")).toMatchObject({ expires: expires * 1000 });
+		expect(await pi.codexExpiries([login], {})).toEqual([{ source: "login in user", expiry: expires * 1000 }]);
+	});
+
+	it("reports unknown Codex expiries without guessing dates or quoting malformed input", async () => {
+		const pi = new PiCredentialStore(authPath);
+		const read = async (key: string) =>
+			(await pi.codexExpiries([named("login", "openai-codex", { kind: "literal", key })], {}))[0]?.expiry;
+		const valid = Buffer.from('{"exp":1}').toString("base64url");
+		for (const key of [
+			"opaque",
+			`a.${valid}`,
+			`a.${valid}.b.c`,
+			`.${valid}.x`,
+			`!a.${valid}.x`,
+			`a.${valid}!.x`,
+			`a.${valid}.?`,
+			"a.bad.x",
+		])
+			expect(await read(key)).toBe("unreadable token");
+		for (const text of ["null", "1", "{}", '{"exp":"private"}'])
+			expect(await read(`a.${Buffer.from(text).toString("base64url")}.z`)).toBe("no numeric expiry");
+		expect(await read(`a.${Buffer.from('{"exp":1e99}').toString("base64url")}.z`)).toBe("invalid date");
+	});
+
 	it("resolves a command bearer through checkAuth and getAuth with its JWT expiry and account claim", async () => {
 		const exp = Math.floor(Date.now() / 1000) + 3600;
 		const claims = { exp, "https://api.openai.com/auth": { chatgpt_account_id: "test-account" } };
@@ -285,31 +371,33 @@ describe("MelianCredentialStore", () => {
 		expect(await fake.models.getAuth("fake-key")).toMatchObject({ auth: { apiKey: "fake-key-value" } });
 	});
 
-	it.each(["opaque", "e30.not-json.signature", "e30.eyJleHAiOiJvb3BzIn0.signature"])(
-		"gives %s a rolling hour on every read, including after the first lease cutoff",
-		async (token) => {
-			vi.useFakeTimers();
-			const now = 1_800_000_000_000;
-			vi.setSystemTime(now);
-			const credential = named("bearer", "fake-oauth", { kind: "literal", key: token });
-			const store = new MelianCredentialStore(
-				[credential],
-				() => ({ apiKey: false, oauth: true }),
-				new PiCredentialStore(authPath),
-				{},
-			);
-			expect(await store.read("fake-oauth")).toEqual({
-				type: "oauth",
-				access: token,
-				refresh: "",
-				expires: now + 3_600_000,
-			});
-			for (const minutes of [1, 53, 54, 120]) {
-				vi.setSystemTime(now + minutes * 60_000);
-				expect(await store.read("fake-oauth")).toMatchObject({ expires: Date.now() + 3_600_000 });
-			}
-		},
-	);
+	it.each([
+		"opaque",
+		`e30.${Buffer.from('{"exp":-1e999}').toString("base64url")}.signature`,
+		"e30.not-json.signature",
+		"e30.eyJleHAiOiJvb3BzIn0.signature",
+	])("gives %s a rolling hour on every read, including after the first lease cutoff", async (token) => {
+		vi.useFakeTimers();
+		const now = 1_800_000_000_000;
+		vi.setSystemTime(now);
+		const credential = named("bearer", "fake-oauth", { kind: "literal", key: token });
+		const store = new MelianCredentialStore(
+			[credential],
+			() => ({ apiKey: false, oauth: true }),
+			new PiCredentialStore(authPath),
+			{},
+		);
+		expect(await store.read("fake-oauth")).toEqual({
+			type: "oauth",
+			access: token,
+			refresh: "",
+			expires: now + 3_600_000,
+		});
+		for (const minutes of [1, 53, 54, 120]) {
+			vi.setSystemTime(now + minutes * 60_000);
+			expect(await store.read("fake-oauth")).toMatchObject({ expires: Date.now() + 3_600_000 });
+		}
+	});
 
 	it.each([30, 31, 3650])(
 		"bounds a JWT claim %i days ahead to 30 days, otherwise using a rolling lease",
