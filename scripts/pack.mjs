@@ -3,25 +3,14 @@
 // a fresh copy of the commit, so nothing else the checkout holds can reach the package: a change in no commit, the
 // output of an older build, or a file in its node_modules. Usage: npm run pack -- <directory> [--version <version>]
 import { execFileSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
-import {
-	copyFileSync,
-	cpSync,
-	globSync,
-	lstatSync,
-	mkdirSync,
-	mkdtempSync,
-	readdirSync,
-	readFileSync,
-	renameSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { randomUUID } from "node:crypto";
+import { copyFileSync, cpSync, globSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isDeepStrictEqual, parseArgs } from "node:util";
+import { parseArgs } from "node:util";
 import { satisfies, valid, validRange } from "semver";
+import { repack } from "./repack.mjs";
 
 const runtime = "@anthropic-ai/sandbox-runtime";
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -108,20 +97,6 @@ function sandboxRuntime() {
 	return { manifest: { name: runtime, dependencies: needs }, path: join(root, location) };
 }
 
-// Each file under `folder`, with its hash and whether it can be run. No tool's settings can hide a difference here.
-function contents(folder) {
-	return new Map(
-		readdirSync(folder, { recursive: true, withFileTypes: true })
-			.filter((entry) => !entry.isDirectory())
-			.map((entry) => {
-				const path = join(entry.parentPath, entry.name);
-				const { mode } = lstatSync(path);
-				const hash = createHash("sha256").update(readFileSync(path)).digest("hex");
-				return [relative(folder, path), `${hash} ${Boolean(mode & 0o111)}`];
-			}),
-	);
-}
-
 // npm treats packages in a package's own node_modules as bundled. It then leaves every other package it nests there as
 // an empty folder, which breaks a global install. Node looks in any node_modules above a file, so these lie in dist's.
 function assemble([{ manifest: own, path }, ...inside], commit) {
@@ -134,8 +109,6 @@ function assemble([{ manifest: own, path }, ...inside], commit) {
 			filter: (from) => from !== join(path, "node_modules"),
 		});
 
-	const edited = join(scratch, "edited");
-	cpSync(given, edited, { recursive: true });
 	const carried = new Set(inside.map(({ manifest }) => manifest.name));
 	const dependencies = {};
 	for (const { name: by, dependencies: needs = {} } of [own, ...inside.map(({ manifest }) => manifest)])
@@ -148,21 +121,7 @@ function assemble([{ manifest: own, path }, ...inside], commit) {
 	// The repository's own packages are private, so that npm refuses to publish a folder. This one is for publishing.
 	const { private: _, scripts: __, devDependencies: ___, ...kept } = own;
 	const manifest = { ...kept, version: values.version ?? own.version, gitHead: commit, dependencies };
-	writeFileSync(join(edited, "package.json"), `${JSON.stringify(manifest, null, "\t")}\n`);
-
-	const [{ filename }] = JSON.parse(
-		run("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", scratch], edited),
-	);
-	mkdirSync(join(scratch, "shipped"));
-	run("tar", ["xzf", join(scratch, filename), "-C", join(scratch, "shipped")]);
-	const [before, after] = [given, join(scratch, "shipped/package")].map(contents);
-	const differs = [...new Set([...before.keys(), ...after.keys()])].filter(
-		(name) => name !== "package.json" && before.get(name) !== after.get(name),
-	);
-	if (differs.length > 0) throw new Error(`the package differs from what went in: ${JSON.stringify(differs.sort())}`);
-	if (!isDeepStrictEqual(readJson(join(scratch, "shipped/package/package.json")), manifest))
-		throw new Error("npm changed package.json as it packed it");
-	return filename;
+	return repack(given, manifest, scratch, run);
 }
 
 try {

@@ -132,7 +132,8 @@ beforeEach(() => {
 		npm_config_cache: join(directory, "cache"),
 		npm_config_update_notifier: "false",
 	};
-	put(join(root, "scripts/pack.mjs"), readFileSync(new URL("pack.mjs", import.meta.url), "utf8"));
+	for (const script of ["pack.mjs", "repack.mjs"])
+		put(join(root, "scripts", script), readFileSync(new URL(script, import.meta.url), "utf8"));
 	put(
 		join(root, ".gitignore"),
 		"node_modules\ndist\n/packages/pipeline/tools.yaml\n/packages/pipeline/release-policy.npmrc\n",
@@ -369,6 +370,12 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 	it("refuses when npm leaves out a file", () => {
 		create({ files: { "dist/a\u001b]0;x.orig": 0o644 } });
 		refuses(`the package differs from what went in: ["${inside}/${runtime}/dist/a\\u001b]0;x.orig"]\n`);
+	});
+
+	it("names such a file with each character a terminal could act on written out", () => {
+		const odd = [0x7f, 0x9b, 0x202e, 0x2028, 0x1f600].map((code) => String.fromCodePoint(code)).join("");
+		create({ files: { [`dist/~ ${odd}.orig`]: 0o644 } });
+		refuses(`/dist/~ \\u{7f}\\u{9b}\\u{202e}\\u{2028}\\u{1f600}.orig"]\n`);
 	});
 
 	// npm packs a changed copy kept apart from the folders git compares, so git reports the change and nothing else.

@@ -1,0 +1,144 @@
+name: release
+
+# Publishes `melian` to npm: once a day as `next`, from the default branch, and as `latest` only when a person starts a
+# promotion. docs/releasing.md says how to start one, and how to take a version back.
+
+on:
+  schedule:
+    - cron: "23 17 * * *"
+  workflow_dispatch:
+    inputs:
+      from:
+        description: The version of melian@next to give everyone, such as 0.1.0-next.20270103.1
+        required: true
+      to:
+        description: Its number for everyone, such as 0.1.0
+        required: true
+
+permissions: {}
+
+# The number of a daily version counts those before it, so one run ends before the next asks npm.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# The one place that names a channel. Nobody types it, and the daily run cannot reach `latest`.
+env:
+  CHANNEL: ${{ github.event_name == 'workflow_dispatch' && 'latest' || 'next' }}
+
+jobs:
+  # Everything that runs our code, or a dependency's, runs here, where nothing can publish.
+  prepare:
+    runs-on: blacksmith-16vcpu-ubuntu-2404
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read # to ask whether CI passed on this commit, and which branches the npm Environment takes
+    outputs:
+      version: ${{ steps.make.outputs.version }}
+      commit: ${{ steps.make.outputs.commit }}
+      artifact: release-${{ github.run_attempt }}
+    steps:
+      # npm trusts whatever this Environment lets in, so a branch's copy of this file must not get there.
+      - name: Refuse unless the npm Environment takes the default branch alone
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: repos/${{ github.repository }}/environments/npm
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          custom=$(gh api "$ENVIRONMENT" --jq .deployment_branch_policy.custom_branch_policies)
+          branches=$(gh api "$ENVIRONMENT/deployment-branch-policies" --jq '.branch_policies[] | "\(.type // "branch") \(.name)"')
+          if [ "$custom" != true ] || [ -z "$DEFAULT" ] || [ "$branches" != "branch $DEFAULT" ]; then
+            echo "::error::the npm Environment must deploy from the default branch alone"
+            exit 1
+          fi
+      # The whole history, to tell whether melian@next already holds this commit.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+      - run: npm ci --ignore-scripts
+      - name: Make the package, or say why there is nothing to publish
+        id: make
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+        run: |
+          if [ "$CHANNEL" = latest ]; then
+            node scripts/release.mjs promote "$FROM" "$TO" "$RUNNER_TEMP/release"
+          else
+            node scripts/release.mjs next "$RUNNER_TEMP/release"
+          fi
+      # Before the package runs, so that nothing it does can change the file that is published.
+      - if: steps.make.outputs.version
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release/melian-*.tgz
+          if-no-files-found: error
+          retention-days: 1
+      - name: Let probes run under bubblewrap
+        if: steps.make.outputs.version
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bubblewrap socat ripgrep
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - name: Install and run the package as a user does
+        if: steps.make.outputs.version
+        run: scripts/try-package.sh "$RUNNER_TEMP"/release/melian-*.tgz
+
+  # The only job npm trusts. It runs nothing of ours, and nothing in the package.
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write # to prove to npm which workflow this is, in place of a stored token
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.prepare.outputs.artifact }}
+      - name: Publish it
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          npm publish ./melian-*.tgz --ignore-scripts --tag "$CHANNEL"
+          echo "Published melian $VERSION as $CHANNEL, from commit $COMMIT." >> "$GITHUB_STEP_SUMMARY"
+
+  after:
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+      - name: Install what people now get, and run it
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          # npm can take some minutes to hand out what it has accepted.
+          for wait in 0 30 60 120 240; do
+            sleep "$wait"
+            npm install --global --prefer-online "melian@$CHANNEL" || continue
+            installed=$(node -p 'require(process.argv[1]).version' "$(npm root --global)/melian/package.json")
+            if [ "$installed" = "$VERSION" ]; then break; fi
+          done
+          if [ "${installed:-}" != "$VERSION" ]; then
+            echo "::error::npm gives ${installed:-nothing} for melian@$CHANNEL, and not $VERSION"
+            exit 1
+          fi
+          melian --help > help.txt
+          grep '^Usage: melian ' help.txt
