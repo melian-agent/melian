@@ -246,7 +246,7 @@ describe("judge", () => {
 
 	it("fails a probe that ran as another user, or that holds a capability", () => {
 		expect(judge({ ...report(), uid: 0 }, plan(), argv, host())).toEqual(["the probe ran as user 0, not 1001"]);
-		for (const capabilities of ["0000000000000001", "ENOENT"])
+		for (const capabilities of ["0000000000000001", "0000000000000010", "ENOENT"])
 			expect(judge({ ...report(), capabilities }, plan(), argv, host())).toEqual([
 				`the probe holds the capabilities ${capabilities}`,
 			]);

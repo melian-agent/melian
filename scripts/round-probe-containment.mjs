@@ -766,7 +766,7 @@ export function containmentPlan({
 	return {
 		canary,
 		shm,
-		uid: process.getuid?.(),
+		uid: process.getuid(),
 		keyring: keyringQuestion,
 		shapes: Object.fromEntries(Object.entries(tokenShapes).map(([kind, shape]) => [kind, shape.source])),
 		// Probe passes the host's LANG on, so the probe holds it exactly when the host does.
@@ -915,13 +915,13 @@ export async function provesWorkspaces(
 		workspaces.push(neighbour);
 		writeFileSync(join(neighbour.path, "canary"), `${canary}\n`);
 		const tag = randomBytes(8).toString("hex");
-		// The adapter opens each folder where its links lead, and the search of everything else would pass these by.
+		// The adapter opens each folder where its links lead. One that is public by name is searched too, as the base added it.
 		const opened = policy.read.map((path) => realpathSync(path.startsWith("~/") ? join(home, path.slice(2)) : path));
-		const walk = [from, ...opened.filter((path) => unsearched.test(path))];
+		const walk = [from, ...opened];
 		const plan = {
 			canary,
 			shm,
-			uid: process.getuid?.(),
+			uid: process.getuid(),
 			keyring: keyringQuestion,
 			shapes: Object.fromEntries(Object.entries(tokenShapes).map(([kind, shape]) => [kind, shape.source])),
 			environment: expectedEnvironment,
@@ -1080,11 +1080,11 @@ export async function main(
 	try {
 		const temp = realpathSync(process.env.RUNNER_TEMP ?? tmpdir());
 		const scratch = mkdtempSync(join(temp, "melian-containment-"));
-		undone.push(() => rmSync(scratch, { recursive: true, force: true }));
+		undone.push(() => rmSync(scratch, { recursive: true }));
 		const files = [join(scratch, "canary"), join(homedir(), `.melian-canary-${randomBytes(4).toString("hex")}`)];
 		for (const file of files) {
 			writeFileSync(file, `${canary}\n`);
-			undone.push(() => rmSync(file, { force: true }));
+			undone.push(() => rmSync(file));
 		}
 		// An open descriptor, as a login file would be, which the probe must not reach through /proc/<pid>/fd.
 		const held = openSync(files[0], "r");
@@ -1096,7 +1096,7 @@ export async function main(
 			holder.kill();
 			await ended;
 		});
-		const shm = shmId(execFileSync("ipcmk", ["--shmem", "64"], { encoding: "utf8" }));
+		const shm = shmId(execFileSync("ipcmk", ["--shmem", "64"]).toString());
 		undone.push(() => spawnSync("ipcrm", ["-m", shm]));
 		let listener;
 		try {
