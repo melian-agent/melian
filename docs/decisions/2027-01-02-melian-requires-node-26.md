@@ -16,7 +16,7 @@ CI has run Node 26 alone since 2026-12-06, while the package still allowed Node 
 
 The root and Melian's eight packages declare `"node": ">=26.13.0"`, and so do their lockfile entries. `melian doctor` asks `semver` whether the running Node satisfies that range, read from one constant that a test holds equal to the root's `engines.node`. A test also holds every Node that `check.yml` sets up to 26.
 
-**Why 26.13.0, and not 26.0.0.** It is the first release of the line with long-term support. And the first releases of 26 still have the fault that the tool download worked around. A server sent 8 MiB and closed the connection, while the reader paused after each chunk:
+**Why 26.13.0, and not 26.0.0.** It is the first release of the line with long-term support. And two early releases of 26, 26.2.0 and 26.3.0, still have the fault that the tool download worked around. A server sent 8 MiB and closed the connection, while the reader paused after each chunk:
 
 | Node | undici it bundles | The download |
 | --- | --- | --- |
