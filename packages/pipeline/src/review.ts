@@ -242,6 +242,7 @@ import { RoundsDocument, RoundWriter } from "./rounds.ts";
 import { closedAt, countedSightings, fingerprinted, judged, owing } from "./settled-round.ts";
 import { PrepareSpans } from "./spans.ts";
 import { StaticProof } from "./static-proof.ts";
+import type { StaticInput } from "./static-transfer.ts";
 import { exportedWalkthrough, SummaryTask, summarizeExtension } from "./summarize.ts";
 import { ToolProvisioning } from "./tool-provisioning.ts";
 import { triageRequest } from "./triage-request.ts";
@@ -1342,7 +1343,7 @@ function reviewRegistry(
 /** What {@link ReviewHarness.open} installs beside the lens extension. */
 export interface ReviewHarnessOptions {
 	/** In a fresh review, take static results only from this job's checked directory. */
-	readonly staticInput?: import("./static-transfer.ts").StaticInput;
+	readonly staticInput?: StaticInput;
 	readonly retry?: boolean;
 	readonly checkout?: string;
 	/** The host's environment, whose GitHub token the checks download pinned tools with. Without it, they send none. */

@@ -100,10 +100,9 @@ describe("the melian round workflow", () => {
 		const name = "Refuse a commit the default branch has moved past";
 		const roundCheck = workflow.jobs.round.steps.find((step) => step.name === name);
 		expect(workflow.jobs.pending.steps[0]).toEqual(workflow.jobs.static.steps[0]);
-		expect(roundCheck).toEqual({
-			...workflow.jobs.static.steps[0],
-			if: "github.run_attempt != 1 || needs.static.outputs.checked != github.sha",
-		});
+		expect(roundCheck).toEqual(workflow.jobs.static.steps[0]);
+		expect(roundCheck.if).toBeUndefined();
+		expect(workflow.jobs.static.outputs).toEqual({ records: actions("steps.upload.outputs.artifact-id") });
 		expect(workflow.jobs.report.steps[0]).toMatchObject({
 			name: "Refuse a rerun on a commit the default branch has moved past",
 			env: {

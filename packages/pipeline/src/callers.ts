@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
 	type ChangedFile,
@@ -116,11 +116,13 @@ export class CallerContext {
 	async writeTo(directory: string): Promise<void> {
 		const source = this.coverageSource();
 		const graph = source && (await GraphCache.openReadOnly(source.root).read(source.parts));
-		if (!graph) throw new Error("The static job has no verified Enola graph");
+		if (!graph) return;
 		await (await GraphCache.open(directory)).store(graph);
 		// Query failures may quote tool output. Withhold those details outside the producer.
 		const issues = this.#data.issues.map(({ file }) => ({ file, reason: "no caller result" }));
-		await writeFile(join(directory, "callers.json"), JSON.stringify({ ...this.#data, issues }), { flag: "wx" });
+		const pending = join(directory, `.callers-${randomUUID()}.tmp`);
+		await writeFile(pending, JSON.stringify({ ...this.#data, issues }), { flag: "wx" });
+		await rename(pending, join(directory, "callers.json"));
 	}
 	/** Restore the graph under the consumer's tree, trusted policy and binary digest. */
 	static async readFrom(

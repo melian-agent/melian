@@ -11,6 +11,8 @@ import { fakeMutationProcesses } from "../../pipeline/test/fixtures/mutation-pro
 import { baseAndHead, fakeTool, gitIn, isolatedGitEnv, writeFiles } from "../../pipeline/test/fixtures/repo.ts";
 import { emptyVitestInstall } from "../../pipeline/test/fixtures/vitest-listing.ts";
 import { review } from "../src/commands.ts";
+import { main } from "../src/main.ts";
+import { RecordSource } from "../src/record-source.ts";
 import * as targets from "../src/target.ts";
 
 let repo: string;
@@ -511,7 +513,7 @@ describe("separate static job", { timeout: 60000 }, () => {
 			tier,
 			{},
 			{
-				"melian.yaml": `trust: { writers: ${trusted} }\ntiers: { full: [${tier}] }\nstatic: { enola: { enabled: false } }\n`,
+				"melian.yaml": `trust: { writers: ${trusted} }\ntiers: { full: [${tier}] }\nstatic: { enola: { enabled: ${tier.includes("static.enola")} } }\n`,
 				"tsconfig.json": "{}",
 			},
 		);
@@ -522,8 +524,22 @@ describe("separate static job", { timeout: 60000 }, () => {
 		const directory = join(repo, "static-results");
 		const opts = { rerun: false, walkthrough: false, expect };
 		return {
+			cli: (...flags: string[]) =>
+				main(
+					[
+						"review",
+						"#7",
+						"--expect-base",
+						expect.base,
+						"--expect-head",
+						expect.head,
+						"--no-walkthrough",
+						...flags,
+					],
+					io,
+				),
 			send: () => review(io, "#7", { ...opts, staticOut: directory }),
-			receive: () => review(io, "#7", { ...opts, staticIn: directory }),
+			receive: (owedFrom?: string) => review(io, "#7", { ...opts, staticIn: directory, owedFrom }),
 			output,
 		};
 	};
@@ -535,8 +551,25 @@ describe("separate static job", { timeout: 60000 }, () => {
 		expect(await receive()).toBe(0);
 		expect(writers).toHaveLength(1);
 	});
-	it("does not replace a crashed static job by running its tools here", async () => {
-		const { receive, output } = await split();
+	it("parses both static directions and requires a single destination", async () => {
+		const { cli } = await split();
+		expect(await cli("--static-out", "out", "--static-in", "out")).not.toBe(0);
+		expect(await cli("--static-out", "out")).toBe(0);
+		expect(writers).toEqual([]);
+		expect(await cli("--static-in", "out")).toBe(0);
+		expect(writers).toHaveLength(1);
+	});
+	it("reads the owed git store on a fresh receiver and refuses reuse", async () => {
+		const { send, receive } = await split();
+		expect(await send()).toBe(0);
+		// Use a local remote in place of GitHub, preserving the real git store and resume lookup.
+		gitIn(repo, "remote", "add", "origin", repo);
+		vi.spyOn(RecordSource, "owedBy").mockResolvedValue(await RecordSource.resolve("git:origin", repo, repo));
+		expect(await receive("git:origin")).toBe(0);
+		await expect(receive("git:origin")).rejects.toThrow("fresh MELIAN_STATE_DIR");
+	});
+	it.each(["static.tsc", "static.enola"])("does not replace a crashed static job by running %s here", async (tier) => {
+		const { receive, output } = await split(tier);
 		expect(await receive()).toBe(notReviewed);
 		expect(output()).toContain("static job");
 	});

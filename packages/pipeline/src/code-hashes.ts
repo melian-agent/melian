@@ -158,7 +158,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/cache-scratch.ts": "ec352a49a72f4f172ba451f47cd82e9b8672096d248aca73d0ac84aae07b332d",
 
-	"packages/pipeline/src/callers.ts": "6c816628c28e05e44ddd09eea6c34981d591ed7ea60bbc2599d1ddcdb104ac1b",
+	"packages/pipeline/src/callers.ts": "27d9346a4c945d3f239a62a5c8b4687be58480dc1f731a4dd82dd6e46a9acc0a",
 
 	"packages/pipeline/src/carried.ts": "84eeff9d396a08a158c46c3edb5ce4546f767053b795bc887945d7376badbafa",
 
@@ -282,7 +282,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "adb2b151bc12b9d4954e2bd91edeeefe0a99fd9eeb39a6ac86bf80c9e9f6567b",
 
-	"packages/pipeline/src/review.ts": "eb5cc536155eed8b1fa3c46fc8f3175d4690e711ccf3f2ae68f51d29012c2b27",
+	"packages/pipeline/src/review.ts": "518f1ea2471e40da8ddb60b5cf207cc03f14b0f287d47fe3308179ad717afeb4",
 
 	"packages/pipeline/src/round-account.ts": "e67f96a01e6810496934e4e28d11243b64a57d81f18716fe997808bf9035e3aa",
 

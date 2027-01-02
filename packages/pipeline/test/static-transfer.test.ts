@@ -23,7 +23,11 @@ beforeEach(() => {
 	commit(repo, { "melian.yaml": "tiers: { fast: [static.tsc, guardrails] }\n", "tsconfig.json": "{}" });
 	commit(repo, { "src/file.ts": "export const answer = 42;\n" });
 });
-afterEach(() => removeRepository(repo));
+afterEach(() => {
+	vi.restoreAllMocks();
+	vi.unstubAllEnvs();
+	removeRepository(repo);
+});
 
 async function setup() {
 	const changeset = await Changeset.resolve(repo, "HEAD~1..HEAD");
@@ -121,4 +125,10 @@ it("carries a real tsc finding from one harness into the next with its own stamp
 	expect(second.proven).toBe(true);
 	expect(second.sightings.map((f) => f.properties.id)).toEqual(first.sightings.map((f) => f.properties.id));
 	expect(second.result.records[0]).toMatchObject({ status: "ran", findings: 1 });
+});
+
+it("refuses export without a fully keyed installation", { timeout: 30000 }, async () => {
+	const { run } = await setup();
+	vi.spyOn(StaticProof.prototype, "keyedFully").mockReturnValue(false);
+	await expect(run(undefined, true)).rejects.toThrow("identified installation");
 });

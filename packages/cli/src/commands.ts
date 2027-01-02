@@ -38,6 +38,7 @@ import {
 import {
 	CallerContext,
 	ChangeLenses,
+	type CheckRun,
 	type Closing,
 	type CoverageAnswer,
 	CoverageReader,
@@ -357,7 +358,8 @@ export async function review(
 			const keeps = options.plan === undefined && store.kind === "git";
 			// A resume reads a git: store at the commit the first attempt read.
 			let resumeAt: string | undefined;
-			if (keeps) {
+			// A separate receiver requires fresh storage. Opening it to look for a resume would create it.
+			if (keeps && options.staticIn === undefined) {
 				const kept = await openStorage(await storagePath(repoRoot, changeset.id, io.env, isScripted(io.env)));
 				try {
 					resumeAt = await OwedRead.kept(kept, Revision.key(changeset.revision));
@@ -418,16 +420,10 @@ export async function review(
 		throw new CliError(
 			"Separate static checks cannot run static.mutation alongside other tools. Run the review locally with the head’s tests on a dedicated machine.",
 		);
-	const callerContext = async () => {
-		if (options.staticIn !== undefined) {
-			if (!loaded.static.enola.enabled || !selectedChecks.includes("static.enola")) return undefined;
-			return CallerContext.readFrom(resolve(io.cwd, options.staticIn), {
-				repoRoot,
-				commit: changeset.revision.head,
-				policyCommit: source.kind === "revision" ? source.commit : changeset.revision.base,
-				tools: await ToolProvisioning.open(repoRoot, { env: io.env }),
-			});
-		}
+	const callerContext = async (run: CheckRun) => {
+		if (!loaded.static.enola.enabled) return undefined;
+		if (split && !run.records.some((check) => check.name === "static.enola" && check.status === "ran"))
+			return undefined;
 		const callerLenses = new Set(
 			checksOfTier(loaded, tier)
 				.filter((name) => name.startsWith("lens."))
@@ -440,26 +436,38 @@ export async function review(
 				paths,
 			).flatMap((selection) => selection.files),
 		);
-		return loaded.static.enola.enabled
-			? await CallerContext.open(
-					{
-						env: createNodeExecutionEnv(repoRoot),
-						repoRoot,
-						environment: split ? {} : io.env,
-						base: changeset.revision.base,
-						...(source.kind === "revision" ? { policyCommit: source.commit } : {}),
-						commit: changeset.revision.head,
-						tool: "enola",
-						settings: loaded.static.enola,
-					},
-					changeset.revision.files.filter(
-						(file) => callerPaths.has(file.path) || (file.oldPath !== undefined && callerPaths.has(file.oldPath)),
-					),
-					context,
-					changeset.revision.files.map((file) => file.path),
-					spans,
-				)
-			: undefined;
+		const files = changeset.revision.files.filter(
+			(file) => callerPaths.has(file.path) || (file.oldPath !== undefined && callerPaths.has(file.oldPath)),
+		);
+		if (split && files.length === 0) return undefined;
+		if (options.staticIn !== undefined) {
+			try {
+				return await CallerContext.readFrom(resolve(io.cwd, options.staticIn), {
+					repoRoot,
+					commit: changeset.revision.head,
+					policyCommit: source.kind === "revision" ? source.commit : changeset.revision.base,
+					tools: await ToolProvisioning.open(repoRoot, { env: io.env }),
+				});
+			} catch {
+				return CallerContext.unavailable("The static job supplied no verified caller data");
+			}
+		}
+		return CallerContext.open(
+			{
+				env: createNodeExecutionEnv(repoRoot),
+				repoRoot,
+				environment: split ? {} : io.env,
+				base: changeset.revision.base,
+				...(source.kind === "revision" ? { policyCommit: source.commit } : {}),
+				commit: changeset.revision.head,
+				tool: "enola",
+				settings: loaded.static.enola,
+			},
+			files,
+			context,
+			changeset.revision.files.map((file) => file.path),
+			spans,
+		);
 	};
 	if (options.staticOut !== undefined) {
 		const out = resolve(io.cwd, options.staticOut);
@@ -486,10 +494,8 @@ export async function review(
 				context,
 			);
 			await exportStatic(out, harness, rootConversationId, changeset.id, run, context);
-			if (loaded.static.enola.enabled && selectedChecks.includes("static.enola")) {
-				const callers = await callerContext();
-				await callers?.writeTo(out);
-			}
+			const callers = await callerContext(run);
+			await callers?.writeTo(out);
 			return 0;
 		} finally {
 			await harness.close(context);
@@ -594,7 +600,7 @@ export async function review(
 			context,
 		);
 		spans.step("callers");
-		const callers = await callerContext();
+		const callers = await callerContext(checks);
 		// The walkthrough needs the change, not the verdict, so it runs beside the lenses once their run is recorded. It
 		// names the request it asks before asking a model, and the verdict records that key.
 		let asked: (key: string | undefined) => void = () => {};

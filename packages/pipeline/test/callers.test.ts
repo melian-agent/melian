@@ -411,9 +411,25 @@ it("restores caller answers and the head graph in another cache and refuses dama
 	expect((await GraphCache.openReadOnly(second.cache.root).read(parts))?.files()).toEqual(snapshot.files());
 	const path = join(dir, "callers.json");
 	const text = readFileSync(path, "utf8");
+	writeFileSync(path, JSON.stringify({ ...data, parts: { ...parts, tree: "a".repeat(parts.tree.length) } }));
+	await expect(read()).rejects.toThrow("another graph");
+	writeFileSync(path, JSON.stringify({ ...data, groups: Array(128).fill(data.groups[0]) }));
+	expect((await read()).callers(["main.ts"])).toHaveLength(128);
+	writeFileSync(path, JSON.stringify({ ...data, groups: Array(129).fill(data.groups[0]) }));
+	await expect(read()).rejects.toThrow("Invalid Enola caller data");
 	writeFileSync(path, JSON.stringify({ ...data, groups: [{ ...data.groups[0], callers: [null] }] }));
-	await expect(read()).rejects.toThrow();
-	writeFileSync(path, text);
+	await expect(read()).rejects.toThrow("Invalid Enola caller data");
+	writeFileSync(path, "{");
+	await before.writeTo(dir);
+	await before.writeTo(dir);
+	expect(readFileSync(path, "utf8")).toBe(text);
 	writeFileSync(join(dir, "graphs", snapshot.key, "facts.jsonl"), "");
-	await expect(read()).rejects.toThrow();
+	await expect(read()).rejects.toThrow("Missing or damaged Enola graph");
+});
+
+it("omits unavailable advisory callers without exporting the tool error", async () => {
+	const repo = createRepository();
+	repos.push(repo);
+	await CallerContext.unavailable("sensitive diagnostic").writeTo(repo);
+	expect(() => readFileSync(join(repo, "callers.json"))).toThrow("ENOENT");
 });
