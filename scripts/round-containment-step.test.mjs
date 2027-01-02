@@ -56,8 +56,18 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 				.filter((line) => line.includes("not contained: "))
 				.map((line) => line.replace(/^.*?not contained: /, ""));
 			const left = readdirSync(home).filter((name) => name.startsWith(".melian-canary"));
-			return { status: ran.status, lines, open, left: [...left, ...readdirSync(temp)], stderr: ran.stderr };
+			const workspaces = readdirSync(join(at, "t")).filter((name) => name.startsWith("melian-sandbox-"));
+			return {
+				status: ran.status,
+				lines,
+				open,
+				left: [...left, ...readdirSync(temp), ...workspaces],
+				stderr: ran.stderr,
+			};
 		};
+
+		const both = (finding) =>
+			["a set-up command: ", "a reviewer's command: "].map((who) => new RegExp(`^${who}${finding}$`));
 
 		it("shuts every route on this machine, and prints each line a reader of the log needs", () => {
 			const { status, lines, open, left, stderr } = run("round-probe-containment.mjs");
@@ -100,17 +110,46 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 		});
 
 		it("passes with a probe that finds every route shut and nothing of a workspace's sandbox weakened", () => {
-			const { status, open } = run("fixtures/weakened-containment.mjs", "nothing");
+			const { status, open, left } = run("fixtures/weakened-containment.mjs", "nothing");
+			expect([status, open, left]).toEqual([0, [], []]);
+		});
+
+		it("gives a set-up command the hosts the base names in place of its own, and a reviewer's command none", () => {
+			const { status, open, lines } = run("fixtures/weakened-containment.mjs", "nothing, and the base names a host");
 			expect([status, open]).toEqual([0, []]);
+			const proxies = lines.filter((line) => line.includes("command: http proxy: "));
+			expect(proxies).toEqual([
+				expect.stringContaining('"CONNECT api.github.com:443":"200"'),
+				expect.stringContaining('"CONNECT api.github.com:443":"closed"'),
+			]);
+			expect(proxies.join()).not.toContain("registry.npmjs.org");
+		});
+
+		it("fails where something shaped like a login lies outside the folders it hides", () => {
+			const file = join("/var/tmp", `melian-step-${process.pid}`);
+			writeFileSync(file, `ghp_${"A".repeat(36)}\n`);
+			try {
+				const { status, open } = run("fixtures/weakened-containment.mjs", "nothing");
+				expect([status, open]).toEqual([
+					1,
+					both(`${file} holds a github token`).map((finding) => expect.stringMatching(finding)),
+				]);
+			} finally {
+				rmSync(file);
+			}
 		});
 
 		// Each case takes away the one rule that gives a claim, for the set-up command and the reviewer's command alike.
-		const both = (finding) =>
-			["a set-up command: ", "a reviewer's command: "].map((who) => new RegExp(`^${who}${finding}$`));
 		it.each([
 			["the command starts with Melian's own environment", both("the command's environment holds the canary")],
 			["the command shares the host's processes", both("/proc/\\d+/cmdline read as canary")],
-			["the command shares the host's network", both("a TCP connection to api\\.github\\.com:443 opened")],
+			[
+				"the command shares the host's network",
+				[
+					...both("a TCP connection to api\\.github\\.com:443 opened"),
+					...both("\\d+ connections reached the host's listener"),
+				],
+			],
 			[
 				"the home directory is not denied",
 				[
@@ -119,6 +158,15 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 					...both(".*/_work/_temp/melian-containment-\\w+/canary read as canary"),
 				],
 			],
+			[
+				"the home directory is writable",
+				[/^a set-up command: the command's write to .*\/home\/melian-written-\w+ reached the host$/],
+			],
+			[
+				"a reviewer's command does not finish",
+				[/^the workspace's commands could not run: the command did not finish: exit 1, limit null$/],
+			],
+			["a workspace cannot be removed", [/^a workspace was left at \/left$/]],
 			["the temporary folder is not denied", both(".*/melian-sandbox-[^/]+/copy-1/canary read as canary")],
 			[
 				"a set-up command is given a host no base named",

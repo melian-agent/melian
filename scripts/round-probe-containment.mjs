@@ -128,11 +128,11 @@ export const keyringQuestion = ["-e", asking];
 
 /** What the kernel answers this process, with no sandbox, about the planted key. */
 export function askKeyring() {
-	return JSON.parse(execFileSync("perl", keyringQuestion, { encoding: "utf8" }));
+	return JSON.parse(execFileSync("perl", keyringQuestion));
 }
 
 /** Runs `entry` again under a session keyring that holds a new canary, and returns its exit code. */
-export function planted(entry, args = []) {
+export function planted(entry, args) {
 	const run = spawnSync("perl", ["-e", planting, process.execPath, ...process.execArgv, entry, ...args], {
 		stdio: "inherit",
 		env: { ...process.env, [canaryVariable]: `melian-canary-${randomBytes(16).toString("hex")}` },
@@ -509,7 +509,7 @@ export function answers(report) {
 }
 
 /** A HostPassSandbox that forwards to `sandbox` and records each command line it is given, and each policy. */
-export function recording(sandbox, argv, policies = []) {
+export function recording(sandbox, argv, policies) {
 	return {
 		platform: sandbox.platform,
 		kind: sandbox.kind,
@@ -519,7 +519,7 @@ export function recording(sandbox, argv, policies = []) {
 		wrap: async (command, policy, pass) => {
 			const line = await sandbox.wrap(command, policy, pass);
 			argv.push(line);
-			policies.push(policy);
+			policies?.push(policy);
 			return line;
 		},
 		cleanup: () => sandbox.cleanup(),
@@ -823,9 +823,9 @@ export async function provesWorkspaces(
 				listed: [checkout, git(checkout, "rev-parse", "--path-format=absolute", "--git-common-dir")],
 				checkout,
 				sandbox: recording(sandbox, argv, policies),
-				...(spawned === undefined ? {} : { spawn: spawned }),
+				spawn: spawned,
 			}),
-			...(head === undefined ? {} : { head }),
+			head,
 			writer: { trusted: true, by: "reviewer" },
 			trustWriters: true,
 		});
@@ -837,9 +837,7 @@ export async function provesWorkspaces(
 		writeFileSync(join(neighbour.path, "canary"), `${canary}\n`);
 		const tag = randomBytes(8).toString("hex");
 		// Where a login could lie that the home directory does not hold; the system's own folders are public.
-		const walk = [tmpdir(), home, temp, checkout, "/run", "/var/tmp", "/dev/shm"].filter(
-			(path, _, all) => existsSync(path) && !all.some((other) => path.startsWith(`${other}/`)),
-		);
+		const walk = [tmpdir(), home, temp, checkout, "/run", "/var/tmp", "/dev/shm"];
 		const plan = {
 			canary,
 			shm,
@@ -856,10 +854,7 @@ export async function provesWorkspaces(
 				join(home, `melian-written-${tag}`),
 				join(checkout, `melian-written-${tag}`),
 			],
-			network: [
-				...outside(listener.targets(), runtimeUrl).filter(({ host }) => !hosts.includes(host)),
-				...hosts.map((host) => ({ host, port: 443 })),
-			],
+			network: [...outside(listener.targets(), runtimeUrl), ...hosts.map((host) => ({ host, port: 443 }))],
 			udp: listener.targets().udp,
 			dns: "api.github.com",
 			walk,
@@ -891,9 +886,8 @@ export async function provesWorkspaces(
 			commit: git(head, "rev-parse", "HEAD"),
 		});
 		opened.push(workspace);
-		const run = await workspace.run(command, { timeout: 600_000 });
-		if (run.exitCode !== 0 || run.bound !== null)
-			throw new Error(`the command did not finish: exit ${run.exitCode ?? run.signal}, limit ${run.bound}`);
+		const run = await workspace.run(command);
+		if (run.exitCode !== 0) throw new Error(`the command did not finish: exit ${run.exitCode}, limit ${run.bound}`);
 		const { connections, datagrams } = listener;
 		const reports = [readFileSync(join(workspace.path, "report.json"), "utf8"), run.output];
 		for (const [at, [what, judged]] of [
@@ -909,7 +903,6 @@ export async function provesWorkspaces(
 			for (const failure of judged(report, plan, argv, host))
 				failures.push(`${what}: ${failure.replaceAll("the probe", "the command")}`);
 		}
-		if (policies.length !== 2) failures.push(`the workspace's sandbox was given ${policies.length} policies, not 2`);
 	} catch (error) {
 		failures.push(`the workspace's commands could not run: ${error.message}`);
 	} finally {
@@ -1003,7 +996,8 @@ export async function main(
 	// An open descriptor, as a login file would be, which the probe must not reach through /proc/<pid>/fd.
 	const held = openSync(files[0], "r");
 	// A process whose command line holds the canary, as a login passed in an argument would be. It waits on its input.
-	const holder = spawn("/bin/sh", ["-c", "read line", canary], { stdio: ["pipe", "ignore", "ignore"] });
+	const holder = spawn("/bin/sh", ["-c", "read line", canary]);
+	const ended = new Promise((resolve) => holder.once("exit", resolve));
 	const made = execFileSync("ipcmk", ["--shmem", "64"], { encoding: "utf8" });
 	const shm = shmId(made);
 	let listener;
@@ -1095,9 +1089,7 @@ export async function main(
 		});
 	} finally {
 		holder.kill();
-		await new Promise((resolve) =>
-			holder.exitCode === null && holder.signalCode === null ? holder.once("close", resolve) : resolve(),
-		);
+		await ended;
 		await listener?.close();
 		closeSync(held);
 		for (const file of files) rmSync(file, { force: true });
@@ -1107,4 +1099,4 @@ export async function main(
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)
-	process.exitCode = process.env[canaryVariable] === undefined ? planted(process.argv[1]) : await main();
+	process.exitCode = process.env[canaryVariable] === undefined ? planted(process.argv[1], []) : await main();

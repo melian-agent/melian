@@ -21,6 +21,7 @@ import {
 	noKeyrings,
 	observeHost,
 	outcome,
+	planted,
 	probePolicy,
 	probeScript,
 	publicRoots,
@@ -416,12 +417,41 @@ describe("judgeSetUp", () => {
 		]);
 	});
 
+	it("fails one that did not try every other host", () => {
+		const [r, p] = setUp();
+		delete r.httpProxy["GET api.github.com:443"];
+		expect(judgeSetUp(r, p, argv, host(), [named])).toEqual([
+			"the probe did not try every route to api.github.com:443",
+		]);
+	});
+
 	it("fails one that did not report its proxies", () => {
 		const [r, p] = setUp();
 		delete r.httpProxy;
 		expect(judgeSetUp(r, p, argv, host(), [named])).toContain(
 			`${named}, which the base names, was not reached: undefined`,
 		);
+	});
+});
+
+describe.runIf(process.platform === "linux")("planted", () => {
+	it("starts a script again under a key it can read, with its arguments, and returns its exit code", () => {
+		const dir = mkdtempSync(join(tmpdir(), "melian-containment-planted-"));
+		try {
+			const script = join(dir, "script.mjs");
+			const containment = JSON.stringify(join(import.meta.dirname, "round-probe-containment.mjs"));
+			writeFileSync(
+				script,
+				`import { askKeyring, canaryVariable } from ${containment};
+				if (process.argv[2] === "die") process.kill(process.pid, "SIGKILL");
+				const { search, key } = askKeyring();
+				process.exitCode = search === "found" && key === process.env[canaryVariable] && /^melian-canary-[0-9a-f]{32}$/.test(key) ? 7 : 1;`,
+			);
+			expect(planted(script, ["ask"])).toBe(7);
+			expect(planted(script, ["die"])).toBe(1);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 });
 
@@ -1934,7 +1964,8 @@ describe("recording", () => {
 			kind: "fake",
 			unavailable: () => "no bwrap",
 			open: async () => calls.push("open"),
-			wrap: async (command) => [command, "wrapped"],
+			pass: (hosts) => ({ id: hosts.join() }),
+			wrap: async (command, _, pass) => [command, pass?.id ?? "wrapped"],
 			cleanup: () => calls.push("cleanup"),
 			close: async () => calls.push("close"),
 		};
@@ -1947,5 +1978,9 @@ describe("recording", () => {
 		await wrapped.close();
 		expect(calls).toEqual(["open", "cleanup", "close"]);
 		expect(argv).toEqual([["sh", "wrapped"]]);
+		const policies = [];
+		const second = recording(sandbox, argv, policies);
+		expect(await second.wrap("sh", { deny: ["/h"] }, second.pass(["a", "b"]))).toEqual(["sh", "a,b"]);
+		expect(policies).toEqual([{ deny: ["/h"] }]);
 	});
 });

@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { homedir, networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { Probe, RuntimeSandbox } from "../../packages/pipeline/src/probe.ts";
+import { Workspace } from "../../packages/pipeline/src/workspace.ts";
 import { canaryVariable, main, noKeyrings, planted, provesWorkspaces } from "../round-probe-containment.mjs";
 
 const weakness = process.argv[2];
@@ -50,6 +51,7 @@ const without = (...parts) =>
 
 const weakened = {
 	nothing: () => ({}),
+	"nothing, and the base names a host": () => ({}),
 	"the command starts with Melian's own environment": () => ({
 		spawned: starts((argv, env) => [argv, { ...process.env, ...env }]),
 	}),
@@ -59,11 +61,33 @@ const weakened = {
 	}),
 	"the command shares the host's network": () => ({ spawned: without(/ --unshare-net /) }),
 	"the home directory is not denied": () => ({ sandbox: shows(homedir()) }),
+	"the home directory is writable": () => ({
+		sandbox: changed({
+			wrap: (command, policy, pass) => [command, { ...policy, write: [...policy.write, homedir()] }, pass],
+		}),
+	}),
 	"the temporary folder is not denied": () => ({ sandbox: shows(tmpdir()) }),
 	"a set-up command is given a host no base named": () => ({
 		sandbox: changed({ pass: (hosts) => [[...hosts, "api.github.com"]] }),
 	}),
 	"a set-up command is given no host": () => ({ sandbox: changed({ pass: () => [[]] }) }),
+	"a reviewer's command does not finish": () => {
+		let commands = 0;
+		return {
+			spawned: starts((argv, env) => {
+				commands += 1;
+				return [commands === 1 ? argv : argv.map((word) => word.replaceAll("containment.mjs", "missing.mjs")), env];
+			}),
+		};
+	},
+	"a workspace cannot be removed": () => {
+		const { close } = Workspace.prototype;
+		Workspace.prototype.close = async function () {
+			await close.call(this);
+			return { removed: false, leftover: "/left" };
+		};
+		return {};
+	},
 	"the kernel's keyrings are not filtered": () => ({ sandbox: unfiltered() }),
 };
 
@@ -124,6 +148,9 @@ async function step() {
 		return main(probes, undefined, networkInterfaces(), undefined, { workspaces: async () => 0 });
 	}
 	return main(shutProbe, undefined, undefined, undefined, {
+		...(weakness.endsWith("names a host")
+			? { readWorkspace: async () => ({ read: [], hosts: ["api.github.com"] }) }
+			: {}),
 		workspaces: (held) => provesWorkspaces(held, weakened[weakness]()),
 	});
 }
