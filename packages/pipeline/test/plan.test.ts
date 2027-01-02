@@ -39,6 +39,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VerdictDocument } from "../src/adjudication.ts";
 import { LensDocument } from "../src/lens-tools.ts";
 import { ReviewIndex } from "../src/review-index.ts";
+import { ModelUsageDocument } from "../src/token-usage.ts";
 import { readExported } from "./fixtures/read-exported.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
 import { twoLensTiers, withBudget } from "./fixtures/review-scenario.ts";
@@ -216,7 +217,11 @@ describe("reviewChangeset with a plan", () => {
 		expect(telemetry.modelLines()).toEqual([]);
 	});
 
-	it("reads an unanswered no_model before the fallback answered", async () => {
+	it.each([
+		["no_model", "401 unauthorized", "login refused"],
+		["model_error", undefined, "unknown"],
+		["model_error", { code: "private" }, "unknown"],
+	] as const)("reads an unanswered %s with detail %j before the fallback answered", async (reason, detail, cause) => {
 		await planned({ model: heavy, fallbacks: [backup] }, undefined, { fails: "heavy" });
 		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
 		const scan = storage.scanSubmissions.bind(storage);
@@ -225,15 +230,92 @@ describe("reviewChangeset with a plan", () => {
 			return {
 				...page,
 				items: page.items.map((item) =>
-					item.type === "input" && item.status === "unanswered"
-						? { ...item, reason: "no_model" as const, detail: "401 unauthorized" }
-						: item,
+					item.type === "input" && item.status === "unanswered" ? { ...item, reason, detail } : item,
 				),
 			};
 		});
 		const telemetry = await TelemetryReader.open(storage).read(revision);
 		expect(telemetry.modelLines()).toEqual([
-			`Fallback for contracts, correctness. ${heavy} (login refused), finished on ${backup}.`,
+			`Fallback for contracts, correctness. ${heavy} (${cause}), finished on ${backup}.`,
+		]);
+	});
+
+	it("reads the model that answered even when compaction on the first model finishes last", async () => {
+		await planned({ model: heavy, fallbacks: [backup] }, undefined, { fails: "heavy" });
+		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+		const reader = TelemetryReader.open(storage);
+		const rows = (await reader.read(revision)).stages.filter((stage) => stage.name === "melian.lens");
+		expect(rows).toHaveLength(2);
+		await harness.commit(async (tx) => {
+			for (const { conversation, usage } of rows) {
+				const doc = await tx.doc(
+					ModelUsageDocument,
+					conversation as Parameters<Harness["conversation"]>[0],
+					`conversation:${conversation}`,
+					null,
+				);
+				doc.requests!.push(structuredClone(usage!.requests![0]!));
+			}
+		}, context);
+		const telemetry = await reader.read(revision);
+		expect(
+			telemetry.stages
+				.filter((stage) => stage.name === "melian.lens")
+				.map((stage) => stage.usage?.requests?.at(-1)?.model),
+		).toEqual([heavy, heavy]);
+		expect(telemetry.modelLines()).toEqual([
+			`Fallback for contracts, correctness. ${heavy} (temporary), finished on ${backup}.`,
+		]);
+	});
+
+	it("does not infer a finish from usage when the answer is missing or is no assistant reply", async () => {
+		await planned({ model: heavy, fallbacks: [backup] }, undefined, { fails: "heavy" });
+		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+		const reader = TelemetryReader.open(storage);
+		expect((await reader.read(revision)).modelLines()).toHaveLength(1);
+		const scan = storage.scanEntries.bind(storage);
+		const entries = vi.spyOn(storage, "scanEntries");
+		for (const missing of [true, false]) {
+			entries.mockImplementation(async (...args) => {
+				const page = await scan(...args);
+				return {
+					...page,
+					items: missing
+						? []
+						: page.items.map((item) => ({
+								...item,
+								model: [{ role: "user" as const, content: "not an answer", timestamp: 1 }],
+							})),
+				};
+			});
+			expect((await reader.read(revision)).modelLines()).toEqual([]);
+		}
+	});
+
+	it("retains the skipped preference when only a sibling lens changes", async () => {
+		const route = { model: "other/first", fallbacks: [backup] };
+		await planned(route, undefined, { noLogin: true });
+		lenses = lenses.map((lens) =>
+			lens.name === "correctness"
+				? Lens.from({ ...lens.toJSON(), instructions: `${lens.instructions} Look again.` })
+				: lens,
+		);
+		const { answered } = await planned(route, undefined, { noLogin: true });
+		expect(answered).toEqual(["backup"]);
+		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+		const telemetry = await TelemetryReader.open(storage).read(revision);
+		expect(telemetry.stages.find((s) => s.subject.startsWith("contracts@"))).toMatchObject({
+			reused: true,
+			fallback: {
+				check: "lens.contracts",
+				role: "lens",
+				wanted: "other/first",
+				finished: backup,
+				cause: "no login",
+			},
+		});
+		expect(telemetry.modelLines()).toEqual([
+			`Fallback for contracts, correctness. other/first (no login), finished on ${backup}.`,
 		]);
 	});
 

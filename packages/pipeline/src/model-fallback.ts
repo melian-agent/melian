@@ -20,13 +20,17 @@ function missingCause(route: PlannedRoute) {
 export function fallback(
 	stage: Stage,
 	plan: StoredPlan | undefined,
-	{ failure, decision }: { failure?: string | undefined; decision?: StoredDecision | undefined } = {},
+	{
+		failure,
+		decision,
+		answered,
+	}: { answered?: string; failure?: string | undefined; decision?: StoredDecision | undefined } = {},
 ): ModelFallback | undefined {
 	if (stage.outcome !== "completed" && stage.outcome !== "ended") return;
 	const requests = stage.usage?.requests;
 	const refused = decision?.refused?.[0];
 	const first = refused?.model.split(" ")[0] ?? requests?.[0]?.model;
-	const finished = decision?.model?.split(" ")[0] ?? requests?.at(-1)?.model;
+	const finished = decision?.model?.split(" ")[0] ?? answered;
 	if (!first || !finished) return;
 	let role: ModelFallback["role"];
 	let check: string;

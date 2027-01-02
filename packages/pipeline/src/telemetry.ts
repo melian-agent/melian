@@ -1008,10 +1008,14 @@ export class TelemetryReader {
 		};
 		// A budget end can hide a later unanswered submission in the timing outcome.
 		if (last?.status !== "done") return stage;
+		// A background compaction can append usage after the answer, even on a model that failed earlier.
+		const answer = records.find((entry) => entry.id === last.answer)?.model?.[0];
+		if (answer?.role !== "assistant") return stage;
 		const failed = submissions.find(
 			(item) => item.status === "unanswered" && (item.reason === "model_error" || item.reason === "no_model"),
 		);
 		const change = fallback(stage, plan, {
+			answered: `${answer.provider}/${answer.model}`,
 			failure: failed === undefined ? undefined : typeof failed.detail === "string" ? failed.detail : "",
 		});
 		if (change) stage.fallback = change;

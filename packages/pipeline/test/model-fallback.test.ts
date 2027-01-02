@@ -1,6 +1,6 @@
 import { modelLines, type PlannedTier, type StoredPlan } from "@melian-agent/core";
 import { expect, it } from "vitest";
-import { fallback } from "../src/model-fallback.ts";
+import { fallback as readFallback } from "../src/model-fallback.ts";
 import type { Stage } from "../src/telemetry.ts";
 import { TokenUsage } from "../src/token-usage.ts";
 
@@ -13,6 +13,11 @@ const route: PlannedTier = {
 	models: [{ model: finished, credential: "secret" }],
 };
 const plan: StoredPlan = { tiers: [route], lenses: [{ name: "tests", levels: [{ level: "quick", tier: "medium" }] }] };
+// In these examples the answer is the last reply. The reader test puts a compaction after it.
+function fallback(run: Stage, stored: StoredPlan | undefined, options?: Parameters<typeof readFallback>[2]) {
+	const answered = run.usage?.requests?.at(-1)?.model;
+	return readFallback(run, stored, { ...(answered === undefined ? {} : { answered }), ...options });
+}
 function stage(...models: string[]): Stage {
 	const usage = new TokenUsage();
 	for (const model of models)
