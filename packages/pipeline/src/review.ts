@@ -21,6 +21,7 @@ import {
 	type FindingSource,
 	GraphSnapshot,
 	hasOwnRecord,
+	type KeptProbe,
 	Lens,
 	type LensBudget,
 	type LensCoverage,
@@ -39,6 +40,7 @@ import {
 	type ModelReference,
 	type ModelRoute,
 	ModelRoutingError,
+	type ProofResult,
 	parseModelReference,
 	type RecordEnvelope,
 	RecordError,
@@ -157,6 +159,7 @@ import {
 	UsageDoc,
 } from "./harness.ts";
 import { JudgingFiles } from "./judging-files.ts";
+import { proofResult, type RunAt, rerunReports } from "./kept-probes.ts";
 import { handoverWording, lensRequest, type MutantLister } from "./lens-request.ts";
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
@@ -2113,6 +2116,54 @@ async function claimProbes(
 	return Object.keys(probes).length === 0 ? {} : { probes };
 }
 
+// The probes a lens record keeps of each finding `run`'s prober reported, by finding ID: every one it was reported on. None
+// where the policy let a probe read past the install, since a script can quote what the team keeps out of git.
+async function keptProbes(
+	harness: Harness,
+	run: LensRun,
+	outcome: LensResult[string],
+	context: Context,
+): Promise<ReadonlyMap<string, KeptProbe[]>> {
+	const { conversation, prober } = outcome;
+	if (prober === undefined) return new Map();
+	if (run.probe!.environment.read.some((path) => path !== "node_modules")) return new Map();
+	// A prober works from its planner's conversation, so where one is the other is.
+	const { plan } = (await harness.snapshot(ProbingDocument, conversation!, context))!;
+	const { proofs = {}, probes } = (await harness.snapshot(ProbingDocument, prober, context))!;
+	return new Map(
+		Object.entries(proofs).map(([finding, ids]) => [
+			finding,
+			// `report_finding` takes only a probe of the plan's that ran to its end and failed.
+			ids.map((id) => {
+				const { attack, script, files, result } = probes![id]!;
+				return structuredClone({ attack: plan![attack - 1]!, script, files, exit: result.exitCode! });
+			}),
+		]),
+	);
+}
+
+// Runs a kept probe at a commit under the policy of now, as this review's own probes run, whatever ran it first.
+async function headProbes(
+	request: ReviewOptions,
+	repoRoot: string,
+	config: MelianConfig,
+	found: { readonly tools: ProbeTool[] },
+): Promise<RunAt> {
+	const sandbox = probeSandboxOf(request);
+	const environment: ProbingEnvironment = {
+		writer: request.writer!,
+		trustWriters: config.trust.writers,
+		read: [...config.probe.read],
+		...probeConditionsOf(config),
+		...probeToolsOf(found),
+		host: await probingHost(sandbox),
+	};
+	// The review has read each pinned tool once already, so none needs a download here.
+	const source = request.harness instanceof ReviewHarness ? request.harness.probeTools : undefined;
+	return ({ script, files }, head) =>
+		runHeadProbe({ script, files }, { repoRoot, head }, environment, sandbox, undefined, source);
+}
+
 type ProbeRerunInput = {
 	root: ConversationId;
 	revision: ReviewState;
@@ -3708,7 +3759,14 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		);
 	};
 	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
-	const earlier = CarriedFindings.from(options.owed?.carried, changeset.id);
+	const carriedReports = CarriedFindings.from(options.owed?.carried, changeset.id);
+	const earlier = carriedReports.with(
+		await rerunReports({ repoRoot, head }, carriedReports.proved(), async () => {
+			const found = await probeRefused();
+			if ("tools" in found) return await headProbes(options, repoRoot, await baseConfig(), found);
+			return found.cause === "head-refuses" ? "refused" : "allowed";
+		}),
+	);
 	const basisReader = options.owed?.basis == null ? undefined : options.owed.reader;
 	if (options.owed?.basis != null && basisReader === undefined)
 		throw new TypeError("a round that names a basis needs the reader of the store there, which decides it");
@@ -4086,10 +4144,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				run.key,
 				state === undefined
 					? []
-					: lensSources(run.name, run.version, run.level).flatMap((source) =>
+					: lensSources(run.name, run.version, run.level).flatMap((source, index) =>
 							producerSightings(state, reviewed, source).map((finding) => ({
 								finding,
 								paths: Finding.from(finding).cited(),
+								// The first source is the run's own, and the second its planner's, which runs no probe.
+								prober: index === 0,
 							})),
 						),
 			]),
@@ -4110,6 +4170,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				),
 			),
 		);
+		const kept = new Map(
+			await Promise.all(
+				runsOf(runs).map(
+					async (run) => [run.key, await keptProbes(harness, run, outcomes[run.key] ?? {}, context)] as const,
+				),
+			),
+		);
 		return runsOf(runs).flatMap((run) => {
 			const outcome = outcomes[run.key];
 			if (outcome === undefined || run.request === undefined) return [];
@@ -4121,9 +4188,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					record: records.lens(
 						{ ...identity, probe: run.probe !== undefined },
 						outcome,
-						sighted.get(run.key)!.map(({ finding, paths }) => ({
+						sighted.get(run.key)!.map(({ finding, paths, prober }) => ({
 							finding,
 							cited: paths.map((path) => entries.entries(path)),
+							...(prober ? { probes: kept.get(run.key)!.get(finding.properties.id) } : {}),
 						})),
 						check,
 						delivered.get(run.key)!,
@@ -4617,8 +4685,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				result: VerificationResult;
 				dismissals: { finding: string; record: string }[];
 				probed: ReadonlySet<string>;
-				// The earlier rounds' reports its verifier was shown.
+				// The earlier rounds' reports its verifier was shown, and what it was told of the probes that proved some.
 				sightings: FindingPair[];
+				proofs: (FindingPair & { probes: ProofResult })[];
 				// The claims each candidate asked its verifier about.
 				asked: { id: string; source: FindingSource }[][];
 		  }
@@ -4757,6 +4826,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 						probed: new Set(asked.flatMap((candidate) => Object.keys(candidate.probes ?? {}))),
 						sightings: asked.flatMap((candidate) =>
 							Object.values(candidate.carried ?? {}).flatMap(({ sightings }) => sightings),
+						),
+						proofs: asked.flatMap((candidate) =>
+							Object.values(candidate.carried ?? {}).flatMap(({ proofs = [] }) =>
+								proofs.map(({ report, rerun }) => ({ ...report, probes: proofResult(rerun) })),
+							),
 						),
 						asked: asked.map(({ state }) => state.claims.map(({ id, source }) => ({ id, source }))),
 					};
@@ -4903,7 +4977,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							check: verificationCheck,
 							shown,
 							probed: verified.probed,
-							carried: { records: earlier.records, sightings: verified.sightings },
+							carried: { records: earlier.records, sightings: verified.sightings, proofs: verified.proofs },
 						});
 		return await roundRecords(
 			run,

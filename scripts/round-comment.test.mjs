@@ -517,6 +517,19 @@ describe("RoundComment", () => {
 		expect(sized(length + 1)).toContain("    What to do: Fix it\n");
 	});
 
+	it("drops reviewer spend before cutting any finding even one character over the limit", () => {
+		const ran = [{ name: "lens tests", levels: ["quick"], tokens: 2, cost: 0.02 }];
+		const sized = (length, checks) => {
+			const base = finding({ resolution: "block", region: { startLine: 1 } });
+			const block = [{ ...base, properties: { ...base.properties, explanation: { whyHere: "x".repeat(length) } } }];
+			return comment({ ...verdict({ blocking: true, block }), reviewers: checks }, "1");
+		};
+		const length = 100 + maxLength - sized(100, ran).length;
+		expect(sized(length, ran)).toHaveLength(maxLength);
+		expect(sized(length, ran)).toContain("  tests / quick — 2 tokens, $0.02");
+		expect(sized(length + 1, ran)).toBe(sized(length + 1, []));
+	});
+
 	it("keeps a full comment under GitHub's limit of 65,536 characters, at a budget of 60,000", () => {
 		expect(maxLength).toBe(60_000);
 		const body = comment(

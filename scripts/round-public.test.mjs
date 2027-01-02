@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { blindCallers, lightTriage, noTriage } from "../packages/core/src/record-payloads.ts";
 import { StageTelemetry } from "../packages/pipeline/src/telemetry.ts";
 import { RoundComment } from "./round.mjs";
 
@@ -364,6 +365,7 @@ describe("a round's spend in the public verdict", () => {
 		untimed: [{ startedAt: 1, endedAt: 2, durationMs: 1, note: token }],
 		...(run === null ? {} : { run }),
 	});
+	const other = (amounts) => [{ name: "Other work", levels: [], ...amounts }];
 	const spentLine = "Spend: 572 s, 5644300 tokens, $4.44";
 	const outcome = (value, options) =>
 		RoundComment.read({
@@ -397,6 +399,7 @@ describe("a round's spend in the public verdict", () => {
 		expect(JSON.parse(published({ ...passed, telemetry: telemetry(undefined, undefined, run) }))).toStrictEqual({
 			...passed,
 			spend: { seconds: 572 },
+			...(Array.isArray(run?.stages) ? { reviewers: other(run.stages.includes(null) ? { tokens: 10 } : {}) } : {}),
 		});
 	});
 
@@ -509,11 +512,155 @@ describe("a round's spend in the public verdict", () => {
 		return result.stdout;
 	};
 
-	it("keeps a round's duration, tokens and cost as three numbers, and nothing else of its telemetry", () => {
+	it("keeps other work alone and renders each measured figure independently", () => {
+		for (const [figures, line] of [
+			[{ tokens: 10, cost: 0.25 }, "10 tokens, $0.25"],
+			[{ tokens: 10 }, "10 tokens, cost not known"],
+			[{ cost: 0.25 }, "tokens not known, $0.25"],
+		]) {
+			const stages = [
+				{ name: "triage", ...figures },
+				{ name: "lens tests", outcome: "skipped" },
+			];
+			const copy = JSON.parse(published({ ...passed, telemetry: { run: { stages } } }));
+			expect(copy.reviewers).toStrictEqual([{ name: "Other work", levels: [], ...figures }]);
+			expect(JSON.parse(published(copy))).toStrictEqual(copy);
+			expect(outcome(copy)).toContain(`Reviewers\n  Other work — ${line}\n`);
+			const lens = { ...passed, reviewers: [{ name: "lens tests", levels: ["deep"], ...figures }] };
+			expect(outcome(lens)).toContain(`Reviewers\n  tests / deep — ${line}\n`);
+		}
+	});
+
+	it("counts every stage once across folders, escalation and failure, with other work last", () => {
+		const ran = { name: "lens.tests", status: "ran", level: "careful" };
+		const value = {
+			...passed,
+			ran: [
+				{ ...ran, version: "a" },
+				{ ...ran, version: "b" },
+			],
+			notRun: [{ name: "lens.design", status: "failed", level: "deep" }],
+			telemetry: {
+				run: {
+					stages: [
+						{ name: "triage", tokens: 10, cost: 0.1 },
+						{ name: "lens tests", level: "quick", tokens: 300, cost: 9 },
+						{ name: "lens tests", level: "careful", tokens: 100, cost: 0.2 },
+						{ name: "lens tests", level: "careful", tokens: 200, cost: 0.3 },
+						{ name: "lens design", level: "deep", outcome: "failed", tokens: 400, cost: 18 },
+						{ name: "verification 2 claims", tokens: 20, cost: 0.4 },
+						{ name: "lens design", level: "deep", outcome: "reused" },
+						{ name: "preparation", durationMs: 100 },
+					],
+				},
+			},
+		};
+		const copy = JSON.parse(published(value));
+		for (const source of [value, copy]) {
+			const body = outcome(source);
+			expect(body.split("\n").filter((line) => line.includes("tokens"))).toEqual([
+				"Spend: 1030 tokens, $28.00",
+				"  tests / quick, careful — 600 tokens, $9.50",
+				"  design / deep — 400 tokens, $18.00",
+				"  Other work — 30 tokens, $0.50",
+			]);
+		}
+	});
+
+	it("counts a reviewer's run once across roles and keeps only committed names and levels", () => {
+		const lens = (name, level) => ({ name: `lens.${name}`, status: "ran", level });
+		const row = (name, level, tokens, cost) => ({ name: `lens ${name}`, level, tokens, cost, models: [token] });
+		const value = {
+			...passed,
+			ran: [
+				lens("tests", "quick"),
+				lens("trust-boundary-probes", "deep"),
+				lens("design", "careful"),
+				lens(token, "deep"),
+				lens("contracts", token),
+			],
+			telemetry: {
+				run: {
+					stages: [
+						row("tests", "quick", 0, 0),
+						row("trust-boundary-probes planner", "deep", 10, 0.021),
+						row("trust-boundary-probes prober", "deep", 12, 0.034),
+						row("trust-boundary-probes", "quick", 50, 5),
+						row("design", "careful", 200, 1.21),
+						row("design extra", "careful", 60, 6),
+						row(token, "deep", 20, 2),
+						row("contracts", token, 1, 1),
+					],
+				},
+			},
+		};
+		const copy = JSON.parse(published(value));
+		expect(copy.reviewers).toEqual([
+			{ name: "lens tests", levels: ["quick"], tokens: 0, cost: 0 },
+			{ name: "lens trust-boundary-probes", levels: ["quick", "deep"], tokens: 72, cost: 5.055 },
+			{ name: "lens design", levels: ["careful"], tokens: 200, cost: 1.21 },
+			{ name: "lens contracts", levels: [], tokens: 1, cost: 1 },
+			{ name: "Other work", levels: ["careful", "deep"], tokens: 80, cost: 8 },
+		]);
+		expect(JSON.parse(published(copy))).toEqual(copy);
+		for (const source of [value, copy]) {
+			const body = outcome(source);
+			expect(body).not.toContain(token);
+			expect(body).toContain(
+				"Reviewers\n  tests / quick — 0 tokens, $0.00\n  trust-boundary-probes / quick, deep — 72 tokens, $5.05\n  design / careful — 200 tokens, $1.21\n  contracts / level not known — 1 token, $1.00\n  Other work — 80 tokens, $8.00\n",
+			);
+		}
+	});
+
+	it("says not known for a malformed reviewer figure on the second read", () => {
+		const copy = {
+			...passed,
+			reviewers: [{ name: "lens tests", levels: ["deep", token], tokens: token, cost: token }],
+		};
+		expect(outcome(copy)).toContain("  tests / deep — tokens not known, cost not known\n");
+		expect(outcome(copy)).not.toContain(token);
+	});
+
+	it("prints each known reach caveat once without its private detail", () => {
+		const ran = { name: "lens.tests", status: "ran" };
+		const skipped = { name: "lens.design", status: "skipped" };
+		const copy = JSON.parse(
+			published({
+				...passed,
+				ran: [{ ...ran, caveats: [noTriage, lightTriage, noTriage] }],
+				notRun: [{ ...skipped, caveats: [noTriage, blindCallers, `${blindCallers}: ${token}`] }],
+			}),
+		);
+		expect(copy.ran).toEqual([{ ...ran, caveats: [noTriage, lightTriage] }]);
+		expect(copy.notRun).toEqual([{ ...skipped, caveats: [noTriage, blindCallers] }]);
+		expect(
+			outcome(copy)
+				.split("\n")
+				.filter((line) => line.startsWith("Reach:")),
+		).toEqual([`Reach: ${noTriage}.`, `Reach: ${lightTriage}.`, `Reach: ${blindCallers}.`]);
+	});
+
+	it("recognises caller detail only after the separator and drops every unknown caveat", () => {
+		const check = { name: "lens.tests", status: "ran" };
+		const withNotes = (caveats) => ({ ...passed, ran: [{ ...check, caveats }] });
+		expect(JSON.parse(published(withNotes([`${blindCallers}: ${token}`]))).ran).toEqual([
+			{ ...check, caveats: [blindCallers] },
+		]);
+		for (const value of [[token, null, `${blindCallers}x`, `${noTriage}: ${token}`, `${lightTriage}x`], noTriage]) {
+			expect(JSON.parse(published(withNotes(value))).ran).toEqual([check]);
+			expect(outcome(withNotes(value))).not.toContain("Reach:");
+		}
+	});
+
+	it("keeps measured spend, withholding the name of an unknown lens", () => {
 		const stdout = published({ ...passed, telemetry: telemetry() });
 		expect(stdout).not.toContain(token);
 		expect(stdout).not.toContain(printed);
-		expect(JSON.parse(stdout)).toStrictEqual({ ...passed, spend: { seconds: 572, tokens: 5644300, cost: 4.44 } });
+		expect(JSON.parse(stdout)).toStrictEqual({
+			...passed,
+			spend: { seconds: 572, tokens: 5644300, cost: 4.44 },
+			reviewers: other({ tokens: 5644300, cost: 4.44 }),
+		});
 	});
 
 	it.each([
@@ -548,7 +695,8 @@ describe("a round's spend in the public verdict", () => {
 		const value = { ...passed, telemetry: telemetry(total, prepare) };
 		const text = JSON.stringify(value).replace('"1e309"', "1e309");
 		const result = run("--public", file("verdict.json", text));
-		expect(JSON.parse(result.stdout)).toStrictEqual({ ...passed, spend });
+		const { seconds: _seconds, ...amounts } = spend;
+		expect(JSON.parse(result.stdout)).toStrictEqual({ ...passed, spend, reviewers: other(amounts) });
 	});
 
 	it("keeps a zero, as a round that ran nothing new costs nothing", () => {
@@ -556,7 +704,11 @@ describe("a round's spend in the public verdict", () => {
 			...passed,
 			telemetry: telemetry({ totalTokens: 0, cost: { total: 0 } }, { startedAt: 7, endedAt: 7 }),
 		};
-		expect(JSON.parse(published(value))).toStrictEqual({ ...passed, spend: { seconds: 0, tokens: 0, cost: 0 } });
+		expect(JSON.parse(published(value))).toStrictEqual({
+			...passed,
+			spend: { seconds: 0, tokens: 0, cost: 0 },
+			reviewers: other({ tokens: 0, cost: 0 }),
+		});
 	});
 
 	it.each([

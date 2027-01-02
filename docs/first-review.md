@@ -37,6 +37,27 @@ checks:
 
 Without that permission, a missing project leaves the review **not reviewed**. Biome can still check JavaScript. A mutation check needs production TypeScript to give evidence.
 
+## Let the sandbox start on Ubuntu
+
+On Linux, Melian runs a reviewer's probes and commands in a sandbox that needs `bubblewrap`, `socat` and `ripgrep`. Ubuntu can stop it with two defences: a kernel setting, on by default since 24.04, and a security profile for bubblewrap, which 26.04 adds. The sandbox then starts nothing, and nothing runs outside it. `melian doctor` names each defence it finds and the command that lifts it.
+
+Melian never runs these commands. Each weakens a defence for every program on the machine until it restarts. That suits a machine made for one job, such as GitHub's runners. On a laptop, it is your choice.
+
+In a GitHub workflow, add this step before Melian runs:
+
+```yaml
+- name: Let Melian's sandbox start
+  run: |
+    sudo apt-get update
+    sudo apt-get install -y bubblewrap socat ripgrep
+    if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+      sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+    fi
+    if sudo grep -qs '^bwrap ' /sys/kernel/security/apparmor/profiles; then
+      sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
+    fi
+```
+
 ## Read the result
 
 Run `melian doctor` to check the settings. Replace `main` below with your base branch. A review can spend your model allowance.

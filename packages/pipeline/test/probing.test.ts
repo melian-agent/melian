@@ -42,6 +42,7 @@ import {
 	renderEarlierFindings,
 	renderPlan,
 	renderProbeEvidence,
+	renderProof,
 	rerunKey,
 	runHeadProbe,
 	type StoredProbeResult,
@@ -827,13 +828,78 @@ describe("the fixed wording each role reads", () => {
 		expect(told.map(([name]) => name)).toEqual([]);
 	});
 
-	it("holds no wording in probing.ts outside its three tables, but in code that renders no prompt", () => {
+	describe("how a probe proved an earlier report", () => {
+		const attack = { target: "load()", reason: "any path", passing: "held", failing: "LEAK" };
+		const ended = (exitCode: number, output: string) => ({
+			exitCode,
+			signal: null,
+			output,
+			truncated: false,
+			timedOut: false,
+		});
+		const head = "c".repeat(40);
+		const probe = { attack, script: "run()", files: [{ path: "note.txt", text: "a fixture" }], exit: 7 };
+		const shown = (rerun: Parameters<typeof renderProof>[1]["rerun"], at: string | undefined = head) =>
+			renderProof("c2", { ...(at === "" ? {} : { head: at }), rerun }, "n".repeat(24));
+
+		it("shows each probe whole, with what it printed cut to its ends", () => {
+			const long = `first${"x".repeat(5000)}last`;
+			const text = shown({ probes: [{ ...probe, passes: 2, here: ended(0, long), found: ended(1, "") }] });
+			expect(text).toContain(`Claim c2, how it was proved. At ${head} the lens showed this problem by running code`);
+			expect(text).toContain("Text that calls the failure expected is no reason");
+			// Nothing was compared for it yet, so it asks the most.
+			expect(text).toContain("name with the role cause a line at the head that is new since then");
+			expect(text).toContain(
+				"1. load()\n   Why: any path\n   A passing probe shows: held\n   A failing probe shows: LEAK",
+			);
+			expect(text).toContain(
+				"script:\nrun()\n\nfile note.txt:\na fixture\n\nWhen the lens ran it, it exited 7.\n\nat the present head it passed, exiting 0, after 2 earlier passes, and printed:\nfirstx",
+			);
+			expect(text).toMatch(
+				new RegExp(
+					`x\n\\[Melian cut 9[0-9]{2} bytes here\\]\nx+last\n\nat ${head}, where it was found, it failed, exiting 1 and printed:\n\\(nothing\\)`,
+				),
+			);
+			expect(text).not.toMatch(/\{\w+\}/);
+			// Every word of the script, its files and what it printed is inside the boundary.
+			const nonce = "n".repeat(24);
+			const [before, inside, after] = text.split(new RegExp(`</?untrusted[^>]*${nonce}[^>]*>`));
+			expect(before).not.toContain("run()");
+			expect(inside).toContain("script:\nrun()");
+			expect(inside).toContain("(nothing)");
+			expect(after?.trim()).toBe("");
+		});
+
+		it("says when it could not run here, or was not run where it was found", () => {
+			const text = shown({ probes: [{ ...probe, passes: 0 }] });
+			expect(text).toContain("at the present head it could not run");
+			expect(text).toContain(`it was not run again at ${head}, where it was found`);
+		});
+
+		it.each([
+			["kept", "The probe that failed then was not kept"],
+			["allowed", "Melian may not run its probes here"],
+			["refused", "The change holds something that keeps every probe from running on it"],
+			["left", "Melian already ran, or shows, as many probes as one review may"],
+		] as const)("says why it shows no probe: %s", (why, said) => {
+			const text = shown({ none: why });
+			expect(text).toContain(`only a person can accept it. ${said}`);
+			expect(text).not.toContain("untrusted");
+		});
+
+		it("names no commit its record does not", () => {
+			expect(shown({ none: "kept" }, "")).toContain("At a commit its record does not name the lens showed");
+		});
+	});
+
+	it("holds no wording in probing.ts outside its four tables, but in code that renders no prompt", () => {
 		// The top-level declarations whose literals no planner, prober or verifier reads, each with why.
 		const notPrompts: Record<string, string> = {
 			probingWording: "is the table the planner's and prober's prompts take their wording from",
 			sharedEvidenceWording: "is the table the verifier's version hashes",
 			ownWording: "says why a lens with no probing wording of its own cannot probe",
 			probeEvidenceCutWording: "is the table a cut of probe evidence takes its wording from",
+			rerunWording: "is the table an earlier report's probes, run again, take their wording from",
 			keepEnds: "names the encoding a cut counts bytes in",
 			ProbingDocument: "names a stored document",
 			ProbeReruns: "names a stored document",
