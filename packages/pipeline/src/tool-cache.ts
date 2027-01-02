@@ -58,8 +58,7 @@ export class ToolCache {
 		options: { fetch?: ToolFetch; npmrc?: string; token?: string } = {},
 	): Promise<ToolCache> {
 		root = resolve(root);
-		const path = import.meta.url.endsWith(".ts") ? "../../../.npmrc" : "../release-policy.npmrc";
-		const npmrc = options.npmrc ?? (await readFile(new URL(path, import.meta.url), "utf8"));
+		const npmrc = options.npmrc ?? (await readFile(new URL("../release-policy.npmrc", import.meta.url), "utf8"));
 		const match = /^\s*min-release-age\s*=\s*(\d+(?:\.\d+)?)\s*$/m.exec(npmrc);
 		const windowDays = match ? Number(match[1]) : 2;
 		return new ToolCache(root, options.fetch ?? fetch, windowDays, await CacheScratch.open(root), options.token);

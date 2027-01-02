@@ -41,8 +41,8 @@
 		"release-policy.npmrc"
 	],
 	"scripts": {
-		"build": "tsc -b tsconfig.build.json && cp ../../tools.yaml tools.yaml && cp ../../.npmrc release-policy.npmrc",
-		"clean": "rm -rf dist ../../.tsbuild/pipeline.tsbuildinfo tools.yaml release-policy.npmrc",
+		"build": "tsc -b tsconfig.build.json && cp ../../tools.yaml tools.yaml",
+		"clean": "rm -rf dist ../../.tsbuild/pipeline.tsbuildinfo tools.yaml",
 		"prepack": "npm run build",
 		"postpack": "npm run clean",
 		"test": "vitest --run --root ../.. --passWithNoTests packages/pipeline/"

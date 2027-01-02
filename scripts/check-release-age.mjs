@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+const shippedPolicy = "packages/pipeline/release-policy.npmrc";
 const registry = "https://registry.npmjs.org/";
 const dayMs = 24 * 60 * 60 * 1000;
 const concurrency = 8;
@@ -25,6 +26,13 @@ export function parseLockfile(lock) {
 export function readWindowDays(npmrc) {
 	const match = /^\s*min-release-age\s*=\s*(\d+(?:\.\d+)?)\s*$/m.exec(npmrc ?? "");
 	return match ? Number(match[1]) : 2;
+}
+
+// Melian's own tools follow the copy, since npm packs no .npmrc and a sandbox hides every one.
+export function policyProblem(npmrc, shipped) {
+	return npmrc === shipped
+		? undefined
+		: `${shippedPolicy} is not .npmrc, whose release window Melian's own tools follow: copy it over`;
 }
 
 // times maps package name to the registry's time object, version to ISO publish date.
@@ -65,7 +73,15 @@ async function fetchTimes(names) {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
-	const windowDays = readWindowDays(existsSync(".npmrc") ? readFileSync(".npmrc", "utf8") : undefined);
+	const [npmrc, shipped] = [".npmrc", shippedPolicy].map((path) =>
+		existsSync(path) ? readFileSync(path, "utf8") : undefined,
+	);
+	const differs = policyProblem(npmrc, shipped);
+	if (differs !== undefined) {
+		console.error(differs);
+		process.exit(1);
+	}
+	const windowDays = readWindowDays(npmrc);
 	const exceptionsFile = ".release-age-exceptions.json";
 	const exceptions = existsSync(exceptionsFile) ? JSON.parse(readFileSync(exceptionsFile, "utf8")) : [];
 	const { entries, foreign } = parseLockfile(lock);

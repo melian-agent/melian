@@ -33,6 +33,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 		rename: vi.fn(original.rename),
 		lstat: vi.fn(original.lstat),
 		writeFile: vi.fn(original.writeFile),
+		readFile: vi.fn(original.readFile),
 	};
 });
 
@@ -278,6 +279,22 @@ describe("ToolCache", () => {
 		delete tool.platforms["darwin-arm64"]!.binary;
 		expect(await readFile(await cache.materialise(tool, "darwin-arm64"))).toEqual(bytes);
 	});
+});
+
+// A probe and a workspace hide every `.npmrc`, since one can hold a login.
+it("reads its window where the repository's .npmrc cannot be read", async () => {
+	const original = await vi.importActual<typeof fs>("node:fs/promises");
+	vi.mocked(readFile).mockImplementation((async (path: string | URL, ...rest: []) => {
+		if (/\/\.npmrc$/.test(String(path))) throw Object.assign(new Error("EACCES"), { code: "EACCES" });
+		return original.readFile(path, ...rest);
+	}) as unknown as typeof readFile);
+	try {
+		const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
+		const cache = await ToolCache.open(root, { fetch: async () => new Response(bytes) });
+		expect(await cache.readiness(testTool(bytes), "darwin-arm64")).toBe("not-fetched");
+	} finally {
+		vi.mocked(readFile).mockImplementation(original.readFile);
+	}
 });
 
 it("reads the configured quarantine window rather than assuming two days", async () => {
