@@ -3,17 +3,9 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { vi } from "vitest";
+import { isolatedGitEnv } from "../../../core/test/fixtures/repo.ts";
 
-// Isolates git from the developer's own configuration, such as commit signing.
-export const isolatedGitEnv = {
-	GIT_CONFIG_GLOBAL: "/dev/null",
-	GIT_CONFIG_NOSYSTEM: "1",
-	GIT_CONFIG_COUNT: "0",
-	GIT_AUTHOR_NAME: "Melian Test",
-	GIT_AUTHOR_EMAIL: "test@melian.invalid",
-	GIT_COMMITTER_NAME: "Melian Test",
-	GIT_COMMITTER_EMAIL: "test@melian.invalid",
-};
+export { isolatedGitEnv };
 
 export function lines(...content: string[]): string {
 	return `${content.join("\n")}\n`;

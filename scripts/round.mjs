@@ -2,7 +2,7 @@
 // from a Codex login, and turn a round's output into a pull request comment it posts once. round-writer.mjs,
 // round-codex-token.mjs, round-comment.mjs, round-own-comment.mjs and round-record.mjs are its commands.
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describeLineage, describeStoppedShort, visibleText } from "../packages/core/src/render.ts";
 
 // The access token of a Codex login, `~/.codex/auth.json` base64-encoded as this repository's `CODEX_AUTH_B64` holds
@@ -289,6 +289,76 @@ function routeOf({ model, wanted, by, outside, moved, thinking, answeredAt }) {
 	};
 }
 
+// The gate imports this module before npm ci. The public verdict tests check these sentences against core.
+const blindCallers = "callers were unavailable for every changed site, so no lens saw who calls the changed code";
+const reach = new Set([
+	blindCallers,
+	"triage chose quick for every lens, so the whole review looked lightly, at a change that can steer triage",
+	"triage gave no decision, so every lens was left at its default level",
+]);
+
+function publicCaveats(notes) {
+	const caveats = new Set();
+	if (Array.isArray(notes)) {
+		for (const note of notes) {
+			if (reach.has(note)) caveats.add(note);
+			else if (typeof note === "string" && note.startsWith(`${blindCallers}: `)) caveats.add(blindCallers);
+		}
+	}
+	return caveats.size ? { caveats: [...caveats] } : {};
+}
+
+// A run row has no folder, and an escalated lens's check names only its last level.
+// Group the rows themselves, once, including the ones whose check failed.
+function reviewerSpend(verdict) {
+	const stages = verdict.telemetry?.run?.stages ?? verdict.reviewers;
+	if (!Array.isArray(stages)) return {};
+	const names = new Map();
+	for (const name of readdirSync(new URL("../.melian/lenses/", import.meta.url))) {
+		for (const suffix of ["", " planner", " prober"]) names.set(`lens ${name}${suffix}`, `lens ${name}`);
+	}
+	const groups = new Map();
+	const other = [];
+	for (const stage of stages) {
+		if (!stage) continue;
+		const name = names.get(stage.name);
+		const spent = Object.hasOwn(stage, "tokens") || Object.hasOwn(stage, "cost") || stage.usageIncomplete;
+		if (!name) {
+			if (stage.name === "Other work" || spent) other.push(stage);
+			continue;
+		}
+		if (!spent && (stage.outcome === "reused" || stage.outcome === "skipped")) continue;
+		if (!groups.has(name)) groups.set(name, []);
+		groups.get(name).push(stage);
+	}
+	if (other.length) groups.set("Other work", other);
+	if (!groups.size) return {};
+	const reviewers = [];
+	for (const [name, rows] of groups) {
+		const seen = new Set(rows.flatMap((row) => row.levels ?? [row.level]));
+		const levels = ["quick", "careful", "deep"].filter((level) => seen.has(level));
+		const reviewer = { name, levels };
+		if (rows.every((row) => !row.usageIncomplete)) {
+			const tokens = rows.reduce(
+				(sum, row) => sum + (Number.isSafeInteger(row.tokens) ? amount(row.tokens) : Number.NaN),
+				0,
+			);
+			const cost = amount(rows.reduce((sum, row) => sum + amount(row.cost), 0));
+			if (Number.isSafeInteger(tokens)) reviewer.tokens = tokens;
+			if (cost !== undefined) reviewer.cost = cost;
+		}
+		reviewers.push(reviewer);
+	}
+	return { reviewers };
+}
+
+function reviewerLine({ name, levels, tokens, cost }) {
+	const label = name === "Other work" ? name : `${name.slice(5)} / ${levels.join(", ") || "level not known"}`;
+	const count = tokens === undefined ? "tokens not known" : plural(tokens, "token");
+	const price = cost === undefined ? "cost not known" : `$${cost.toFixed(2)}`;
+	return `  ${label} — ${count}, ${price}`;
+}
+
 // What of a verdict may leave the job: the fields the comment renders, and nothing a static tool printed. A head's
 // tool configuration can reach outside the checkout, as a biome.json that extends /proc/<pid>/environ does, and the
 // tool's error then quotes that file. So a check keeps its name, status and route, a lens its budget's end, cap and
@@ -309,6 +379,7 @@ export function publicVerdict(text) {
 			status,
 			lineage: lineage && routeOf(lineage),
 			...stoppedShort(rest),
+			...publicCaveats(rest.caveats),
 		});
 		const finding = ({ ruleId, message, locations, properties }) => {
 			const { id, severity, resolution, path, source, explanation, failureScenario } = properties;
@@ -349,6 +420,7 @@ export function publicVerdict(text) {
 			),
 			notRun: Array.isArray(verdict.notRun) ? verdict.notRun.map(check) : undefined,
 			...(Array.isArray(verdict.ran) ? { ran: verdict.ran.map(check) } : {}),
+			...reviewerSpend(verdict),
 			...(spend === undefined ? {} : { spend }),
 		};
 	} catch {
@@ -540,11 +612,15 @@ export class RoundComment {
 		if (problem !== undefined) {
 			return `${header}\n\n${fenced([...decided, "Verdict: not reviewed", ...spent, "", `${problem}; a local run of melian review says why.`])}`;
 		}
+		const checks = [...(verdict.ran ?? []), ...verdict.notRun];
+		const caveats = new Set(checks.flatMap((check) => check.caveats ?? []));
 		const quoted = [
 			...decided,
 			`Verdict: ${statuses[verdict.status]}${verdict.blocking ? ", blocking" : ""}`,
+			...[...caveats].map((note) => `Reach: ${note}.`),
 			...spent,
 		];
+		const afterSpend = quoted.length;
 		const provisional = verdict.notRun.filter((check) => check.status === "provisional");
 		const notRun = verdict.notRun.filter((check) => check.status !== "provisional");
 		if (provisional.length > 0) quoted.push("", "Provisional:", ...provisional.map(checkLine), localRun);
@@ -569,7 +645,7 @@ export class RoundComment {
 				`${short.length} ${short.length === 1 ? "lens" : "lenses"} stopped short, counted with what ${short.length === 1 ? "it" : "they"} found:`,
 				...short,
 			);
-		const lineage = [...(verdict.ran ?? []), ...verdict.notRun].filter((check) => check.lineage !== undefined);
+		const lineage = checks.filter((check) => check.lineage !== undefined);
 		if (lineage.length > 0)
 			quoted.push("", `${plural(lineage.length, "check")} left the committed routes:`, ...lineage.map(lineageLine));
 		const findings = aboveAdvisory.flatMap((resolution) => verdict.findings[resolution]);
@@ -587,6 +663,11 @@ export class RoundComment {
 		for (const { at, label } of cuttable.sort((a, b) => quoted[b.at].length - quoted[a.at].length)) {
 			if (fenced(quoted).length <= budget) break;
 			quoted[at] = `    ${label}: cut to fit the comment's limit; a local run shows it.`;
+		}
+		const reviewers = (verdict.reviewers ?? []).map(reviewerLine);
+		if (reviewers.length) {
+			const detailed = quoted.toSpliced(afterSpend, 0, "", "Reviewers", ...reviewers);
+			if (fenced(detailed).length <= budget) return `${header}\n\n${fenced(detailed)}`;
 		}
 		return `${header}\n\n${fenced(quoted, budget)}`;
 	}
