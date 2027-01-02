@@ -1,0 +1,1256 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "2a175f6df8e57bd8a1b56f2d2d85791fb098aec9",
+		"head": "e069db74301b6528dfcbef30341a2da3ba42e68b"
+	},
+	"claimsIn": [
+		"packages/core/src/verification.ts",
+		"packages/pipeline/src/findings.ts",
+		"packages/pipeline/src/coverage-reader.ts",
+		"packages/pipeline/src/verification-instructions.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "391f773a5a47a6554291e1ac3e7e51e9b2582c535511f051c0979a6aa9adba12",
+	"mutants": [
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 848,
+			"column": 1,
+			"endLine": 848,
+			"endColumn": 237,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ecddc2bf776de684c784033ab94d0a885d81094f4becda0e90f4fd5d587b5c8f"
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 852,
+			"column": 1,
+			"endLine": 852,
+			"endColumn": 117,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "4bc97512bc75380cb7177cd09c8d65e2fd5a6b105b5cff949dca3f921b64c945"
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 852,
+			"column": 2,
+			"endLine": 852,
+			"endColumn": 6,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3fd43ce66c844f3a1877b0e02d2fd259a4760adf8946911e70e47da8a6da129d"
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 852,
+			"column": 8,
+			"endLine": 852,
+			"endColumn": 116,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "44a468cda3014b0ec3a148d93d1f9a02de07fe13b69ce375e990d55bb227e5c3"
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 855,
+			"column": 2,
+			"endLine": 855,
+			"endColumn": 177,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "007b98b40dbbb7ea092d3d144cf981a283e612d7c42210ad200863439168ec6a"
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 859,
+			"column": 2,
+			"endLine": 859,
+			"endColumn": 247,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bd82cdddd2d87900fca1e6cbdb1142bf45b75defa59191c6f0e422d45e1fa3da"
+		},
+		{
+			"file": "packages/core/src/lens.ts",
+			"line": 863,
+			"column": 2,
+			"endLine": 863,
+			"endColumn": 184,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0e38a1b5682b5d428745d5938ede3a91b8adc865aa8fc6dcdb91829dad3587ea"
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 122,
+			"column": 61,
+			"endLine": 122,
+			"endColumn": 114,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "8a399e7906b31397862b3abb60b466089cf198078ae4a4057d184f49944c007c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"trustFloorProtects",
+						"for lens.trust-boundary under any-rule is true"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 122,
+			"column": 62,
+			"endLine": 122,
+			"endColumn": 83,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a5c268b54664d0ae5a81b61132dfb1e68983320df5a1c5bb7226fa51224370ed"
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 122,
+			"column": 85,
+			"endLine": 122,
+			"endColumn": 113,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7cb114cca3650e2c8862675833232251f720f1dd163f3abf1a773ea0f2eea963"
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 125,
+			"column": 39,
+			"endLine": 125,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b10268b7c177a2de4d324f5a34fd8fc63d54ff354883da608ea1a55af95c90c0"
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 129,
+			"column": 1,
+			"endLine": 131,
+			"endColumn": 95,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2dd80c9267e3f5b2bbe5e60294e0e723084943055fe4ffd77b9f8a424d7958e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"adjudicating verification",
+						"keeps confirmed and plausible claims, and removes only wholly refuted defects"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 129,
+			"column": 1,
+			"endLine": 131,
+			"endColumn": 95,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dbc1c68a841e2b6ba668c5135a43006bb0fc09330eefb4c1b045b62992f50b6b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"trustFloorProtects",
+						"for lens.trust-boundary under any-rule is true"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 129,
+			"column": 1,
+			"endLine": 131,
+			"endColumn": 95,
+			"mutatorName": "LogicalOperator",
+			"replacement": "trustFloorChecks.has(check) &&\n// What the tests lens finds beside test gaps, which the maintainer ruled stays protected.\n[untestedSafeguardRuleId, otherDefectRuleOf(\"tests\"), injectionAttemptRuleId].includes(ruleId)",
+			"status": "generated",
+			"id": "af5b73ecbfc0f9b60829d746afcb1c804c511d2e9a649d5d20ec3dae66bd38e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"trustFloorProtects",
+						"for lens.trust-boundary under any-rule is true"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 131,
+			"column": 1,
+			"endLine": 131,
+			"endColumn": 78,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f340725ae2f25ad2bd2be33fd4d4f0a5bab1680e454f27b51af8f0e30a0bfc1e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/verification.test.ts",
+					"path": [
+						"trustFloorProtects",
+						"for lens.correctness under untested-safeguard is true"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/verification.ts",
+			"line": 131,
+			"column": 45,
+			"endLine": 131,
+			"endColumn": 52,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "123ab79aad96472443df76570a726d18359cbf3d4ad256fa7fd10513426a89d5"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 65,
+			"column": 31,
+			"endLine": 65,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8778476b729363c99f09bcd352db895b4c0261f87627c1f33bb01c636e42f3d2"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 69,
+			"column": 30,
+			"endLine": 69,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8925e815d90c8f9e6bd8053315136cdefef745d8e0ee6192b32b66b208e87fbf"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 137,
+			"column": 38,
+			"endLine": 137,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4e5c45f742672924a508f2f1f0d45d581e0f03d2eef8143bb9777ea1b4db0fae"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 193,
+			"column": 45,
+			"endLine": 193,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "11cf3f7cf3f2de06c682083c0321ebed642d964d2060e01b16ca147bbdd23a85"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 217,
+			"column": 38,
+			"endLine": 217,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b5084950518723ae7d5d0fe8f68772403cb8c594d98c8ed693288d045e6087eb"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 322,
+			"column": 2,
+			"endLine": 322,
+			"endColumn": 68,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fd492c1faf3fb6d3efe054c16209af9e7a07e60281ba0c4bb933621a79050129"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1238,
+			"column": 2,
+			"endLine": 1240,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1265051ac3167a0fd2a0beb4f722ffccab281250f7dffbbcc468e0e176316775",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"closes nothing with a claim of a verifier version nobody listed, so its finding is a candidate again: confirmed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1238,
+			"column": 2,
+			"endLine": 1240,
+			"endColumn": 70,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f7aa79e269fe01290bb3855cf6a511ec75f2b431d2176922c82bd7b5951a1cd4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"an escalation's quick run counts only the findings its escalated run left standing (issue 790)",
+						"drops a finding the escalated run restated, so the restatement's claim decides it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1238,
+			"column": 2,
+			"endLine": 1240,
+			"endColumn": 70,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(standing === \"counts\" || standing === \"strict\" && !mild(claim)) && standing === \"rerated\" && claim.verification.lowered === undefined",
+			"status": "generated",
+			"id": "6ce8dca24ace3af73f8f12eca7deb5d39eb89ab2826ac3fecde2340264a656d1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"an escalation's quick run counts only the findings its escalated run left standing (issue 790)",
+						"drops a finding the escalated run restated, so the restatement's claim decides it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1238,
+			"column": 2,
+			"endLine": 1239,
+			"endColumn": 41,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "10b07634850122a9768c03f83900413106bba434292e037e1774bc63a14d5411",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"an escalation's quick run counts only the findings its escalated run left standing (issue 790)",
+						"drops a finding the escalated run restated, so the restatement's claim decides it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1238,
+			"column": 2,
+			"endLine": 1239,
+			"endColumn": 41,
+			"mutatorName": "LogicalOperator",
+			"replacement": "standing === \"counts\" && standing === \"strict\" && !mild(claim)",
+			"status": "generated",
+			"id": "3cb09fd8df366622c677eab20d4efbd6873ca8d0f26fe6ecbd549920ddef5304",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"an escalation's quick run counts only the findings its escalated run left standing (issue 790)",
+						"drops a finding the escalated run restated, so the restatement's claim decides it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1238,
+			"column": 2,
+			"endLine": 1238,
+			"endColumn": 23,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ba6644ec19e31d8aeb5d914b00b85f6843315c1680906191cdca77cd0b0edfd5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"an escalation's quick run counts only the findings its escalated run left standing (issue 790)",
+						"drops a finding the escalated run restated, so the restatement's claim decides it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1238,
+			"column": 2,
+			"endLine": 1238,
+			"endColumn": 23,
+			"mutatorName": "EqualityOperator",
+			"replacement": "standing !== \"counts\"",
+			"status": "generated",
+			"id": "32ffd4ef241314ade3e510ddcebce2ed14ded6f1062adb3f2a587a5e4674db54",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"an escalation's quick run counts only the findings its escalated run left standing (issue 790)",
+						"drops a finding the escalated run restated, so the restatement's claim decides it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1238,
+			"column": 15,
+			"endLine": 1238,
+			"endColumn": 23,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cbfc3d4925ade15ac36d4ddc4149893902d7382d000b239afa132621a6b284e8"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1239,
+			"column": 3,
+			"endLine": 1239,
+			"endColumn": 40,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a95bf59800b236f6248b77fe416ce452c04372c3c6ade8454a4c33a6ad40106a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"an answer given under earlier instructions",
+						"counts a strict version's confirmed answer at the lens's severity"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1239,
+			"column": 3,
+			"endLine": 1239,
+			"endColumn": 40,
+			"mutatorName": "LogicalOperator",
+			"replacement": "standing === \"strict\" || !mild(claim)",
+			"status": "generated",
+			"id": "0b741f3dcbf0ff707999ceaf6ae888508f7fb02b2106e6f2a6992ebc29381818",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"closes nothing with a claim of a verifier version nobody listed, so its finding is a candidate again: confirmed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1239,
+			"column": 3,
+			"endLine": 1239,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "24a3a0cf0b380db69a189b99ec5a326198b2578860a62e8cd7873318a8684c46",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"closes nothing with a claim of a verifier version nobody listed, so its finding is a candidate again: confirmed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1239,
+			"column": 3,
+			"endLine": 1239,
+			"endColumn": 24,
+			"mutatorName": "EqualityOperator",
+			"replacement": "standing !== \"strict\"",
+			"status": "generated",
+			"id": "cb0b3e0e6217b2ccd98fee7b5f1610d6cabeef8e0b7eab91834d504c81f695c1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"closes nothing with a claim of a verifier version nobody listed, so its finding is a candidate again: confirmed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1239,
+			"column": 16,
+			"endLine": 1239,
+			"endColumn": 24,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7ea28f79aee76e62567b54ca401b7ce898410b12591ba01841442a6ba66e1208"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1239,
+			"column": 28,
+			"endLine": 1239,
+			"endColumn": 40,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "mild(claim)",
+			"status": "generated",
+			"id": "176b95cadee9763d55748817150565feb0f80f8284b2ad8dd765c063c9eab8f6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"an answer given under earlier instructions",
+						"closes nothing with a strict version's mild answer, so its finding is a candidate again: a refutation"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1240,
+			"column": 3,
+			"endLine": 1240,
+			"endColumn": 69,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5cc892bfa6b22fae07ab314f52ff834407f365180dded3edc018d75f0b2c7597",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"an answer given under earlier instructions",
+						"counts a version's refutation and its answer at the lens's severity once the scale changed, and no lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1240,
+			"column": 3,
+			"endLine": 1240,
+			"endColumn": 69,
+			"mutatorName": "LogicalOperator",
+			"replacement": "standing === \"rerated\" || claim.verification.lowered === undefined",
+			"status": "generated",
+			"id": "8715a4ad6bfb4ed4fe00a438a3a9d6dd246156d069f8addc0a8f11ab642f493b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"closes nothing with a claim of a verifier version nobody listed, so its finding is a candidate again: confirmed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1240,
+			"column": 3,
+			"endLine": 1240,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8bb02a05b04888ec8e5963f5bb30a5ed5987c4b2e0bf7d32f5857dc72ed4fcfa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"closes nothing with a claim of a verifier version nobody listed, so its finding is a candidate again: confirmed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1240,
+			"column": 3,
+			"endLine": 1240,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "standing !== \"rerated\"",
+			"status": "generated",
+			"id": "e2e552376b7cf616799b802497e32d04b32a779280af03292e56e659a3a393d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"closes nothing with a claim of a verifier version nobody listed, so its finding is a candidate again: confirmed"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1240,
+			"column": 16,
+			"endLine": 1240,
+			"endColumn": 25,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f4ce2f3d5ea21a697c2442c72bc98fd239927c50667f407ef8b5ead1d04ede7a"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1240,
+			"column": 29,
+			"endLine": 1240,
+			"endColumn": 69,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d13659d28c3da1f136b9d2431cae5668256a4aa5076c47ed72189cdb2b425e67",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"an answer given under earlier instructions",
+						"counts a version's refutation and its answer at the lens's severity once the scale changed, and no lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1240,
+			"column": 29,
+			"endLine": 1240,
+			"endColumn": 69,
+			"mutatorName": "EqualityOperator",
+			"replacement": "claim.verification.lowered !== undefined",
+			"status": "generated",
+			"id": "61da477af82d46f844d8cb712a0a7a752cc5f520e9d4e989c9dc4808dcf28382",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"an answer given under earlier instructions",
+						"counts a version's refutation and its answer at the lens's severity once the scale changed, and no lowering"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1430,
+			"column": 2,
+			"endLine": 1431,
+			"endColumn": 87,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ff4bc5119d2a36cfc078cf612617adaebb95468115f6f7e2222ac45c296729fc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"links every member to a root every claim judged the same"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1430,
+			"column": 2,
+			"endLine": 1431,
+			"endColumn": 87,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fe521c559d5084d0fc6d26b3e8c0ddad46b32dbb7352ac3b066c4bdf976fcbc6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"links a claim under the floor as proposed, and no other: a trust-boundary claim"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1430,
+			"column": 2,
+			"endLine": 1431,
+			"endColumn": 87,
+			"mutatorName": "LogicalOperator",
+			"replacement": "trustFloorProtects(claim.source.check, claim.ruleId) || claim.ruleId !== injectionAttemptRuleId || trustFloorChecks.has(claim.source.check)",
+			"status": "generated",
+			"id": "74205f0d2f5d70f16f938e2ecb0924d24cac25aec18d02ff6469816c2ea8d05a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"links every member to a root every claim judged the same"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1431,
+			"column": 3,
+			"endLine": 1431,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5a99718b441e8d74393eb060b51dbbf2efadbcc02206f05931a0287477d70a5b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"links a claim under the floor as proposed, and no other: an injection attempt another lens met"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1431,
+			"column": 3,
+			"endLine": 1431,
+			"endColumn": 86,
+			"mutatorName": "LogicalOperator",
+			"replacement": "claim.ruleId !== injectionAttemptRuleId && trustFloorChecks.has(claim.source.check)",
+			"status": "generated",
+			"id": "1a6862637ff1c0384f789e85de9282711be18650c0765d5702438e9306c036ff",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"links a claim under the floor as proposed, and no other: a tests claim of a safeguard"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1431,
+			"column": 3,
+			"endLine": 1431,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b71fc1cbf1b425f0bd365fbb2b1093dc937f0d74e65fe0f70976dd5339124403",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"links a claim under the floor as proposed, and no other: a tests claim of a safeguard"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/findings.ts",
+			"line": 1431,
+			"column": 3,
+			"endLine": 1431,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "claim.ruleId === injectionAttemptRuleId",
+			"status": "generated",
+			"id": "cc4e4a16c6f6e988a61c8db7502c63387a4ae775312101c019c04cab3d75f22a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/restatement-rules.test.ts",
+					"path": [
+						"recording restatement links",
+						"links a claim under the floor as proposed, and no other: a tests claim of a safeguard"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 59,
+			"column": 1,
+			"endLine": 59,
+			"endColumn": 1066,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b9311f855aee13ee9c4a47cf9e703358d52e48dcfd3d41dbdef612b5c9845963"
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 60,
+			"column": 1,
+			"endLine": 60,
+			"endColumn": 93,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1c9594aaf9309184d89d0526eaa7a1f7ff3a4a9e89867009c83f036ff95b59ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the versions whose answers count",
+						"hold the version in use, which is never strict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 60,
+			"column": 41,
+			"endLine": 60,
+			"endColumn": 91,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3029e776d940ef6c67d343d9ed626eb4615c974bd9f36de545d90a1dd0c37a62",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the versions whose answers count",
+						"hold the version in use, which is never strict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 60,
+			"column": 66,
+			"endLine": 60,
+			"endColumn": 91,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "67ba7b2cb0d56ae2539a79ba6fd7a521d8311e856e84fdd7d43bc86bd7e346ac"
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 60,
+			"column": 99,
+			"endLine": 60,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4caa890f8d4fb9cf22b22e245722b93d7de7967baaa76b03ec3d96b3a8c4455f"
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 86,
+			"column": 1,
+			"endLine": 86,
+			"endColumn": 116,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "56e6cae73d384a9166f0b68cc41df49db312e9ef343ecb56c60d23f5ed6ddc05"
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 96,
+			"column": 1,
+			"endLine": 96,
+			"endColumn": 73,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "be2bf31ffd37ad19a8d1d8119e194637361e4eefd95be48b879579242bc187c5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the versions whose answers count",
+						"say of every other version why its mild answers count or do not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 96,
+			"column": 2,
+			"endLine": 96,
+			"endColumn": 20,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "eb9cc9afe2d134c58c0ecbf38cf87cade3ecbd6f5661538230fe25af3a43a492"
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 96,
+			"column": 22,
+			"endLine": 96,
+			"endColumn": 72,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1b74d439644f3c77f1ebc694aa17bbab9497588b5acee656386cc2f55b555c23",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the versions whose answers count",
+						"say of every other version why its mild answers count or do not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 96,
+			"column": 34,
+			"endLine": 96,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "78ffba180616b6813547e5afea302494c1b9fec37542f1de4ef31d50dc88c96d"
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 97,
+			"column": 1,
+			"endLine": 97,
+			"endColumn": 73,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "cc5f6598307f4f44c53ff9057d3f2a35e9aff0ad4da56839d023e7e27f2701fe",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the versions whose answers count",
+						"say of every other version why its mild answers count or do not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 97,
+			"column": 2,
+			"endLine": 97,
+			"endColumn": 20,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a580761725aae06958b229bcf6c88db76c69b85299458260f56d03e1af1f089b"
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 97,
+			"column": 22,
+			"endLine": 97,
+			"endColumn": 72,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "654e1062f136f72d17b7de828fa646dabda84e18206717894fa4c814894d3549",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the versions whose answers count",
+						"say of every other version why its mild answers count or do not"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 97,
+			"column": 34,
+			"endLine": 97,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8e837503f2a5b80684f819b82225e8582d5c67f67d2e27578d616105169f386a"
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 98,
+			"column": 1,
+			"endLine": 98,
+			"endColumn": 45,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "c0429bd16628a7af950817b24fe86a57e0fefd75d1be62773223894e65fcb30e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the versions whose answers count",
+						"hold the version in use, which is never strict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 98,
+			"column": 2,
+			"endLine": 98,
+			"endColumn": 20,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "483740d30a8e686e9f1629b96d64ed99f5862ec627a2e613109f0af0ca2c17d7"
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 98,
+			"column": 22,
+			"endLine": 98,
+			"endColumn": 44,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "168c6b7f5d3dfb9d961bb23b27cebf91b7789331a643d9bb462d77855a5ab408",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/verification-instructions.test.ts",
+					"path": [
+						"the versions whose answers count",
+						"hold the version in use, which is never strict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/verification-instructions.ts",
+			"line": 98,
+			"column": 34,
+			"endLine": 98,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7d95c6a93eb177faefac114f5c92afc4778d8ada58a54c85e583ee87fefdc2fa"
+		}
+	],
+	"total": 68,
+	"omitted": 0,
+	"unmutated": []
+}
