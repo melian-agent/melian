@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -20,6 +20,7 @@ import {
 	createReviewRegistry,
 	GraphCache,
 	openHarness,
+	StaticInput,
 	ToolProvisioning,
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
@@ -408,7 +409,13 @@ it("restores caller answers and the head graph in another cache and refuses dama
 	const dir = join(repo, "transfer");
 	await before.writeTo(dir);
 	expect(writeFile).toHaveBeenCalledWith(expect.stringContaining(".callers-"), expect.any(String), { flag: "wx" });
-	const read = () => CallerContext.readFrom(dir, { repoRoot: repo, commit: head, policyCommit: head, tools: second });
+	const read = () =>
+		CallerContext.readFrom(new StaticInput(dir, "fast"), {
+			repoRoot: repo,
+			commit: head,
+			policyCommit: head,
+			tools: second,
+		});
 	const after = await read();
 	const coverage = await (await CoverageCache.open(second.cache.root)).read(parts, "test");
 	expect(coverage?.toJSON()).toEqual(TestCoverage.unavailable(parts.tree, parts.version).toJSON());
@@ -419,8 +426,28 @@ it("restores caller answers and the head graph in another cache and refuses dama
 	const text = readFileSync(path, "utf8");
 	expect(text).not.toContain("private tool output");
 	expect(after.notes(["main.ts"])).toEqual(["Callers unavailable for main.ts: no caller result"]);
-	writeFileSync(path, JSON.stringify({ ...data, parts: { ...parts, tree: "a".repeat(parts.tree.length) } }));
-	await expect(read()).rejects.toThrow("another graph");
+	const link = join(dir, "extra");
+	symlinkSync(path, link);
+	await expect(read()).rejects.toThrow("Missing static transfer");
+	unlinkSync(link);
+	for (const changed of [
+		{ tree: "a".repeat(parts.tree.length) },
+		{ version: "99.99.99" },
+		{ binary: "e".repeat(64) },
+		{ config: "f".repeat(64) },
+	]) {
+		const other = { ...parts, ...changed };
+		const files = snapshot.files();
+		const receipt = JSON.parse(files["receipt.json"]);
+		const contrast = GraphSnapshot.create(other, {
+			...files,
+			"receipt.json": JSON.stringify({ ...receipt, enola_version: other.version }),
+		});
+		await (await GraphCache.open(dir)).store(contrast);
+		expect((await GraphCache.openReadOnly(dir).read(other))?.key).toBe(contrast.key);
+		writeFileSync(path, JSON.stringify({ ...data, parts: other }));
+		await expect(read()).rejects.toThrow("another graph");
+	}
 	for (const bad of [
 		{ ...data, unexpected: true },
 		{ ...data, issues: [{}] },

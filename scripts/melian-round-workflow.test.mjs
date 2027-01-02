@@ -1101,6 +1101,19 @@ describe("the melian round workflow", () => {
 			expect(step("")).toBe(
 				`${opening}The pull request could not be read again before posting, so this round posts no findings. Start a new round.\n`,
 			);
+			const merge = "Merge the base first.";
+			const retry = "The static job left no results. Rerun all jobs, including static.";
+			writeFileSync(join(round, "missing-static"), "");
+			for (const [target, advice, wrong] of [
+				[base, merge, retry],
+				[undefined, retry, merge],
+				[mergeBase, retry, merge],
+			]) {
+				writeFileSync(join(round, "verdict.json"), JSON.stringify({ ...verdict, merge: target }));
+				const body = step(`${base} ${head}`);
+				expect(body).toContain(advice);
+				expect(body).not.toContain(wrong);
+			}
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
@@ -1663,7 +1676,7 @@ describe("the melian round workflow", () => {
 describe("the static job holds no model login", () => {
 	it("runs first without an Environment and the review cannot start static tools after a crash", () => {
 		const { static: producer, round } = workflow.jobs;
-		expect(JSON.stringify(workflow.jobs.report.steps)).toContain("Merge the base first");
+
 		expect(producer.needs).toEqual(["gate", "pending"]);
 		expect(producer.permissions).toEqual({ contents: "read", "pull-requests": "read" });
 		expect(producer.environment).toBeUndefined();

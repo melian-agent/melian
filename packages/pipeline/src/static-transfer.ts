@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { lstat, readdir } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import {
 	type ChangesetFields,
 	type CheckPayload,
@@ -16,11 +17,40 @@ import { RelayBatch } from "./record-relay.ts";
 import { ReviewRecords } from "./review-records.ts";
 import { StaticProof } from "./static-proof.ts";
 
-/** A fresh review's input from the job with no model logins. */
-export interface StaticInput {
-	/** Missing or rejected input still requires a transferred result. */
-	readonly directory: string | undefined;
+// The download has finished and no other job can write here. Check the whole tree once
+// before either reader opens a file. Treat an invalid or incomplete download as missing.
+async function receivedDirectory(directory: string): Promise<string | undefined> {
+	try {
+		if (!(await lstat(directory)).isDirectory()) return undefined;
+		const pending = [directory];
+		for (const parent of pending) {
+			for (const entry of await readdir(parent, { withFileTypes: true })) {
+				if (entry.isDirectory()) pending.push(resolve(parent, entry.name));
+				else if (!entry.isFile()) return undefined;
+			}
+		}
+		return directory;
+	} catch {
+		return undefined;
+	}
+}
+
+/** One completed download, inspected once for all static tasks and caller data. */
+export class StaticInput {
 	readonly tier: string;
+	readonly #checked: Promise<string | undefined>;
+
+	constructor(directory: string, tier: string) {
+		this.tier = tier;
+		this.#checked = receivedDirectory(resolve(directory));
+	}
+
+	/** A failed download must never fall back to local execution. */
+	async directory(): Promise<string> {
+		const directory = await this.#checked;
+		if (!directory) throw new Error("Missing static transfer");
+		return directory;
+	}
 }
 
 /** Write the static tasks' own records. No round has been decided yet. */
@@ -59,8 +89,8 @@ export async function transferred(
 	const { check, config, changeset, request } = input;
 	const tier = TierAccount.of(config, source.tier, { loaded: [], selected: [] });
 	const handedOver = tier.checks.filter((name) => name.startsWith("static.") && name !== "static.mutation");
-	if (!source.directory) throw new Error("Missing static transfer");
-	const directory = join(source.directory, "records");
+
+	const directory = join(await source.directory(), "records");
 	const { records } = await RelayBatch.read(directory, {
 		changeset: changeset.id,
 		revision: Revision.key(changeset.revision),

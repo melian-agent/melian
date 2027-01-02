@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { mkdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { Changeset, DirectoryRecordStore, loadConfig, Revision, reviewPayloads } from "@melian-agent/core";
 import {
 	checksExtensionFor,
@@ -17,7 +18,7 @@ import * as checks from "../src/checks.ts";
 import { checkSightings, FindingsDocument } from "../src/findings.ts";
 import { ReviewRecords, withheld } from "../src/review-records.ts";
 import { StaticProof } from "../src/static-proof.ts";
-import { exportStatic, transferred } from "../src/static-transfer.ts";
+import { exportStatic, StaticInput, transferred } from "../src/static-transfer.ts";
 import { commit, createRepository, removeRepository } from "./fixtures/repo.ts";
 
 let repo: string;
@@ -39,9 +40,9 @@ async function setup() {
 	const dir = join(repo, "out");
 	const store = await DirectoryRecordStore.open(join(dir, "records"), reviewPayloads);
 	const records = ReviewRecords.of(changeset.id, changeset.revision);
-	const run = async (incoming?: string, send = false) => {
+	const run = async (incoming?: string, send: boolean | "substitute" = false) => {
 		const registry = createReviewRegistry();
-		registry.install(checksExtensionFor({}, incoming ? { directory: dir, tier: "fast" } : undefined));
+		registry.install(checksExtensionFor({}, incoming ? new StaticInput(dir, "fast") : undefined));
 		const env = createNodeExecutionEnv(repo);
 		const exec = vi.spyOn(env, "exec");
 		const harness = await openHarness(createMemoryStorage(), {
@@ -56,7 +57,13 @@ async function setup() {
 				{ rootConversationId: root, changeset, config, source, tier: "fast" },
 				context,
 			);
-			if (send) await exportStatic(dir, harness, root, changeset.id, result, context);
+			if (send) {
+				const supplied =
+					send === "substitute"
+						? { ...result, records: [{ name: "static.tsc", status: "ran" as const, findings: 0, notes: [] }] }
+						: result;
+				await exportStatic(dir, harness, root, changeset.id, supplied, context);
+			}
 			const state = await harness.snapshot(FindingsDocument, root, context);
 			const proof = await StaticProof.read(harness, root, context, result.identity);
 			const revision = Revision.key(changeset.revision);
@@ -141,7 +148,7 @@ it("refuses export without a fully keyed installation", { timeout: 30000 }, asyn
 it("selects only the matching tool from a mixed batch and requires its request", async () => {
 	const { records, store, dir, changeset, config } = await setup();
 	const request = "b".repeat(64);
-	const source = { directory: dir, tier: "fast" };
+	const source = new StaticInput(dir, "fast");
 	const input = {
 		changeset,
 		check: "static.tsc",
@@ -170,7 +177,7 @@ it("refuses a stale stamp during export", { timeout: 30000 }, async () => {
 it("installs both check tasks only for a checkout and preserves the download environment", async () => {
 	const factory = vi.spyOn(checks, "checksExtensionFor");
 	const models = createFakeModels().review;
-	const staticInput = { directory: join(repo, "input"), tier: "fast" };
+	const staticInput = new StaticInput(join(repo, "input"), "fast");
 	await (await openReviewHarness(createMemoryStorage(), models, { staticInput })).close();
 	expect(factory).not.toHaveBeenCalled();
 	const environment = { GITHUB_TOKEN: "dummy-read-token" };
@@ -242,15 +249,12 @@ it("excludes a mutation record even if the tier lists it", async () => {
 	const clean = { name: "static.mutation", status: "ran" as const, findings: 0, notes: [] };
 	await store.add([records.check(request, clean, []).toJSON()]);
 	await expect(
-		transferred(
-			{ directory: dir, tier: "fast" },
-			{
-				check: clean.name,
-				request,
-				changeset,
-				config: { ...config, tiers: { fast: [clean.name] } },
-			},
-		),
+		transferred(new StaticInput(dir, "fast"), {
+			check: clean.name,
+			request,
+			changeset,
+			config: { ...config, tiers: { fast: [clean.name] } },
+		}),
 	).rejects.toMatchObject({ code: "notHeadCode" });
 });
 
@@ -281,6 +285,45 @@ it("preserves a matching failed producer record without running the tool", async
 it("reports a missing static transfer before building a record path", async () => {
 	const { changeset, config } = await setup();
 	await expect(
-		transferred({ directory: undefined, tier: "fast" }, { changeset, config, check: "static.tsc" }),
+		transferred(new StaticInput(join(repo, "missing"), "fast"), { changeset, config, check: "static.tsc" }),
 	).rejects.toThrow("Missing static transfer");
+});
+
+it("rejects a linked records directory at the pipeline boundary", async () => {
+	const { store, records, dir, config, changeset } = await setup();
+	const request = "b".repeat(64);
+	await store.add([
+		records.check(request, { name: "static.tsc", status: "ran", findings: 0, notes: [] }, []).toJSON(),
+	]);
+	const folder = join(dir, "records");
+	const outside = join(repo, "elsewhere");
+	renameSync(folder, outside);
+	symlinkSync(outside, folder, "dir");
+	await expect(
+		transferred(new StaticInput(dir, "fast"), { changeset, config, request, check: "static.tsc" }),
+	).rejects.toThrow("Missing static transfer");
+});
+it("exports the stored failure even when the summary claims a clean run", async () => {
+	const { run, dir } = await setup();
+	const first = await run(dir, "substitute");
+	expect(first.result.records[0]?.status).toBe("failed");
+	const received = await run(dir);
+	expect(received.result.records[0]).toMatchObject({ name: "static.tsc", status: "failed", error: withheld });
+}, 30000);
+
+it("shares one absolute directory with the readers of a complete transfer", async () => {
+	const dir = join(repo, "complete");
+	const inner = join(dir, "records", "checks");
+	mkdirSync(inner, { recursive: true });
+	writeFileSync(join(inner, "record"), "ok");
+	const source = new StaticInput(relative(process.cwd(), dir), "fast");
+	expect(source.tier).toBe("fast");
+	expect(await Promise.all([source.directory(), source.directory()])).toEqual([dir, dir]);
+});
+it("rejects a nested link even outside the selected check", async () => {
+	const dir = join(repo, "complete");
+	const inner = join(dir, "records", "checks");
+	mkdirSync(inner, { recursive: true });
+	symlinkSync(repo, join(inner, "unused"), "dir");
+	await expect(new StaticInput(dir, "fast").directory()).rejects.toThrow("Missing static transfer");
 });

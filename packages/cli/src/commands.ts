@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { lstat, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
 	type AlsoReportedAs,
@@ -85,6 +85,7 @@ import {
 	reviewChangeset,
 	runChecks,
 	StageTelemetry,
+	StaticInput,
 	type StoredState,
 	summarizeReview,
 	TelemetryReader,
@@ -231,24 +232,6 @@ export class PublicationAttestations {
 				].join("\n");
 			})
 			.join("");
-	}
-}
-
-// The download has finished and no other job can write here. Check the whole tree once
-// before either reader opens a file. Treat an invalid or incomplete download as missing.
-async function receivedDirectory(directory: string): Promise<string | undefined> {
-	try {
-		if (!(await lstat(directory)).isDirectory()) return undefined;
-		const pending = [directory];
-		for (const parent of pending) {
-			for (const entry of await readdir(parent, { withFileTypes: true })) {
-				if (entry.isDirectory()) pending.push(resolve(parent, entry.name));
-				else if (!entry.isFile()) return undefined;
-			}
-		}
-		return directory;
-	} catch {
-		return undefined;
 	}
 }
 
@@ -439,9 +422,7 @@ export async function review(
 			"Separate static checks cannot run static.mutation alongside other tools. Run the review locally with the head’s tests on a dedicated machine.",
 		);
 	const staticInput =
-		options.staticIn === undefined
-			? undefined
-			: { directory: await receivedDirectory(resolve(io.cwd, options.staticIn)), tier };
+		options.staticIn === undefined ? undefined : new StaticInput(resolve(io.cwd, options.staticIn), tier);
 	const callerContext = async (run: CheckRun) => {
 		if (!loaded.static.enola.enabled) return undefined;
 		if (split && !run.records.some((check) => check.name === "static.enola" && check.status === "ran"))
@@ -464,8 +445,7 @@ export async function review(
 		if (split && files.length === 0) return undefined;
 		if (staticInput) {
 			try {
-				if (!staticInput.directory) throw new Error("Missing static transfer");
-				return await CallerContext.readFrom(staticInput.directory, {
+				return await CallerContext.readFrom(staticInput, {
 					repoRoot,
 					commit: changeset.revision.head,
 					policyCommit: source.kind === "revision" ? source.commit : changeset.revision.base,

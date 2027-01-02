@@ -25,6 +25,7 @@ import type { Context, ConversationId, Harness } from "./harness.ts";
 import { ReviewTranscript } from "./review-coverage.ts";
 import { PrepareSpans } from "./spans.ts";
 import { Run, type StaticRunInput } from "./static.ts";
+import type { StaticInput } from "./static-transfer.ts";
 import { ToolProvisioning } from "./tool-provisioning.ts";
 import { quoteUntrusted } from "./untrusted.ts";
 
@@ -126,9 +127,10 @@ export class CallerContext {
 	}
 	/** Restore the graph under the consumer's tree, trusted policy and binary digest. */
 	static async readFrom(
-		directory: string,
+		source: StaticInput,
 		input: { repoRoot: string; commit: string; policyCommit: string; tools: ToolProvisioning },
 	): Promise<CallerContext> {
+		const directory = await source.directory();
 		const { repoRoot, commit, policyCommit, tools } = input;
 		const data: unknown = JSON.parse(await readGraphFile(join(directory, "callers.json")));
 		if (!Value.Check(callerSchema, data)) throw new Error("Invalid Enola caller data");

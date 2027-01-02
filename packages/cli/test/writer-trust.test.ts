@@ -594,7 +594,7 @@ describe("separate static job", { timeout: 60000 }, () => {
 			}
 			const opened = vi.spyOn(Pipeline, "openReviewHarness");
 			expect(await receive()).toBe(notReviewed);
-			expect(opened.mock.calls[0]?.[2]?.staticInput).toStrictEqual({ directory: undefined, tier: "full" });
+			await expect(opened.mock.calls[0]?.[2]?.staticInput?.directory()).rejects.toThrow("Missing static transfer");
 			expect(output()).toContain("static job");
 		},
 	);
@@ -612,7 +612,9 @@ describe("separate static job", { timeout: 60000 }, () => {
 		expect(writers).toEqual([]);
 		expect(await receive()).toBe(0);
 		expect(writers).toHaveLength(1);
-		expect(opened.mock.calls[0]?.[2]?.staticInput).toEqual({ directory, tier: "full" });
+		const incoming = opened.mock.calls[0]?.[2]?.staticInput;
+		expect(incoming?.tier).toBe("full");
+		await expect(incoming?.directory()).resolves.toBe(directory);
 	});
 	it.each(["damaged", "verified", "rejected"])(
 		"uses the selected files and supplies %s caller context to the review",
@@ -638,7 +640,7 @@ describe("separate static job", { timeout: 60000 }, () => {
 			});
 			const restore = vi.spyOn(Pipeline.CallerContext, "readFrom");
 			if (mode === "verified") restore.mockResolvedValue(restored);
-			else restore.mockRejectedValue(new Error("damaged"));
+			else if (mode === "damaged") restore.mockRejectedValue(new Error("damaged"));
 			const checks = vi.spyOn(Pipeline, "runChecks").mockResolvedValue({
 				identity: { base, head, tier: "full", task: 1, policy: "policy" },
 				request: "a".repeat(64),
@@ -666,13 +668,14 @@ describe("separate static job", { timeout: 60000 }, () => {
 			const tools = vi.spyOn(ToolProvisioning, "open");
 			await expect(receive()).rejects.toThrow("at decision");
 			if (mode === "rejected") {
-				expect(restore).not.toHaveBeenCalled();
+				await expect(restore.mock.results[0]?.value).rejects.toThrow("Missing static transfer");
 				expect(decide.mock.calls[0]?.[0].callers?.caveat()).toContain("no verified caller data");
 				return;
 			}
 			expect(tools).toHaveBeenCalledWith(repo, { env: io.env });
 			expect(query).toHaveBeenCalledOnce();
-			expect(restore).toHaveBeenCalledWith(directory, {
+			await expect(restore.mock.calls[0]?.[0].directory()).resolves.toBe(directory);
+			expect(restore).toHaveBeenCalledWith(expect.any(Pipeline.StaticInput), {
 				repoRoot: repo,
 				commit: head,
 				policyCommit: base,
