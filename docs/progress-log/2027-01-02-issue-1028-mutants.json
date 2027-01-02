@@ -1,0 +1,1408 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "9f8b7be9cbcf2c61a1fb0ad600060553bcf5786f",
+		"head": "6ddffc6330304649c963f59ee3db9b3b60637916"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/probe.ts",
+		"packages/pipeline/src/sandbox-refusal.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "4359bf69545e40f66589a5cfa3e7e13e901f8c558c8a11dace301fe9d598ce70",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 265,
+			"column": 35,
+			"endLine": 265,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cf18d041b1006dae5dbd79a833106445cbb1de3fccff94c3f70348afd8767e97"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 289,
+			"column": 45,
+			"endLine": 289,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f7893eb089acdc916c54868c35d4eb7fdc9374375c22292746aecd79fd857e84"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 291,
+			"column": 47,
+			"endLine": 291,
+			"endColumn": 113,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0edcbfaf46790966ffc863627d14ac600650ed37402224372b1f1247e29fe08c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 591,
+			"column": 2,
+			"endLine": 591,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "39aed4245aabc7c4227cbe795e80212ae2848057b8aadc462a6235be726a2674"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 859,
+			"column": 2,
+			"endLine": 859,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0df43068f28744b705287985fa02784cb068b3a172e7f434e513299e736f61b0"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1159,
+			"column": 2,
+			"endLine": 1159,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e29ac62bef914df2664b600eb95d0dcc0e4b2b0abdec950fbb11c7380f8cc13c"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1453,
+			"column": 2,
+			"endLine": 1453,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7082e8c1b174a69fdb8fa62fb9dbcc2810e369788d90133884a172afc813b983"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1759,
+			"column": 2,
+			"endLine": 1759,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d00a08c9ac3ace4496f6801f35ef3d6c3b5831b050de158d393a36a7eb24358f"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 2051,
+			"column": 2,
+			"endLine": 2051,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d973d646f9d053c81ccc0bc681f431b33c0ad5d420816e98e345abdb062af375"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 2327,
+			"column": 2,
+			"endLine": 2327,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "53e59af4af8bcd1c5f9d81095f95d6022e98758698ba82ef8a45b640f0da1846"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 1301,
+			"column": 17,
+			"endLine": 1301,
+			"endColumn": 74,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f86c2c6afcdf4197474c74f1a110299748b066ec0b7bef9acf24d9be630dd4a5"
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 1301,
+			"column": 76,
+			"endLine": 1301,
+			"endColumn": 97,
+			"mutatorName": "MethodExpression",
+			"replacement": "outcome.output",
+			"status": "generated",
+			"id": "03df15ea3fe1439a309cf274e2dc83cbe9770e22e3aea876e09a86409b6cafa4",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"a probe's refusal",
+						"names both defences through Probe.availability, which doctor prints and a review stores"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 1301,
+			"column": 99,
+			"endLine": 1305,
+			"endColumn": 5,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "cddf3bb6739b5c0bb4b64f4c38e14f28470680bb8bdd3af46eabc4708463a5ab",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"a probe's refusal",
+						"names both defences through Probe.availability, which doctor prints and a review stores"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 1304,
+			"column": 19,
+			"endLine": 1304,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0e7a7bd8e8aa3c8aa4fdac45d33209aac49629cafa42d4ffb67200fd9aaa7a24",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"a probe's refusal",
+						"names none when a probe that ran forges the refusal and leaves its runner's record"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 1304,
+			"column": 19,
+			"endLine": 1304,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "19ecbc05627b159c9049a548350ba6b28c48bc0c263544dcd6881ab5b5459cf2",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"a probe's refusal",
+						"names both defences through Probe.availability, which doctor prints and a review stores"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 1304,
+			"column": 19,
+			"endLine": 1304,
+			"endColumn": 56,
+			"mutatorName": "LogicalOperator",
+			"replacement": "record.length === 0 || launched === 1",
+			"status": "generated",
+			"id": "d30116aed56529166446ef0bb7e39cd75762aa58f452e88cfa1d0d9720eee2a3",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"a probe's refusal",
+						"names none when a probe that ran forges the refusal and leaves its runner's record"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 1304,
+			"column": 19,
+			"endLine": 1304,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7c82f0cbad7daeb250402de2ec7067ebabc832edda350858ce41f2a298e4bac8",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"a probe's refusal",
+						"names none when a probe that ran forges the refusal and leaves its runner's record"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 1304,
+			"column": 19,
+			"endLine": 1304,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "record.length !== 0",
+			"status": "generated",
+			"id": "34f9bade5103229a88adc8e54f2f71dc32ee507b0c73143edcd44e1f792ffb9a",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"a probe's refusal",
+						"names both defences through Probe.availability, which doctor prints and a review stores"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 1304,
+			"column": 42,
+			"endLine": 1304,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ba2f8acdb27e7abdc1cceb4f229a46caf503673711cef7ce5826d46421f83d57",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"a probe's refusal",
+						"names none when a probe that ran forges the refusal and kills its runner"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/probe.ts",
+			"line": 1304,
+			"column": 42,
+			"endLine": 1304,
+			"endColumn": 56,
+			"mutatorName": "EqualityOperator",
+			"replacement": "launched !== 1",
+			"status": "generated",
+			"id": "faebb800645f31e3e48c8386ace1f2202e8fc72cc7767d601da5e5f652087391",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"a probe's refusal",
+						"names both defences through Probe.availability, which doctor prints and a review stores"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 3,
+			"column": 16,
+			"endLine": 3,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "604d1ddc0c5bf63a728f7d6cf365131a7ab7ef11a51616deb541d40f4ca075ad"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 4,
+			"column": 16,
+			"endLine": 4,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "51e3756f223e7127644b370184371709b24de39eba1dd5a2cac5940971cec227"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 7,
+			"column": 25,
+			"endLine": 7,
+			"endColumn": 63,
+			"mutatorName": "Regex",
+			"replacement": "/unshare: .*\\/proc\\/self\\/uid_map\\b/m",
+			"status": "generated",
+			"id": "effb0f50827e854e11fe2b61edf9c16d4c03486f35ce6238f319d89493d57ec2",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"reads nothing of the machine, and adds nothing, for another refusal: \"sh: unshare: write failed /proc/self/uid_map\""
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 7,
+			"column": 25,
+			"endLine": 7,
+			"endColumn": 63,
+			"mutatorName": "Regex",
+			"replacement": "/^unshare: .\\/proc\\/self\\/uid_map\\b/m",
+			"status": "generated",
+			"id": "62f3c7d215fa722f5f5e36f4ab6f92bb7f719fd25e90220d4ae3f889d4b86c96",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 8,
+			"column": 25,
+			"endLine": 8,
+			"endColumn": 109,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "256fa8b6450117ab959daa517596f2ab87ad8ed693f969c1a510cc90c5ce9c62"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 10,
+			"column": 30,
+			"endLine": 16,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ad884bacfaca64fc4dcdbaa259d9c23a34dcb9898c6b93544abad90f924fbef8",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 11,
+			"column": 5,
+			"endLine": 13,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "03aafee3c7c27f6d799551d259f0c786c29001195a49a341ab320e07876137e2",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 12,
+			"column": 9,
+			"endLine": 12,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f03d527ef5b51ec2c5c57f8c4a3fb7d46273ac81d8068e8d3eb3580c25c09aa3",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 26.04 with the kernel setting off"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 12,
+			"column": 9,
+			"endLine": 12,
+			"endColumn": 89,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3ae83db7b86a9ba936de91f4ed9a8bca002f3a221aae964b82f1c731f598718a",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 12,
+			"column": 9,
+			"endLine": 12,
+			"endColumn": 89,
+			"mutatorName": "EqualityOperator",
+			"replacement": "readFileSync(`/proc/sys/${setting.replaceAll(\".\", \"/\")}`, \"utf8\").trim() !== \"1\"",
+			"status": "generated",
+			"id": "ab8fe421bc7b903cea3cec2d5c5e1e4348419648cd9d7d53ea9716b45075b42f",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 12,
+			"column": 9,
+			"endLine": 12,
+			"endColumn": 81,
+			"mutatorName": "MethodExpression",
+			"replacement": "readFileSync(`/proc/sys/${setting.replaceAll(\".\", \"/\")}`, \"utf8\")",
+			"status": "generated",
+			"id": "a65de3bf4b438b3fd1500a433a88237283fd018d690d436cf77f4fd73f0b92bb",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 12,
+			"column": 22,
+			"endLine": 12,
+			"endColumn": 65,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8a176ba1f434abca5a7fa367ff9bf32e9238f065da056c9edad194fe7fa4c4ea"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 12,
+			"column": 54,
+			"endLine": 12,
+			"endColumn": 57,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7c1f3a30f7e26cf8441a171e97590a4cc80386a5f6d0b1a8eb7eb21c9bde9fbc"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 12,
+			"column": 59,
+			"endLine": 12,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7164dbff521ba6a3f56c6c0d3054a34672e244b7afc055d621a50ae377b81d2c"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 12,
+			"column": 67,
+			"endLine": 12,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b824ddf0111a978059df502397710c779b559442cc8cb3297289ac8a244dcb9c"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 12,
+			"column": 86,
+			"endLine": 12,
+			"endColumn": 89,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f156c7cff333050b8b2659d1d101994c6f6350f3bd7a882ee6a8bf3d40a5636e"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 13,
+			"column": 9,
+			"endLine": 15,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9b03ea14f07d94dd800262d9049fafac9129a5e91e244954ba616ee3babce92f",
+			"claim": "equivalent",
+			"survivorClasses": [],
+			"evidence": {
+				"reason": "An empty catch returns undefined, which each reader of settingOn takes as false."
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 14,
+			"column": 9,
+			"endLine": 14,
+			"endColumn": 14,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "abb5e71a9559ce2ac23808a22698249155ee0d4c616c82743c10329c0230fe7f",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names none for the setting's words where no such setting exists"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 20,
+			"column": 46,
+			"endLine": 40,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b043dd35279334fa4e1ba896eed72a679d17697c1c33cdada12f43d8ab6b4875",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 22,
+			"column": 5,
+			"endLine": 22,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3d60e0e807a9b894dd16ef0881fc870a66ea3d8362a2459fd8258ecb4521a0f6",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 22,
+			"column": 5,
+			"endLine": 22,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "27c80e6762cc058b4ca4798866d59b73c3a6f94a3ca4f846f76a911e59017c92",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"reads nothing of the machine, and adds nothing, for another refusal: \"bwrap: No such file\""
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 22,
+			"column": 5,
+			"endLine": 22,
+			"endColumn": 51,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!bySetting || !text.includes(stoppedByProfile)",
+			"status": "generated",
+			"id": "f6d86ab67fc203da21c8033f7a3878cfb5cd1a099b449b7a2d2b22ec840841e4",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 22,
+			"column": 5,
+			"endLine": 22,
+			"endColumn": 15,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "bySetting",
+			"status": "generated",
+			"id": "4c0ba4f9ae67fbbfb79384c71bc6de44c9edac20044724389cc2ba2676037bb6",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 22,
+			"column": 19,
+			"endLine": 22,
+			"endColumn": 51,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "text.includes(stoppedByProfile)",
+			"status": "generated",
+			"id": "629ed35be5bfbfa9f8d6604e738702f35a6399fd65ceb49252b67c54670f7dc8",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 26.04 with the kernel setting off"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 22,
+			"column": 60,
+			"endLine": 22,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3a7e06f674fb51d9e00cbc02e2d4658775f01715ca6efc2a3526212f2f75f981"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 25,
+			"column": 5,
+			"endLine": 25,
+			"endColumn": 32,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "bySetting ? on : present",
+			"status": "generated",
+			"id": "7b55c01b0e90abf7cd333d74d45bfb3d30dc47763418c49b2c1bcf5b15b07b08",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 25,
+			"column": 5,
+			"endLine": 25,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "ac988f6c28baaf0337831442f1e120877bdb4b5920d13590dc9c1cc4be4bdeb9",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 25,
+			"column": 5,
+			"endLine": 25,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b97d44021db3617820d4122edef33fad27da75cc5f4a667292eb52bd3e13c674",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names none for the setting's words where it is off, whatever profile is there"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 25,
+			"column": 41,
+			"endLine": 25,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0ceeb543cefb4282e5cae85c1ddd6ef24cd8e4e6db6ba24281ae4b5f792be94e"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 26,
+			"column": 15,
+			"endLine": 37,
+			"endColumn": 2,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "715d7250eb0d6216894fdb6979f0a39a7476cbc5f0ab8d275b30bc3b27271489",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 28,
+			"column": 5,
+			"endLine": 30,
+			"endColumn": 5,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "71b47fc7a3ba5cbb06f39fca4c9bed4261ef209da1592b76de0bb2705ab5393a",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 29,
+			"column": 5,
+			"endLine": 29,
+			"endColumn": 118,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6cd6e351c1c871b1820c6aac699c2c867be7d547646b3cb6511d05e9aabf4a9c"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 31,
+			"column": 5,
+			"endLine": 31,
+			"endColumn": 7,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "66c9356c274e98cf41110549f85083eb719a07144c804d6311b85acd3e3945e7",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 26.04 with the kernel setting off"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 33,
+			"column": 5,
+			"endLine": 35,
+			"endColumn": 5,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "85576358129497f37ab856f610e02e9f07235af1e78e4b691c9b88cd2ae4be7f",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 26.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 34,
+			"column": 5,
+			"endLine": 34,
+			"endColumn": 174,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1be1dbe2deaa8b802fe2f63e3b3f0e46a2c62427be4d94fef2e53a3750646a30"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 36,
+			"column": 5,
+			"endLine": 36,
+			"endColumn": 7,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "9a49276b56707177983675382b642a11d074144bd9de17b2686756e6cbf8b81d",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 38,
+			"column": 21,
+			"endLine": 38,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d3551c4e4e23c6f609ccde9ff7a0536888bf44f74d6ffd2f7bb476317f2794a8",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 26.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 38,
+			"column": 21,
+			"endLine": 38,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d1732f4965271940135429df0dacd799170ef56ab0679fc2a7d89e7fd724c6ce",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 38,
+			"column": 21,
+			"endLine": 38,
+			"endColumn": 39,
+			"mutatorName": "EqualityOperator",
+			"replacement": "notes.length !== 1",
+			"status": "generated",
+			"id": "c3c363733a2e53944d49eebfe5afa4506397b26a29d1b778c4b845e5f2f9476e",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 38,
+			"column": 42,
+			"endLine": 38,
+			"endColumn": 67,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "372d34209f7cf8206877d6b1ac3b67a001d506821390ad8793bb426018a6b9fb",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 38,
+			"column": 43,
+			"endLine": 38,
+			"endColumn": 60,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c219ae79ff14c769c256592c6304306526d8ec6c4b51d8affce254c1c3b9e308"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 38,
+			"column": 62,
+			"endLine": 38,
+			"endColumn": 66,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b2d373b3eb8386bab281943042eeeaf30a397493a641216e991984fc47f8a23d"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 38,
+			"column": 70,
+			"endLine": 38,
+			"endColumn": 94,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "9f1b061b73c6a01ad40acf4ffd9cad0f0997e36d5463f17a0a9bbd00c1095df9",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 26.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 38,
+			"column": 71,
+			"endLine": 38,
+			"endColumn": 85,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5b8c4c5c14183f1f64279d890eb87dacee8c3414a9def1e1ed05830595454e92"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 38,
+			"column": 87,
+			"endLine": 38,
+			"endColumn": 93,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f431c9e7a98393d619669ed2684120683cc45bc42f2cb40c20e4971ef454ca88"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 39,
+			"column": 8,
+			"endLine": 39,
+			"endColumn": 205,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6edad0cf3f6fa9687b32618e8375793fb9a756e66e4a16f97a744b98c99eaa77"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 39,
+			"column": 24,
+			"endLine": 39,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7356712a2f48f39f9f3548a211e7fc33f5537c8e4fe764089d356565c14d2d57"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 43,
+			"column": 76,
+			"endLine": 43,
+			"endColumn": 98,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c74de3095db9a45599122d05dd9524401b80b3893b63dfd39b901246eb8c8cd4",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 43,
+			"column": 92,
+			"endLine": 43,
+			"endColumn": 96,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5765bf5d5e90b74d6728cfcf5c629ce602ce8a2ffc0687bd5f4ae722db3f306d",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 43,
+			"column": 108,
+			"endLine": 45,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bdfe8fc6815f875b0577d6606e9cd29d6879acd4cf12bed7cd3e92ae99f8a522",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 44,
+			"column": 8,
+			"endLine": 44,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e52c39b0d4526c7a593f7ba8006f4db87e45cbbe3647851903cf878491bafa95",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 44,
+			"column": 8,
+			"endLine": 44,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d8766747a141c982947f6f1f0f6cdfa546bc952a57cc2b8b29cb16fcf350bfa7",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"reads nothing of the machine, and adds nothing, for another refusal: \"\""
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 44,
+			"column": 8,
+			"endLine": 44,
+			"endColumn": 19,
+			"mutatorName": "EqualityOperator",
+			"replacement": "text !== \"\"",
+			"status": "generated",
+			"id": "f915366a18d6d12f59d47c8f20c53c7a5bb5fd0b7bb661fa74da46f4aa10506c",
+			"claim": "killed",
+			"survivorClasses": [],
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/sandbox-refusal.test.ts",
+					"path": [
+						"neverStarted",
+						"names each defence in place, with its command, on 24.04 as it comes"
+					]
+				}
+			}
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 44,
+			"column": 17,
+			"endLine": 44,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1bd4778fb4f2e73745ec7c470a3c87f4cf75da989595d9fa89afc906837dda1d"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 44,
+			"column": 29,
+			"endLine": 44,
+			"endColumn": 90,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "58f07d8f5a3404c4cfac0cdae4471f898ad0f1953d4f3f19b3c94eefc095c027"
+		},
+		{
+			"file": "packages/pipeline/src/sandbox-refusal.ts",
+			"line": 44,
+			"column": 86,
+			"endLine": 44,
+			"endColumn": 88,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b555d395fb856cd59054977fd23e8565418e809addfd871be39da09fdc4b850b"
+		}
+	],
+	"total": 76,
+	"omitted": 0,
+	"unmutated": [
+		{
+			"file": "packages/pipeline/src/sandbox-workspace.ts",
+			"reason": "it sends process signals, and a mutant there could signal a process outside the run"
+		}
+	]
+}

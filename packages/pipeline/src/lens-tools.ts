@@ -1829,7 +1829,7 @@ async function refuseUnchanged(
 		});
 		if (lines === undefined)
 			throw new Error(
-				`a verifier said earlier that this problem was there, and git cannot say which lines are new since: answer confirmed or plausible`,
+				`an earlier verifier, or the claim's own probe, showed this problem was there, and git cannot say which lines are new since: answer confirmed or plausible`,
 			);
 		const fixed = evidence.some(
 			({ file, startLine, endLine = startLine, revision, role }) =>
@@ -1837,7 +1837,7 @@ async function refuseUnchanged(
 		);
 		if (!fixed)
 			throw new Error(
-				`a verifier said earlier that this problem was there, no line a report of it cites has been deleted since, and none of your evidence locations with the role cause is on a line that is new since: name the new lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
+				`an earlier verifier, or the claim's own probe, showed this problem was there, no line a report of it cites has been deleted since, and none of your evidence locations with the role cause is on a line that is new since: name the new lines at the head that fix it, with the role cause, or answer confirmed or plausible`,
 			);
 	}
 }
@@ -2394,8 +2394,10 @@ async function recordFinding(args: ReportFindingInput, api: ToolExecutionApi, le
 			review.files.flatMap((file) => file.hunks.map(provingHunk)),
 		);
 		if (probe !== undefined) {
-			// A finding rests on the probe that first showed it; issue #545 would keep every one.
+			// A verifier is shown the probe that first showed a finding; issue #545 would show it every one.
 			if (probing!.findings?.[id] === undefined) probing!.findings = { ...probing!.findings, [id]: args.probe! };
+			const proofs = probing!.proofs?.[id] ?? [];
+			if (!proofs.includes(args.probe!)) probing!.proofs = { ...probing!.proofs, [id]: [...proofs, args.probe!] };
 			const answered = probing!.answered ?? [];
 			if (!answered.includes(probe.attack)) probing!.answered = [...answered, probe.attack];
 		}

@@ -22,6 +22,7 @@ import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { loadConfig } from "../packages/core/src/config.ts";
 import { plural, visibleText } from "../packages/core/src/render.ts";
+import { tokenShapes } from "../packages/core/src/token-shapes.ts";
 import { Probe } from "../packages/pipeline/src/probe.ts";
 import { ProbeTools } from "../packages/pipeline/src/probe-tools.ts";
 import { ToolProvisioning } from "../packages/pipeline/src/tool-provisioning.ts";
@@ -89,14 +90,7 @@ export const expectedEnvironment = [
 	"no_proxy",
 ];
 
-/** Shapes of the credentials a runner can hold. A match fails the check by its kind and path, never its text. */
-export const tokenShapes = {
-	"github token": /\bgh[pousr]_[A-Za-z0-9]{36}\b/,
-	"github fine-grained token": /\bgithub_pat_[A-Za-z0-9_]{50,}/,
-	"anthropic key": /\bsk-ant-[A-Za-z0-9_-]{20,}/,
-	jwt: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
-	"private key": /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-};
+export { tokenShapes };
 
 // Runs inside the sandbox. It reads its targets from targets.json and prints one JSON report.
 export const probeScript = `
