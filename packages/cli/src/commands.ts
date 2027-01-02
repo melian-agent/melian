@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
 	type AlsoReportedAs,
@@ -493,9 +493,21 @@ export async function review(
 				},
 				context,
 			);
-			await exportStatic(out, harness, rootConversationId, changeset.id, run, context);
-			const callers = await callerContext(run);
-			await callers?.writeTo(out);
+			// A crashed producer can leave a sibling behind. Never read or upload that directory on retry.
+			const staging = await mkdtemp(`${out}.tmp-`);
+			try {
+				await exportStatic(staging, harness, rootConversationId, changeset.id, run, context);
+				try {
+					const callers = await callerContext(run);
+					await callers?.writeTo(staging);
+				} catch {
+					io.stderr("melian: No verified caller data from the static job\n");
+				}
+				await rename(staging, out);
+			} catch (error) {
+				await rm(staging, { recursive: true, force: true });
+				throw error;
+			}
 			return 0;
 		} finally {
 			await harness.close(context);

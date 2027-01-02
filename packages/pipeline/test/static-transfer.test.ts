@@ -14,7 +14,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkSightings, FindingsDocument } from "../src/findings.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { StaticProof } from "../src/static-proof.ts";
-import { exportStatic } from "../src/static-transfer.ts";
+import { exportStatic, transferred } from "../src/static-transfer.ts";
 import { commit, createRepository, removeRepository } from "./fixtures/repo.ts";
 
 let repo: string;
@@ -69,7 +69,7 @@ async function setup() {
 			await harness.close(context);
 		}
 	};
-	return { run, records, store, dir };
+	return { run, records, store, dir, changeset: changeset.toJSON(), config };
 }
 
 it("a missing transfer fails tsc without running it and still runs guardrails", { timeout: 30000 }, async () => {
@@ -131,4 +131,33 @@ it("refuses export without a fully keyed installation", { timeout: 30000 }, asyn
 	const { run } = await setup();
 	vi.spyOn(StaticProof.prototype, "keyedFully").mockReturnValue(false);
 	await expect(run(undefined, true)).rejects.toThrow("identified installation");
+});
+
+it("selects only the matching tool from a mixed batch and requires its request", async () => {
+	const { records, store, dir, changeset, config } = await setup();
+	const request = "b".repeat(64);
+	const source = { directory: dir, tier: "fast" };
+	const input = {
+		changeset,
+		check: "static.tsc",
+		config: { ...config, tiers: { ...config.tiers, fast: ["static.tsc", "static.biome", "guardrails"] } },
+	};
+	const skipped = { name: "static.tsc", status: "skipped" as const, reason: "no project" };
+	const other = { name: "static.biome", status: "ran" as const, findings: 0, notes: [] };
+	await store.add([records.check(request, other, []).toJSON()]);
+	await expect(transferred(source, { ...input, request })).rejects.toThrow("Expected one static record");
+	await store.add([records.check(request, skipped, []).toJSON()]);
+	await expect(transferred(source, input)).rejects.toThrow("Expected one static record");
+	expect((await transferred(source, { ...input, request })).record).toMatchObject({
+		name: "static.tsc",
+		status: "skipped",
+	});
+	await store.add([records.check(request, { ...other, name: "guardrails" }, []).toJSON()]);
+	await expect(transferred(source, { ...input, request })).rejects.toMatchObject({ code: "notHeadCode" });
+});
+
+it("refuses a stale stamp during export", { timeout: 30000 }, async () => {
+	const { run } = await setup();
+	vi.spyOn(StaticProof.prototype, "proves").mockReturnValue(false);
+	await expect(run(undefined, true)).rejects.toThrow("Static task did not record its result");
 });

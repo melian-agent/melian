@@ -1670,6 +1670,12 @@ describe("the static job holds no model login", () => {
 		expect(producer.steps.find((s) => s.id === "produce").run).toContain('--static-out "$RUNNER_TEMP/static"');
 		expect(round.if).toBe("!cancelled() && needs.gate.result == 'success' && needs.pending.result == 'success'");
 		expect(round.steps.find((s) => s.id === "review").run).toContain('--static-in "$RUNNER_TEMP/static"');
+		const receive = round.steps.findIndex((step) => step.id === "receive");
+		expect(round.steps[receive].with.path).toBe(`${actions("runner.temp")}/received`);
+		expect(round.steps[receive + 1]).toMatchObject({
+			if: "steps.receive.outcome == 'success'",
+			run: 'mv "$RUNNER_TEMP/received" "$RUNNER_TEMP/static"',
+		});
 		expect(round.steps.find((s) => s.id === "receive").if).toBe(
 			"needs.static.result == 'success' && needs.static.outputs.records != ''",
 		);

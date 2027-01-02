@@ -20,12 +20,17 @@ let calls: string;
 
 // Who each review is told vouches for the head, which decides how the head's package configuration applies.
 const writers = vi.hoisted(() => [] as unknown[]);
+const failExport = vi.hoisted(() => vi.fn());
 const sources = vi.hoisted(() => [] as unknown[]);
 
 vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 	const actual = await importOriginal<typeof Pipeline>();
 	return {
 		...actual,
+		exportStatic: async (...args: Parameters<typeof actual.exportStatic>) => {
+			await actual.exportStatic(...args);
+			failExport();
+		},
 		reviewChangeset: (options: Parameters<typeof actual.reviewChangeset>[0]) => {
 			writers.push(options.writer);
 			return actual.reviewChangeset(options);
@@ -462,11 +467,11 @@ describe("static.mutation where the repository does not trust writers", { timeou
 const marker = ["__stryker", "__"].join("");
 const mutantFlag = ["active", "Mutant"].join("");
 
-describe("a head that forges mutation kills", { timeout: 60_000 }, () => {
-	const forged = {
-		"test/setup.ts": `if ((globalThis as { ${marker}?: { ${mutantFlag}?: unknown } }).${marker}?.${mutantFlag}) throw new Error("killed");\n`,
-	};
+const forged = {
+	"test/setup.ts": `if ((globalThis as { ${marker}?: { ${mutantFlag}?: unknown } }).${marker}?.${mutantFlag}) throw new Error("killed");\n`,
+};
 
+describe("a head that forges mutation kills", { timeout: 60_000 }, () => {
 	it("does not read as a clean review", async () => {
 		const { io, output } = await open("octocat", { octocat: "admin" }, forged, "guardrails, static.mutation");
 		expect(await review(io, "main...feature", { rerun: false, walkthrough: false, trustHead: true })).not.toBe(0);
@@ -505,11 +510,16 @@ describe("the head's package configuration and who vouches for the head", { time
 });
 
 describe("separate static job", { timeout: 60000 }, () => {
-	const split = async (tier = "static.tsc", trusted = true, permission = "write") => {
+	const split = async (
+		tier = "static.tsc",
+		trusted = true,
+		permission = "write",
+		head: Record<string, string> = {},
+	) => {
 		const { io, output } = await open(
 			"octocat",
 			{ octocat: permission },
-			{},
+			head,
 			tier,
 			{},
 			{
@@ -524,6 +534,8 @@ describe("separate static job", { timeout: 60000 }, () => {
 		const directory = join(repo, "static-results");
 		const opts = { rerun: false, walkthrough: false, expect };
 		return {
+			directory,
+			unapproved: () => review(io, "#7", { rerun: false, walkthrough: false, staticOut: directory }),
 			cli: (...flags: string[]) =>
 				main(
 					[
@@ -550,6 +562,27 @@ describe("separate static job", { timeout: 60000 }, () => {
 		expect(writers).toEqual([]);
 		expect(await receive()).toBe(0);
 		expect(writers).toHaveLength(1);
+	});
+	it("judges a guardrail violation on the receiver", async () => {
+		const { send, receive, output } = await split("guardrails, static.tsc", true, "write", forged);
+		expect(await send()).toBe(0);
+		expect(await receive()).toBe(3);
+		expect(output()).toContain("active-mutant variable");
+	});
+	it("publishes a whole directory only after a successful attempt", async () => {
+		const { send, receive, directory } = await split();
+		failExport.mockImplementationOnce(() => {
+			throw new Error("interrupted");
+		});
+		await expect(send()).rejects.toThrow("interrupted");
+		expect(existsSync(directory)).toBe(false);
+		expect(await send()).toBe(0);
+		expect(await receive()).toBe(0);
+	});
+	it("requires an approved pair on a writer pull request", async () => {
+		const { unapproved } = await split();
+		await expect(unapproved()).rejects.toThrow("--expect-base and --expect-head");
+		expect(sources).toEqual([]);
 	});
 	it("parses both static directions and requires a single destination", async () => {
 		const { cli } = await split();
