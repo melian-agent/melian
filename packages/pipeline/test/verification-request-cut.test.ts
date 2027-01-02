@@ -142,6 +142,11 @@ describe("verificationRequest's cut of probe evidence", () => {
 		};
 		expect(asking(most)).toBeUndefined();
 		expect(asking(most + 1)).toMatch(/^Melian did not ask the verifier: .* 1 probing claim passes/);
+		// A claim of its own that no earlier round reported is not one of them.
+		const [other] = plain.state.claims;
+		const beside = carrying(...Array(most + 1).fill(none));
+		const two = { ...beside, state: { ...beside.state, claims: [...beside.state.claims, other!] } };
+		expect(cutsOf({ ...two, probes: {} })).toMatch(/ 1 probing claim passes/);
 	});
 
 	// Round 2's design finding on this pull request: a key that held a cut over fixed samples missed a change the samples
