@@ -414,8 +414,8 @@ export class StoreFindings {
 		const sizes = await ask("--batch-check", oids);
 		// Git prints "<id> <type> <size>", and "<id> missing" of one the clone lacks, and succeeds.
 		const small = sizes.stdout.split("\n").flatMap((each) => {
-			const [oid, type, size] = each.split(" ");
-			return type === "blob" && Number(size) <= mostFileBytes ? [oid!] : [];
+			const [oid, , size] = each.split(" ");
+			return Number(size) <= mostFileBytes ? [oid!] : [];
 		});
 		const read = await ask("--batch", small);
 		if (read.code !== 0) return texts;
@@ -444,8 +444,7 @@ export class StoreFindings {
 // The lines of `regions`, in order, those that touch or overlap in one.
 function mergeRegions(regions: readonly CitedRegion[]): CitedRegion[] {
 	const ordered = regions.toSorted(
-		(a, b) =>
-			compare(a.path, b.path) || compare(a.side, b.side) || a.startLine - b.startLine || a.endLine - b.endLine,
+		(a, b) => compare(a.path, b.path) || compare(a.side, b.side) || a.startLine - b.startLine,
 	);
 	const merged: CitedRegion[] = [];
 	for (const each of ordered) {

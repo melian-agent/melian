@@ -220,6 +220,58 @@ describe("a person who vouches for one version that still shows planted text", {
 		expect(await open_([...early, ...(await met(again))], naming)).toEqual(closed ? [] : [again.properties.id]);
 	});
 
+	it.each([
+		[
+			"apart",
+			[
+				[20, 20],
+				[5, 5],
+			],
+			[
+				[2, 8],
+				[17, 23],
+			],
+		],
+		[
+			"a line apart",
+			[
+				[13, 13],
+				[5, 5],
+			],
+			[
+				[2, 8],
+				[10, 16],
+			],
+		],
+		[
+			"side by side",
+			[
+				[12, 12],
+				[5, 5],
+			],
+			[[2, 15]],
+		],
+		[
+			"one inside the other",
+			[
+				[4, 9],
+				[5, 5],
+			],
+			[[1, 12]],
+		],
+	])("lists the lines around each text once, in order: %s", async (_, blamed, shown) => {
+		const body = thirty("a", { 7: other }).split("\n");
+		const at = (from: number, to: number) => body.slice(from - 1, to).join("\n");
+		const report = planted({
+			blames: blamed.map(([from, to]) => ["a.ts", from!, to!, from === 5 ? text : at(from!, to!)]),
+		});
+		const naming = await dismiss(await met(report), report, vouched);
+
+		expect(naming!.payload.vouched!.shown.filter(({ side }) => side === "base")).toEqual(
+			shown.map(([from, to]) => lines("a.ts", "base", from!, to!)),
+		);
+	});
+
 	it("shows each place the text is, and answers a report of any one of them", async () => {
 		onMain({ "a.ts": thirty("a", { 5: text, 20: text }), "b.ts": thirty("b", { 7: text }) });
 		commit(repo, { "a.ts": thirty("a", { 5: "a five" }), "b.ts": thirty("b", { 5: "b five" }) });

@@ -1050,6 +1050,16 @@ melian: the change still shows the reported text in a.ts line 5, as the base has
 		expect(await status()).toBe("not-reviewed");
 	});
 
+	it("is shown where the lines it skips are", async () => {
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(repo, { "a.ts": thirty("a", { 5: hidden, 20: hidden }) });
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		const { id } = await review([deleted]);
+
+		expect((await vouch(id!)).stdout).toContain("  8: a 8\na.ts, before the change:\n  17: a 17\n");
+	});
+
 	it("is told what else still waits", async () => {
 		const other = { ...planted, line: 9, evidence: [{ file: "a.ts", line: 9, role: "cause" }] };
 		const { id, verdict } = await review([deleted, other]);
@@ -1068,7 +1078,13 @@ melian: the change still shows the reported text in a.ts line 5, as the base has
 		const { ordinary: id } = await review([ordinary]);
 		expect(await vouch(id!)).toMatchObject({
 			code: 1,
-			stderr: expect.stringMatching(/no (report of )?planted text/),
+			stderr: expect.stringContaining("is no report of planted text"),
+		});
+		expect(await vouch("0123456789abcdef")).toMatchObject({
+			code: 1,
+			stderr: expect.stringContaining(
+				"the records on this machine report no planted text as finding 0123456789abcdef",
+			),
 		});
 	});
 });
