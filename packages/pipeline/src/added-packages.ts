@@ -11,67 +11,108 @@ import {
 
 type ToolResult = ToolLog["runs"][0]["results"][0];
 
-// The codes tsc gives a module it cannot find: an import, an import for its side effects, and an augmentation.
+// The codes tsc gives a module the source names and it cannot find: an import, an import for its side effects, and an
+// augmentation.
 const moduleNotFound: ReadonlySet<string> = new Set(["TS2307", "TS2882", "TS2664"]);
+
+// File names that leave it in doubt what a change adds, or which file an error is in. npm reads a shrinkwrap in place of
+// package-lock.json, in any case where the file system ignores case, and the other package managers read their own. A
+// name that holds what tsc prints between a file and its error, or a line break, can pass one file's error off as
+// another's.
+const doubtful = /^(?:npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?)$|\(\d+,\d+\): |[\r\n]/i;
 
 // The packages a change adds to its lockfile, which the install a review runs on can lack.
 export class AddedPackages {
-	readonly #base: ReadonlySet<string>;
-	readonly #head: ReadonlySet<string>;
+	readonly #base: ReadonlyMap<string, boolean>;
+	readonly #head: ReadonlyMap<string, boolean>;
 	readonly #source: SourceReader;
+	readonly #rows = new Map<string, Promise<readonly string[]>>();
 
-	private constructor(base: ReadonlySet<string>, head: ReadonlySet<string>, source: SourceReader) {
+	private constructor(base: ReadonlyMap<string, boolean>, head: ReadonlyMap<string, boolean>, source: SourceReader) {
 		this.#base = base;
 		this.#head = head;
 		this.#source = source;
 	}
 
-	// `undefined` where a lockfile of the change cannot be read, since nothing then says what it adds.
+	// `undefined` where nothing certain says what the change adds.
 	static async of(repoRoot: string, { base, head }: Revision): Promise<AddedPackages | undefined> {
-		const [before, after] = await Promise.all([npmLockfilePlaces(repoRoot, base), npmLockfilePlaces(repoRoot, head)]);
+		const [before, after] = await Promise.all(
+			[base, head].map(async (commit) => {
+				const source = await openSource(repoRoot, { kind: "revision", commit });
+				const places = await npmLockfilePlaces(repoRoot, commit);
+				return places === undefined || (await source.findPaths(doubtful)).length > 0
+					? undefined
+					: { source, places };
+			}),
+		);
 		if (before === undefined || after === undefined) return undefined;
-		return new AddedPackages(before, after, await openSource(repoRoot, { kind: "revision", commit: head }));
+		return new AddedPackages(before.places, after.places, after.source);
 	}
 
 	// `log`, which tsc wrote at the head, with each module it could not find named `package-not-installed` where the change
-	// adds its package and `installed` says the install has none.
-	async name(log: ToolLog, installed: (place: string) => Promise<boolean>): Promise<ToolLog> {
+	// adds its package and the install has none. `root` is the folder tsc ran in, and `aliases` the names its configuration
+	// gives the project's own files. `absent` says that nothing is at a path, and never so of one it could not look at.
+	async name(
+		log: ToolLog,
+		root: string,
+		aliases: readonly string[],
+		absent: (path: string) => Promise<boolean>,
+	): Promise<ToolLog> {
 		const [run] = log.runs;
 		const results: ToolResult[] = [];
 		for (const result of run.results)
-			results.push((await this.#lacks(result, installed)) ? { ...result, ruleId: packageNotInstalled } : result);
+			results.push(
+				(await this.#lacks(result, root, aliases, absent)) ? { ...result, ruleId: packageNotInstalled } : result,
+			);
 		return { ...log, runs: [{ ...run, results }] };
 	}
 
-	async #lacks(result: ToolResult, installed: (place: string) => Promise<boolean>): Promise<boolean> {
+	async #lacks(
+		result: ToolResult,
+		root: string,
+		aliases: readonly string[],
+		absent: (path: string) => Promise<boolean>,
+	): Promise<boolean> {
 		if (!moduleNotFound.has(result.ruleId)) return false;
 		const { artifactLocation, region } = result.locations[0]!.physicalLocation;
 		const file = artifactLocation.uri.split("/").map(decodeURIComponent).join("/");
-		const name = await this.#packageAt(file, region.startLine, region.startColumn ?? 1);
+		const module = await this.#moduleAt(file, region.startLine, region.startColumn ?? 1);
+		if (module === undefined || aliases.some((alias) => module.startsWith(alias.split("*")[0]!))) return false;
+		// A name, then a path that climbs out of no folder.
+		const name = /^((?:@[^/]+\/)?[^@./#][^/]*)(?:\/(?!\.{0,2}(?:\/|$))[^/]+)*$/.exec(module)?.[1];
 		if (name === undefined) return false;
-		const places = reachable(file, name);
-		if (!places.some((place) => this.#head.has(place)) || places.some((place) => this.#base.has(place))) return false;
-		for (const place of places) if (await installed(place)) return false;
+		// A package can bring types alone, in a folder named for the package they describe.
+		const names = [name, `@types/${name.replace(/^@(.*)\//, "$1__")}`];
+		const places = names.flatMap((each) => reachable(file, each));
+		if (!places.some((place) => this.#head.get(place)) || places.some((place) => this.#base.has(place))) return false;
+		// tsc looks above the folder it runs in too.
+		for (const place of names.flatMap((each) => reachable(posix.join(root, file), each)))
+			if (!(await absent(place))) return false;
 		return true;
 	}
 
-	// The package named by the string at the place tsc gave, in the head's own source. tsc's message quotes it too, but a
-	// message is text the head can shape. One written with an escape, or in a
-	// file that cannot be read, is not read, so its error blocks.
-	async #packageAt(file: string, line: number, column: number): Promise<string | undefined> {
+	// The string at the place tsc gave, in the head's own source. tsc's message quotes it too, but a message is text the
+	// head can shape. One written with an escape, or in a file that cannot be read, is not read, so its error blocks.
+	async #moduleAt(file: string, line: number, column: number): Promise<string | undefined> {
+		const rows = this.#rows.get(file) ?? this.#read(file);
+		this.#rows.set(file, rows);
+		return /^(["'`])([^"'`\\$]+)\1/.exec((await rows)[line - 1]?.slice(column - 1) ?? "")?.[2];
+	}
+
+	// By tsc's own line ends, and like tsc with no column for a byte order mark. tsc decodes UTF-16, and may count bytes
+	// that are not UTF-8 another way, so a file with either, which reads here with U+FFFD in it, gives no lines.
+	async #read(file: string): Promise<readonly string[]> {
 		const text = await this.#source.readText(file, guardrailLimits.fileBytes).catch(() => undefined);
-		// tsc's own line ends, and like tsc no column for a byte order mark.
-		const row = text?.replace(/^\u{feff}/u, "").split(/\r\n|[\n\r\u{2028}\u{2029}]/u)[line - 1];
-		const literal = /^(["'`])([^"'`\\$]+)\1/.exec(row?.slice(column - 1) ?? "")?.[2];
-		return literal === undefined ? undefined : /^(?:@[^/]+\/)?[^@./#][^/]*/.exec(literal)?.[0];
+		if (text === undefined || text.includes("\u{fffd}")) return [];
+		return text.replace(/^\u{feff}/u, "").split(/\r\n|[\n\r\u{2028}\u{2029}]/u);
 	}
 }
 
 // Where a file's import of a package can find it, as Node and tsc look: in each folder above the file.
 function reachable(file: string, name: string): string[] {
-	const places: string[] = [];
-	for (let folder = posix.dirname(file); ; folder = posix.dirname(folder)) {
-		places.push(posix.join(folder, "node_modules", name));
-		if (folder === ".") return places;
-	}
+	const folder = posix.dirname(file);
+	return [
+		posix.join(folder, "node_modules", name),
+		...(folder === posix.dirname(folder) ? [] : reachable(folder, name)),
+	];
 }

@@ -231,11 +231,15 @@ export class Run {
 	}
 
 	// tsc's log, with each package the change adds and the worktree at `root` lacks named as such. Only the head adds one.
-	async named(root: string, log: ToolLog): Promise<ToolLog> {
+	async named(log: ToolLog, root: string, aliases: readonly string[]): Promise<ToolLog> {
 		const { repoRoot, commit, revision } = this.input;
 		if (revision === undefined || commit !== revision.head) return log;
 		const added = await AddedPackages.of(repoRoot, revision);
-		return added === undefined ? log : added.name(log, (place) => this.exists(posix.join(root, place)));
+		if (added === undefined) return log;
+		return added.name(log, root, aliases, async (path) => {
+			const found = await this.input.env.exists(path, this.context);
+			return found.ok && !found.value;
+		});
 	}
 
 	async inWorktree<T>(use: (root: string, scratch: string) => Promise<T>): Promise<T> {
@@ -382,6 +386,9 @@ function escapes(path: string): boolean {
 	return path === ".." || path.startsWith("../") || posix.isAbsolute(path);
 }
 
+// One project tsc checks, and the names its `paths` gives the project's own files.
+type TscProject = { project: string; empty: boolean; aliases: string[] };
+
 // The projects a tsconfig asks tsc to check, from tsc's own effective configuration, so `extends` counts as tsc counts
 // it. A project with no effective files is replaced by the projects its own `references` name; tsc inherits none through
 // `extends`. With none, it is still run, marked empty, so tsc says whether it checks nothing or is in error. A project
@@ -394,7 +401,7 @@ async function tscProjects(
 	binary: string,
 	project: string,
 	seen = new Set<string>(),
-): Promise<{ project: string; empty: boolean }[]> {
+): Promise<TscProject[]> {
 	if (seen.has(project)) return [];
 	seen.add(project);
 	const real = await run.input.env.canonicalPath(posix.join(root, project), run.context);
@@ -413,7 +420,12 @@ async function tscProjects(
 			`tsc --showConfig exited with code ${code} on ${project}; run tsc --showConfig -p ${project} at ${run.input.commit.slice(0, 12)} to see why, since Melian keeps none of its output`,
 		);
 	}
-	const { files, references } = config as { files?: unknown; references?: unknown };
+	const { files, references, compilerOptions } = config as {
+		files?: unknown;
+		references?: unknown;
+		compilerOptions?: { paths?: object };
+	};
+	const aliases = Object.keys(compilerOptions?.paths ?? {});
 	const own = Array.isArray(files) ? files.filter((file): file is string => typeof file === "string") : [];
 	for (const file of own) {
 		const path = posix.normalize(posix.join(posix.dirname(project), file));
@@ -424,14 +436,14 @@ async function tscProjects(
 			throw run.fail("toolFailed", `${project} resolves a file outside the checkout, so Melian ran no tsc on it`);
 		}
 	}
-	if (own.length > 0) return [{ project, empty: false }];
+	if (own.length > 0) return [{ project, empty: false, aliases }];
 	const referenced = Array.isArray(references)
 		? references.flatMap((reference: { path?: unknown }) =>
 				typeof reference?.path === "string" ? [reference.path] : [],
 			)
 		: [];
-	if (referenced.length === 0) return [{ project, empty: true }];
-	const projects: { project: string; empty: boolean }[] = [];
+	if (referenced.length === 0) return [{ project, empty: true, aliases }];
+	const projects: TscProject[] = [];
 	for (const reference of referenced) {
 		const resolved = posix.normalize(posix.join(posix.dirname(project), reference));
 		if (escapes(resolved)) continue;
@@ -495,7 +507,11 @@ async function runTsc(
 			`tsc reported ${dropped.length} diagnostic(s) Melian does not review: ${dependencies} in node_modules and ${outside} outside the repository.`,
 		);
 	}
-	return { version: "2.1.0", runs: [{ tool: { driver: { name: "tsc", version } }, results }] };
+	return run.named(
+		{ version: "2.1.0", runs: [{ tool: { driver: { name: "tsc", version } }, results }] },
+		root,
+		projects.flatMap(({ aliases }) => aliases),
+	);
 }
 
 /** Where {@link runStaticTool} would take a tool from: the checkout's install, Melian's own, or neither. */
@@ -619,7 +635,7 @@ export async function runStaticTool(input: StaticRunInput, context: Context): Pr
 		const log =
 			tool === "biome"
 				? await runBiome(run, root, scratch, binary, version)
-				: await run.named(root, await runTsc(run, root, scratch, binary, version, new Set(files), notes));
+				: await runTsc(run, root, scratch, binary, version, new Set(files), notes);
 		return { status: "ran", log, notes };
 	});
 }

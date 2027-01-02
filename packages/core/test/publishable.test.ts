@@ -143,9 +143,9 @@ describe("Finding.publishable", () => {
 			expect(result.properties.explanation).toEqual({
 				what,
 				whyHere:
-					"A review never installs what a change names, so a missing install does not block. Nothing here checked how this file uses the package.",
+					"A review never installs what a change names, so by default this does not block. Nothing here checked how this file uses the package.",
 				whatToDo:
-					"Nothing, if the pull request's own CI installs the package and type-checks the change. Otherwise install it and run tsc --noEmit.",
+					"Check that the pull request's own CI installs the package and type-checks the change, or install it and run tsc --noEmit.",
 			});
 		}
 	});

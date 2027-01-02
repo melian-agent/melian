@@ -4,6 +4,10 @@ For [issue #680](https://github.com/melian-agent/melian/issues/680). [The decisi
 
 - **One case, before and after.** A change adds `tar` to the lockfile and imports it, and the review's install has no `tar`. Before: a blocking `tsc/TS2307` that no commit could fix. Now: an advisory, `tsc/package-not-installed`, that says why it does not block and that nothing checked how the package is used.
 - **What still blocks:** a misspelt package, one the base already had, a missing path inside an installed package, and one added where the importing file cannot reach it.
-- **How tsc counts.** It ends a line at `\r`, U+2028 and U+2029 as well as `\n`, counts columns in UTF-16 units, and gives a byte order mark no column. Counting lines any other way would let a change plant a name for Melian to read in place of the one tsc could not find. `added-packages.test.ts` runs the real tsc on each.
-- **Mutants:** 129 of the change's code, in [the inventory](2027-01-02-issue-680-added-packages-mutants.json), each run by hand against its one named test, which passed unmutated first. 127 are killed and 2 are equivalent. Three of the killed make the loop over folders endless: one hangs the named test alone, and two run it out of memory. The runs were at `1aa7fe583`, and the 55 in core at `a57b1bbf9`, whose code and tests have not changed since.
-- **`static.ts` by hand.** The lister leaves that file out, since it sends signals. Six mutants of its new lines were made by hand, and each fails its named test: it never names a package, it names one at the base too, it assumes a revision, it assumes a readable lockfile, it never asks the install, and it asks the checkout in place of the worktree. No test caught the last until one was added.
+- **How tsc counts.** It ends a line at `\r`, U+2028 and U+2029 as well as `\n`. It counts columns in UTF-16 units, and gives a byte order mark no column. Counting any other way would let a change plant a name for Melian to read in place of the one tsc could not find. `added-packages.test.ts` runs the real tsc on each.
+- **What the first reviews changed.** Each of these let an error through that should block, or blocked one that should not:
+  - A file named `decoy.ts(1,16): error TS2307: x.ts` passed its own type error off as a missing package in `decoy.ts`.
+  - A look at the install that failed counted as no package there.
+  - A lockfile entry of `null` counted as a package, and a lockfile of `null` failed the whole check.
+  - A lockfile of another package manager, a path such as `tar/../x`, a `paths` alias and a UTF-16 file were each read as if they were plain.
+  - A package that only brings types still blocked, and the `melian round` comment never said that an import went unchecked.

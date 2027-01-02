@@ -11,7 +11,6 @@ import {
 	Finding,
 	findingId,
 	normaliseSnippet,
-	packageNotInstalled,
 	type SarifLevel,
 	sarifLevelSchema,
 	snippetOccurrence,
@@ -19,6 +18,7 @@ import {
 	withheldToolText,
 } from "./findings.ts";
 import { type CheckReport, guardrailLimits } from "./guardrails.ts";
+import { packageNotInstalled } from "./render.ts";
 import { openSource, SourceError, type SourceReader } from "./source.ts";
 
 /** The static tools Melian runs. */

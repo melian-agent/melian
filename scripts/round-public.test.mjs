@@ -95,6 +95,51 @@ describe("what of a round leaves the job", () => {
 		});
 	});
 
+	it("says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing", () => {
+		const unchecked = (check, ruleId, line) => ({
+			...staticFinding,
+			ruleId,
+			locations: [{ physicalLocation: { region: { startLine: line } } }],
+			properties: { ...staticFinding.properties, severity: "P3", resolution: "advisory", source: { check } },
+		});
+		const rule = "tsc/package-not-installed";
+		const other = [unchecked("static.tsc", "tsc/TS2307", 3), unchecked("lens.tests", rule, 4)];
+		const said = (...advisory) => {
+			const value = {
+				...verdict,
+				findings: { block: [], acknowledge: [], advisory },
+				status: "passed",
+				blocking: false,
+			};
+			const published = run("--public", file("verdict.json", JSON.stringify(value))).stdout;
+			expect(published).not.toContain(token);
+			const body = RoundComment.read({
+				verdict: file("public.json", published),
+				rounds: file("rounds.json", JSON.stringify([{ base, head }])),
+				exitCode: "0",
+				runUrl: "https://github.com/o/r/actions/runs/1",
+				runId: "1",
+				nonce: "0".repeat(32),
+				base,
+				head,
+				mergeBase: base,
+				current: { base, head },
+			}).body();
+			return [
+				JSON.parse(published).findings.advisory?.length,
+				body.split("\n").filter((row) => row.startsWith("Not checked: ")),
+			];
+		};
+		const note = (imports) =>
+			`Not checked: ${imports} of a package this change adds, which the round's install lacks. tsc/package-not-installed does not say the import is wrong; only the pull request's own CI can. A local run lists each.`;
+		expect(said(...other)).toEqual([undefined, []]);
+		expect(said(...other, unchecked("static.tsc", rule, 1))).toEqual([1, [note("1 import")]]);
+		expect(said(unchecked("static.tsc", rule, 1), ...other, unchecked("static.tsc", rule, 2))).toEqual([
+			2,
+			[note("2 imports")],
+		]);
+	});
+
 	it("keeps the commit to merge from a round that stopped for it, and nothing else such a round says", () => {
 		const stop = (merge) =>
 			run("--public", file("verdict.json", JSON.stringify({ error: { message: token, merge } })));

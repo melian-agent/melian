@@ -1,14 +1,17 @@
-import { mkdirSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	Changeset,
 	defaultConfig,
 	type Finding,
+	guardrailLimits,
+	openSource,
 	type Revision,
 	staticFindings,
 	type ToolLog,
 } from "@melian-agent/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backgroundContext as context, createNodeExecutionEnv } from "../src/harness.ts";
 import { runStaticTool } from "../src/static.ts";
 import { commit, createRepository, lines, removeRepository, writeFiles } from "./fixtures/repo.ts";
@@ -17,7 +20,10 @@ let repo: string;
 beforeEach(() => {
 	repo = createRepository();
 });
-afterEach(() => removeRepository(repo));
+afterEach(() => {
+	vi.restoreAllMocks();
+	removeRepository(repo);
+});
 
 const tsconfig = JSON.stringify({
 	compilerOptions: { strict: true, noEmit: true, module: "ESNext", moduleResolution: "Bundler", types: [] },
@@ -111,6 +117,173 @@ describe("a module tsc cannot find", { timeout: 60_000 }, () => {
 				{ "package-lock.json": lockfile("node_modules/tar"), "a.ts": 'export * from "tar/absent";\n' },
 			),
 		).toEqual(["a.ts:1 TS2307"]);
+	});
+
+	const absentPath = {
+		"package-lock.json": lockfile("node_modules/tar"),
+		"packages/a/a.ts": 'export * from "tar/absent";\n',
+	};
+
+	it("blocks still when the install has the package in a folder further up", async () => {
+		install("tar");
+		expect(await rules({ "package-lock.json": lockfile() }, absentPath)).toEqual(["packages/a/a.ts:1 TS2307"]);
+	});
+
+	it("blocks still when a folder above the one tsc runs in has the package", async () => {
+		const above = mkdtempSync(join(tmpdir(), "melian-above-"));
+		try {
+			writeFiles(above, { "node_modules/tar/index.d.ts": "export const old: number;\n" });
+			vi.stubEnv("TMPDIR", above);
+			expect(await rules({ "package-lock.json": lockfile() }, absentPath)).toEqual(["packages/a/a.ts:1 TS2307"]);
+		} finally {
+			vi.unstubAllEnvs();
+			rmSync(above, { recursive: true, force: true });
+		}
+	});
+
+	it("blocks still when it cannot look for the package in the install", async () => {
+		const env = createNodeExecutionEnv(repo);
+		vi.spyOn(env, "exists").mockImplementation(async (path, context) =>
+			path.endsWith("/node_modules/tar")
+				? { ok: false, error: Object.assign(new Error("refused"), { code: "permission_denied" as const }) }
+				: createNodeExecutionEnv(repo).exists(path, context),
+		);
+		const base = commit(repo, { ...start, "package-lock.json": lockfile() });
+		const head = commit(repo, {
+			"package-lock.json": lockfile("node_modules/tar"),
+			"a.ts": 'export * from "tar";\n',
+		});
+		const { revision } = await Changeset.resolve(repo, `${base}..${head}`);
+		const input = {
+			env,
+			repoRoot: repo,
+			commit: head,
+			tool: "tsc" as const,
+			settings: defaultConfig.static.tsc,
+			revision,
+		};
+		const ran = await runStaticTool(input, context);
+		expect(ran.status === "ran" && ran.log.runs[0].results.map(({ ruleId }) => ruleId)).toEqual(["TS2307"]);
+	});
+
+	// tsc prints the second file's own error after that file's name, which reads as an error in the first.
+	it("blocks still when a file's name can pass its error off as a missing package", async () => {
+		const found = await rules(
+			{ "package-lock.json": lockfile() },
+			{
+				"package-lock.json": lockfile("node_modules/tar"),
+				"decoy.ts": 'const marker = "tar";\nexport { marker };\n',
+				"decoy.ts(1,16): error TS2307: x.ts": "export const n: number = 'x';\n",
+			},
+		);
+		expect(found).toHaveLength(1);
+		expect(found[0]).toMatch(/ TS\d+$/);
+	});
+
+	it.each(["npm-shrinkwrap.json", "NPM-Shrinkwrap.JSON", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"])(
+		"blocks still when the install may come from %s",
+		async (name) => {
+			const added = { "package-lock.json": lockfile("node_modules/tar"), "a.ts": 'export * from "tar";\n' };
+			expect(await rules({ "package-lock.json": lockfile() }, { ...added, [name]: lockfile() })).toEqual([
+				"a.ts:1 TS2307",
+			]);
+		},
+	);
+
+	it("blocks still for a path that climbs, and for a name the project gives its own files", async () => {
+		const added = { "package-lock.json": lockfile("node_modules/tar", "node_modules/dot.js") };
+		const climbs = ["tar/../other", "tar/./x", "tar//x", "tar/x/..", "tar/.."].map((path) => `import "${path}";`);
+		const before = { "package-lock.json": lockfile() };
+		expect(await rules(before, { ...added, "a.ts": lines(...climbs, 'import "dot.js/.x/..y";') })).toEqual([
+			...[1, 2, 3, 4, 5].map((line) => `a.ts:${line} TS2882`),
+			`a.ts:6 ${uninstalled}`,
+		]);
+		const aliased = (paths: object) => ({
+			"base.json": JSON.stringify({ compilerOptions: { paths } }),
+			"tsconfig.json": JSON.stringify({ ...JSON.parse(tsconfig), extends: "./base.json" }),
+			"a.ts": 'import "tar/x";\n',
+		});
+		const found = async (paths: object) => rules(before, { ...added, ...aliased(paths) });
+		expect(await found({ "tar/*": ["./src/*"] })).toEqual(["a.ts:1 TS2882"]);
+		expect(await found({ "tar/x": ["./src/x"] })).toEqual(["a.ts:1 TS2882"]);
+		expect(await found({ "*": ["./src/*"] })).toEqual(["a.ts:1 TS2882"]);
+		expect(await found({ "@/*": ["./src/*"], "tart/*": ["./src/*"] })).toEqual([`a.ts:1 ${uninstalled}`]);
+	});
+
+	it("finds a package that only brings types under the name its types are for", async () => {
+		const types = lockfile("node_modules/@types/aws-lambda", "node_modules/@types/scope__p");
+		const a = ['import type { A } from "aws-lambda";', 'export type * from "@scope/p";', "export type B = A;"];
+		const both = { "package-lock.json": types, "a.ts": lines(...a) };
+		expect(await rules({ "package-lock.json": lockfile() }, both)).toEqual([
+			`a.ts:1 ${uninstalled}`,
+			`a.ts:2 ${uninstalled}`,
+		]);
+		const before = {
+			"package-lock.json": lockfile("node_modules/@types/aws-lambda", "node_modules/@types/scope__p"),
+		};
+		expect(await rules(before, { ...both, "package-lock.json": `${types}\n` })).toEqual([
+			"a.ts:1 TS2307",
+			"a.ts:2 TS2307",
+		]);
+		install("@types/aws-lambda");
+		const path = { ...both, "a.ts": 'export type * from "aws-lambda/absent";\n' };
+		expect(await rules({ "package-lock.json": lockfile() }, path)).toEqual(["a.ts:1 TS2307"]);
+	});
+
+	// tsc decodes UTF-16 by its byte order mark, so its lines are not those of the same bytes read as UTF-8.
+	it("blocks still in a file whose bytes are not all UTF-8", async () => {
+		const planted = Buffer.from('\nimport "tar";');
+		const utf16 = Buffer.concat([
+			Buffer.from([0xff, 0xfe]),
+			Buffer.from("//", "utf16le"),
+			planted,
+			Buffer.from('\nimport "typo";\n', "utf16le"),
+		]);
+		const base = commit(repo, { ...start, "package-lock.json": lockfile() });
+		writeFiles(repo, { "package-lock.json": lockfile("node_modules/tar") });
+		writeFileSync(join(repo, "a.ts"), utf16);
+		const latin = Buffer.concat([Buffer.from("/* "), Buffer.from([0xe9]), Buffer.from(' */ import "tar";\n')]);
+		writeFileSync(join(repo, "b.ts"), latin);
+		const { head } = await logs(base, commit(repo, {}));
+		expect(head.runs[0].results.map(({ ruleId }) => ruleId)).toEqual(["TS2882", "TS2882"]);
+	});
+
+	it("counts a shrinkwrap in a folder below as another project's", async () => {
+		const added = { "package-lock.json": lockfile("node_modules/tar"), "a.ts": 'export * from "tar";\n' };
+		expect(
+			await rules({ "package-lock.json": lockfile() }, { ...added, "x/npm-shrinkwrap.json": lockfile() }),
+		).toEqual([`a.ts:1 ${uninstalled}`]);
+	});
+
+	it("blocks still when the head's entry describes no package, or the base's has any entry", async () => {
+		const entry = JSON.stringify({ lockfileVersion: 3, packages: { "node_modules/tar": null } });
+		const a = { "a.ts": 'export * from "tar";\n' };
+		expect(await rules({ "package-lock.json": lockfile() }, { "package-lock.json": entry, ...a })).toEqual([
+			"a.ts:1 TS2307",
+		]);
+		const both = { "package-lock.json": lockfile("node_modules/tar") };
+		expect(await rules({ "package-lock.json": entry, "a.ts": "export {};\n" }, { ...both, ...a })).toEqual([
+			"a.ts:1 TS2307",
+		]);
+	});
+
+	it("reads the head's own source, once for each file, and none past its size bound", async () => {
+		const at = `import "tar";\nimport "tar";\n//${"x".repeat(guardrailLimits.fileBytes - 30)}`;
+		expect(at).toHaveLength(guardrailLimits.fileBytes);
+		const base = commit(repo, { ...start, "package-lock.json": lockfile() });
+		const head = commit(repo, {
+			"package-lock.json": lockfile("node_modules/tar"),
+			"a b.ts": at,
+			"c.ts": `${at}x`,
+		});
+		writeFiles(repo, { "a b.ts": "", "c.ts": "" });
+		const reads = vi.spyOn(
+			Object.getPrototypeOf(await openSource(repo, { kind: "revision", commit: head })),
+			"readText",
+		);
+		const { head: log } = await logs(base, head);
+		expect(log.runs[0].results.map(({ ruleId }) => ruleId)).toEqual([uninstalled, uninstalled, "TS2882", "TS2882"]);
+		expect(reads).toHaveBeenCalledTimes(2);
 	});
 
 	it("blocks still when the package is added where the importing file cannot reach it", async () => {

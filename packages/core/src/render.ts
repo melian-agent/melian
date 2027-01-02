@@ -3,6 +3,12 @@ import type { Severity } from "./config.ts";
 import { Mark } from "./emoji.ts";
 import type { DecidedBy, EvidenceLocation } from "./findings.ts";
 
+/**
+ * The rule a module tsc cannot find takes, in place of tsc's own code, when the change adds its package to the lockfile
+ * and the install under review lacks it.
+ */
+export const packageNotInstalled = "package-not-installed";
+
 /** How a {@link Rendering} renders for a terminal. */
 export interface TerminalRenderOptions {
 	/** Colour severities and file names with ANSI escape codes. Off by default. */

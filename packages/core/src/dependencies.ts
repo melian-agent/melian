@@ -234,21 +234,27 @@ export async function readNpmLockfile(repoRoot: string, head: string): Promise<D
 }
 
 /**
- * Every folder the root `package-lock.json` at `commit` installs a package in, such as `node_modules/tar`, relative to the
- * repository root, a link to a workspace's package included. `undefined` when Melian cannot read one there, or `commit`
- * holds an `npm-shrinkwrap.json`, which npm reads in its place and no policy notice covers.
+ * Every place the root `package-lock.json` at `commit` lists, such as `node_modules/tar`, relative to the repository root,
+ * and whether its entry describes a package: one with a version, or a link to a workspace's. `undefined` when Melian
+ * cannot read the file there.
  */
-export async function npmLockfilePlaces(repoRoot: string, commit: string): Promise<ReadonlySet<string> | undefined> {
-	const [shrinkwrap, lockfile] = await Promise.all([
-		present(repoRoot, commit, "npm-shrinkwrap.json"),
-		present(repoRoot, commit, "package-lock.json"),
-	]).catch((error: unknown) => {
-		if (error instanceof RevisionError) return [];
+export async function npmLockfilePlaces(
+	repoRoot: string,
+	commit: string,
+): Promise<ReadonlyMap<string, boolean> | undefined> {
+	const lockfile = await present(repoRoot, commit, "package-lock.json").catch((error: unknown) => {
+		if (error instanceof RevisionError) return undefined;
 		throw error;
 	});
-	if (shrinkwrap !== undefined || lockfile === undefined || lockfile.truncated) return undefined;
+	if (lockfile === undefined || lockfile.truncated) return undefined;
 	const packages = lockedPackages(lockfile.content);
-	return "unavailable" in packages ? undefined : new Set(Object.keys(packages.entries));
+	if ("unavailable" in packages) return undefined;
+	return new Map(
+		Object.entries(packages.entries).map(([place, entry]) => [
+			place,
+			entry?.link === true || (typeof entry?.version === "string" && valid(entry.version) !== null),
+		]),
+	);
 }
 
 /** The pins one `package-lock.json` of version 2 or 3 records. */
@@ -278,16 +284,17 @@ export function parseNpmLockfile(text: string): DependencyPins {
 
 function lockedPackages(
 	text: string,
-): { readonly entries: Record<string, LockEntry> } | { readonly unavailable: DependencyReason } {
-	let parsed: { lockfileVersion?: unknown; packages?: unknown };
+): { readonly entries: Record<string, LockEntry | null> } | { readonly unavailable: DependencyReason } {
+	let parsed: { lockfileVersion?: unknown; packages?: unknown } | null;
 	try {
 		parsed = JSON.parse(text);
 	} catch {
 		return { unavailable: "unreadableLockfile" };
 	}
+	if (parsed === null) return { unavailable: "unreadableLockfile" };
 	if (parsed.lockfileVersion !== 2 && parsed.lockfileVersion !== 3) return { unavailable: "unsupportedLockfile" };
 	if (typeof parsed.packages !== "object" || parsed.packages === null) return { unavailable: "unreadableLockfile" };
-	return { entries: parsed.packages as Record<string, LockEntry> };
+	return { entries: parsed.packages as Record<string, LockEntry | null> };
 }
 
 // Only a registry tarball is fetched: npm's git and folder fetchers run a package's prepare script.

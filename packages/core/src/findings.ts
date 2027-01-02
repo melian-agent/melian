@@ -27,6 +27,7 @@ import {
 	describeKind,
 	evidenceLines,
 	messageContinuation,
+	packageNotInstalled,
 	plural,
 	prose,
 	Rendering,
@@ -943,21 +944,15 @@ function withProof(own: FindingEvidence | undefined, proof: readonly EvidenceLoc
 	return [...cited.slice(0, maxEvidenceLocations - imported.length), ...imported];
 }
 
-/**
- * The rule a module tsc cannot find takes, in place of tsc's own code, when the change adds its package to the lockfile
- * and the install under review lacks it.
- */
-export const packageNotInstalled = "package-not-installed";
-
 // Why a Biome or tsc result is here and what to do about it. The words follow from the rule and the cause alone, so a
 // published finding says what the stored one does.
 export function staticAdvice(tool: string, rule: string, cause: Cause): { whyHere: string; whatToDo: string } {
 	if (rule === `tsc/${packageNotInstalled}`)
 		return {
 			whyHere:
-				"A review never installs what a change names, so a missing install does not block. Nothing here checked how this file uses the package.",
+				"A review never installs what a change names, so by default this does not block. Nothing here checked how this file uses the package.",
 			whatToDo:
-				"Nothing, if the pull request's own CI installs the package and type-checks the change. Otherwise install it and run tsc --noEmit.",
+				"Check that the pull request's own CI installs the package and type-checks the change, or install it and run tsc --noEmit.",
 		};
 	return {
 		whyHere:

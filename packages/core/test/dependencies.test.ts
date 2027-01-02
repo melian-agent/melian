@@ -224,29 +224,40 @@ describe("the npm lockfile", () => {
 
 describe("npmLockfilePlaces", () => {
 	const places = { "": {}, "node_modules/a": { version: "1.0.0" }, "node_modules/b": { link: true } };
+	const listed = new Map([
+		["", false],
+		["node_modules/a", true],
+		["node_modules/b", true],
+	]);
 
-	it("lists each folder of the commit's own package-lock.json, a workspace's link included", async () => {
+	it("lists each place of the commit's own package-lock.json, a workspace's link included", async () => {
 		const { root, head } = commit({ "package-lock.json": lockfile(3, places) });
 		writeFiles(root, { "package-lock.json": lockfile(3, {}) });
-		expect(await npmLockfilePlaces(root, head)).toEqual(new Set(Object.keys(places)));
+		expect(await npmLockfilePlaces(root, head)).toEqual(listed);
 	});
 
 	it.each([
 		["there is none", {}],
 		["it is not JSON", { "package-lock.json": "{" }],
+		["it is the JSON null", { "package-lock.json": "null" }],
 		["its version is one Melian does not read", { "package-lock.json": lockfile(1, places) }],
 		["it is a folder", { "package-lock.json/inner": "x\n" }],
-		["npm would read a shrinkwrap", { "package-lock.json": lockfile(3, places), "npm-shrinkwrap.json": "{}" }],
 	])("answers nothing where %s", async (_, files) => {
 		const { root, head } = commit({ "other.txt": "x\n", ...files });
 		expect(await npmLockfilePlaces(root, head)).toBeUndefined();
+	});
+
+	it("says an entry that describes no package is none", async () => {
+		const entries = { a: null, b: 7, c: "1.0.0", d: {}, e: { version: "x" }, f: { version: 1 }, g: { link: "true" } };
+		const { root, head } = commit({ "package-lock.json": JSON.stringify({ lockfileVersion: 3, packages: entries }) });
+		expect(await npmLockfilePlaces(root, head)).toEqual(new Map(Object.keys(entries).map((name) => [name, false])));
 	});
 
 	it("reads one at its size bound and none past it", async () => {
 		const body = lockfile(3, places);
 		const at = `${body}${" ".repeat(maxLockfileBytes - body.length)}`;
 		const bounded = commit({ "package-lock.json": at });
-		expect(await npmLockfilePlaces(bounded.root, bounded.head)).toEqual(new Set(Object.keys(places)));
+		expect(await npmLockfilePlaces(bounded.root, bounded.head)).toEqual(listed);
 		const past = commit({ "package-lock.json": `${at} ` });
 		expect(await npmLockfilePlaces(past.root, past.head)).toBeUndefined();
 	});

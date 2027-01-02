@@ -30,7 +30,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/decider.ts": "5e0881ae6e9361604844b5777d83bf674592656ef64aea4675eb94b178992a60",
 
-	"packages/core/src/dependencies.ts": "6999f4304dd0cd684ec3ea8dbec4e284c7bb9abac65ff2fa8cb1b4fb7dc5a372",
+	"packages/core/src/dependencies.ts": "273507786df5cfeb18295ef7383846593b228eb0308bac1cf882ec819d4b2794",
 
 	"packages/core/src/diff.ts": "995d4a5a68a87b49d4482b4eeeffaf4989d6af5ede5e410eda22b6c4d7038f3f",
 
@@ -50,7 +50,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/finding-key.ts": "95de6d573974d4d5984168723e824f20d8527866bcec01afbe9ee965fcb91086",
 
-	"packages/core/src/findings.ts": "b6817ea0a942c0d6f35cd6e2840440be8585ece2351d4e7b36184b745b664891",
+	"packages/core/src/findings.ts": "e3836bcca74cefe22dd77c009d0718fc39ac48c4ccc502932d317b671b916298",
 
 	"packages/core/src/git.ts": "28582c29f499d404cd6f68f2cb3a1eed619db087566a5a1797543c6d28058293",
 
@@ -62,7 +62,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "fb27c425748c03fc7e3e4e68d8203297f74b10a02e10b01c9faab59d17af4232",
+	"packages/core/src/index.ts": "49c5d46df7e78b0d1e83c2e850ebbae5742750e104c03b7630e2325262d9b89a",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -102,7 +102,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/record.ts": "87c4d0d05a250c6c315f7a8d67bec1473e18128bfad02859122964990bb1c26b",
 
-	"packages/core/src/render.ts": "de51df60a400915f01ccd459a9682bd4a613c68d18464518d4ac3bfadb097209",
+	"packages/core/src/render.ts": "dd0f6d740f86037164acee49cd6620327f8d369a19c9858bda57370f107ad46a",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
@@ -122,7 +122,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/standards.ts": "a8521d37786982099415f045dc02c7609e3b1474580d3f099ad5509c1b6f0ea7",
 
-	"packages/core/src/static.ts": "ec260314368adc59090304cec1ac423f296219e90ad68fdfecd78c9938c8932f",
+	"packages/core/src/static.ts": "24098575bf744807983881219201f825156e18515c2a04f91402b1ec7c609ef4",
 
 	"packages/core/src/tier-account.ts": "4aedad37c8138e5cedf624a8c023644eef9cef3b2fffbba7a2e488a7c3dde26b",
 
@@ -150,7 +150,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/bin/bwrap-without-keyrings": "e897c82dc153fa66caba6d1784b664b028be5d943f333115113d52c7c4e9156a",
 
-	"packages/pipeline/src/added-packages.ts": "65588f6e9187d222d2d1ddbf70a7479678b06fe96181b59e22272646b256a58c",
+	"packages/pipeline/src/added-packages.ts": "19b80afac1e75dbdd88d1816128733554105f7dd99dc56ca7de00eb5a39f94ae",
 
 	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 
@@ -296,7 +296,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
 
-	"packages/pipeline/src/static.ts": "1f3ba3fc18e1b96229ce165e48db8a815d2ba2d5e6e87b159f5032a4c04ae3cc",
+	"packages/pipeline/src/static.ts": "f174fd5b21fdc3b44f03ac3be8c34d1a370755852b0318d299e5475dff80a6b6",
 
 	"packages/pipeline/src/summarize.ts": "05e0c3b1835247e1439b00eaa87e5da25ea95d0a558f5b67cad4db48a9fd8fe6",
 
