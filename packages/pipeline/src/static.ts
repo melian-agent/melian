@@ -21,7 +21,7 @@ import {
 	withoutAttributes,
 } from "@melian-agent/core";
 import { EnolaRun } from "./enola-static.ts";
-import { backgroundContext, type Context, type ExecutionEnv } from "./harness.ts";
+import { backgroundContext, type Context, createNodeExecutionEnv, type ExecutionEnv } from "./harness.ts";
 import { linkDependencies } from "./link-dependencies.ts";
 import type { HeadTrust } from "./mutation-cache.ts";
 import type { MutationProcessHooks } from "./mutation-process.ts";
@@ -370,6 +370,18 @@ function escapes(path: string): boolean {
 	return path === ".." || path.startsWith("../") || posix.isAbsolute(path);
 }
 
+/** Whether tsc skips the project in this checkout. A path outside it fails instead. */
+export async function missingTscProject(
+	root: string,
+	project: string,
+	env: ExecutionEnv = createNodeExecutionEnv(root),
+	context: Context = backgroundContext,
+): Promise<boolean> {
+	if (escapes(posix.normalize(project))) return false;
+	const result = await env.exists(posix.join(root, project), context);
+	return !(result.ok && result.value);
+}
+
 // The projects a tsconfig asks tsc to check, from tsc's own effective configuration, so `extends` counts as tsc counts
 // it. A project with no effective files is replaced by the projects its own `references` name; tsc inherits none through
 // `extends`. With none, it is still run, marked empty, so tsc says whether it checks nothing or is in error. A project
@@ -572,7 +584,7 @@ export async function runStaticTool(input: StaticRunInput, context: Context): Pr
 			if (escapes(posix.normalize(project))) {
 				throw run.fail("toolFailed", `static.tsc.project ${project} is outside the repository`);
 			}
-			if (!(await run.exists(posix.join(root, project)))) {
+			if (await missingTscProject(root, project, input.env, context)) {
 				return { status: "skipped", reason: `${commit} has no ${project}` };
 			}
 		}
