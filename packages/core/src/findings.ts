@@ -386,6 +386,9 @@ export function wasCut(text: string): boolean {
 	return text.endsWith(cutMarker) && storedBytes(text) - 2 > maxSnippetBytes - 6;
 }
 
+// A stored snippet without the note that it was cut.
+const uncut = (text: string): string => (wasCut(text) ? text.slice(0, -cutMarker.length) : text);
+
 /**
  * The JSON Schema of a {@link ReportFindingInput}: what a lens supplies through its `report_finding` tool, and nothing
  * else. Melian derives the rest of the finding.
@@ -1401,8 +1404,19 @@ export class Finding {
 
 	/** The text of the finding's own lines, as far as it stores them: a long one is cut, and one with none is empty. */
 	reportedText(): string {
-		const text = this.locations[0]!.physicalLocation.region.snippet?.text ?? "";
-		return wasCut(text) ? text.slice(0, -cutMarker.length) : text;
+		return uncut(this.locations[0]!.physicalLocation.region.snippet?.text ?? "");
+	}
+
+	/**
+	 * The text of each part of the head the finding holds at fault: its own lines, then each location its evidence, or a
+	 * merged claim's, names as a cause. A long one is cut, as {@link Finding.reportedText} is.
+	 */
+	blamedText(): string[] {
+		const { evidence = [], otherClaims = [] } = this.properties;
+		const causes = [...evidence, ...otherClaims.flatMap((claim) => claim.evidence ?? [])].filter(
+			({ role, revision }) => role === "cause" && revision === "head",
+		);
+		return [this.reportedText(), ...causes.map(({ snippet }) => uncut(snippet))];
 	}
 
 	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */

@@ -149,6 +149,11 @@ function finding(
 		severity?: "P0" | "P1" | "P3";
 		lines?: readonly [number, number];
 		trigger?: string;
+		// The text of its own lines, and of each location `evidence` names.
+		text?: string;
+		evidenceText?: string;
+		role?: "cause" | "context";
+		side?: "head" | "base";
 		// The lines of each file `evidence` names that it cites.
 		cites?: readonly [number, number];
 		cause?: "introduced" | "affected";
@@ -172,7 +177,7 @@ function finding(
 						...(options.proof ? { proof: options.proof } : {}),
 					},
 				}),
-		snippet: "x",
+		snippet: options.text ?? "x",
 		occurrence: 0,
 		severity: options.severity ?? "P1",
 		cause: options.cause ?? "introduced",
@@ -188,9 +193,9 @@ function finding(
 						file: path,
 						startLine: options.cites?.[0] ?? 1,
 						endLine: options.cites?.[1] ?? 1,
-						role: options.cause === "affected" ? ("cause" as const) : ("context" as const),
-						revision: "head" as const,
-						snippet: "y",
+						role: options.role ?? (options.cause === "affected" ? ("cause" as const) : ("context" as const)),
+						revision: options.side ?? ("head" as const),
+						snippet: options.evidenceText ?? "y",
 					})),
 				}),
 	}).toJSON();
@@ -544,6 +549,7 @@ const present = (now: Now) => {
 		rows: Object.fromEntries(keys.map((key) => [key, rowsOf(now.world, key)])),
 		cited: pairs(now.world, Object.keys(now.world)),
 		hunks: now.hunks ?? [],
+		adds: () => false,
 		code: (at, regions) => {
 			const then = citedIn.get(canonicalJson([at, regions]))!;
 			return DismissedCode.mapped(regions, ({ path, side }) =>
@@ -1162,6 +1168,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			cited: pairs(W1, ["a.ts"]),
 			moved: {},
 			hunks: [],
+			adds: () => false,
 			code: () => DismissedCode.atRevision([]),
 			...sameLines,
 		});
@@ -1186,6 +1193,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			cited: pairs(W1, ["a.ts"]),
 			moved: {},
 			hunks: [],
+			adds: () => false,
 			code: () => DismissedCode.atRevision([]),
 			...sameLines,
 		});
@@ -3698,26 +3706,170 @@ describe("on real git", () => {
 			});
 		});
 
-		// The named limit, by the decision that a rewritten move can read as an undone change: git sees no move here, so the
-		// finding ends with no one asked.
-		it.each([
-			[
-				"renames a file the change added and rewrites most of it",
-				{ "src/price.ts": "p1\n" },
-				{ "src/basket.ts": body("cart", 30) },
-			],
-			[
-				"copies the code over a similar file and puts the old one back",
-				{ ...cart, "src/basket.ts": `basket first\n${body("cart").split("\n").slice(1).join("\n")}` },
-				{ "src/basket.ts": h1["src/cart.ts"], "src/cart.ts": body("cart") },
-			],
-		])("ends a finding unasked when its author %s", async (_, before, after) => {
-			const repo = baseAndHead(before, h1);
-			const { set, changeset } = await rows(repo, "src/cart.ts", () => {
-				gitIn(repo, "rm", "--quiet", "src/cart.ts");
-				commit(repo, after as Record<string, string>);
+		// The change is undone only once it adds none of the finding's lines, nor of those it blames, anywhere (issue #1055).
+		describe("ends a finding unasked only once the change adds its lines nowhere", () => {
+			const numbered = (word: string, count: number) =>
+				`${Array.from({ length: count }, (_, line) => `${word} ${line};`).join("\n")}\n`;
+			const fault = "\treturn sum(items) / items.length;";
+			const faulty = `export function mean(items) {\n${fault}\n}\n${numbered("more", 15)}`;
+			const big = numbered("util", 60);
+			const start = { "src/price.ts": "p1\n", "src/utils.ts": big };
+			const held = { "src/cart.ts": faulty, "src/price.ts": "p2\n" };
+			type Files = Readonly<Record<string, string | null>>;
+
+			// Whether a finding on `src/cart.ts` waits once `next` follows a review of `first` over `before`.
+			async function waits(
+				before: Readonly<Record<string, string>>,
+				first: Readonly<Record<string, string>>,
+				next: Files,
+				options: Parameters<typeof finding>[1] = { text: fault },
+				file = "src/cart.ts",
+			) {
+				const repo = baseAndHead(before, first);
+				repos.push(repo);
+				const report = finding(file, options);
+				const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [report]);
+				for (const [path, text] of Object.entries(next)) if (text === null) gitIn(repo, "rm", "--quiet", path);
+				const files = Object.entries(next).filter((each): each is [string, string] => each[1] !== null);
+				commit(repo, Object.fromEntries(files));
+				const { findings } = await answer(await Changeset.resolve(repo, "main...feature"), set);
+				expect(findings).toHaveLength(1);
+				const { open, candidate, awaits } = findings[0]!;
+				expect([candidate, awaits]).toEqual(open.length > 0 ? [true, "verifier"] : [false, null]);
+				return open.length > 0;
+			}
+			const gone = { "src/cart.ts": null };
+			const moved = (text: string): Files => ({ ...gone, "src/utils.ts": big + text });
+
+			it.each<[string, Files]>([
+				["is appended to a larger file", moved(faulty)],
+				[
+					"goes into three new files",
+					{ ...gone, "src/a.ts": `${faulty.slice(0, 30)}${fault}\n`, "src/b.ts": "b\n", "src/c.ts": "c\n" },
+				],
+				["goes inside a larger new file", { ...gone, "src/new.ts": numbered("new", 80) + faulty }],
+				["is indented anew", moved(faulty.replace(fault, `\t${fault}`))],
+				["is split over two lines", moved(faulty.replace(" / ", "\n\t\t/ "))],
+				[
+					"is joined to the line before",
+					moved(faulty.replace(`{\n${fault}`, "{ return sum(items) / items.length;")),
+				],
+				["gains a comment at its end", moved(faulty.replace("length;", "length; // mean"))],
+				["gains a zero-width space", moved(faulty.replace("items)", `items${String.fromCharCode(0x200b)})`))],
+			])("asks when the finding's code %s", async (_, next) => {
+				expect(await waits(start, held, next)).toBe(true);
 			});
-			expect((await answer(changeset, set)).findings).toMatchObject([{ open: [], candidate: false, awaits: null }]);
+
+			it("asks when it goes into a larger file the change had already touched", async () => {
+				const touched = { ...held, "src/utils.ts": `${big}t\n` };
+				expect(await waits(start, touched, { ...gone, "src/utils.ts": `${big}t\n${faulty}` })).toBe(true);
+			});
+
+			it("asks when a block leaves a file the base holds for a new helper", async () => {
+				const before = { ...start, "src/cart.ts": big };
+				const next = { "src/cart.ts": big, "src/helper.ts": faulty };
+				expect(await waits(before, { ...held, "src/cart.ts": big + faulty }, next)).toBe(true);
+			});
+
+			it("asks when one line of several still stands somewhere, and not when none does", async () => {
+				const text = `export function mean(items) {\n${fault}\n}`;
+				const edited = moved(faulty.replace("length;", "size;"));
+				expect(await waits(start, held, edited, { text })).toBe(true);
+				expect(await waits(start, held, moved("other();\n"), { text })).toBe(false);
+			});
+
+			it.each([
+				["whatever else the change gains", { ...gone, "src/else.ts": "other();\n" }],
+				["with nothing else changed", { ...gone, "src/price.ts": "p3\n" }],
+				[
+					"though the base holds the same line elsewhere",
+					{ ...gone, "src/price.ts": "p3\n" },
+					{ ...start, "src/old.ts": faulty },
+				],
+			] as [string, Files, Record<string, string>?][])(
+				"ends it once the change is undone, %s",
+				async (_, next, before = start) => {
+					expect(await waits(before, held, next)).toBe(false);
+				},
+			);
+
+			it("compares no line without a letter or digit, and asks about a finding on nothing else", async () => {
+				const text = `${fault}\n}`;
+				expect(await waits(start, held, moved("}\n"), { text })).toBe(false);
+				expect(await waits(start, held, moved("other();\n"), { text: "}" })).toBe(true);
+			});
+
+			it("compares what was kept of a text cut for storage, without the note of the cut", async () => {
+				const long = `const table = "${"ab ".repeat(900)}";`;
+				const wide = numbered("util", 900);
+				const first = { ...held, "src/cart.ts": `${long}\n` };
+				expect(
+					await waits(
+						{ ...start, "src/utils.ts": wide },
+						first,
+						{ ...gone, "src/utils.ts": wide + long },
+						{ text: long },
+					),
+				).toBe(true);
+				expect(
+					await waits(
+						{ ...start, "src/utils.ts": wide },
+						first,
+						{ ...gone, "src/utils.ts": `${wide}other();\n` },
+						{ text: long },
+					),
+				).toBe(false);
+			});
+
+			it("compares the lines a finding blames, and not those it gives as context or that the base held", async () => {
+				const before = { ...start, "src/cart.ts": "use(limit());\n", "src/limit.ts": "limit = () => 5;\n" };
+				const first = { ...before, "src/cart.ts": "use(limit()); // now\n", "src/limit.ts": "limit = () => 0;\n" };
+				const next = { ...before, "src/utils.ts": `${big}limit = () => 0;\n` };
+				const blames = {
+					text: "use(limit()); // now",
+					evidence: ["src/limit.ts"],
+					evidenceText: "limit = () => 0;",
+				};
+				expect(await waits(before, first, next, { ...blames, role: "cause" })).toBe(true);
+				expect(await waits(before, first, next, { ...blames, role: "context" })).toBe(false);
+				expect(await waits(before, first, next, { ...blames, role: "cause", side: "base" })).toBe(false);
+			});
+
+			it("asks when a binary file could hold the code, unless it is as it was at the report", async () => {
+				const nul = String.fromCharCode(0);
+				expect(await waits(start, held, { ...gone, "src/utils.ts": `${nul}${faulty}` })).toBe(true);
+				const early = { ...held, "src/utils.ts": `${nul}${big}` };
+				expect(await waits(start, early, { ...gone, "src/utils.ts": `${nul}${big}${faulty}` })).toBe(true);
+				expect(await waits(start, early, { ...gone, "src/price.ts": "p3\n" })).toBe(false);
+				expect(await waits({ ...start, "src/logo.png": nul }, held, { ...gone, "src/logo.png": null })).toBe(false);
+			});
+
+			it("asks when the change holds a submodule it did not hold at the report, and not one as it was", async () => {
+				const entered = (repo: string) => {
+					gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${"1".repeat(40)},vendor`);
+					gitIn(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "entry");
+				};
+				const open = async (early: boolean) => {
+					const repo = baseAndHead(start, held);
+					repos.push(repo);
+					if (early) entered(repo);
+					const report = finding("src/cart.ts", { text: fault });
+					const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [report]);
+					gitIn(repo, "rm", "--quiet", "--cached", "src/cart.ts");
+					entered(repo);
+					const { findings } = await answer(await Changeset.resolve(repo, "main...feature"), set);
+					return findings[0]!.open.length > 0;
+				};
+				expect([await open(false), await open(true)]).toEqual([true, false]);
+			});
+
+			// The named limit, by the decision that an edited move can read as an undone change.
+			it.each([
+				["a name in it is changed", "items", "rows"],
+				["a letter is changed for one that looks the same", "sum", `s${String.fromCharCode(0x446)}m`],
+			])("ends it unasked when git sees no move and %s", async (_, from, to) => {
+				expect(await waits(start, held, moved(faulty.replaceAll(from, to)))).toBe(false);
+			});
 		});
 
 		// The named limit: git pairs content only into an added file or a rewrite past -B's threshold. Past 50% similarity a

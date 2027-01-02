@@ -1,4 +1,5 @@
 import {
+	type ChangedFile,
 	type ChangedLines,
 	type Changeset,
 	ChangesetError,
@@ -14,6 +15,7 @@ import {
 	type LensPayload,
 	lensFindings,
 	movedPaths,
+	normaliseSnippet,
 	type ProofResult,
 	type ProvingHunk,
 	type RecordSet,
@@ -484,6 +486,33 @@ async function mitigates(
 	});
 }
 
+// Code as it is compared across a move: white space and invisible characters change nothing.
+const plain = (text: string): string => normaliseSnippet(text.replace(/\p{Cf}/gu, ""));
+
+// Whether a change of `files` still adds code a finding holds at fault, for {@link PresentChange.adds}. A line counts once
+// what the change adds contains it, since a move can split, join or extend lines. `unchanged` says whether a path is as it
+// was at a revision, which alone clears a file the diff shows no lines of.
+function addsCodeOf(
+	files: readonly ChangedFile[],
+	unchanged: (revision: string, path: string) => boolean,
+): PresentChange["adds"] {
+	const added = reviewFiles(files).flatMap(({ hunks }) => hunks.map((hunk) => plain(hunk.added)));
+	const unseen = files.filter(
+		({ status, binary, newKind }) => status !== "deleted" && (binary || newKind === "submodule"),
+	);
+	return (finding, revision) => {
+		const lines = finding
+			.blamedText()
+			.flatMap((text) => text.split("\n").map(plain))
+			.filter((line) => /[\p{L}\p{N}]/u.test(line));
+		return (
+			lines.length === 0 ||
+			lines.some((line) => added.some((text) => text.includes(line))) ||
+			unseen.some(({ path }) => !unchanged(revision, path))
+		);
+	};
+}
+
 // Regions seen at a revision, a {@link Revision.key}, mapped to the present one.
 type CodeNow = (revision: string, regions: readonly CitedRegion[]) => DismissedCode;
 
@@ -503,6 +532,11 @@ export class PresentChange {
 	readonly #moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 	/** The change's hunks, as a lens cites one as proof, which a dismissal's trigger is met against. */
 	readonly hunks: readonly ProvingHunk[];
+	/**
+	 * Whether the change may still add code that `finding`, made at `revision`, holds at fault: a line of it stands in what
+	 * the change adds, or in a file whose lines the diff does not show.
+	 */
+	readonly adds: (finding: Finding, revision: string) => boolean;
 	/** Where regions seen at a revision are now, asked only of those an injection attempt or a standing dismissal's reports cite. */
 	readonly code: CodeNow;
 	/** Whether one of `regions` holds a line that is new since `revision`: those a refutation names, since each answer it outweighs. */
@@ -536,6 +570,7 @@ export class PresentChange {
 		cited: TreePairs;
 		moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 		hunks: readonly ProvingHunk[];
+		adds: PresentChange["adds"];
 		code: CodeNow;
 		newSince: PresentChange["newSince"];
 		lostSince: PresentChange["lostSince"];
@@ -554,6 +589,7 @@ export class PresentChange {
 		this.#cited = fields.cited;
 		this.#moved = fields.moved;
 		this.hunks = fields.hunks;
+		this.adds = fields.adds;
 		this.code = fields.code;
 		this.newSince = fields.newSince;
 		this.lostSince = fields.lostSince;
@@ -735,6 +771,10 @@ export class PresentChange {
 			cited,
 			moved,
 			hunks: hunksOf(revision.files),
+			adds: addsCodeOf(revision.files, (made, path) => {
+				const [was, is] = [then.get(made)?.entries(path).head, changed.get(path)?.head];
+				return was != null && was.oid === is?.oid;
+			}),
 			newSince: (at, regions) => regions.some(({ path, ...span }) => since.get(at)?.gained(path, span).length),
 			lostSince: (answered, made, regions) => lost.has(canonicalJson([answered, made, regions])),
 			lacks: (at) => lacking.has(at),
@@ -765,6 +805,7 @@ export class PresentChange {
 		readonly cited: TreePairs;
 		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 		readonly hunks: readonly ProvingHunk[];
+		readonly adds: PresentChange["adds"];
 		readonly code: CodeNow;
 		readonly newSince: PresentChange["newSince"];
 		readonly lostSince: PresentChange["lostSince"];
@@ -953,8 +994,9 @@ class Sighting {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
 	}
 
-	// Whether the change it was reported on is undone, which ends it with no one asked: its file held a change, and no file
-	// it cites holds one now. A file that moved leaves its old path as the base has it too, so git must say it did not.
+	// Whether the change it was reported on is undone, which ends it with no one asked: its file held a change, no file
+	// it cites holds one now, and the change adds its code nowhere else. A file that moved leaves its old path as the base
+	// has it too, so git must say it did not: a file renamed with the line itself edited adds that line nowhere.
 	undone(present: PresentChange): boolean {
 		const held = ({ base, head }: FileEntries) => canonicalJson(base) !== canonicalJson(head);
 		return (
@@ -962,7 +1004,8 @@ class Sighting {
 			this.cited.every(({ path }) => {
 				const now = present.cited(path);
 				return now !== undefined && !held(now) && present.now(this.record.head, path) === path;
-			})
+			}) &&
+			!present.adds(this.finding, this.record.revision)
 		);
 	}
 
