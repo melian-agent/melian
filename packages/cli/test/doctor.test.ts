@@ -1440,6 +1440,7 @@ describe("first review setup", () => {
 	it("names package projects and both ways to avoid an unexpected tsc skip", async () => {
 		mkdirSync(join(repo, "packages/app"), { recursive: true });
 		writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
+		gitIn(repo, "add", "packages/app/tsconfig.json");
 		const { stdout, status } = await run(github());
 		expect(status).toBe(0);
 		expect(stdout).toContain('static.tsc.project to "packages/app/tsconfig.json"');
@@ -1468,6 +1469,7 @@ describe("first review setup", () => {
 		["app.ts", "static.mutation", false],
 	] as const)("checks mutation coverage for %s under %s", async (file, check, warn) => {
 		writeFileSync(join(repo, file), "");
+		gitIn(repo, "add", "--all");
 		writeFileSync(
 			join(repo, "melian.yaml"),
 			`static: { mutation: { enabled: true } }\nchecks: { allowSkip: [static.mutation] }\ntiers: { fast: [${check}] }`,
@@ -1563,10 +1565,11 @@ static: { mutation: { enabled: true } }
 });
 
 describe("project diagnostics", () => {
-	it("distinguishes missing project names from directories, files and invalid roots", () => {
+	it("distinguishes missing project names from directories, files and invalid roots", async () => {
 		mkdirSync(join(repo, "packages/app"), { recursive: true });
 		writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
 		symlinkSync("packages/app", join(repo, "alias"), "dir");
+		symlinkSync("gone", join(repo, "broken"));
 		const upper = "packages/app/TSCONFIG.JSON";
 		for (const [project, missing] of [
 			["/", false],
@@ -1585,9 +1588,11 @@ describe("project diagnostics", () => {
 			["./packages/none/", true],
 			["tsconfig.json", true],
 			["alias/tsconfig.json", false],
+			["packages/app/tsconfig.json/", false],
+			["broken", false],
 			[upper, !existsSync(join(repo, upper))],
 		] as const)
-			expect(pipeline.missingTscProject(repo, project), project).toBe(missing);
+			expect(await pipeline.missingTscProject(repo, project), project).toBe(missing);
 	});
 
 	it("escapes both a missing project and a package suggestion", async () => {
@@ -1597,6 +1602,7 @@ describe("project diagnostics", () => {
 		mkdirSync(directory, { recursive: true });
 		writeFileSync(join(repo, "a-tsconfig.json"), "{}");
 		writeFileSync(join(directory, "tsconfig.json"), "{}");
+		gitIn(repo, "add", "--all");
 		const { stdout, status } = await run(github());
 		expect(status).toBe(0);
 		const line = stdout.split("\n").find((each) => each.includes("static.tsc will skip"));
@@ -1608,6 +1614,7 @@ describe("project diagnostics", () => {
 	it("keeps a disabled check distinct from a missing project when mutation also runs", async () => {
 		mkdirSync(join(repo, "app"));
 		writeFileSync(join(repo, "app/tsconfig.json"), "{}");
+		gitIn(repo, "add", "--all");
 		writeFileSync(
 			join(repo, "melian.yaml"),
 			"tiers: { full: [static.tsc, static.mutation] }\nstatic: { tsc: { enabled: false }, mutation: { enabled: true } }",
@@ -1627,6 +1634,7 @@ describe("project diagnostics", () => {
 		);
 		writeFileSync(join(repo, "other-tsconfig.json"), "{}");
 		writeFileSync(join(repo, "index.ts"), "");
+		gitIn(repo, "add", "--all");
 		const { stdout } = await run(github());
 		expect(stdout).toContain("static.tsc will skip because tsconfig.json is missing");
 		expect(stdout).not.toContain("set static.tsc.project");
@@ -1653,4 +1661,46 @@ it("does not call a project under a linked directory missing", async () => {
 	const { stdout } = await run(github());
 	expect(stdout).toContain("No model configured");
 	expect(stdout).not.toContain("static.tsc will skip");
+});
+
+describe("tracked setup files", () => {
+	it.each(["deleted", "untracked", "dangling", "replaced", "links in the index"])(
+		"omits package and production paths that are %s",
+		async (state) => {
+			writeFileSync(
+				join(repo, "melian.yaml"),
+				"tiers: { full: [static.tsc, static.mutation] }\nstatic: { mutation: { enabled: true } }",
+			);
+			mkdirSync(join(repo, "pkg"));
+			const files = ["pkg/tsconfig.json", "app.ts"];
+			for (const file of files) {
+				if (state === "dangling" || state === "links in the index") symlinkSync("gone", join(repo, file));
+				else writeFileSync(join(repo, file), "{}");
+			}
+			if (state !== "untracked") {
+				gitIn(repo, "add", ...files);
+				gitIn(repo, "commit", "-qm", "track project");
+			}
+			if (state === "deleted" || state === "replaced" || state === "links in the index")
+				for (const file of files) {
+					rmSync(join(repo, file));
+					if (state === "replaced") mkdirSync(join(repo, file));
+					if (state === "links in the index") writeFileSync(join(repo, file), "{}");
+				}
+			const { stdout } = await run(github());
+			expect(stdout).toContain("static.tsc will skip");
+			expect(stdout).not.toContain("set static.tsc.project");
+			expect(stdout).toContain("no production TypeScript");
+		},
+	);
+	it("continues past a deleted project to the first live package", async () => {
+		for (const name of ["a", "b"]) {
+			mkdirSync(join(repo, name));
+			writeFileSync(join(repo, name, "tsconfig.json"), "{}");
+		}
+		gitIn(repo, "add", "a", "b");
+		rmSync(join(repo, "a/tsconfig.json"));
+		const { stdout } = await run(github());
+		expect(stdout).toContain('static.tsc.project to "b/tsconfig.json"');
+	});
 });

@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, posix, sep } from "node:path";
 import {
@@ -157,15 +157,23 @@ async function setupChecks(root: string, config: MelianConfig): Promise<Check[]>
 		);
 	}
 	const checks = checksOfTier(config, config.stages["pull-request"] ?? "full");
-	const source = await openSource(root, { kind: "worktree" });
+
 	const { project, enabled } = config.static.tsc;
 	const tsc = checks.includes("static.tsc") && !config.checks.allowSkip.includes("static.tsc");
-	const missing = tsc && enabled && missingTscProject(root, project);
+	const missing = tsc && enabled && (await missingTscProject(root, project));
 	const mutation = checks.includes("static.mutation");
-	const paths = missing || mutation ? await source.findPaths(/./s) : [];
+	// A tracked name can outlive its file. Check the few candidates on disk before suggesting them.
+	const paths =
+		missing || mutation
+			? (await git(root, ["ls-files", "-z", "--format=%(objectmode) %(path)"]))
+					.split("\0")
+					.filter((entry) => entry.startsWith("100"))
+					.map((entry) => entry.slice(7))
+			: [];
+	const live = (path: string) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true;
 	if (tsc && (!enabled || missing)) {
 		const why = enabled ? `${visibleText(project)} is missing` : "it is disabled";
-		const nested = missing ? paths.find((path) => path.endsWith("/tsconfig.json")) : undefined;
+		const nested = missing ? paths.find((path) => path.endsWith("/tsconfig.json") && live(path)) : undefined;
 		const hint =
 			nested === undefined
 				? ""
@@ -174,7 +182,7 @@ async function setupChecks(root: string, config: MelianConfig): Promise<Check[]>
 			`static.tsc will skip because ${why}. The review will read not reviewed.${hint} To permit a skip, add static.tsc to checks.allowSkip (for example, checks: { allowSkip: [static.tsc] }) or remove static.tsc from the review tiers (replace static with static.biome).`,
 		);
 	}
-	if (mutation && !paths.some(isMutationProduction))
+	if (mutation && !paths.some((path) => isMutationProduction(path) && live(path)))
 		warn("static.mutation has no production TypeScript to check. A review can pass without mutation evidence.");
 	return warnings;
 }
