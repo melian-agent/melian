@@ -1,8 +1,8 @@
 {
 	"melianMutants": 2,
 	"range": {
-		"base": "58f38bb69487a60afdb61fc1f4788a7d2aa360fc",
-		"head": "1aa7fe583e72a622776c03662901f3f81737490b"
+		"base": "4e13707354e5eea924d74923cf96ba3e62f2a560",
+		"head": "5daa9a9a0ce5bf4d67f3a0a07a08d1a9690d1213"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/added-packages.ts",
@@ -981,14 +981,14 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 956,
+			"line": 954,
 			"column": 110,
-			"endLine": 971,
+			"endLine": 969,
 			"endColumn": 1,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "49206eb7ecb31b2e27f002f7406f7d4cbf89770c2816338efc06b09930f788e9",
+			"id": "67c5a7f046a62090143f440c0c91169bd940a529e43978bc3a8a9a87d9eae654",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1003,14 +1003,14 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 957,
+			"line": 955,
 			"column": 5,
-			"endLine": 957,
+			"endLine": 955,
 			"endColumn": 42,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "a9452106affab7dbf79cd03fa8b12441a8478cea832673c31b4ce9a4bf800b6a",
+			"id": "02c21dd3bb3dfbec77d33c7e80e97d38f7ace85e1bffab5d3baebfa3b3800fcf",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1025,14 +1025,14 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 957,
+			"line": 955,
 			"column": 5,
-			"endLine": 957,
+			"endLine": 955,
 			"endColumn": 42,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "c99976faef3607b0aad5ce1f9cb9fbbd292eda4ffeaffd5bd37ba944880ccb6e",
+			"id": "e47163ae603371bd3ce3c3fcabe2adf6f031ad65c15b64b3af79b16a669e660d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1047,14 +1047,14 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 957,
+			"line": 955,
 			"column": 5,
-			"endLine": 957,
+			"endLine": 955,
 			"endColumn": 42,
 			"mutatorName": "EqualityOperator",
 			"replacement": "rule !== `tsc/${packageNotInstalled}`",
 			"status": "generated",
-			"id": "88a9c1f5c86f6ae19bfe5fb72401c66303b871a9a9bdb83d798f90e823348c7a",
+			"id": "b37acb5b15a2262dceca795e42e5059416a6b74cac6db3102d32528388b74bb3",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1069,27 +1069,27 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 957,
+			"line": 955,
 			"column": 14,
-			"endLine": 957,
+			"endLine": 955,
 			"endColumn": 42,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "25ab9563cfa0e0a07ddcf8a0edcc82d733f852756186114654af663a7cf3a55a"
+			"id": "fec3e501cb5e61fe399b79f294b9600e72296ad1a0d58be2d132d574c163875e"
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 958,
+			"line": 956,
 			"column": 9,
-			"endLine": 963,
+			"endLine": 961,
 			"endColumn": 3,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "18a2775fb281a80b8204d8c623cdbc270599b1180999ae70f5d4676c0ee1fbf1",
+			"id": "7e656e3eb31b05e3a8790ab473a000a223e1f76b0aa60497d19eb1135f3e7273",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1104,40 +1104,40 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 960,
+			"line": 958,
 			"column": 4,
-			"endLine": 960,
+			"endLine": 958,
 			"endColumn": 140,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "c02f3080a692620ae1389eeca64c514d8ef50fb0c0806009e780e63a85267e88"
+			"id": "21d8e47137aba2670073bcf71cc0da3921500941e10628ec7cc78d7133304894"
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 962,
+			"line": 960,
 			"column": 4,
-			"endLine": 962,
+			"endLine": 960,
 			"endColumn": 135,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "f9e404b0992cc4b3b36560eaab923ff5aa3ad4d9d4df7c1d80a9097a04100791"
+			"id": "dd5697df2b80d4be347702f411880e35d4af22463a073f862a8f444f375e7ad2"
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 964,
+			"line": 962,
 			"column": 8,
-			"endLine": 970,
+			"endLine": 968,
 			"endColumn": 2,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "38d7792724de24361540021c91a4bf39846494ccf4243f02d8a251b7d6b7882f",
+			"id": "df64265b6c80fbe5fc51956650e8f5201933487b4a2b3089405f8bc4ff94c837",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1152,14 +1152,14 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 966,
+			"line": 964,
 			"column": 3,
-			"endLine": 966,
+			"endLine": 964,
 			"endColumn": 25,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "fe36ca61d084c1d6b1ccfadaa79faa0d5cd819ec4db728a7d7dddf18b965ff75",
+			"id": "5ae3bc6928376fdf7548d1acdd526b0053ab612bc2f1892541e5fbde2057cbae",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1174,14 +1174,14 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 966,
+			"line": 964,
 			"column": 3,
-			"endLine": 966,
+			"endLine": 964,
 			"endColumn": 25,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "3b1f62637d47616b3a99f53633c192ddc0aaffefca6fd5eae462404b89ed5592",
+			"id": "c27d04282ed991612d3b50c3f42887164b629ece8081da07fd6944c8fc90a0e2",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1196,14 +1196,14 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 966,
+			"line": 964,
 			"column": 3,
-			"endLine": 966,
+			"endLine": 964,
 			"endColumn": 25,
 			"mutatorName": "EqualityOperator",
 			"replacement": "cause !== \"introduced\"",
 			"status": "generated",
-			"id": "84f4aa93ab3ca9a78ceb4caf38bbdaec4edc214f295b3e10a884ce96f2d899fd",
+			"id": "a23b7efe934406954c6b9bd7242b25f6cbbc8e2d132feb67c527eb11dde6272b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1218,66 +1218,66 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 966,
+			"line": 964,
 			"column": 13,
-			"endLine": 966,
+			"endLine": 964,
 			"endColumn": 25,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "71f4b810b62dc7ca7f7dd45f0707f50d8871be632f6a3cdddc49b72df84aed03"
+			"id": "a45aa2d18f4ec1fe25532782056c58360b8e02026fca45cb18dab669dae58639"
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 967,
+			"line": 965,
 			"column": 6,
-			"endLine": 967,
+			"endLine": 965,
 			"endColumn": 87,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "c2f3238acfc29a025cc0420c64914f578379e6c719ebe3e608c67fc66453b6f0"
+			"id": "72943c84fc049709ff8e6f8c49244d8eb985871512040bc7395e4e960acb81e8"
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 968,
+			"line": 966,
 			"column": 6,
-			"endLine": 968,
+			"endLine": 966,
 			"endColumn": 73,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "fa8cbf9d57938b06a8b36cf32b39b7f2e24bbc901758304430e33529648ded9d"
+			"id": "278169f94f166288b88fd174ed6104b49743fcd06eb90ebebcefb89ff55282d3"
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 969,
+			"line": 967,
 			"column": 12,
-			"endLine": 969,
+			"endLine": 967,
 			"endColumn": 67,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "403a4a719a3276e39828b9f24b0786f5745a14a8db08d6e9471ec84404586196"
+			"id": "46da5ae01068cd3daa7bf942e884ae1eb75279db14e0f2fba91319a0313e8472"
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 978,
+			"line": 976,
 			"column": 5,
-			"endLine": 978,
+			"endLine": 976,
 			"endColumn": 42,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "fb0500c74a83053b92b7ed6de533b8fc57556b5ff5e6f03c0552e734f4732ffa",
+			"id": "15e1f92c15a726752d6908dd53eefce3b352a480200f33749f90105ed15653ce",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1292,14 +1292,14 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 978,
+			"line": 976,
 			"column": 5,
-			"endLine": 978,
+			"endLine": 976,
 			"endColumn": 42,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "134bf49321eaf673ac5d8817a657b97123461d0474b891edf761135d06faf7a7",
+			"id": "1888e1a48010947f2a12b72dc6c14059d46273ada6713d77bdf2e565d81d6075",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1314,14 +1314,14 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 978,
+			"line": 976,
 			"column": 5,
-			"endLine": 978,
+			"endLine": 976,
 			"endColumn": 42,
 			"mutatorName": "EqualityOperator",
 			"replacement": "rule !== `tsc/${packageNotInstalled}`",
 			"status": "generated",
-			"id": "f0691066bef14277bcb5139073238f435e351b2a39f094d88f833dfa836c6c74",
+			"id": "994e7a7ff4e4737d05791810530dee9165fa3cb5494a7d2399e1c9399bebc393",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -1336,29 +1336,29 @@
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 978,
+			"line": 976,
 			"column": 14,
-			"endLine": 978,
+			"endLine": 976,
 			"endColumn": 42,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "4939d41707d0df8624ef228dad7659cd9dc65d458d506ae2864bdb54fe73b9a0"
+			"id": "2a3b1ecaaa4034b2c2b4fba5a05a93291192ffb907a5cf15dce4ba827888862a"
 		},
 		{
 			"file": "packages/core/src/findings.ts",
-			"line": 979,
+			"line": 977,
 			"column": 9,
-			"endLine": 979,
+			"endLine": 977,
 			"endColumn": 153,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "61cc04ac79c64fffc7b52cca8a9480c6ea34d64c8040e45873184fce11553f5d"
+			"id": "ee4ff2e93dc12c2421a1b72e9087b9f9a0a1e653c65bd2dceda2b26c1c97f80c"
 		},
 		{
 			"file": "packages/core/src/static.ts",
