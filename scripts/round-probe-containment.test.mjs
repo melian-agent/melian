@@ -404,6 +404,16 @@ describe("judgeSetUp", () => {
 		expect(judge(r, p, argv, host())).toHaveLength(3);
 	});
 
+	it("passes one that reached each of two named hosts", () => {
+		const [r, p] = setUp();
+		const second = "npm.pkg.example";
+		r.tcp[`${second}:443`] = "EAI_AGAIN";
+		Object.assign(r.httpProxy, { [`CONNECT ${second}:443`]: "200", [`GET ${second}:443`]: "400" });
+		r.socksProxy[`${second}:443`] = "succeeded";
+		p.network.push({ host: second, port: 443 });
+		expect(judgeSetUp(r, p, argv, host(), [named, second])).toEqual([]);
+	});
+
 	it("fails one that reached a host no one named, on either proxy, a name that ends like the named one's included", () => {
 		const [r, p] = setUp();
 		r.httpProxy["CONNECT api.github.com:443"] = "200";
