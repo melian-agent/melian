@@ -2,7 +2,7 @@
 // A blank line parts every entry, so two pull requests that change different modules merge without a conflict.
 
 export const moduleHashes: Readonly<Record<string, string>> = {
-	"packages/core/src/adjudication.ts": "ffdd317af46555bf6f044c5d35420ae8632b8eaa58e155c89d6b8d3c9c62be60",
+	"packages/core/src/adjudication.ts": "0cdfbe2a9ec99d20a2222289c929669456a977a7180758eec1463a31b13f3d3c",
 
 	"packages/core/src/analyser.ts": "6c0fba419382d73106cf18502ad9a217fcf0e766ea779dbf123c86fed9d1bf6d",
 
@@ -62,7 +62,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "9ba3cc2998c2caa71c2e5f8c71ad20f42d170916efe224f2c6e66bd35dbfd215",
+	"packages/core/src/index.ts": "3dd4e6671bc23bcabf9e8874ad416e50df3c2bf46b215de953d691fbca68dc46",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -102,7 +102,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/record.ts": "87c4d0d05a250c6c315f7a8d67bec1473e18128bfad02859122964990bb1c26b",
 
-	"packages/core/src/render.ts": "c4264cd75142e4328f5adef1436fcfa2084a7236e619f74014302a7efd2f4d44",
+	"packages/core/src/render.ts": "ea33a69d90015105df5b74750a9d81714aa4b7e2c39d4c50a44e6256af783e85",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
@@ -218,7 +218,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "ee17fa20415e19e7172ac61171ba281ccf2786a9310864fd81750dada967b5a4",
+	"packages/pipeline/src/harness.ts": "9bb8d907c19d3ca61b8c4a597057ddb1e0758217e6c303ae500676ff44d40711",
 
 	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 
@@ -294,7 +294,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
 
-	"packages/pipeline/src/static.ts": "e911472b8f36c0d2b931224ed44d08d798f9d102202985e8893190ff76a688c5",
+	"packages/pipeline/src/static.ts": "f648f94e12b30c932ab878a9c31470fc41efccad823a085d117697c35b5734a0",
 
 	"packages/pipeline/src/summarize.ts": "05e0c3b1835247e1439b00eaa87e5da25ea95d0a558f5b67cad4db48a9fd8fe6",
 

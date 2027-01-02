@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, posix, sep } from "node:path";
 import {
@@ -11,10 +11,12 @@ import {
 	loadSecrets,
 	type MelianConfig,
 	melianPaths,
+	modelTiers,
 	nodeSupported,
 	openSource,
 	RecordError,
 	resolutionOverrides,
+	routeEntries,
 	Standards,
 	StandardsInventory,
 	type StaticTool,
@@ -32,8 +34,10 @@ import {
 	createReviewModels,
 	DockerAdapter,
 	type DockerRefusal,
+	isMutationProduction,
 	type LinuxRoute,
 	melianInstall,
+	missingTscProject,
 	namesProxy,
 	Probe,
 	piAuthPath,
@@ -138,6 +142,51 @@ async function secretsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<{ chec
 	}
 }
 
+async function setupChecks(root: string, config: MelianConfig): Promise<Check[]> {
+	const warnings: Check[] = [];
+	const warn = (detail: string) => warnings.push({ name: "setup", state: "warn", detail });
+	const routesSet = [...Object.values(config.models), ...Object.values(config.lenses).map((lens) => lens.route)];
+	if (!routesSet.some((route) => routeEntries(route).length > 0)) {
+		const routes = modelTiers.map((tier) => `  ${tier}: { model: openai-codex/gpt-6.1-sol }`);
+		warn(
+			[
+				"No model configured. For a Codex login, add these lines to melian.yaml, or choose another provider/model:",
+				"models:",
+				...routes,
+			].join("\n"),
+		);
+	}
+	const checks = checksOfTier(config, config.stages["pull-request"] ?? "full");
+
+	const { project, enabled } = config.static.tsc;
+	const tsc = checks.includes("static.tsc") && !config.checks.allowSkip.includes("static.tsc");
+	const missing = tsc && enabled && (await missingTscProject(root, project));
+	const mutation = checks.includes("static.mutation");
+	// A tracked name can outlive its file. Check the few candidates on disk before suggesting them.
+	const paths =
+		missing || mutation
+			? (await git(root, ["ls-files", "-z", "--format=%(objectmode) %(path)"]))
+					.split("\0")
+					.filter((entry) => entry.startsWith("100"))
+					.map((entry) => entry.slice(7))
+			: [];
+	const live = (path: string) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true;
+	if (tsc && (!enabled || missing)) {
+		const why = enabled ? `${visibleText(project)} is missing` : "it is disabled";
+		const nested = missing ? paths.find((path) => path.endsWith("/tsconfig.json") && live(path)) : undefined;
+		const hint =
+			nested === undefined
+				? ""
+				: ` To check that package, set static.tsc.project to ${visibleText(JSON.stringify(nested))}.`;
+		warn(
+			`static.tsc will skip because ${why}. The review will read not reviewed.${hint} To permit a skip, add static.tsc to checks.allowSkip (for example, checks: { allowSkip: [static.tsc] }) or remove static.tsc from the review tiers (replace static with static.biome).`,
+		);
+	}
+	if (mutation && !paths.some((path) => isMutationProduction(path) && live(path)))
+		warn("static.mutation has no production TypeScript to check. A review can pass without mutation evidence.");
+	return warnings;
+}
+
 // The review plan doctor would resolve now: each tier's model, credential, and file, each lens's levels, and every
 // warning, such as a tier a stage's lenses run on that no file routes, which would stop a review before that lens ran.
 // The plan reads the preference files, and a pull request's review never does, so each one doctor read is named.
@@ -165,6 +214,13 @@ async function planChecks(cwd: string, env: NodeJS.ProcessEnv, secrets: LoadedSe
 				),
 			},
 			...(refusal === undefined ? [] : [{ name: "decisions", state: "fail", detail: refusal } satisfies Check]),
+			...(await setupChecks(root, loaded.config).catch((error): Check[] => [
+				{
+					name: "setup",
+					state: "warn",
+					detail: visibleText(error instanceof Error ? error.message : String(error)),
+				},
+			])),
 			...plan.lines().map(({ state, text }): Check => ({ name: "plan", state, detail: text })),
 			...loaded.preferences.flatMap(({ file, keys }): Check[] => {
 				// Every review renders with `output` from the preference files, through `terminalEmoji` in commands.ts.

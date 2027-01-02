@@ -325,8 +325,10 @@ export {
 	parseModelReference,
 	type ResolvedModelRoute,
 	type RoutedModel,
+	type RouteEntry,
 	resolveModelForTier,
 	resolveModelRoute,
+	routeEntries,
 	routeInOrder,
 	writtenRoute,
 } from "./models.ts";

@@ -24,6 +24,8 @@ export interface TerminalRenderOptions {
 	readonly emoji?: boolean;
 	/** The range or `#N` the review covered, which each `melian dismiss` command it prints names. */
 	readonly target?: string;
+	/** Paths the revision touched, including both sides of a rename. Omit to list old notes in full. */
+	readonly changedPaths?: readonly string[] | undefined;
 	/**
 	 * The emoji each repository lens declares: by `lens.<name>@<version>` for one variant of a lens, and by
 	 * `lens.<name>` for every variant, when they declare one emoji between them.
@@ -230,6 +232,7 @@ export class Rendering {
 	readonly emoji: boolean;
 	/** The range or `#N` each `melian dismiss` command names. */
 	readonly target: string | undefined;
+	readonly changedPaths: ReadonlySet<string> | undefined;
 	readonly #color: boolean;
 	readonly #lensEmojis: Readonly<Record<string, string>>;
 
@@ -242,6 +245,7 @@ export class Rendering {
 		this.historical = options.historical === true;
 		this.emoji = options.emoji === true;
 		this.target = options.target;
+		this.changedPaths = options.changedPaths && new Set(options.changedPaths);
 		this.#lensEmojis = options.lensEmojis ?? {};
 	}
 
