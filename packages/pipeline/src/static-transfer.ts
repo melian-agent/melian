@@ -50,7 +50,7 @@ export async function exportStatic(
 	await store.add(batch.map((record) => record.toJSON()));
 }
 
-/** Only the check-only subset of the relay is allowed, even for a writer. */
+// A writer may send only check records through this path.
 export async function transferred(
 	source: StaticInput,
 	input: { check: string; config: MelianConfig; changeset: ChangesetFields; request?: string },
