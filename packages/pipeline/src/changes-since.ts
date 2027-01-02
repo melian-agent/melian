@@ -55,13 +55,13 @@ export async function lostSince(
 // What a refutation must name to outweigh a probe that proved the report made at the revision `reported`: nothing new at
 // that very revision, where its verifier weighs the probe itself, nor once a line the report cites was `lost`; otherwise a
 // line new since. Where the clone `lacks` the commit no line can be compared: an edit of a file the report cites is then
-// enough, and without one no refutation is. The one answer `report_verdict`, the verifier's words and the coverage reader
+// enough, and without one no refutation is. Only the verifier's words tell those two from the others. The one answer `report_verdict`, the verifier's words and the coverage reader
 // all go by.
 export type Naming = "nothing" | "lost" | "edited" | "new" | "unknown";
 export function refutationNames(
 	reported: string | undefined,
 	at: string,
-	{ lacks, lost }: { readonly lacks: boolean; readonly lost: boolean },
+	{ lacks, lost }: { readonly lacks?: boolean; readonly lost: boolean },
 ): Naming {
 	if (reported === at) return "nothing";
 	if (lacks) return lost ? "edited" : "unknown";

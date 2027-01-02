@@ -1412,7 +1412,6 @@ class Judgements {
 		if (!sighting.proved()) return true;
 		const { revision: reported } = sighting.record;
 		const naming = refutationNames(reported, revision ?? "", {
-			lacks: reported === undefined || this.#present.lacks(reported),
 			lost: this.#lost(reported, sighting.cited, sighting),
 		});
 		return (
