@@ -68,6 +68,35 @@ describe("Finding.worseThan", () => {
 	});
 });
 
+describe("Finding.blamedText", () => {
+	const at = (role: "cause" | "context", revision: "head" | "base", snippet: string) => ({
+		...{ file: "src/a.ts", startLine: 1, role, revision, snippet },
+	});
+
+	it("gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut", () => {
+		const long = "x".repeat(maxSnippetBytes + 1);
+		const cut = capSnippet(long);
+		const evidence = [
+			at("context", "head", "read"),
+			at("cause", "head", "limit = 0;"),
+			at("cause", "base", "if (ok)"),
+			at("cause", "head", cut),
+		];
+		const finding = Finding.create({ ...evalInput, evidence });
+		const claim = {
+			...finding.claims()[0]!,
+			evidence: [at("context", "head", "seen"), at("cause", "head", "merged();")],
+		};
+		const { evidence: _, ...bare } = finding.claims()[0]!;
+		const stored = finding.toJSON();
+		const merged = Finding.from({ ...stored, properties: { ...stored.properties, otherClaims: [bare, claim] } });
+		const kept = long.slice(0, cut.length - " [cut at 2 KiB]".length);
+		expect(finding.blamedText()).toEqual([evalInput.snippet, "limit = 0;", kept]);
+		expect(merged.blamedText()).toEqual([evalInput.snippet, "limit = 0;", kept, "merged();"]);
+		expect(Finding.create(minimalInput).blamedText()).toEqual([minimalInput.snippet ?? ""]);
+	});
+});
+
 describe("Finding.cited", () => {
 	const at = (file: string) => ({
 		file,
