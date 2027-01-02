@@ -180,7 +180,9 @@ export class ReviewOutcome {
 				.map((lens) => [`lens.${lens.name}`, lens.emoji!]),
 		]);
 		const { target } = this;
-		return this.verdict.render(new Rendering({ color, emoji, lensEmojis, ids: true, decided: true, notes, target }));
+		return this.verdict.render(
+			new Rendering({ color, emoji, lensEmojis, ids: true, decided: true, notes, target, changedPaths: ran?.paths }),
+		);
 	}
 }
 

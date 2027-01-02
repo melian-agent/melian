@@ -139,13 +139,13 @@ const tsconfig = JSON.stringify({
 });
 
 // A TypeScript repository under the default tiers, whose feature branch adds `added`, checked out on that branch.
-function staticCheckout(added: string) {
+function staticCheckout(added: string, original = "export const a: number = 1;\n") {
 	const repo = mkdtempSync(join(tmpdir(), "melian-cli-static-"));
 	repos.push(repo);
 	git(repo, "init", "--quiet", "--initial-branch=main");
 	writeFileSync(join(repo, "tsconfig.json"), tsconfig);
 	mkdirSync(join(repo, "src"));
-	writeFileSync(join(repo, "src/a.ts"), "export const a: number = 1;\n");
+	writeFileSync(join(repo, "src/a.ts"), original);
 	git(repo, "add", "--all");
 	git(repo, "commit", "--quiet", "-m", "base");
 	git(repo, "checkout", "--quiet", "-b", "feature");
@@ -2481,4 +2481,38 @@ describe("scripted verification", { timeout: 60_000 }, () => {
 		expect(all.stdout).toContain("Refuted: 1 finding");
 		expect(all.stdout).toContain("Correction: Keep the guarded value.");
 	});
+});
+
+it.each([
+	["clean-rename", 0],
+	["correctness-null-deref", 1],
+] as const)(
+	"closes the model session after reviewing %s and keeps the verdict",
+	(name, status) => {
+		const { repo, env } = goldenCheckout(goldens[name]!);
+		const preload = new URL("./fixtures/session.ts", import.meta.url).href;
+		const result = melian(repo, ["review", "main"], {
+			...env,
+			NODE_OPTIONS: `--conditions=@melian-agent/source --import=${preload}`,
+		});
+		expect(result.stderr).toContain("session closed");
+		expect(result.stderr).toContain("melian: could not close every model session.");
+		expect(result.stderr).not.toContain("provider cleanup failed");
+		expect(result.stderr).not.toContain("session expired");
+		expect(result.status).toBe(status);
+		expect(result.stdout).toContain("Verdict:");
+	},
+	60000,
+);
+
+it("lists old Biome notes through findings after a short review", { timeout: 120_000 }, () => {
+	const { repo, env } = staticCheckout("export const b = 2;\n", "export const a = (x: number) => x == 1;\n");
+	const review = melian(repo, ["review", "main"], env);
+	expect(review.status).toBe(3);
+	expect(review.stdout).toContain("1 static.biome");
+	expect(review.stdout).toContain("melian findings 'main'");
+	expect(review.stdout).not.toContain("noDoubleEquals");
+	const full = melian(repo, ["findings", "main"], env);
+	expect(full.stdout).toContain("noDoubleEquals");
+	expect(full.stdout).toContain("Predates this change");
 });

@@ -496,6 +496,8 @@ Solution: a lens may write a probe, a short Node script with its fixture files, 
 
 What it gives up: the probe shares the reviewer's kernel, so an escape from sandbox-runtime or a kernel bug is an escape. On macOS a child that detaches between two scans of the process table outlives the probe, still confined. Linux needs unprivileged user namespaces, which Ubuntu 24.04 restricts by default. A microVM would give the probe its own kernel; it was deferred because it needs a VM runtime and nested virtualisation, which builders' VMs and Actions runners may lack. [The decision](decisions/2026-11-07-probes-run-under-sandbox-runtime.md) records the ruling and each limit.
 
+The published pipeline package carries its own copy of sandbox-runtime, with zod 4 where sandbox-runtime asks for zod 3, so that installing Melian passes `npm audit`. The copy runs the same code either way: sandbox-runtime imports `zod/v3`, which zod 4 still ships with the audited flaw, and Melian never has it check data. [The decision](decisions/2027-01-01-the-published-package-carries-sandbox-runtime.md) says why, and when the copy goes.
+
 ### A level that probes
 
 Built in milestone 2 by [issue #288](https://github.com/melian-agent/melian/issues/288)'s first pull request; its goldens and live measurement follow.
@@ -561,6 +563,8 @@ A repository that has lived with a commercial reviewer accumulates workarounds i
 The same file also shows what a team does when a static rule cannot express a convention: it writes per-path natural-language instructions for the reviewer, next to a lint rule that hard-fails the highest-signal cases. That is the lens plus guardrail split, with per-path configuration, and it confirms the layering in this document.
 
 ## Evals and testing
+
+The gate [compares the TSDoc and unreadable inventory lists at the merge base](decisions/2027-01-02-compare-exceptions-at-the-merge-base.md). A removal on main leaves an open branch alone, and the merge group still checks the merged result.
 
 Built in milestone 1, with the golden corpus still growing. Goldens for the five backlog lenses were written in milestone 2 (review of record). Comparison with external reviewers is built in milestone 2: importing and matching were added in [pull request #68](https://github.com/melian-agent/melian/pull/68). [Pull request #72](https://github.com/melian-agent/melian/pull/72) adds adjudication, statistics, the backlog, and export. Calibration measurement is planned for milestone 4 (calibration). Lens tests in the lens directory are not yet scheduled.
 

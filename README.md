@@ -4,6 +4,8 @@ Melian is an open-source, durable code review agent that keeps watch over your c
 
 It takes its name from Melian the Maia, queen of Doriath, whose Girdle held back every harm from the realm she guarded. Melian does the same work for your main branch.
 
+[Run your first review](docs/first-review.md) from a local checkout.
+
 ## At a glance
 
 - **Fast where it counts.** Static checks and guardrails give rapid, deterministic feedback with no model in the loop at all. Triage reads the change first and decides how hard each lens looks, so a small change costs little. Decision models that answer review's yes-or-no questions in milliseconds are planned for milestone 4.

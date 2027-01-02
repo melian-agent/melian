@@ -122,6 +122,7 @@ export {
 	type MutationFile,
 	TypeScriptMutationAdapter,
 } from "./mutation-enumeration.ts";
+export { production as isMutationProduction } from "./mutation-paths.ts";
 export {
 	maxDependencyCacheBytes,
 	maxNpmrcBytes,
@@ -170,6 +171,7 @@ export {
 } from "./review.ts";
 export { withheld } from "./review-records.ts";
 export {
+	missingTscProject,
 	runStaticTool,
 	type StaticRun,
 	type StaticRunInput,
