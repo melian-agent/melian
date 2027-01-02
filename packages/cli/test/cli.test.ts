@@ -1815,7 +1815,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 				stderr: () => undefined,
 				color: false,
 			};
-			expect(await dismissIn(io, range, target, reason, { kind: "false-positive", only })).toBe(0);
+			expect(await dismissIn(io, range, [target], reason, { kind: "false-positive", only })).toBe(0);
 			return out;
 		};
 		expect(await run(member)).toContain(
@@ -1886,9 +1886,19 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 			"is not a finding ID",
 		],
 		[
+			"an ID too long",
+			["dismiss", "main", "0123456789abcdef0", "--kind", "false-positive", "--reason", reason],
+			"0123456789abcdef0 is not a finding ID",
+		],
+		[
+			"a malformed ID after a good one",
+			["dismiss", "main", "0123456789abcdef", "null-dereference", "--kind", "false-positive", "--reason", reason],
+			"null-dereference is not a finding ID",
+		],
+		[
 			"no ID",
 			["dismiss", "main", "--kind", "false-positive", "--reason", reason],
-			"dismiss takes a range or pull request and a finding ID",
+			"dismiss takes a range or pull request and one finding ID or more",
 		],
 		["findings with --open and --all", ["findings", "main", "--open", "--all"], "--open or --all, not both"],
 		["no kind", ["dismiss", "main", "0123456789abcdef", "--reason", reason], "dismiss needs --kind, one of"],

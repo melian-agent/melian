@@ -204,7 +204,7 @@ const maxOwed = 20;
 
 // What melian/review now says and what it rests on, from the JSON `melian status review` printed: the lines a comment opens
 // with, none when it cannot be read. A reason can name a path in the head, so they sit inside the fence.
-function decidedLines(text) {
+function decidedLines(text, head) {
 	let status;
 	try {
 		status = JSON.parse(text);
@@ -222,11 +222,17 @@ function decidedLines(text) {
 	const [owed, waits] = [status.owed, status.waits].map((given) =>
 		Array.isArray(given) ? given.filter((each) => typeof each === "string") : [],
 	);
-	const person = waits.map((each) =>
-		oneLine(
-			`Another round cannot close finding ${each}. Its code must change, or a person must answer it: melian dismiss "#N" ${each} --kind <kind> --reason <text> --records git:origin`,
-		),
-	);
+	const ids = waits.join(" ");
+	const person =
+		waits.length === 0
+			? []
+			: [
+					oneLine(
+						waits.length === 1
+							? `Another round cannot close finding ${ids}. Its code must change, or a person must answer it: melian dismiss "#N" ${ids} --kind <kind> --reason <text> --head ${head} --records git:origin`
+							: `Another round cannot close ${waits.length} findings. The code of each must change, or a person must answer it. One command answers all that one reason fits: melian dismiss "#N" ${ids} --kind <kind> --reason <text> --head ${head} --records git:origin`,
+					),
+				];
 	const left =
 		owed.length === 0
 			? []
@@ -235,11 +241,13 @@ function decidedLines(text) {
 					...owed.slice(0, maxOwed).map((each) => oneLine(`  ${each}`)),
 					...(owed.length > maxOwed ? [`  and ${owed.length - maxOwed} more`] : []),
 				];
+	// Half a comment at most, so what this round found always follows.
+	const waiting = [...person, ...left];
+	const fits = fenced(waiting).length <= maxLength / 2;
 	return [
 		oneLine(`Decided: ${status.state}. ${status.description}`),
 		...files,
-		...person,
-		...left,
+		...(fits ? waiting : ["What still waits is too long to list here. A local run of melian coverage lists it."]),
 		"",
 		"This round alone:",
 	];
@@ -556,7 +564,7 @@ export class RoundComment {
 			reviewed,
 			current,
 			unprobed: probeGapChecks(readOr(probeGaps, "")),
-			decided: decidedLines(readOr(decided, "")),
+			decided: decidedLines(readOr(decided, ""), head),
 		});
 	}
 
