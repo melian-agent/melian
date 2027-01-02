@@ -862,9 +862,10 @@ export function snippetLines(
 	let line = 1;
 	for (let match = target === "" ? -1 : text.indexOf(target); match !== -1; match = text.indexOf(target, match + 1)) {
 		if (found.length === most) break;
-		while ((starts[line] ?? Number.POSITIVE_INFINITY) <= offsets[match]!) line++;
+		// Past the last line there is no start, and no number compares with that.
+		while (starts[line]! <= offsets[match]!) line++;
 		let endLine = line;
-		while ((starts[endLine] ?? Number.POSITIVE_INFINITY) <= offsets[match + target.length - 1]!) endLine++;
+		while (starts[endLine]! <= offsets[match + target.length - 1]!) endLine++;
 		found.push({ startLine: line, endLine });
 	}
 	return found;
@@ -1428,9 +1429,10 @@ export class Finding {
 
 	/** The text of each run of lines the finding blames that the change deletes, cut as {@link Finding.reportedText} is. */
 	deletedTexts(): string[] {
-		return (this.properties.evidence ?? [])
-			.filter(({ role, revision }) => role === "cause" && revision === "base")
-			.map(({ snippet }) => uncut(snippet));
+		const evidence = this.properties.evidence?.filter(
+			({ role, revision }) => role === "cause" && revision === "base",
+		);
+		return evidence?.map(({ snippet }) => uncut(snippet)) ?? [];
 	}
 
 	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */

@@ -12,6 +12,7 @@ import { commit, createRepository, gitIn, lines, removeRepository } from "../../
 import { LocalRecords } from "../src/local-records.ts";
 import { main } from "../src/main.ts";
 import { OwedAnswer } from "../src/owed-answer.ts";
+import { vouchedLines } from "../src/shared-dismissal.ts";
 import * as targets from "../src/target.ts";
 
 // Issue #915: text planted to steer a reviewer holds back every review on this machine too, until a person answers it.
@@ -1058,6 +1059,26 @@ melian: the change still shows the reported text in a.ts line 5, as the base has
 		const { id } = await review([deleted]);
 
 		expect((await vouch(id!)).stdout).toContain("  8: a 8\na.ts, before the change:\n  17: a 17\n");
+	});
+
+	it("is shown the start of a long line, and each file no one could read", () => {
+		const at = (side: "base" | "head", line: number, length: number) => ({
+			path: "a.ts",
+			side,
+			line,
+			text: "x".repeat(length),
+			planted: false,
+			added: false,
+		});
+		const shown = { planted: [], shown: [], unread: ["big.ts"], lines: [at("base", 1, 2000), at("head", 2, 2001)] };
+
+		expect(vouchedLines(shown)).toEqual([
+			"a.ts, before the change:",
+			`  1: ${"x".repeat(2000)}`,
+			"a.ts, after the change:",
+			`  2: ${"x".repeat(2000)} ... and 1 more characters`,
+			"Melian could not read big.ts whole. Read it yourself: you vouch for this version of it too.",
+		]);
 	});
 
 	it("is told what else still waits", async () => {
