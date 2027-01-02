@@ -470,7 +470,7 @@ function checkTask(environment: NodeJS.ProcessEnv, incoming?: StaticInput) {
 						return { status: "terminal", outcome: { status: "completed", result: record } };
 					}, context);
 				if (incoming && check !== "guardrails") {
-					let taken;
+					let taken: Awaited<ReturnType<typeof transferred>>;
 					try {
 						taken = await transferred(incoming, task.input);
 					} catch {
