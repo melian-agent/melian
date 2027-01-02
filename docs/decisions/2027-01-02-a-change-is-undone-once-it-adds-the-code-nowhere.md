@@ -50,7 +50,7 @@ Reading the files of the 12 revisions came to 13 MB, and half a second for the s
 - **Look for the lines among those the diff adds.** This was built first. Codex and two of Melian's reviewers each broke it with a line of which the file already held half, and the review of record with code that took the place of other code.
 - **Git's own answer on moved lines,** which the verifier's rule uses. It asks about five of the 65, since putting a file back moves its old lines home too.
 - **Ask when any one line stands in a file the change touches.** It asks about 16 of the 65, on lines such as `return true;`.
-- **Take the file that holds the line for the place the code went.** This was built second. Then a change could plant the line in a decoy, and so choose which file is read again, who is asked, and whether an old dismissal holds. Five of Melian's reviewers showed it.
+- **Take the file that holds the line for the place the code went.** This was built second. Then a change could plant the line in a decoy, and so choose which file is read again, who is asked, and whether an old dismissal holds. Four of Melian's reviewers showed it.
 - **Compare the lines given as context.** They are not at fault, and match on lines such as `try {`.
 
 ## Limits, for the maintainer
