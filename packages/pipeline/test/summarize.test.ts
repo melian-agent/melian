@@ -14,7 +14,6 @@ import {
 	openHarness,
 	openSqliteStorage,
 	summarizeReview,
-	TelemetryReader,
 } from "@melian-agent/pipeline";
 import {
 	createFakeModels,
@@ -50,7 +49,6 @@ vi.mock("../src/code-version.ts", async (importOriginal) => ({
 
 let repo: string;
 let harness: Harness;
-let storage: ReturnType<typeof createMemoryStorage>;
 const fake = () => createFakeModels({ models: [{ id: "scripted" }, { id: "other" }] });
 let models: ReturnType<typeof fake>;
 let changeset: Changeset;
@@ -60,8 +58,7 @@ beforeEach(async () => {
 	repo = baseAndHead({ "src/a.ts": "export const a = 1;\n" }, { "src/a.ts": "export const a = 2;\n" });
 	changeset = await Changeset.resolve(repo, "main...feature");
 	models = fake();
-	storage = createMemoryStorage();
-	harness = await openHarness(storage, {
+	harness = await openHarness(createMemoryStorage(), {
 		models: models.models,
 		registry: createReviewRegistry(),
 		settings: { retry: { enabled: false } },
@@ -306,9 +303,6 @@ describe("walkthrough summaries", () => {
 		expect(writtenRoute(await summarize(), revision)).toBeDefined();
 		const doc = await summarize({ rerun: true });
 		expect(doc?.routedWalkthroughs).toEqual({});
-		expect((await TelemetryReader.open(storage).read(revision)).modelLines()).toEqual([
-			"The walkthrough failed. The review continued without it.",
-		]);
 	});
 	it("writes its own walkthrough beside another revision's", async () => {
 		const revision = Revision.key(changeset.revision);

@@ -34,14 +34,15 @@ it("prints a missing login near the verdict, naming only the reviewers that move
 		{ name: "melian.walkthrough", outcome: "failed" },
 	);
 	expect(value.fallbacks).toStrictEqual([choice, second]);
-	expect(value.triageFailed).toBe(true);
+	expect(value).not.toHaveProperty("triageFailed");
 	expect(JSON.stringify(value)).not.toContain("secret");
 	expect(read(value)).toStrictEqual(value);
 	const text = body(read(value));
 	expect(text).toContain(
-		"Verdict: passed\nFallback for contracts, tests. openai-codex/gpt-5.6-terra (no login), finished on anthropic/claude-sonnet-5-5.\nTriage failed. The review used the default levels.\n",
+		"Verdict: passed\nFallback for contracts, tests. openai-codex/gpt-5.6-terra (no login), finished on anthropic/claude-sonnet-5-5.\n",
 	);
 	expect(text).not.toContain("walkthrough");
+	expect(text).not.toContain("Triage failed");
 });
 it("rejects every unknown field value on either read and drops walkthroughs", () => {
 	expect(review(stage({ ...choice, check: "triage", role: "verifier" }))).toStrictEqual(read(verdict));
@@ -84,7 +85,7 @@ it("recognises every model the committed routes ask and no fields supplied by a 
 		...Object.values(policy.lenses).flatMap((lens) => lens.route ?? []),
 	];
 	for (const route of routes) {
-		for (const entry of [route.model, ...route.fallbacks]) {
+		for (const entry of [route.model, ...(route.fallbacks ?? []), ...(route.accept ?? [])].filter(Boolean)) {
 			const model = entry.model ?? entry;
 			const value = {
 				...choice,
@@ -95,7 +96,7 @@ it("recognises every model the committed routes ask and no fields supplied by a 
 		}
 	}
 });
-it("reports only failed triage, even with a malformed or missing row", () => {
+it("prints no fallback for malformed, failed or missing rows", () => {
 	for (const row of [
 		null,
 		{ name: "melian.triage", outcome: "completed" },
@@ -104,6 +105,21 @@ it("reports only failed triage, even with a malformed or missing row", () => {
 		expect(review(row)).toStrictEqual(read(verdict));
 	}
 	expect(read({ ...verdict, telemetry: { stages: {} } })).toStrictEqual(read(verdict));
-	expect(read({ ...verdict, triageFailed: true })).toStrictEqual({ ...read(verdict), triageFailed: true });
-	expect(body(read(verdict))).not.toContain("fallback");
+	expect(read({ ...verdict, triageFailed: true })).toStrictEqual(read(verdict));
+	expect(body(read(verdict))).not.toContain("Fallback for");
+});
+
+it("keeps different first and finished models apart even for the same cause", () => {
+	const text = body(
+		review(
+			stage(choice),
+			stage({ ...choice, check: "lens.contracts", wanted: "openai-codex/gpt-6.1-sol" }),
+			stage({ ...choice, check: "lens.design", finished: "anthropic/claude-opus-5-5" }),
+		),
+	);
+	expect(text.split("\n").filter((line) => line.startsWith("Fallback for"))).toEqual([
+		"Fallback for tests. openai-codex/gpt-5.6-terra (no login), finished on anthropic/claude-sonnet-5-5.",
+		"Fallback for contracts. openai-codex/gpt-6.1-sol (no login), finished on anthropic/claude-sonnet-5-5.",
+		"Fallback for design. openai-codex/gpt-5.6-terra (no login), finished on anthropic/claude-opus-5-5.",
+	]);
 });

@@ -282,18 +282,14 @@ export const fallbackCauses = [
 /** What changed on one reviewer's route, derived from a finished stage. */
 export type ModelFallback = {
 	check: string;
-	role: "lens" | "planner" | "prober" | "verifier" | "triage" | "walkthrough";
+	role: "lens" | "planner" | "prober" | "verifier" | "triage";
 	wanted: string;
 	finished: string;
 	cause: (typeof fallbackCauses)[number];
 };
 
 /** Group only reviewers that made the same change for the same reason. */
-export function modelLines(
-	fallbacks: readonly ModelFallback[],
-	triageFailed: boolean,
-	walkthroughFailed: boolean,
-): string[] {
+export function modelLines(fallbacks: readonly ModelFallback[]): string[] {
 	const groups = new Map<string, { change: ModelFallback; names: Set<string> }>();
 	for (const change of fallbacks) {
 		const { check, role, wanted, finished, cause } = change;
@@ -302,12 +298,9 @@ export function modelLines(
 		group.names.add(check.replace(/^lens\./, "") + (role === "planner" || role === "prober" ? ` ${role}` : ""));
 		groups.set(key, group);
 	}
-	const lines = [...groups.values()].map(({ change: { wanted, finished, cause }, names }) => {
+	return [...groups.values()].map(({ change: { wanted, finished, cause }, names }) => {
 		return visibleText(
 			`Fallback for ${[...names].sort().join(", ")}. ${wanted} (${cause}), finished on ${finished}.`,
 		);
 	});
-	if (triageFailed) lines.push("Triage failed. The review used the default levels.");
-	if (walkthroughFailed) lines.push("The walkthrough failed. The review continued without it.");
-	return lines;
 }

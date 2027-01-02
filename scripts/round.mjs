@@ -373,9 +373,6 @@ const roundModels = new Set([
 function publicChoices(verdict) {
 	const stages = verdict.telemetry?.stages;
 	const raw = Array.isArray(stages) ? stages.map((stage) => stage?.fallback) : verdict.fallbacks;
-	const failed = Array.isArray(stages)
-		? stages.some((stage) => stage?.name === "melian.triage" && stage.outcome === "failed")
-		: verdict.triageFailed === true;
 	const checks = new Set(readdirSync(new URL("../.melian/lenses/", import.meta.url)).map((name) => `lens.${name}`));
 	const fallbacks = [];
 	for (const item of Array.isArray(raw) ? raw : []) {
@@ -391,7 +388,7 @@ function publicChoices(verdict) {
 		if (!roundModels.has(wanted) || !roundModels.has(finished)) continue;
 		fallbacks.push({ check, role, wanted, finished, cause });
 	}
-	return { ...(fallbacks.length ? { fallbacks } : {}), ...(failed ? { triageFailed: true } : {}) };
+	return fallbacks.length ? { fallbacks } : {};
 }
 
 // What of a verdict may leave the job: the fields the comment renders, and nothing a static tool printed. A head's
@@ -653,7 +650,7 @@ export class RoundComment {
 		const quoted = [
 			...decided,
 			`Verdict: ${statuses[verdict.status]}${verdict.blocking ? ", blocking" : ""}`,
-			...modelLines(verdict.fallbacks ?? [], verdict.triageFailed, false),
+			...modelLines(verdict.fallbacks ?? []),
 			...[...caveats].map((note) => `Reach: ${note}.`),
 			...spent,
 		];

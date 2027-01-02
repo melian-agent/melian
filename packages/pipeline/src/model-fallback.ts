@@ -43,10 +43,6 @@ export function fallback(
 				.find((t) => t?.status === "routed" && t.models.length);
 			break;
 		}
-		case "melian.walkthrough":
-			role = check = "walkthrough";
-			route = plan?.tiers.find((t) => t.tier === "light");
-			break;
 		case "melian.lens": {
 			const [name, , level] = stage.subject.split("@");
 			const scope = stage.coverage?.scope ?? "";
