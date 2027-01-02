@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import Type, { type Static } from "typebox";
 import Value from "typebox/value";
 import type { Revision } from "./changeset.ts";
-import type { Severity, StaticToolSettings } from "./config.ts";
+import { type Severity, type StaticToolSettings, stricter } from "./config.ts";
 import { CheckError } from "./errors.ts";
 import {
 	canonicalPath,
@@ -18,7 +18,7 @@ import {
 	withheldToolText,
 } from "./findings.ts";
 import { type CheckReport, guardrailLimits } from "./guardrails.ts";
-import { packageNotInstalled } from "./render.ts";
+import { otherPackagesRule } from "./render.ts";
 import { openSource, SourceError, type SourceReader } from "./source.ts";
 
 /** The static tools Melian runs. */
@@ -304,8 +304,7 @@ export function staticRuleId(tool: StaticTool, ruleId: string): string {
 const biomeSeverities: Readonly<Record<SarifLevel, Severity>> = { error: "P2", warning: "P3", note: "nit" };
 
 /**
- * The severity of a static result: Biome's `error` is `P2`, `warning` `P3`, and `note` `nit`; every tsc error is `P1`, but
- * for {@link packageNotInstalled}, which is `P3`.
+ * The severity of a static result: Biome's `error` is `P2`, `warning` `P3`, and `note` `nit`; every tsc error is `P1`.
  * `overrides`, from `static.<tool>.severity`, replaces it for one Melian rule ID.
  */
 export function staticSeverity(
@@ -314,7 +313,6 @@ export function staticSeverity(
 	level: SarifLevel,
 	overrides: Readonly<Record<string, Severity>>,
 ): Severity {
-	if (rule === `tsc/${packageNotInstalled}`) return overrides[rule] ?? "P3";
 	return overrides[rule] ?? (tool === "tsc" ? "P1" : biomeSeverities[level]);
 }
 
@@ -326,6 +324,11 @@ export interface StaticFindingsInput {
 	readonly settings: StaticToolSettings;
 	readonly base: ToolLog;
 	readonly head: ToolLog;
+	/**
+	 * The lockfile the change alters, where tsc ran at the head on other packages than it asks for. No result is then
+	 * above `P3`, and one more finding, on that file, says so.
+	 */
+	readonly otherPackages?: string | undefined;
 }
 
 interface Identified {
@@ -465,7 +468,8 @@ export async function staticFindings(input: StaticFindingsInput): Promise<CheckR
 		const placed = (tool === "biome" || tool === "tsc") && each.snippet === undefined;
 		const before =
 			placed && revision.trigger(each.path, region.startLine, endLine) !== undefined ? undefined : base.get(each.id);
-		const severity = staticSeverity(tool, each.rule, each.result.level, input.settings.severity);
+		const given = staticSeverity(tool, each.rule, each.result.level, input.settings.severity);
+		const severity = input.otherPackages !== undefined && stricter(given, "P3") !== "P3" ? "P3" : given;
 		const sameLine = endLine === region.startLine;
 		// Results of one rule on one set of lines share an ID, so presence alone would hide a second error added beside
 		// an old one. What the head has beyond the base's count is introduced.
@@ -500,6 +504,22 @@ export async function staticFindings(input: StaticFindingsInput): Promise<CheckR
 		if (before === undefined) findings.push(findingOf("introduced", each.count));
 		else findings.push(findingOf("pre-existing", Math.min(each.count, before.count)));
 		if (added > 0) findings.push(findingOf("introduced", added, { discriminator: `beyond the base at ${each.id}` }));
+	}
+	if (input.otherPackages !== undefined) {
+		const what = withheldToolText("static.tsc", otherPackagesRule);
+		findings.push(
+			Finding.create({
+				rule: otherPackagesRule,
+				message: what,
+				file: input.otherPackages,
+				startLine: 1,
+				discriminator: "lockfile",
+				cause: "introduced",
+				severity: "P3",
+				explanation: { what, ...staticAdvice(tool, otherPackagesRule, "introduced") },
+				source: { check: checkOf(tool), version },
+			}),
+		);
 	}
 	const notes =
 		untouched === 0 ? [] : [`enola/god-class results left out, the change not editing their file: ${untouched}.`];

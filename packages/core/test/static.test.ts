@@ -163,13 +163,6 @@ describe("staticSeverity", () => {
 		expect(staticSeverity("mutation", "mutation/untested-behaviour", "error", {})).toBe("P2");
 		expect(staticSeverity("biome", "biome/style/useConst", "warning", { "biome/style/useConst": "P1" })).toBe("P1");
 	});
-
-	it("does not block on a package only the install lacks, unless configuration says so", () => {
-		const rule = "tsc/package-not-installed";
-		expect(staticSeverity("tsc", rule, "error", {})).toBe("P3");
-		expect(staticSeverity("tsc", rule, "error", { "tsc/TS2307": "P0" })).toBe("P3");
-		expect(staticSeverity("tsc", rule, "error", { [rule]: "P2" })).toBe("P2");
-	});
 });
 
 describe("staticFindings", () => {
@@ -742,6 +735,38 @@ describe("staticFindings", () => {
 		);
 		expect(error).toBeInstanceOf(CheckError);
 		expect((error as CheckError).code).toBe("unreadable");
+	});
+
+	it("puts no result above P3 where tsc ran on other packages, keeps a milder one, and says so on the lockfile", async () => {
+		const base = commit({ "a.ts": lines("f(1);", "g(1);") });
+		const head = commit({ "a.ts": lines("f(1);", "g(2);"), "yarn.lock": "new\n" });
+		const { revision } = await Changeset.resolve(repo, `${base}..${head}`);
+		const given = {
+			repoRoot: repo,
+			revision,
+			tool: "tsc" as const,
+			settings: { ...defaultConfig.static.tsc, severity: { "tsc/TS6133": "nit", "tsc/TS2322": "P0" } as const },
+			base: log(),
+			head: log(["a.ts", 1, "TS6133"], ["a.ts", 1, "TS2322"], ["a.ts", 2, "TS2345"]),
+		};
+		const told = async (otherPackages?: string) =>
+			(await staticFindings({ ...given, otherPackages })).findings.map(
+				({ ruleId, properties: { severity, path, cause } }) => `${severity} ${ruleId} ${path} ${cause}`,
+			);
+		expect(await told()).toEqual([
+			"nit tsc/TS6133 a.ts introduced",
+			"P0 tsc/TS2322 a.ts introduced",
+			"P1 tsc/TS2345 a.ts introduced",
+		]);
+		expect(await told("yarn.lock")).toEqual([
+			"nit tsc/TS6133 a.ts introduced",
+			"P3 tsc/TS2322 a.ts introduced",
+			"P3 tsc/TS2345 a.ts introduced",
+			"P3 tsc/other-packages yarn.lock introduced",
+		]);
+		const [said] = (await staticFindings({ ...given, otherPackages: "yarn.lock" })).findings.slice(-1);
+		expect(said!.properties.explanation).toEqual(said!.publishable().properties.explanation);
+		expect(said!.message.text).toBe(said!.publishable().message.text);
 	});
 
 	it("reports a second result added beside an old one on the same lines as introduced", async () => {

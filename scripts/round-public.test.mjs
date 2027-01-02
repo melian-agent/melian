@@ -95,19 +95,17 @@ describe("what of a round leaves the job", () => {
 		});
 	});
 
-	it("says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing", () => {
-		const unchecked = (check, ruleId, line) => ({
+	it("says where the type check ran against the wrong packages, and of other advisories nothing", () => {
+		const advisory = (check, ruleId) => ({
 			...staticFinding,
 			ruleId,
-			locations: [{ physicalLocation: { region: { startLine: line } } }],
 			properties: { ...staticFinding.properties, severity: "P3", resolution: "advisory", source: { check } },
 		});
-		const rule = "tsc/package-not-installed";
-		const other = [unchecked("static.tsc", "tsc/TS2307", 3), unchecked("lens.tests", rule, 4)];
-		const said = (...advisory) => {
+		const rule = "tsc/other-packages";
+		const said = (given) => {
 			const value = {
 				...verdict,
-				findings: { block: [], acknowledge: [], advisory },
+				findings: { block: [], acknowledge: [], advisory: given },
 				status: "passed",
 				blocking: false,
 			};
@@ -127,17 +125,14 @@ describe("what of a round leaves the job", () => {
 			}).body();
 			return [
 				JSON.parse(published).findings.advisory?.length,
-				body.split("\n").filter((row) => row.startsWith("Not checked: ")),
+				body.split("\n").filter((row) => row.startsWith("The type check")),
 			];
 		};
-		const note = (lines) =>
-			`Not checked: the imports on ${lines} that name a package this change adds, which the round's install lacks. tsc/package-not-installed does not say they are wrong; only the pull request's own CI can. A local run lists each line.`;
-		expect(said(...other)).toEqual([undefined, []]);
-		expect(said(...other, unchecked("static.tsc", rule, 1))).toEqual([1, [note("1 line")]]);
-		expect(said(unchecked("static.tsc", rule, 1), ...other, unchecked("static.tsc", rule, 2))).toEqual([
-			2,
-			[note("2 lines")],
-		]);
+		const line =
+			"The type check ran against the wrong packages: this change alters a lockfile, and the round has the packages of another. So its type errors block nothing by default, and the repository's own CI decides. A local run lists them.";
+		const others = [advisory("static.tsc", "tsc/TS2307"), advisory("lens.tests", rule)];
+		for (const given of [undefined, [], others]) expect(said(given)).toEqual([undefined, []]);
+		expect(said([...others, advisory("static.tsc", rule)])).toEqual([1, [line]]);
 	});
 
 	it("keeps the commit to merge from a round that stopped for it, and nothing else such a round says", () => {

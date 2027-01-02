@@ -3,11 +3,8 @@ import type { Severity } from "./config.ts";
 import { Mark } from "./emoji.ts";
 import type { DecidedBy, EvidenceLocation } from "./findings.ts";
 
-/**
- * The rule a module tsc cannot find takes, in place of tsc's own code, when the change adds its package to the lockfile
- * and the install under review lacks it.
- */
-export const packageNotInstalled = "package-not-installed";
+/** The Melian rule of the one finding that says tsc checked a change against other packages than it asks for. */
+export const otherPackagesRule = "tsc/other-packages";
 
 /** How a {@link Rendering} renders for a terminal. */
 export interface TerminalRenderOptions {

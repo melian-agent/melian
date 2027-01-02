@@ -299,6 +299,7 @@ async function runStatic(
 		settings,
 		base: base.status === "ran" ? base.log : empty,
 		head: head.log,
+		otherPackages: head.otherPackages,
 	});
 	const notes = [...leaveNotes, ...report.notes, ...head.notes, ...(base.status === "ran" ? base.notes : [])];
 	const version = head.log.runs[0].tool.driver.version;

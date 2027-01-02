@@ -7,6 +7,7 @@ import {
 	type EnolaSnapshot,
 	gitEnvironment,
 	isCommitId,
+	lockfileNames,
 	type MutationSettings,
 	type MutationSkipCause,
 	mutationSkips,
@@ -20,7 +21,6 @@ import {
 	type TscSettings,
 	withoutAttributes,
 } from "@melian-agent/core";
-import { AddedPackages } from "./added-packages.ts";
 import { EnolaRun } from "./enola-static.ts";
 import { backgroundContext, type Context, type ExecutionEnv } from "./harness.ts";
 import { linkDependencies } from "./link-dependencies.ts";
@@ -48,8 +48,8 @@ export interface StaticRunInput {
 	readonly tool: StaticTool;
 	readonly settings: StaticToolSettings | TscSettings | MutationSettings;
 	/**
-	 * The change under review. Mutation testing mutates the lines it adds or edits, so `mutation` needs it. tsc tells by it
-	 * a package the change adds from any other it cannot find.
+	 * The change under review. Mutation testing mutates the lines it adds or edits, so `mutation` needs it. tsc's run at the
+	 * head says by it whether the install holds what the change asks for.
 	 */
 	readonly revision?: Revision;
 	/**
@@ -90,6 +90,8 @@ export type StaticRun =
 			readonly notes: readonly string[];
 			readonly baseLog?: ToolLog;
 			readonly snapshots?: EnolaSnapshot[];
+			/** The lockfile the change alters, where tsc ran at the head on other packages than it asks for. */
+			readonly otherPackages?: string | undefined;
 			/** The Packwerk files Enola read at the base or the head, whose change draws a policy notice. */
 			readonly packwerk?: readonly string[];
 	  }
@@ -230,19 +232,6 @@ export class Run {
 		return result.ok && result.value;
 	}
 
-	// What gives a project's log back with each package the change adds and the worktree at `root` lacks named as such.
-	// `aliases` are the names that project's `paths` gives. Only the head adds a package.
-	async naming(root: string): Promise<(log: ToolLog, aliases: readonly string[]) => Promise<ToolLog>> {
-		const { repoRoot, commit, revision } = this.input;
-		const added =
-			revision !== undefined && commit === revision.head ? await AddedPackages.of(repoRoot, revision) : undefined;
-		const absent = async (path: string) => {
-			const found = await this.input.env.exists(path, this.context);
-			return found.ok && !found.value;
-		};
-		return async (log, aliases) => (added === undefined ? log : added.name(log, root, aliases, absent));
-	}
-
 	async inWorktree<T>(use: (root: string, scratch: string) => Promise<T>): Promise<T> {
 		const { env, commit } = this.input;
 		if (!isCommitId(commit)) throw this.fail("worktreeFailed", `${commit} is not a full commit hash`);
@@ -346,6 +335,23 @@ async function linkInstall(run: Run, root: string, scratch: string, notes: strin
 	}
 }
 
+// The first lockfile at the root that the change alters and the checkout has otherwise, or has with nothing installed. A
+// package manager installs from the root's, which is the install linked here, so no other folder's says anything of it.
+async function otherPackages(run: Run, root: string, installed: string | undefined): Promise<string | undefined> {
+	const { repoRoot, commit, revision } = run.input;
+	if (revision === undefined || commit !== revision.head) return undefined;
+	const altered = new Set(revision.paths());
+	for (const name of lockfileNames.filter((each) => altered.has(each))) {
+		const [asked, held] = [posix.join(root, name), posix.join(repoRoot, name)];
+		// 1 says that they differ, or that one is missing. Any other failure is no answer, so type errors go on blocking.
+		const { code } = await run.shell(
+			`if test -e ${quote(held)} && test -e ${quote(asked)}; then cmp -s ${quote(held)} ${quote(asked)}; else test ! -e ${quote(held)} && test ! -e ${quote(asked)}; fi`,
+		);
+		if (installed === undefined || code === 1) return name;
+	}
+	return undefined;
+}
+
 // Each directory named node_modules that the revision tracks, outermost only.
 function trackedModules(files: readonly string[]): string[] {
 	const directories = files.flatMap((file) => {
@@ -387,9 +393,6 @@ function escapes(path: string): boolean {
 	return path === ".." || path.startsWith("../") || posix.isAbsolute(path);
 }
 
-// One project tsc checks, and the names its `paths` gives the project's own files.
-type TscProject = { project: string; empty: boolean; aliases: string[] };
-
 // The projects a tsconfig asks tsc to check, from tsc's own effective configuration, so `extends` counts as tsc counts
 // it. A project with no effective files is replaced by the projects its own `references` name; tsc inherits none through
 // `extends`. With none, it is still run, marked empty, so tsc says whether it checks nothing or is in error. A project
@@ -402,7 +405,7 @@ async function tscProjects(
 	binary: string,
 	project: string,
 	seen = new Set<string>(),
-): Promise<TscProject[]> {
+): Promise<{ project: string; empty: boolean }[]> {
 	if (seen.has(project)) return [];
 	seen.add(project);
 	const real = await run.input.env.canonicalPath(posix.join(root, project), run.context);
@@ -421,12 +424,7 @@ async function tscProjects(
 			`tsc --showConfig exited with code ${code} on ${project}; run tsc --showConfig -p ${project} at ${run.input.commit.slice(0, 12)} to see why, since Melian keeps none of its output`,
 		);
 	}
-	const { files, references, compilerOptions } = config as {
-		files?: unknown;
-		references?: unknown;
-		compilerOptions?: { paths?: object };
-	};
-	const aliases = Object.keys(compilerOptions?.paths ?? {});
+	const { files, references } = config as { files?: unknown; references?: unknown };
 	const own = Array.isArray(files) ? files.filter((file): file is string => typeof file === "string") : [];
 	for (const file of own) {
 		const path = posix.normalize(posix.join(posix.dirname(project), file));
@@ -437,14 +435,14 @@ async function tscProjects(
 			throw run.fail("toolFailed", `${project} resolves a file outside the checkout, so Melian ran no tsc on it`);
 		}
 	}
-	if (own.length > 0) return [{ project, empty: false, aliases }];
+	if (own.length > 0) return [{ project, empty: false }];
 	const referenced = Array.isArray(references)
 		? references.flatMap((reference: { path?: unknown }) =>
 				typeof reference?.path === "string" ? [reference.path] : [],
 			)
 		: [];
-	if (referenced.length === 0) return [{ project, empty: true, aliases }];
-	const projects: TscProject[] = [];
+	if (referenced.length === 0) return [{ project, empty: true }];
+	const projects: { project: string; empty: boolean }[] = [];
 	for (const reference of referenced) {
 		const resolved = posix.normalize(posix.join(posix.dirname(project), reference));
 		if (escapes(resolved)) continue;
@@ -475,8 +473,7 @@ async function runTsc(
 	const dropped: string[] = [];
 	const results: ToolLog["runs"][0]["results"] = [];
 	let checked = 0;
-	const name = await run.naming(root);
-	for (const [index, { project: each, empty, aliases }] of projects.entries()) {
+	for (const [index, { project: each, empty }] of projects.entries()) {
 		const out = posix.join(scratch, `tsc-${index}.out`);
 		const { code } = await run.shell(
 			`cd ${quote(root)} && ${fileLimit} && ${quote(binary)} --noEmit --pretty false -p ${quote(each)} > ${quote(out)} 2>&1`,
@@ -497,7 +494,7 @@ async function runTsc(
 				`tsc exited with code ${code} on ${each}; run tsc --noEmit -p ${each} at ${run.input.commit.slice(0, 12)} to see why, since Melian keeps none of its output`,
 			);
 		}
-		results.push(...(await name(log, aliases)).runs[0].results);
+		results.push(...log.runs[0].results);
 		// tsc reports an error for most empty projects; one it ran without a word checked nothing.
 		if (!(empty && none)) checked += 1;
 	}
@@ -634,7 +631,12 @@ export async function runStaticTool(input: StaticRunInput, context: Context): Pr
 			tool === "biome"
 				? await runBiome(run, root, scratch, binary, version)
 				: await runTsc(run, root, scratch, binary, version, new Set(files), notes);
-		return { status: "ran", log, notes };
+		return {
+			status: "ran",
+			log,
+			notes,
+			otherPackages: tool === "tsc" ? await otherPackages(run, root, installed) : undefined,
+		};
 	});
 }
 

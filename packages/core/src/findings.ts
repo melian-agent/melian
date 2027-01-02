@@ -27,7 +27,7 @@ import {
 	describeKind,
 	evidenceLines,
 	messageContinuation,
-	packageNotInstalled,
+	otherPackagesRule,
 	plural,
 	prose,
 	Rendering,
@@ -944,15 +944,15 @@ function withProof(own: FindingEvidence | undefined, proof: readonly EvidenceLoc
 	return [...cited.slice(0, maxEvidenceLocations - imported.length), ...imported];
 }
 
-// Why a Biome or tsc result is here and what to do about it. The words follow from the rule and the cause alone, so a
+// Why a Biome or tsc finding is here and what to do about it. The words follow from the rule and the cause alone, so a
 // published finding says what the stored one does.
 export function staticAdvice(tool: string, rule: string, cause: Cause): { whyHere: string; whatToDo: string } {
-	if (rule === `tsc/${packageNotInstalled}`)
+	if (rule === otherPackagesRule)
 		return {
 			whyHere:
-				"A review never installs what a change names, so by default this does not block. Nothing here checked how this file uses the package.",
+				"A type error here can come from a package the change does not ask for, so by default none blocks. One that the right packages would show can be missing.",
 			whatToDo:
-				"Check that the pull request's own CI installs the package and type-checks the change, or install it and run tsc --noEmit.",
+				"Read the type check of the repository's own CI, which installs what this change asks for. That one decides.",
 		};
 	return {
 		whyHere:
@@ -968,8 +968,8 @@ export function staticAdvice(tool: string, rule: string, cause: Cause): { whyHer
  * quote files outside the checkout.
  */
 export function withheldToolText(check: "static.biome" | "static.tsc", rule: string): string {
-	if (rule === `tsc/${packageNotInstalled}`)
-		return "tsc cannot find the package imported here. This change adds that package to the lockfile, and the install this review ran on does not have it.";
+	if (rule === otherPackagesRule)
+		return "tsc checked this change against the wrong packages. The change alters this lockfile, and the packages installed where the review ran are not the ones it asks for.";
 	// tsc may have checked a named project, or the projects a solution references, so the sentence points there.
 	const [name, command] =
 		check === "static.biome" ? ["Biome", "biome lint"] : ["tsc", "tsc --noEmit with the project Melian checked"];

@@ -132,20 +132,20 @@ describe("Finding.publishable", () => {
 		expect(Finding.from(before).publishable().toJSON()).toEqual(expected);
 	});
 
-	it("says why a package only the install lacks does not block, whether the change or the base imports it", () => {
+	it("says what a type check on other packages is worth, whatever its cause", () => {
 		for (const cause of ["introduced", "pre-existing"] as const) {
-			const uninstalled = { ...stored(), ruleId: "tsc/package-not-installed" };
-			uninstalled.properties.cause = cause;
-			const result = Finding.from(uninstalled).publishable().toJSON();
+			const other = { ...stored(), ruleId: "tsc/other-packages" };
+			other.properties.cause = cause;
+			const result = Finding.from(other).publishable().toJSON();
 			const what =
-				"tsc cannot find the package imported here. This change adds that package to the lockfile, and the install this review ran on does not have it.";
+				"tsc checked this change against the wrong packages. The change alters this lockfile, and the packages installed where the review ran are not the ones it asks for.";
 			expect(result.message.text).toBe(what);
 			expect(result.properties.explanation).toEqual({
 				what,
 				whyHere:
-					"A review never installs what a change names, so by default this does not block. Nothing here checked how this file uses the package.",
+					"A type error here can come from a package the change does not ask for, so by default none blocks. One that the right packages would show can be missing.",
 				whatToDo:
-					"Check that the pull request's own CI installs the package and type-checks the change, or install it and run tsc --noEmit.",
+					"Read the type check of the repository's own CI, which installs what this change asks for. That one decides.",
 			});
 		}
 	});

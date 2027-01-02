@@ -660,8 +660,8 @@ Severity, by default:
 | Biome | `error` | `biome/<group>/<rule>`, from Biome's `lint/<group>/<rule>` | `P2` |
 | Biome | `warning` | as above | `P3` |
 | Biome | `note` (Biome's info) | as above | `nit` |
-| tsc | error | `tsc/TS<code>` | `P1` |
-| tsc | a module of a package the change adds, which the install lacks | `tsc/package-not-installed` | `P3` |
+| tsc | error | `tsc/TS<code>` | `P1`, or `P3` where tsc ran on other packages than the change asks for |
+| tsc | it ran on other packages than the change asks for | `tsc/other-packages` | `P3` |
 
 `static.<tool>.severity` overrides one rule, keyed by its Melian rule ID.
 

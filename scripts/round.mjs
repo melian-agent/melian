@@ -3,12 +3,7 @@
 // round-codex-token.mjs, round-comment.mjs, round-own-comment.mjs and round-record.mjs are its commands.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import {
-	describeLineage,
-	describeStoppedShort,
-	packageNotInstalled,
-	visibleText,
-} from "../packages/core/src/render.ts";
+import { describeLineage, describeStoppedShort, otherPackagesRule, visibleText } from "../packages/core/src/render.ts";
 
 // The access token of a Codex login, `~/.codex/auth.json` base64-encoded as this repository's `CODEX_AUTH_B64` holds
 // it. Only the access token leaves: a refresh would rotate the refresh token and break the login's other copies. Each
@@ -102,12 +97,10 @@ export function ownComment(comments, { runId, nonce, author }) {
 // GitHub refuses a comment over 65,536 characters.
 export const maxLength = 60_000;
 const aboveAdvisory = ["block", "acknowledge"];
-// The one advisory a comment counts, since it says what the round could not check. Two such imports on one line are one
-// finding, so it counts lines.
-const uninstalledRule = `tsc/${packageNotInstalled}`;
-const uncheckedImports = ({ advisory }) =>
+// The one advisory a comment tells of, since it says what the round's type check is worth.
+const wrongPackages = ({ advisory }) =>
 	(Array.isArray(advisory) ? advisory : []).filter(
-		({ ruleId, properties }) => ruleId === uninstalledRule && properties.source.check === "static.tsc",
+		({ ruleId, properties }) => ruleId === otherPackagesRule && properties.source.check === "static.tsc",
 	);
 
 const statuses = { passed: "passed", findings: "findings", "not-reviewed": "not reviewed" };
@@ -345,7 +338,7 @@ export function publicVerdict(text) {
 			};
 		};
 		const { findings } = verdict;
-		const unchecked = uncheckedImports(findings);
+		const wrong = wrongPackages(findings).map(finding);
 		return {
 			status: Object.hasOwn(statuses, verdict.status) ? verdict.status : undefined,
 			blocking: typeof verdict.blocking === "boolean" ? verdict.blocking : undefined,
@@ -356,7 +349,7 @@ export function publicVerdict(text) {
 						Array.isArray(findings[resolution]) ? findings[resolution].map(finding) : undefined,
 					]),
 				),
-				...(unchecked.length === 0 ? {} : { advisory: unchecked.map(finding) }),
+				...(wrong.length === 0 ? {} : { advisory: wrong }),
 			},
 			notRun: Array.isArray(verdict.notRun) ? verdict.notRun.map(check) : undefined,
 			...(Array.isArray(verdict.ran) ? { ran: verdict.ran.map(check) } : {}),
@@ -593,11 +586,10 @@ export class RoundComment {
 				quoted.push(oneLine(`    ${label}: ${text}`));
 			}
 		}
-		const unchecked = uncheckedImports(verdict.findings).length;
-		if (unchecked > 0)
+		if (wrongPackages(verdict.findings).length > 0)
 			quoted.push(
 				"",
-				`Not checked: the imports on ${plural(unchecked, "line")} that name a package this change adds, which the round's install lacks. ${uninstalledRule} does not say they are wrong; only the pull request's own CI can. A local run lists each line.`,
+				"The type check ran against the wrong packages: this change alters a lockfile, and the round has the packages of another. So its type errors block nothing by default, and the repository's own CI decides. A local run lists them.",
 			);
 		// Past the limit, the longest detail goes first, and its line says so; fenced cuts whole lines only after that.
 		const budget = maxLength - header.length - 2;

@@ -155,7 +155,6 @@ export {
 	type FetchedDependency,
 	maxLockfileBytes,
 	npmEcosystem,
-	npmLockfilePlaces,
 	parseNpmLockfile,
 	readNpmLockfile,
 	type TreeConfiguration,
@@ -333,7 +332,15 @@ export {
 } from "./models.ts";
 export { resolutionOverrides } from "./overrides.ts";
 export { Owner, type Processes } from "./owner.ts";
-export { analyserConfigNames, isPolicyFile, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
+export {
+	analyserConfigNames,
+	isPolicyFile,
+	lockfileNames,
+	maxPathBytes,
+	melianPaths,
+	pathBytes,
+	userFiles,
+} from "./paths.ts";
 export { matchesGlobs } from "./pattern.ts";
 export {
 	type CatalogModel,
@@ -382,7 +389,7 @@ export {
 	describeKind,
 	describeLineage,
 	describeStoppedShort,
-	packageNotInstalled,
+	otherPackagesRule,
 	Rendering,
 	type TerminalRenderOptions,
 	visibleText,
