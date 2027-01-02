@@ -3880,7 +3880,7 @@ describe("on real git", () => {
 				expect([await open(false), await open(true)]).toEqual([true, false]);
 			});
 
-			// The named limit, by the decision that an edited move can read as an undone change.
+			// The named limit, by the decision that an undone change adds the code nowhere: every line compared was edited.
 			it.each([
 				["a name in it is changed", "items", "rows"],
 				["a letter is changed for one that looks the same", "sum", `s${String.fromCharCode(0x446)}m`],
