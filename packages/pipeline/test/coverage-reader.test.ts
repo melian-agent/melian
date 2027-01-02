@@ -3669,6 +3669,35 @@ describe("on real git", () => {
 			expect(await lookups(60_000)).toEqual({ calls: [], price: true });
 		});
 
+		// A rename leaves the old path as the base has it, as undoing the change does. For a file the change itself added,
+		// that path is then in neither commit, and only git's word that it moved keeps the finding open (issue #1055).
+		describe.each([
+			["the base holds", cart],
+			["the change added", { "src/price.ts": "p1\n" }],
+		])("keeps a finding open when its author renames a file %s", (_, before) => {
+			const edited = h1["src/cart.ts"].replace("cart line 0\n", "cart line 0 edited\n");
+			it.each([
+				["and nothing else", "src/basket.ts", h1["src/cart.ts"], "verifier"],
+				["and edits the cited line", "src/basket.ts", edited, "verifier"],
+				["out of the folder its lens reads", "lib/cart.ts", h1["src/cart.ts"], "undo"],
+			])("%s", async (_, path, text, awaits) => {
+				const repo = baseAndHead(before, h1);
+				repos.push(repo);
+				const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [finding("src/cart.ts")]);
+				gitIn(repo, "rm", "--quiet", "src/cart.ts");
+				commit(repo, { [path]: text });
+				const changeset = await Changeset.resolve(repo, "main...feature");
+				const { findings } = CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), {
+					...lenses(),
+					lenses: (key: string) => (key.startsWith("src/") ? [correctness] : []),
+				});
+				const [lens] = set.records().filter(({ kind }) => kind === "lens");
+				expect(findings).toMatchObject([
+					{ open: named(lens!, finding("src/cart.ts")), awaits, candidate: awaits === "verifier" },
+				]);
+			});
+		});
+
 		// The named limit: git pairs content only into an added file or a rewrite past -B's threshold. Past 50% similarity a
 		// rename reads as a deletion and an addition, the debt stays on the deleted path, and the new file is owed one read.
 		it("leaves the debt on the deleted path when the rewrite passes git's rename threshold", async () => {
