@@ -2,7 +2,7 @@
   "melianMutants": 2,
   "range": {
     "base": "0ceb6f15bf761db641869c4def406811cd7c52d6",
-    "head": "636b73372d17d3bfe51008daa0938ad85904afd0"
+    "head": "ad10d5d72c403859fe79790c88e9238e1150f115"
   },
   "claimsIn": [
     "scripts/round.mjs"
@@ -273,16 +273,27 @@
     },
     {
       "file": "packages/core/src/plan.ts",
-      "line": 916,
-      "column": 4,
-      "endLine": 916,
-      "endColumn": 98,
+      "line": 915,
+      "column": 10,
+      "endLine": 915,
+      "endColumn": 106,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "402f954a7b4f62523e476a9025ae26f0db7be124b3004142fff10816b18e5528"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 915,
+      "column": 11,
+      "endLine": 915,
+      "endColumn": 105,
       "mutatorName": "StringLiteral",
       "replacement": "``",
       "status": "ignored",
       "ignoredBy": "config",
       "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-      "id": "a3eb03cf31fd18a5584c7b1ba39dfb00484e69e90d118a1784a68df7c673499c"
+      "id": "f1deb3e54351c0b46f8408bd5a6c09b5ad9bb36cb3820f538c39497fe0656e06"
     },
     {
       "file": "packages/core/src/render.ts",
@@ -3776,9 +3787,6 @@
       "replacement": "[]",
       "status": "generated",
       "id": "629e3910eafcd2bfc07a08673f561ded1c60f4a92bc13bbe18d9213281ad0bdf",
-      "survivorClasses": [
-        "seeded-default"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -3787,7 +3795,10 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -3864,7 +3875,6 @@
       "replacement": "{}",
       "status": "generated",
       "id": "07e3fd4416ecf7fc20d4de548da49a74fee0662a312acf23ee145c0207990cee",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -3873,7 +3883,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -3885,9 +3896,6 @@
       "replacement": "verdict.telemetry.stages",
       "status": "generated",
       "id": "43c843c15b7ea886c21aa717566bc054341651df20947896d6fdf33e1311f38f",
-      "survivorClasses": [
-        "optional-chain"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -3896,7 +3904,10 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -3908,7 +3919,6 @@
       "replacement": "() => undefined",
       "status": "generated",
       "id": "51614e2225d6cf0ec7097b86a5c28939212148df9b3ce8c4143fa66e4e67e2a2",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -3917,7 +3927,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -3929,9 +3940,6 @@
       "replacement": "stage.fallback",
       "status": "generated",
       "id": "dabd9f0e3ad1cda6f07dca59029b986dfd4b5ab7cf6ede849413321c86ddff42",
-      "survivorClasses": [
-        "optional-chain"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -3940,7 +3948,10 @@
             "reports only failed triage, even with a malformed or missing row"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -3952,7 +3963,6 @@
       "replacement": "stages.every(stage => stage?.name === \"melian.triage\" && stage.outcome === \"failed\")",
       "status": "generated",
       "id": "719e9c022b41eae67d9ed264ce529cd5055564f79584db52f18d416957aa6b34",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -3961,7 +3971,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -3973,7 +3984,6 @@
       "replacement": "() => undefined",
       "status": "generated",
       "id": "a37cbca72bd9c5a8682efd454d8fe8184804e5289a5ab4d34b3188a923a2dc9f",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -3982,7 +3992,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -3994,7 +4005,6 @@
       "replacement": "true",
       "status": "generated",
       "id": "2ad74c2a745d5edf3e6ae634c2ff6556c85700542de59a0421f5f8be081e3c1e",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4003,7 +4013,8 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4015,7 +4026,6 @@
       "replacement": "false",
       "status": "generated",
       "id": "1926ed5797d988544f7e26f6cee6b6de27332515e549d4de0503acc97de34280",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4024,7 +4034,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4036,9 +4047,6 @@
       "replacement": "stage?.name === \"melian.triage\" || stage.outcome === \"failed\"",
       "status": "generated",
       "id": "9de56fe1a9ab02550e8708f16a4d79705efab53809789bdaa305dd1d849b603b",
-      "survivorClasses": [
-        "compound-condition"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4047,7 +4055,10 @@
             "reports only failed triage, even with a malformed or missing row"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4059,7 +4070,6 @@
       "replacement": "true",
       "status": "generated",
       "id": "ab1a54577cd8577654191511b3f46cdb63354d0fe533c545f21c4baf269b538c",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4068,7 +4078,8 @@
             "reports only failed triage, even with a malformed or missing row"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4080,7 +4091,6 @@
       "replacement": "stage?.name !== \"melian.triage\"",
       "status": "generated",
       "id": "a699290febe3eb1bb05c8ac59bf6d5a3cfcf2bf44a377acb3738ea289afb3986",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4089,7 +4099,8 @@
             "reports only failed triage, even with a malformed or missing row"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4101,9 +4112,6 @@
       "replacement": "stage.name",
       "status": "generated",
       "id": "a9201771d12dc0f2de8a2f61ca88289d5aab92b2ca565b18bb00812bbb96eb80",
-      "survivorClasses": [
-        "optional-chain"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4112,7 +4120,10 @@
             "reports only failed triage, even with a malformed or missing row"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4137,7 +4148,6 @@
       "replacement": "true",
       "status": "generated",
       "id": "22d687e6b9a2e434942ba9736d6d01cd1cbe61239d99560afe826793a0866ef6",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4146,7 +4156,8 @@
             "reports only failed triage, even with a malformed or missing row"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4158,7 +4169,6 @@
       "replacement": "stage.outcome !== \"failed\"",
       "status": "generated",
       "id": "d51075c89d01f63a9adf8f50ab705addab4a41f4282b173b1d9dc4969dea4ee5",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4167,7 +4177,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4192,7 +4203,6 @@
       "replacement": "true",
       "status": "generated",
       "id": "6866a1adb57686eda10091fbbc2a29b7a377ebe5f2e41679cdce2918d95f3697",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4201,7 +4211,8 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4213,7 +4224,6 @@
       "replacement": "false",
       "status": "generated",
       "id": "4b2eb2f459e3521593f3acd86a7c455d132163e53725e65ce1a45132b0e6ffc2",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4222,7 +4232,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4234,7 +4245,6 @@
       "replacement": "verdict.triageFailed !== true",
       "status": "generated",
       "id": "d72fd4d45a25b628d6b33500f2c391a7541e34be58a802baf610ca6dc23767c7",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4243,7 +4253,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4255,7 +4266,6 @@
       "replacement": "false",
       "status": "generated",
       "id": "fea71d9149f5e00457a8092262a97e7947784f60f505f31409e9eb9cb75c81d1",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4264,7 +4274,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4289,7 +4300,6 @@
       "replacement": "() => undefined",
       "status": "generated",
       "id": "3ffc4143e36cdaa3b1b236505ca53d93a378ec8183df91beaf6aa2e521d1acc3",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4298,7 +4308,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4323,9 +4334,6 @@
       "replacement": "[\"Stryker was here\"]",
       "status": "generated",
       "id": "64f3c55203f63141e90afa58c888ff0b5ff5abc68e489d85f64d6f10c4ddb054",
-      "survivorClasses": [
-        "seeded-default"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4334,7 +4342,10 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4346,13 +4357,13 @@
       "replacement": "[\"Stryker was here\"]",
       "status": "generated",
       "id": "35f0c491f84b491c36ebca92f494c9f1a4ce2e434c8cb8b6d55664a42b345a62",
-      "survivorClasses": [
-        "seeded-default"
-      ],
       "claim": "equivalent",
       "evidence": {
         "reason": "With no array of choices the extra string has no check or role. The check filter discards it, so the public copy still has no fallbacks."
-      }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4364,7 +4375,6 @@
       "replacement": "{}",
       "status": "generated",
       "id": "47e098da6d4b81a52273ee806fa237e8a5cce70bdcf8fd254efeda81d9a061ec",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4373,7 +4383,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4385,7 +4396,6 @@
       "replacement": "item",
       "status": "generated",
       "id": "1031ff466fb1406ee0b23946bb6940afbcf13c639922dbab01453bef528a7be7",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4394,7 +4404,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4406,7 +4417,6 @@
       "replacement": "true",
       "status": "generated",
       "id": "96c653ca303a561beeedbe32639574efe478f11160933a918dcf759299c45479",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4415,7 +4425,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4427,7 +4438,6 @@
       "replacement": "false",
       "status": "generated",
       "id": "c4b7ff953379f582cf3655dbabbd19d9bc9ccf9fbea2208ee3f05e288e21fc28",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4436,7 +4446,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4448,7 +4459,6 @@
       "replacement": "true",
       "status": "generated",
       "id": "c1680226a2b9834e11809e9660531a014e48d9f466faf52638dc2bf1bf95bf14",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4457,7 +4467,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4469,7 +4480,6 @@
       "replacement": "false",
       "status": "generated",
       "id": "469fb9bffee8819c9f2336e2aeb807caf240e9a379ec7216836a467d68096385",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4478,7 +4488,8 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4490,7 +4501,6 @@
       "replacement": "[\"lens\", \"planner\", \"prober\"].includes(role)",
       "status": "generated",
       "id": "6a11982205b07113c13f142073e1a934c1e4e3402c54e09031ef85bb3acffff8",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4499,7 +4509,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4511,9 +4522,6 @@
       "replacement": "[]",
       "status": "generated",
       "id": "ffdfa8080a5b8ba2c3896c8a0a886b734666dc956eddde1e3a81591e71c30590",
-      "survivorClasses": [
-        "seeded-default"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4522,7 +4530,10 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4573,7 +4584,6 @@
       "replacement": "true",
       "status": "generated",
       "id": "72124b43719790c3c05c050fde3897989c47c5d3fca76e245f983606600f7376",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4582,7 +4592,8 @@
             "groups roles only when the models and cause match"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4594,7 +4605,6 @@
       "replacement": "false",
       "status": "generated",
       "id": "203c55f64dd6e0c70e94979db9e29d5d0cca19a812164d95bbc84422327af7ab",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4603,7 +4613,8 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4615,9 +4626,6 @@
       "replacement": "![\"triage\", \"verifier\"].includes(check) && check !== role",
       "status": "generated",
       "id": "544d8ace96ebf7f88e0eca2e67d793269353b4237ce7b51996d92dcbdea1d8a5",
-      "survivorClasses": [
-        "compound-condition"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4626,7 +4634,10 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4638,7 +4649,6 @@
       "replacement": "[\"triage\", \"verifier\"].includes(check)",
       "status": "generated",
       "id": "4a20ed91a8b4fb334b7f36a9537eabbf4873087a3a3f6c643e1800969c2601b2",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4647,7 +4657,8 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4659,9 +4670,6 @@
       "replacement": "[]",
       "status": "generated",
       "id": "be5516682ece8dd6409300989001d85636cb7a2640b6ba4e773cfd132fb1a6ff",
-      "survivorClasses": [
-        "seeded-default"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4670,7 +4678,10 @@
             "groups roles only when the models and cause match"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4708,7 +4719,6 @@
       "replacement": "false",
       "status": "generated",
       "id": "608d4fe9c7d418383a0fefc7d28dd8d1cd41f362f92872d7e89d381fcc92a4f1",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4717,7 +4727,8 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4729,7 +4740,6 @@
       "replacement": "check === role",
       "status": "generated",
       "id": "1cb6a1b4b121f54449b908113beb76933eca75bfc55e8539a31834969b34a0a1",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4738,7 +4748,8 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4750,7 +4761,6 @@
       "replacement": "fallbackCauses.includes(cause)",
       "status": "generated",
       "id": "4c40ba49c274be1abba64ab61c02f9ad96cd1b22d0527f71f3489022dacc23e5",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4759,7 +4769,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4771,7 +4782,6 @@
       "replacement": "true",
       "status": "generated",
       "id": "101bd23cc9c5fbf3525dcafd793dc90b839089825c8b2780c5b7a4c6aee553e3",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4780,7 +4790,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4792,7 +4803,6 @@
       "replacement": "false",
       "status": "generated",
       "id": "59ee02229e59e57446b96c4588d4c75cd51f4da6d48572eda78596612f039d9d",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4801,7 +4811,8 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4813,7 +4824,6 @@
       "replacement": "true",
       "status": "generated",
       "id": "ae2b21b3873ee3521bbc4660a267f8b54a3b3eecfc0a57e74d08508d74970d1a",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4822,7 +4832,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4834,7 +4845,6 @@
       "replacement": "false",
       "status": "generated",
       "id": "b522fc5e974ac5e8d5305f725c342df0704b0192cc85abc2c8520b99006e3d4a",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4843,7 +4853,8 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4855,9 +4866,6 @@
       "replacement": "!roundModels.has(wanted) && !roundModels.has(finished)",
       "status": "generated",
       "id": "d5de9848159e070a94c9fd5e95316e066b73baf27e0a952b799f493943820e02",
-      "survivorClasses": [
-        "compound-condition"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4866,7 +4874,10 @@
             "rejects every unknown field value on either read and drops walkthroughs"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4878,7 +4889,6 @@
       "replacement": "roundModels.has(wanted)",
       "status": "generated",
       "id": "2e2f347428ef13a19de6da22bff10329e3fd097d6ec567d9027aa90628be3ffd",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4887,7 +4897,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4899,7 +4910,6 @@
       "replacement": "roundModels.has(finished)",
       "status": "generated",
       "id": "5f36cb4651b09e20799e8d28fd01243e8e1c5c237c32832538e132a8ab50a4cf",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4908,7 +4918,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -4920,9 +4931,6 @@
       "replacement": "{}",
       "status": "generated",
       "id": "118e6aff0f65939bdfc88969c8d06b408cc530ecccdce2a557480132164762de",
-      "survivorClasses": [
-        "dropped-value"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4931,7 +4939,10 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4943,9 +4954,6 @@
       "replacement": "{}",
       "status": "generated",
       "id": "0f617aeeef5283467084fff3952fb435ad50dd96e4d8da1385b40d189300cc2f",
-      "survivorClasses": [
-        "dropped-value"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4954,7 +4962,10 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4966,9 +4977,6 @@
       "replacement": "{}",
       "status": "generated",
       "id": "c9efef7a249e2f5836b968652dfbc06dc0f2eef3c0a9da0f8b12fd720f35f381",
-      "survivorClasses": [
-        "dropped-value"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -4977,7 +4985,10 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -4989,9 +5000,6 @@
       "replacement": "{}",
       "status": "generated",
       "id": "4068663a4a2f45a80699dfa8b10a973fe31c58d369ef8a48ab52c6df7f1c1530",
-      "survivorClasses": [
-        "dropped-value"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -5000,7 +5008,10 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -5012,7 +5023,6 @@
       "replacement": "false",
       "status": "generated",
       "id": "113e131b9b7de1dc8fb184b46e1c1afba722e315ce787566e173599d18fc1d66",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -5021,7 +5031,8 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     },
     {
       "file": "scripts/round.mjs",
@@ -5033,9 +5044,6 @@
       "replacement": "verdict.fallbacks && []",
       "status": "generated",
       "id": "fc3ece66a29e3726c61707585d7fc2c430208f76ec0b03cfcbee26ac3cc6f6a8",
-      "survivorClasses": [
-        "compound-condition"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -5044,7 +5052,10 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -5056,9 +5067,6 @@
       "replacement": "[\"Stryker was here\"]",
       "status": "generated",
       "id": "4fa43e09fceab5e67f7d0d6073eec4d468fe243e5256ae0006ae913ad1f702dc",
-      "survivorClasses": [
-        "seeded-default"
-      ],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -5067,7 +5075,10 @@
             "reports only failed triage, even with a malformed or missing row"
           ]
         }
-      }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
     },
     {
       "file": "scripts/round.mjs",
@@ -5079,7 +5090,6 @@
       "replacement": "true",
       "status": "generated",
       "id": "e82378693fafd16f2f22d8c5d2cbd1a952c122f854c28bb6e9fc48efca50a469",
-      "survivorClasses": [],
       "claim": "killed",
       "evidence": {
         "test": {
@@ -5088,10 +5098,11 @@
             "prints a missing login near the verdict, naming only the reviewers that moved"
           ]
         }
-      }
+      },
+      "survivorClasses": []
     }
   ],
-  "total": 398,
+  "total": 399,
   "omitted": 0,
   "unmutated": []
 }
