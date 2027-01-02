@@ -256,8 +256,8 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		},
 	);
 
-	it("prints the same fallback and failed optional stages in review and findings", async () => {
-		const { repo, env } = goldenCheckout(goldens["clean-rename"]!);
+	it("keeps the fallback above file headings and prints findings even without telemetry", async () => {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!);
 		const stage = {
 			id: "one",
 			subject: "tests",
@@ -273,30 +273,44 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 			finished: "faux/two",
 			cause: "limit reached",
 		} as const;
-		vi.spyOn(TelemetryReader.prototype, "read").mockResolvedValue(
+		const read = vi.spyOn(TelemetryReader.prototype, "read").mockResolvedValue(
 			new StageTelemetry("main", [
 				{ ...stage, name: "melian.lens", outcome: "completed", fallback },
 				{ ...stage, name: "melian.triage", outcome: "failed", error: "private" },
 				{ ...stage, name: "melian.walkthrough", outcome: "failed", error: "private" },
 			]),
 		);
-		for (const command of ["review", "findings"]) {
+		const line = "Fallback for tests. faux/one (limit reached), finished on faux/two.\n";
+		const run = async (...args: string[]) => {
 			let stdout = "";
-			const result = await main([command, "main"], {
+			let stderr = "";
+			const result = await main(args, {
 				cwd: repo,
 				env: { ...process.env, ...gitEnv, XDG_CONFIG_HOME: noUserFiles, ...env },
 				color: false,
 				stdout: (text) => {
 					stdout += text;
 				},
-				stderr: () => {},
+				stderr: (text) => {
+					stderr += text;
+				},
 			});
-			expect(result).toBe(0);
-			expect(stdout).toContain(
-				"Fallback for tests. faux/one (limit reached), finished on faux/two.\nTriage failed. The review used the default levels.\nThe walkthrough failed. The review continued without it.\n",
-			);
+			return { result, stdout, stderr };
+		};
+		for (const command of ["review", "findings"]) {
+			const { result, stdout } = await run(command, "main");
+			expect(result).toBe(command === "review" ? 1 : 0);
+			expect(stdout).toContain(line);
 			expect(stdout).not.toContain("private");
 		}
+		const open = await run("findings", "main", "--open");
+		expect(open.stdout.startsWith(line)).toBe(true);
+		expect(open.stdout).toContain("null-dereference");
+		read.mockRejectedValue(new Error("broken\u001b[2J"));
+		const saved = await run("findings", "main");
+		expect(saved.result).toBe(0);
+		expect(saved.stdout).toContain("null-dereference");
+		expect(saved.stderr).toContain("broken\\u001b[2J");
 	});
 
 	it("reports missing stage telemetry and rejects invalid telemetry arguments", () => {

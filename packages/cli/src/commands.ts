@@ -651,8 +651,9 @@ export async function review(
 	}
 }
 
-function withModelLines(review: string, telemetry: StageTelemetry): string {
+function withModelLines(review: string, telemetry: StageTelemetry, open = false): string {
 	const lines = telemetry.modelLines();
+	if (open && lines.length) return `${lines.join("\n")}\n\n${review}`;
 	return lines.length ? review.replace("\n", () => `\n${lines.join("\n")}\n`) : review;
 }
 
@@ -1154,7 +1155,7 @@ export async function findings(
 		else {
 			let text = shown.render(render);
 			try {
-				text = withModelLines(text, await TelemetryReader.open(storage).read(revision));
+				text = withModelLines(text, await TelemetryReader.open(storage).read(revision), options.open);
 			} catch (error) {
 				io.stderr(
 					`melian: Stage timings unavailable: ${visibleText(error instanceof Error ? error.message : String(error))}\n`,
