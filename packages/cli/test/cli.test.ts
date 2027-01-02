@@ -34,6 +34,7 @@ import {
 	type PrepareRecord,
 	ReviewHarness,
 	type Stage,
+	StageTelemetry,
 	TelemetryReader,
 	type Untimed,
 	withheld,
@@ -254,6 +255,50 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 			expect(stderr).not.toContain("\u001b");
 		},
 	);
+
+	it("prints the same fallback and failed optional stages in review and findings", async () => {
+		const { repo, env } = goldenCheckout(goldens["clean-rename"]!);
+		const stage = {
+			id: "one",
+			subject: "tests",
+			task: 1,
+			timing: "unavailable",
+			reused: false,
+			resumed: false,
+		} as const;
+		const fallback = {
+			check: "lens.tests",
+			role: "lens",
+			tier: "heavy",
+			wanted: "faux/one",
+			finished: "faux/two",
+			cause: "limit reached",
+		} as const;
+		vi.spyOn(TelemetryReader.prototype, "read").mockResolvedValue(
+			new StageTelemetry("main", [
+				{ ...stage, name: "melian.lens", outcome: "completed", fallback },
+				{ ...stage, name: "melian.triage", outcome: "failed", error: "private" },
+				{ ...stage, name: "melian.walkthrough", outcome: "failed", error: "private" },
+			]),
+		);
+		for (const command of ["review", "findings"]) {
+			let stdout = "";
+			const result = await main([command, "main"], {
+				cwd: repo,
+				env: { ...process.env, ...gitEnv, XDG_CONFIG_HOME: noUserFiles, ...env },
+				color: false,
+				stdout: (text) => {
+					stdout += text;
+				},
+				stderr: () => {},
+			});
+			expect(result).toBe(0);
+			expect(stdout).toContain(
+				"Heavy fallback for tests. faux/one (limit reached), finished on faux/two.\nTriage failed. The review used the default levels.\nThe walkthrough failed. The review continued without it.\n",
+			);
+			expect(stdout).not.toContain("private");
+		}
+	});
 
 	it("reports missing stage telemetry and rejects invalid telemetry arguments", () => {
 		const { repo, env } = goldenCheckout(goldens["clean-rename"]!);

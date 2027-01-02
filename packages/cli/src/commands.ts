@@ -607,12 +607,15 @@ export async function review(
 		io.stdout(
 			options.json
 				? `${JSON.stringify({ ...JSON.parse(verdict.renderJson()), ...warnings, telemetry: timings.report() }, null, 2)}\n`
-				: outcome.render(
-						io.color,
-						await terminalEmoji(io, repoRoot),
-						lenses,
-						{ config: loaded, paths },
-						options.notes,
+				: withModelLines(
+						outcome.render(
+							io.color,
+							await terminalEmoji(io, repoRoot),
+							lenses,
+							{ config: loaded, paths },
+							options.notes,
+						),
+						timings,
 					),
 		);
 		return outcome.exitCode();
@@ -646,6 +649,11 @@ export async function review(
 		await own?.close();
 		await reviewHarness.close(context);
 	}
+}
+
+function withModelLines(review: string, telemetry: StageTelemetry): string {
+	const lines = telemetry.modelLines();
+	return lines.length ? review.replace("\n", () => `\n${lines.join("\n")}\n`) : review;
 }
 
 // The spans end where the record is stored, just before the verdict prints, so the record covers the whole review.
@@ -1110,7 +1118,8 @@ export async function findings(
 			await storage.close(context);
 		}
 	}
-	const reviewHarness = await openReviewHarness(await openStorage(path), idleModels(io.env));
+	const storage = await openStorage(path);
+	const reviewHarness = await openReviewHarness(storage, idleModels(io.env));
 	const { harness } = reviewHarness;
 	try {
 		const root = (await harness.root(context)).id;
@@ -1140,12 +1149,19 @@ export async function findings(
 			notes: options.notes,
 			target: argument,
 		});
-		if (!options.open) {
-			io.stdout(options.json ? verdict.renderJson() : verdict.render(render) + verdict.agentPrompt(argument));
-			return 0;
+		const shown = options.open ? FindingsLog.of(verdict.attention()) : verdict;
+		if (options.json) io.stdout(shown.renderJson());
+		else {
+			let text = shown.render(render);
+			try {
+				text = withModelLines(text, await TelemetryReader.open(storage).read(revision));
+			} catch (error) {
+				io.stderr(
+					`melian: Stage timings unavailable: ${visibleText(error instanceof Error ? error.message : String(error))}\n`,
+				);
+			}
+			io.stdout(text + verdict.agentPrompt(argument));
 		}
-		const open = FindingsLog.of(verdict.attention());
-		io.stdout(options.json ? open.renderJson() : open.render(render) + verdict.agentPrompt(argument));
 		return 0;
 	} finally {
 		await reviewHarness.close(context);
