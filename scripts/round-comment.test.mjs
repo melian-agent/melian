@@ -539,20 +539,29 @@ describe("RoundComment", () => {
 		expect(body).toContain("... 1 more lines; a local run shows them all.");
 	});
 
-	it("keeps why a round counts for nothing within the limit, however long what was decided is", () => {
+	it("lists what waits in at most half a comment, and past that says what lists it", () => {
 		const path = join(directory(), "status.json");
-		const body = (length) => {
+		const body = (length, exitCode = "2") => {
 			const owed = ["a".repeat(length)];
 			writeFileSync(path, JSON.stringify({ state: "error", description: "Not reviewed", owed }));
-			return read({ decided: path, exitCode: "1" }).body();
+			return read({ decided: path, exitCode }).body();
 		};
-		const room = 100 + maxLength - body(100).length;
-		expect(body(room)).toHaveLength(maxLength);
-		expect(body(room)).toContain("Decided: error. Not reviewed\n");
-		const cut = body(room + 1);
-		expect(cut).not.toContain("Decided:");
-		expect(cut).toContain("Verdict: not reviewed\n");
-		expect(cut).toContain("melian exited 1, which does not match");
+		const listed = (text) => text.split("\n").findIndex((line) => line === "This round alone:");
+		const many = Array.from({ length: 4_000 }, (_, index) => index.toString(16).padStart(16, "0"));
+		const said = "What still waits is too long to list here. A local run of melian coverage lists it.\n";
+		const fits = body(maxLength / 2 - 200);
+		expect(fits).toContain("  aaaa");
+		expect(fits).not.toContain(said);
+		for (const exitCode of ["1", "2"]) {
+			const cut = body(maxLength / 2, exitCode);
+			expect(cut).toContain(`Decided: error. Not reviewed\n${said}`);
+			expect(listed(cut)).toBeGreaterThan(0);
+			expect(cut).toContain("Verdict: ");
+		}
+		writeFileSync(path, JSON.stringify({ state: "error", description: "Not reviewed", waits: many }));
+		const waits = read({ decided: path }).body();
+		expect(waits).toContain(said);
+		expect(waits).toContain("Verdict: ");
 	});
 
 	it("keeps a comment within its limit when a finding holds a run of backticks longer than the limit allows", () => {

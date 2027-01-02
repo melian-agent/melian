@@ -1059,6 +1059,24 @@ describe("recording a dismissal", () => {
 			await expect(dismissAll(harness, ids)).rejects.toMatchObject({ code: "adjudicationFailed" });
 		});
 
+		it("refuses every one of several a verifier refuted, and writes nothing", async () => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const key = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[key]!;
+				stored.refuted = JSON.parse(JSON.stringify(Object.values(stored.findings).flat()));
+			}, context);
+			const write = vi.fn(async () => {});
+
+			await expect(dismissAll(harness, ids, { write })).rejects.toMatchObject({
+				code: "noneDismissed",
+				refusals: ids.map((finding) => ({ code: "refutedFinding", finding })),
+			});
+
+			expect(write).not.toHaveBeenCalled();
+		});
+
 		it("names the finding and the version in each refusal of one a verifier refuted", async () => {
 			const { harness, ids } = await two();
 			const root = await harness.root(context);

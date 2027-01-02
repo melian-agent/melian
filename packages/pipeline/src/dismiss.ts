@@ -314,10 +314,15 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 		// dismissing the speaker leaves it live.
 		const siteOf = (report: string) => siteAt(findings, report, revision, previous.producers);
 		const ours = (report: string) => sightingsOf(findings, revision, report, counts).length > 0;
+		// Planted text merged into another finding is answered by its own ID alone, as in a store.
+		const planted = (report: string) =>
+			sightingsOf(findings, revision, report, counts).some((each) => Finding.from(each).injectionAttempt());
 		const answered = held.map(({ id, defect, answers }) => {
 			const site = siteOf(defect.speaker.id);
 			// Only a static or guardrail report lacks a site, and one never has members: it merges by neither pass.
-			const apart = new Set(defect.members.filter((other) => siteOf(other.id) !== site).map((other) => other.id));
+			const apart = new Set(
+				defect.members.map((other) => other.id).filter((other) => siteOf(other) !== site || planted(other)),
+			);
 			// The finding as the verdict shows it: its own report and every report the snippet pass merged into it, so
 			// dismissing one defect never leaves another check's report of the same code live, unless the caller asked for
 			// the one report alone.

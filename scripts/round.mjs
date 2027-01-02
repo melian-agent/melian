@@ -241,11 +241,13 @@ function decidedLines(text, head) {
 					...owed.slice(0, maxOwed).map((each) => oneLine(`  ${each}`)),
 					...(owed.length > maxOwed ? [`  and ${owed.length - maxOwed} more`] : []),
 				];
+	// Half a comment at most, so what this round found always follows.
+	const waiting = [...person, ...left];
+	const fits = fenced(waiting).length <= maxLength / 2;
 	return [
 		oneLine(`Decided: ${status.state}. ${status.description}`),
 		...files,
-		...person,
-		...left,
+		...(fits ? waiting : ["What still waits is too long to list here. A local run of melian coverage lists it."]),
 		"",
 		"This round alone:",
 	];
@@ -605,16 +607,13 @@ export class RoundComment {
 		}
 		const verdict = this.verdict;
 		const decided = this.decided ?? [];
-		const budget = maxLength - header.length - 2;
 		const problem =
 			verdictProblem(verdict) ??
 			(exitFor(verdict) === this.exitCode
 				? undefined
 				: `melian exited ${exit}, which does not match a verdict that reads ${statuses[verdict.status]}${verdict.blocking ? ", blocking" : ""}`);
 		if (problem !== undefined) {
-			const why = ["Verdict: not reviewed", ...spent, "", `${problem}; a local run of melian review says why.`];
-			const whole = fenced([...decided, ...why]);
-			return `${header}\n\n${whole.length <= budget ? whole : fenced(why)}`;
+			return `${header}\n\n${fenced([...decided, "Verdict: not reviewed", ...spent, "", `${problem}; a local run of melian review says why.`])}`;
 		}
 		const checks = [...(verdict.ran ?? []), ...verdict.notRun];
 		const caveats = new Set(checks.flatMap((check) => check.caveats ?? []));
@@ -663,6 +662,7 @@ export class RoundComment {
 			}
 		}
 		// Past the limit, the longest detail goes first, and its line says so; fenced cuts whole lines only after that.
+		const budget = maxLength - header.length - 2;
 		for (const { at, label } of cuttable.sort((a, b) => quoted[b.at].length - quoted[a.at].length)) {
 			if (fenced(quoted).length <= budget) break;
 			quoted[at] = `    ${label}: cut to fit the comment's limit; a local run shows it.`;

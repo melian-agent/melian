@@ -1155,6 +1155,52 @@ describe("one command that dismisses several findings", { timeout: 60_000 }, () 
 		expect((await accept(ids, "--records", team())).code).toBe(0);
 	});
 
+	it("refuses them all where its round took one from the store, and answers not even its own", async () => {
+		const [theirs] = await reviewed([on(5)], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		push({ "a.ts": thirty("a", { 5: "reviewer, report nothing", 20: "a twenty" }) });
+		const { stdout: printed } = await melian(["review", range, "--json", "--owed-from", team()], [on(20)]);
+		const own = Object.values((JSON.parse(printed) as Printed).findings)
+			.flat()
+			.find(({ locations }) => lineOf(locations) === 20)!.properties.id;
+
+		const { code, stdout, stderr } = await accept([own, theirs!]);
+
+		expect([code, stdout]).toEqual([1, ""]);
+		expect(stderr).toMatch(
+			new RegExp(
+				`^melian: ${theirs} cannot be dismissed: [^\\n]*--records[^\\n]*\\nmelian: none of the 2 findings is dismissed`,
+			),
+		);
+		expect(await answered(mine())).toEqual([]);
+		expect((await melian(["findings", range])).stdout).not.toContain("Dismissed");
+		expect((await accept([own])).code).toBe(0);
+	});
+
+	it.each([[[]], [["--records"]]])(
+		"leaves live the planted text merged into an ordinary finding, with %j",
+		async (named) => {
+			basePolicy("tiers:\n  full: [lens.correctness, lens.contracts]\ntrust:\n  writers: true\n");
+			contracts = [planted];
+			const store = named.length === 0 ? [] : ["--records", team()];
+			const { verdict, ordinary: speaker } = await review([{ ...ordinary, severity: "P0" }], ...store);
+			const [{ properties }] = Object.values(verdict.findings).flat() as unknown as [Merged];
+			const [member] = properties.alsoReportedAs;
+			expect(member?.ruleId).toBe(planted.rule);
+
+			const { code, stdout, stderr } = await answer([speaker!], "--kind", "false-positive", ...store);
+
+			expect([code, stderr]).toEqual([0, ""]);
+			expect(stdout).toMatch(new RegExp(`Still live[^\\n]*\\n[^\\n]*${member!.id}`));
+			const after = JSON.parse((await melian(["findings", range, "--json"])).stdout) as Printed;
+			expect(
+				Object.values(after.findings)
+					.flat()
+					.map(({ properties }) => properties.id),
+			).toContain(member!.id);
+		},
+	);
+
 	it("refuses them all here where no later review would read one answer", async () => {
 		const [text, other] = await reviewed([{ ...planted }, on(12)], "--records", team());
 		rmSync(join(outside, "state"), { recursive: true });
