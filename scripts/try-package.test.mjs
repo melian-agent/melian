@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -65,7 +65,8 @@ const attempt = async (changed = {}, files = {}, scratch = "scratch") => {
 	execFileSync("tar", ["czf", tarball, "-C", source, "package"]);
 	const registry = `http://127.0.0.1:${server.address().port}/`;
 	const env = {
-		...process.env,
+		// npm hands its own settings to what it starts, so a gate run through it could turn scripts off for the script.
+		...Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^npm_/i.test(name))),
 		TMPDIR: join(directory, scratch),
 		npm_config_registry: registry,
 		npm_config_cache: join(directory, "cache"),
@@ -109,6 +110,15 @@ describe("try-package.sh", { timeout: 60_000 }, () => {
 			expect(code).toBe(1);
 		},
 	);
+
+	it.each(["in the project", "for the machine"])("runs no script of the package it installs %s", async (where) => {
+		const ran = join(directory, "ran");
+		const here = where === "in the project" ? "project" : "global";
+		const postinstall = `node -e "if (process.cwd().includes('/${here}/')) fs.writeFileSync('${ran}', '')"`;
+		const manifest = { name: "melian", version: "1.2.3", bin: { melian: "bin/melian.js" }, scripts: { postinstall } };
+		expect((await attempt({}, { "package.json": JSON.stringify(manifest) })).code).toBe(0);
+		expect(existsSync(ran)).toBe(false);
+	});
 
 	// npm once left every package nested in a global one as an empty folder, where an install in a project was whole.
 	it("runs the command installed for the whole machine, and not the project's", async () => {

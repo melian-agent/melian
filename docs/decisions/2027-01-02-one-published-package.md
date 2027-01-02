@@ -16,7 +16,7 @@ The command needs five other packages of this repository. Published apart, they 
 
 **Its manifest names everything they need,** at the exact versions this repository uses. That covers sandbox-runtime's four packages, with zod 4 where it asks for zod 3. So npm installs those, and its audit sees them. Nothing in sandbox-runtime changes. Packing fails when two packages inside ask for two versions of one package.
 
-**It is packed from a fresh copy of the commit,** installed from the lockfile, where npm checks each package's hash. Nothing else a checkout holds can get in: a change in no commit, what an older build left, or a file in its `node_modules`. The commit is written in the package, as npm's own `gitHead`. Git then compares the package with what went in, and allows one difference, its own `package.json`, which must be exactly as the script wrote it.
+**It is packed from a fresh copy of the commit,** installed from the lockfile, where npm checks each package's hash. Nothing else a checkout holds can get in: a change in no commit, what an older build left, or a file in its `node_modules`. Packing refuses a commit that holds a link, whose target could be any file on the machine. The commit is written in the package, as npm's own `gitHead`. Git then compares the package with what went in, and allows one difference, its own `package.json`, which must be exactly as the script wrote it.
 
 **The version is given to the pack,** `--version 0.1.0-next.20270103.1`. The repository keeps `0.0.0`, so a daily release needs no commit.
 

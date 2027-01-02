@@ -317,13 +317,16 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 		refuses("EBADENGINE");
 	});
 
-	it("refuses a licence that is a link, whose target could be any file", () => {
-		put(join(directory, "secret"), "token");
-		rmSync(join(root, "LICENSE"));
-		symlinkSync(join(directory, "secret"), join(root, "LICENSE"));
-		commit();
-		refuses("the package differs from what went in:\nD\tgiven/package/LICENSE\nM\tgiven/package/package.json\n");
-	});
+	it.each(["LICENSE", "tools.yaml", ".npmrc", "packages/core/link"])(
+		"refuses a commit in which %s is a link, whose target could be any file",
+		(name) => {
+			put(join(directory, "secret"), "token=1");
+			rmSync(join(root, name), { force: true });
+			symlinkSync(join(directory, "secret"), join(root, name));
+			commit();
+			refuses(`the commit holds a link, whose target could be any file: ${name}`);
+		},
+	);
 
 	it.each([
 		["as a peer alone", { peerDependencies: { zod: "^3.25.0" }, dependencies: { commander: "^12.1.0" } }],
@@ -369,6 +372,22 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 		packsChanged(change);
 		refuses(`the package differs from what went in:\n${lines}\n`);
 	});
+
+	it.each(["the system's settings", "a repository around the temporary folder"])(
+		"sees a changed line ending whatever git reads in %s",
+		(place) => {
+			const settings = "[core]\n\tautocrlf = true\n";
+			packsChanged(`printf '#!/bin/sh\\r\\n' > ${helper}`);
+			if (place === "the system's settings") {
+				put(join(directory, "system"), settings);
+				program("git", (real) => `GIT_CONFIG_SYSTEM='${directory}/system' exec '${real}' "$@"`);
+			} else {
+				execFileSync("git", ["init", "-q", directory]);
+				put(join(directory, ".git/config"), settings);
+			}
+			refuses(`M\tgiven/package/${helper}\n${own}`);
+		},
+	);
 
 	it("packs when npm's copy is the same", () => {
 		packsChanged("true");

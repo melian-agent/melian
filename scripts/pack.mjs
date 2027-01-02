@@ -55,6 +55,11 @@ function checkOut() {
 	run("git", ["init", "--quiet"]);
 	run("git", ["fetch", "--quiet", "--depth=1", "--no-tags", checkout, "HEAD"]);
 	run("git", ["checkout", "--quiet", "--detach", "FETCH_HEAD"]);
+	const link = run("git", ["ls-files", "--stage", "-z"])
+		.split("\0")
+		.find((entry) => entry.startsWith("120000"));
+	if (link !== undefined)
+		throw new Error(`the commit holds a link, whose target could be any file: ${link.split("\t")[1]}`);
 	run("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"]);
 	return run("git", ["rev-parse", "HEAD"]).trim();
 }
@@ -101,8 +106,7 @@ function sandboxRuntime() {
 function assemble([{ manifest: own, path }, ...inside], commit) {
 	const given = join(scratch, "given/package");
 	cpSync(path, given, { recursive: true });
-	// A link is copied as a link, which npm leaves out and the comparison below then refuses.
-	cpSync(join(root, "LICENSE"), join(given, "LICENSE"));
+	copyFileSync(join(root, "LICENSE"), join(given, "LICENSE"));
 	for (const { manifest, path } of inside)
 		cpSync(path, join(given, "dist/node_modules", manifest.name), {
 			recursive: true,
