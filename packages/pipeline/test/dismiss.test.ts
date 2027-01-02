@@ -1073,6 +1073,23 @@ describe("recording a dismissal", () => {
 			expect(verdict.counted().map(({ properties }) => properties.id)).toEqual([id]);
 		});
 
+		it("dismisses a report of this review that its verdict does not show, where a store answers it", async () => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const key = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[key]!;
+				for (const [name, each] of Object.entries(stored.findings))
+					(stored.findings as Record<string, typeof each>)[name] = each.filter(
+						({ properties }) => properties.id !== ids[1],
+					);
+			}, context);
+
+			const { verdict } = await dismissAll(harness, [], { findings: [{ id: ids[0]!, answers: ids }] });
+
+			expect(verdict.dismissed.map(({ properties }) => properties.id).sort()).toEqual(ids.toSorted());
+		});
+
 		it.each([
 			["neither", []],
 			["one of two", [0]],

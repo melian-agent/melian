@@ -997,8 +997,13 @@ describe("one command that dismisses several findings", { timeout: 60_000 }, () 
 		const ids = await reviewed([on(5), on(12), on(20)], "--records", team());
 		const add = vi.spyOn(DirectoryRecordStore.prototype, "add");
 		const read = vi.spyOn(OwedAnswer, "read");
+		const here = vi.spyOn(pipeline, "recordDismissals");
 
 		const { code, stdout } = await accept(ids, "--records", team());
+
+		expect(here.mock.calls.map(([{ findings }]) => findings)).toEqual([
+			ids.map((id) => ({ id, answers: [id], elsewhere: true })),
+		]);
 
 		expect(code).toBe(0);
 		expect(stdout.match(/^Dismissed .*$/gm)?.map((line) => line.match(/\((\w{16})\)/)![1])).toEqual(ids);
@@ -1056,6 +1061,61 @@ describe("one command that dismisses several findings", { timeout: 60_000 }, () 
 		expect(stdout.match(/already holds this dismissal/g)).toHaveLength(1);
 		expect((await answered(join(outside, "team"))).sort()).toEqual(ids.toSorted());
 		expect(await status()).toBe("passed");
+	});
+
+	it("answers in this machine's review alone where it keeps no records", async () => {
+		const ids = await reviewed([on(5), on(12)]);
+		rmSync(mine(), { recursive: true });
+		const by = "Melian Test <test@melian.invalid>";
+		const last = [
+			"Verdict now: passed.",
+			"The dismissal is not shared, so it counts on this machine alone. Dismiss it again with --records to share it.",
+			"",
+		];
+		const lines = (said: string, was: string[] = []) =>
+			ids.flatMap((id, at) => [`${said} wrong-result in a.ts line ${[5, 12][at]} (${id}) as ${by}.`, ...was]);
+
+		expect((await accept(ids)).stdout.split("\n")).toEqual([...lines("Dismissed"), ...last]);
+
+		const again = (await answer(ids, "--kind", "false-positive")).stdout.split("\n");
+		expect(again).toEqual([
+			...lines("Updated the dismissal of", [`It was dismissed by ${by}: I read them.`]),
+			...last,
+		]);
+	});
+
+	it("names each finding only this machine's records hold, and the one its review does", async () => {
+		const other = { ...planted, line: 9, evidence: [{ file: "a.ts", line: 9, role: "cause" }] };
+		const texts = await reviewed([planted, other]);
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+		const [held] = await reviewed([on(12)]);
+
+		const { code, stdout } = await answer([...texts, held!], "--kind", "false-positive");
+
+		expect(code).toBe(0);
+		expect(stdout).toContain(
+			`This machine's review does not hold ${texts.join(", ")}. The next review that reads this machine's records counts their dismissals.\nVerdict now: passed.\n`,
+		);
+	});
+
+	it("says why its review refuses each, in the review's own words where it reports the finding", async () => {
+		const ids = await reviewed([on(5), on(12)]);
+		const at = { revision: "", finding: ids[1]! };
+		const refusals = [new pipeline.DismissError("refutedFinding", "a verifier refuted it", at)];
+		vi.spyOn(pipeline, "recordDismissals").mockRejectedValue(
+			new pipeline.DismissError("noneDismissed", "Raw.", { ...at, refusals }),
+		);
+
+		expect((await accept(ids)).stderr).toBe(
+			`melian: ${ids[1]} cannot be dismissed: a verifier refuted it\nmelian: none of the 2 findings is dismissed, since 1 cannot be\n`,
+		);
+	});
+
+	it("says once why no finding could be looked up", async () => {
+		const ids = await reviewed([on(5), on(12)], "--records", team());
+		vi.spyOn(pipeline.StoreFindings.prototype, "dismiss").mockRejectedValue(new Error("git failed"));
+
+		expect((await accept(ids, "--records", team())).stderr).toBe("melian: git failed\n");
 	});
 
 	it("counts a finding named twice once", async () => {

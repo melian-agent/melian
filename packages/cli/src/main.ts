@@ -568,8 +568,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					...(values.plan === undefined ? {} : { plan: values.plan }),
 				});
 			case "dismiss": {
-				const [target, ...named] = rest;
-				if (target === undefined || named.length === 0)
+				const [target = "", ...named] = rest;
+				if (named.length === 0)
 					throw new UsageError("dismiss takes a range or pull request and one finding ID or more");
 				for (const id of named)
 					if (!/^[0-9a-f]{16}$/.test(id))

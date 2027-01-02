@@ -1886,6 +1886,11 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 			"is not a finding ID",
 		],
 		[
+			"an ID too long",
+			["dismiss", "main", "0123456789abcdef0", "--kind", "false-positive", "--reason", reason],
+			"0123456789abcdef0 is not a finding ID",
+		],
+		[
 			"a malformed ID after a good one",
 			["dismiss", "main", "0123456789abcdef", "null-dereference", "--kind", "false-positive", "--reason", reason],
 			"null-dereference is not a finding ID",
