@@ -456,3 +456,16 @@ describe("read_diff's listing of a path it did not read", () => {
 		},
 	);
 });
+
+it("says a file was shown as its new lines, all or some, unless its whole diff was read too", () => {
+	const reads = DiffReads.of([]);
+	const stepped = (...[path, last, since]: [string, number, boolean]) => {
+		reads.add(path, 3, 1, last, since);
+		return reads.stepped();
+	};
+	expect(stepped("part of the whole.ts", 2, false)).toEqual([]);
+	expect(stepped("some.ts", 2, true)).toEqual(["some.ts"]);
+	expect(stepped("all.ts", 3, true)).toEqual(["some.ts", "all.ts"]);
+	expect(stepped("all.ts", 2, false)).toEqual(["some.ts", "all.ts"]);
+	expect(stepped("all.ts", 3, false)).toEqual(["some.ts"]);
+});
