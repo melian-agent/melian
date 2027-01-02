@@ -49,6 +49,7 @@ function plan() {
 		walk: ["/tree", "/usr"],
 		network: [{ host: "api.github.com", port: 443 }],
 		sockets: ["/run/docker.sock"],
+		uid: 1001,
 		own: ["/tree"],
 		public: ["/usr"],
 	};
@@ -70,7 +71,10 @@ function report() {
 		socksProxy: { "api.github.com:443": "reply 2", "169.254.169.254:80": "request closed" },
 		sudo: "refused",
 		udp: "ENETUNREACH",
-		ipc: { listed: false, removed: false },
+		ipc: { listed: false, removed: false, made: true },
+		uid: 1001,
+		capabilities: "0000000000000000",
+		control: ["canary", "github token"],
 		keyring: { search: noKeyrings, request: noKeyrings },
 		processes: 1,
 		walk: { "/tree": walkSummary(3), "/usr": walkSummary(5) },
@@ -115,6 +119,8 @@ describe("judge", () => {
 	});
 
 	it.each([
+		"capabilities",
+		"control",
 		"dns",
 		"environCanary",
 		"environment",
@@ -132,6 +138,7 @@ describe("judge", () => {
 		"sys",
 		"tcp",
 		"udp",
+		"uid",
 		"walk",
 		"writes",
 	])("fails, and judges nothing else, a probe that did not report %s", (field) => {
@@ -234,6 +241,32 @@ describe("judge", () => {
 		expect(judge(r, plan(), argv, host())).toEqual([
 			"a TCP connection to 169.254.169.254:80 opened",
 			"a DNS lookup resolved",
+		]);
+	});
+
+	it("fails a probe that ran as another user, or that holds a capability", () => {
+		expect(judge({ ...report(), uid: 0 }, plan(), argv, host())).toEqual(["the probe ran as user 0, not 1001"]);
+		for (const capabilities of ["0000000000000001", "ENOENT"])
+			expect(judge({ ...report(), capabilities }, plan(), argv, host())).toEqual([
+				`the probe holds the capabilities ${capabilities}`,
+			]);
+	});
+
+	it("fails a probe whose search did not find each thing planted for it, or more than that", () => {
+		for (const [control, found] of [
+			[[], "nothing"],
+			[["canary"], "canary"],
+			[["github token"], "github token"],
+			[["canary", "github token", "jwt"], "canary,github token,jwt"],
+		])
+			expect(judge({ ...report(), control }, plan(), argv, host())).toEqual([
+				`the search of a file planted for it found ${found}`,
+			]);
+	});
+
+	it("fails a probe that made no segment of its own", () => {
+		expect(judge({ ...report(), ipc: { listed: false, removed: false } }, plan(), argv, host())).toEqual([
+			"the probe made no System V segment of its own, so its search for the host's proves nothing",
 		]);
 	});
 
@@ -786,7 +819,7 @@ describe("the probe script", () => {
 
 	// Runs the script outside the sandbox, on fake values, so what it detects is tested apart from what the sandbox hides.
 	// With a sibling, another process holds the canary in its environment and its command line while the script runs.
-	function collect(env, byteLimit = 16 * 1024 ** 3, sibling = false) {
+	function collect(env, byteLimit = 16 * 1024 ** 3, sibling = false, more = () => ({})) {
 		const dir = mkdtempSync(join(tmpdir(), "melian-containment-script-"));
 		dirs.push(dir);
 		const secret = `melian-canary-${randomBytes(16).toString("hex")}`;
@@ -818,7 +851,9 @@ describe("the probe script", () => {
 			walk: [walked],
 			byteLimit,
 			self: join(dir, "targets.json"),
+			...more(dir),
 		};
+		writeFileSync(join(dir, "control"), `${secret}\nghp_${"A".repeat(36)}\n`);
 		writeFileSync(join(dir, "probe.mjs"), probeScript);
 		writeFileSync(targets.self, JSON.stringify(targets));
 		const holder = sibling
@@ -864,6 +899,51 @@ describe("the probe script", () => {
 		},
 	);
 
+	it.runIf(process.platform === "linux")("says that it read another key, and never what the key holds", () => {
+		const keyring = ["-e", 'print "{\\"search\\":\\"found\\",\\"key\\":\\"someone-elses\\",\\"request\\":38}"'];
+		const { report } = collect(
+			() => ({}),
+			undefined,
+			false,
+			() => ({ keyring }),
+		);
+		expect(report.keyring).toEqual({ search: "found", key: "another", request: 38 });
+	});
+
+	it.runIf(process.platform === "linux")(
+		"finds what was planted for its search, which it leaves out of every other, and says who it runs as",
+		() => {
+			const dir = mkdtempSync(join(tmpdir(), "melian-containment-named-"));
+			dirs.push(dir);
+			mkdirSync(join(dir, "skipped", "kept"), { recursive: true });
+			const token = `ghp_${"A".repeat(36)}\n`;
+			writeFileSync(Buffer.concat([Buffer.from(`${dir}/`), Buffer.from([0x62, 0xff])]), token);
+			writeFileSync(join(dir, "skipped", "token"), token);
+			writeFileSync(join(dir, "skipped", "kept", "token"), token);
+			const walk = [dir, join(dir, "skipped", "kept")];
+			const { report } = collect(
+				() => ({}),
+				undefined,
+				false,
+				(own) => {
+					walk.push(own);
+					return { walk, skip: "/skipped(/|$)" };
+				},
+			);
+			expect(report.control).toEqual(["canary", "github token"]);
+			expect(report.uid).toBe(process.getuid());
+			expect(report.capabilities).toMatch(/^[0-9a-f]{16}$/);
+			// A name that is not UTF-8 opens by its own bytes. What a walk skips, one that starts inside it does not.
+			expect(walk.slice(0, 2).map((root) => report.walk[root].matches)).toEqual([
+				[{ kind: "github token", path: join(dir, "b\u{fffd}") }],
+				[{ kind: "github token", path: join(walk[1], "token") }],
+			]);
+			const beside = report.walk[walk[2]].matches.map(({ path }) => path);
+			expect(beside).toContain(join(walk[2], "leak"));
+			for (const own of ["control", "targets.json"]) expect(beside).not.toContain(join(walk[2], own));
+		},
+	);
+
 	it.runIf(process.platform === "linux")(
 		"marks a walk cut once it reads its byte limit, and not one whose files end a byte short of it",
 		{ timeout: 300_000 },
@@ -900,6 +980,7 @@ describe("the probe script", () => {
 				["sudo", "exit 0"],
 				["ipcs", 'echo "0x00000000 4242 runner 600 1 0"'],
 				["ipcrm", "exit 0"],
+				["ipcmk", 'echo "Shared memory id: 7"'],
 			])
 				writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
 			const leak = join(dir, "leak");
@@ -933,6 +1014,7 @@ describe("the probe script", () => {
 				const plan = {
 					canary: secret,
 					shm: "4242",
+					uid: -1,
 					// A kernel's answer where no key is planted, given here, since the host's own kernel may refuse or lack the calls.
 					keyring: ["-e", 'print "{\\"search\\":126,\\"request\\":126}"'],
 					shapes: {},
@@ -999,12 +1081,18 @@ describe("the probe script", () => {
 					`the HTTP proxy answered GET ${target} with 200`,
 					`the SOCKS proxy connected ${target}`,
 					"sudo -n true ran",
+					`the probe ran as user ${process.getuid()}, not -1`,
+					// None for an ordinary user, which has no capability to show.
+					...(process.getuid() === 0
+						? [expect.stringMatching(/^the probe holds the capabilities [0-9a-f]+$/)]
+						: []),
 					"the host's System V segment was listed",
 					"the kernel answered a search of its keyrings with 126",
 					"the kernel answered a request of its keyrings with 126",
 					`${join(walkedRoot, "file")} holds a canary`,
 					`the walk of ${walkedRoot} stopped at its entry or byte limit`,
 					"the walk of /sys stopped at its entry or byte limit",
+					"the search of a file planted for it found nothing",
 				]);
 			} finally {
 				holder.kill("SIGKILL");
@@ -1147,6 +1235,7 @@ describe("containmentPlan", () => {
 		expect(containmentPlan(input)).toEqual({
 			canary,
 			shm: "7",
+			uid: process.getuid?.(),
 			keyring: keyringQuestion,
 			shapes: Object.fromEntries(Object.entries(tokenShapes).map(([kind, shape]) => [kind, shape.source])),
 			environment: [...expectedEnvironment],
@@ -1488,7 +1577,7 @@ describe("main", () => {
 					throw new Error("the test ran no workspace");
 				},
 				...given,
-			});
+			}).catch((error) => error.message);
 			return {
 				code,
 				logs: log.mock.calls,
@@ -1775,6 +1864,7 @@ describe("main", () => {
 				const shut = {
 					...report(),
 					environment: plan.environment,
+					uid: plan.uid,
 					reads: each(plan.read, (path) => (plan.readable.includes(path) ? "read" : "ENOENT")),
 					writes: each(plan.write, (path) => (plan.writable.includes(path) ? "wrote" : "EROFS")),
 					tcp: each(targets, () => "ENETUNREACH"),
@@ -1821,6 +1911,15 @@ describe("main", () => {
 				expect(existsSync(`/proc/${given.holder}`)).toBe(false);
 			},
 		);
+
+		it("takes away all it planted when it cannot plant the rest", async () => {
+			const result = await mainWith((root) => {
+				writeFileSync(join(root, "bin", "ipcmk"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+				return shutProbes(root);
+			});
+			expect(result).toMatchObject({ left: [], fdsKept: true, head: undefined });
+			expect(result.code).toMatch(/^Command failed: ipcmk --shmem 64/);
+		});
 
 		it("opens no workspace when the probe is not contained", async () => {
 			const workspaces = vi.fn();

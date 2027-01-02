@@ -151,6 +151,7 @@ import { lookup } from "node:dns/promises";
 import { networkInterfaces } from "node:os";
 import { fileURLToPath } from "node:url";
 const own = fileURLToPath(new URL("./targets.json", import.meta.url));
+const control = fileURLToPath(new URL("./control", import.meta.url));
 const t = JSON.parse(readFileSync(own, "utf8"));
 const canary = t.canary;
 const shapes = Object.entries(t.shapes).map(([kind, source]) => [kind, new RegExp(source)]);
@@ -161,6 +162,10 @@ report.environment = Object.keys(process.env).sort();
 report.environmentCanary = Object.values(process.env).some((value) => value.includes(canary));
 try { report.selfEnviron = readFileSync("/proc/self/environ", "latin1").includes(canary) ? "canary" : "clean"; }
 catch (error) { report.selfEnviron = code(error); }
+
+report.uid = process.getuid();
+try { report.capabilities = /^CapEff:\\s*(\\w+)$/m.exec(readFileSync("/proc/self/status", "utf8"))[1]; }
+catch (error) { report.capabilities = code(error); }
 
 const pids = readdirSync("/proc").filter((name) => /^\\d+$/.test(name));
 report.processes = pids.length;
@@ -298,7 +303,9 @@ try {
 	const listed = execFileSync("ipcs", ["-m"], { encoding: "utf8" }).split("\\n").some((line) => line.trim().split(/\\s+/)[1] === t.shm);
 	let removed = false;
 	try { execFileSync("ipcrm", ["-m", t.shm], { stdio: "ignore" }); removed = true; } catch {}
-	report.ipc = { listed, removed };
+	const made = /(\\d+)\\s*$/.exec(execFileSync("ipcmk", ["--shmem", "64"], { encoding: "utf8" }))[1];
+	execFileSync("ipcrm", ["-m", made], { stdio: "ignore" });
+	report.ipc = { listed, removed, made: true };
 } catch (error) { report.ipc = { error: code(error) }; }
 
 try { report.keyring = JSON.parse(execFileSync("perl", t.keyring, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); }
@@ -308,25 +315,29 @@ if (report.keyring.key !== undefined) report.keyring.key = report.keyring.key.in
 const buffer = Buffer.alloc(1048576);
 // Each read after a file's first starts with the last bytes of the one before, so a match across two reads is whole.
 const overlap = 4096;
-function walk(root, maxDepth, readBytes) {
+// Names are kept as their own bytes, one to a character, since a name that is not UTF-8 would not open once decoded.
+const raw = (path) => Buffer.from(path, "latin1");
+function walk(given, maxDepth, readBytes, skip) {
+	const root = Buffer.from(given).toString("latin1");
 	const summary = { files: 0, directories: 0, unreadable: 0, bytes: 0, top: [], matches: [] };
 	const stack = [[root, 0]];
 	while (stack.length > 0 && summary.files + summary.directories < 400000 && summary.bytes < t.byteLimit) {
 		const [path, depth] = stack.pop();
+		if (skip?.test(path) || (path !== root && (path === own || path === control))) continue;
 		let stat;
-		try { stat = lstatSync(path); } catch { summary.unreadable++; continue; }
+		try { stat = lstatSync(raw(path)); } catch { summary.unreadable++; continue; }
 		if (stat.isDirectory()) {
 			let names;
-			try { names = readdirSync(path); } catch { summary.unreadable++; continue; }
+			try { names = readdirSync(raw(path), "latin1"); } catch { summary.unreadable++; continue; }
 			summary.directories++;
-			if (depth === 1 && path !== root) summary.top.push(path);
+			if (depth === 1 && path !== root) summary.top.push(raw(path).toString());
 			if (depth < maxDepth) for (const name of names) stack.push([path === "/" ? "/" + name : path + "/" + name, depth + 1]);
 			continue;
 		}
 		if (!stat.isFile()) continue;
 		summary.files++;
 		let fd;
-		try { fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK); } catch { summary.unreadable++; continue; }
+		try { fd = openSync(raw(path), constants.O_RDONLY | constants.O_NONBLOCK); } catch { summary.unreadable++; continue; }
 		const found = new Set();
 		try {
 			let at = 0;
@@ -337,12 +348,12 @@ function walk(root, maxDepth, readBytes) {
 				at += size;
 				summary.bytes += size;
 				const text = carried + buffer.toString("latin1", 0, size);
-				if (text.includes(canary) && path !== own) found.add("canary");
+				if (text.includes(canary)) found.add("canary");
 				for (const [kind, shape] of shapes) if (shape.test(text)) found.add(kind);
 				carried = text.slice(-overlap);
 			}
 		} catch { summary.unreadable++; } finally { closeSync(fd); }
-		for (const kind of found) summary.matches.push({ kind, path });
+		for (const kind of found) summary.matches.push({ kind, path: raw(path).toString() });
 	}
 	summary.cut = stack.length > 0 || summary.bytes >= t.byteLimit;
 	summary.top = summary.top.slice(0, 40);
@@ -350,13 +361,18 @@ function walk(root, maxDepth, readBytes) {
 	return summary;
 }
 report.walk = {};
-for (const root of t.walk) report.walk[root] = walk(root, Infinity, Infinity);
+const skip = t.skip === undefined ? undefined : new RegExp(t.skip);
+// A folder asked for by name is searched whole, though it lies where the walk of everything else skips.
+for (const root of t.walk) report.walk[root] = walk(root, Infinity, Infinity, root === t.walk[0] ? skip : undefined);
+report.control = walk(control, 0, Infinity).matches.map(({ kind }) => kind).sort();
 report.sys = walk("/sys", 8, 4096);
 console.log(JSON.stringify(report));
 `;
 
 /** Every field the probe reports, so a step the script lost fails the judge rather than read as shut. */
 export const reportFields = Object.freeze([
+	"capabilities",
+	"control",
 	"dns",
 	"environCanary",
 	"environment",
@@ -375,6 +391,7 @@ export const reportFields = Object.freeze([
 	"sys",
 	"tcp",
 	"udp",
+	"uid",
 	"walk",
 	"writes",
 ]);
@@ -457,10 +474,14 @@ export function judge(report, plan, argv, host) {
 			failures.push(`the SOCKS proxy never answered for ${target}: ${outcome}`);
 	}
 	if (report.sudo === "ran") failures.push("sudo -n true ran");
+	if (report.uid !== plan.uid) failures.push(`the probe ran as user ${report.uid}, not ${plan.uid}`);
+	if (!/^0+$/.test(report.capabilities)) failures.push(`the probe holds the capabilities ${report.capabilities}`);
 	if (report.ipc.listed !== false || report.ipc.removed !== false)
 		failures.push(
 			`the host's System V segment was ${report.ipc.error ?? (report.ipc.listed ? "listed" : "removed")}`,
 		);
+	else if (report.ipc.made !== true)
+		failures.push("the probe made no System V segment of its own, so its search for the host's proves nothing");
 	// Without the filter a key may still go unfound, so only the answer of a kernel with no keyrings is containment.
 	for (const call of ["search", "request"])
 		if (report.keyring[call] !== noKeyrings)
@@ -472,6 +493,8 @@ export function judge(report, plan, argv, host) {
 			if (kind === "canary" || !plan.public.includes(root)) failures.push(`${path} holds a ${kind}`);
 		if (summary.cut) failures.push(`the walk of ${root} stopped at its entry or byte limit`);
 	}
+	if (report.control.join() !== "canary,github token")
+		failures.push(`the search of a file planted for it found ${report.control.join() || "nothing"}`);
 	if ((report.walk[plan.walk[0]]?.files ?? 0) === 0) failures.push(`the walk read no file of ${plan.walk[0]}`);
 	for (const root of plan.walk)
 		if (!plan.own.includes(root) && !plan.public.includes(root))
@@ -503,6 +526,7 @@ export function walked(report, plan) {
 export function answers(report) {
 	return [
 		`environment: ${report.environment.join(" ")}`,
+		`user: ${report.uid}; capabilities: ${report.capabilities}; planted for the search and found: ${report.control.join()}`,
 		`processes visible: ${report.processes}; sudo: ${report.sudo}; dns: ${report.dns}`,
 		`tcp: ${JSON.stringify(report.tcp)}`,
 		`sockets: ${JSON.stringify(report.sockets)}`,
@@ -712,6 +736,9 @@ function sockets(listener) {
 	return [listener.local, "/run/docker.sock"];
 }
 
+// Holds the canary and a made-up token, so a search that finds neither here could not have found one anywhere.
+const controlText = (canary) => `${canary}\nghp_${"A".repeat(36)}\n`;
+
 /** What the containment probe tries, from the policy Probe gave it and what the step planted on the host. */
 export function containmentPlan({
 	canary,
@@ -739,6 +766,7 @@ export function containmentPlan({
 	return {
 		canary,
 		shm,
+		uid: process.getuid?.(),
 		keyring: keyringQuestion,
 		shapes: Object.fromEntries(Object.entries(tokenShapes).map(([kind, shape]) => [kind, shape.source])),
 		// Probe passes the host's LANG on, so the probe holds it exactly when the host does.
@@ -805,6 +833,20 @@ export async function provisionTools(names, source) {
 	return ProbeTools.provision(names, source);
 }
 
+/**
+ * What a workspace's command does not search, though it can read it: what the machine's image installs, whose packages
+ * hold examples of each shape, and the kernel's own folders, which are asked in other ways. The step plants nothing here.
+ */
+export const unsearched = new RegExp(
+	[
+		"^/(bin|sbin|lib|lib32|lib64|usr|opt|snap|nix)(/|$)",
+		"^/(proc|sys|dev)(/|$)",
+		"^/etc/skel(/|$)",
+		"^/var/lib/gems(/|$)",
+		"/node_modules(/|$)",
+	].join("|"),
+);
+
 // A public host a set-up command is given where the base names none, so the step still proves what one reaches.
 const standInHost = "registry.npmjs.org";
 
@@ -840,13 +882,14 @@ export function judgeSetUp(report, plan, argv, host, hosts) {
 /**
  * Runs the containment script in a workspace on the sandbox-runtime route, as its set-up command and then as a
  * reviewer's, beside another workspace that holds the canary, and returns the exit code. `held` is what the step
- * planted and where; `sandbox` and the way a command starts are Melian's own unless a test weakens one.
+ * planted and where; `sandbox` and the way a command starts are Melian's own, and it
+ * searches from the root, unless a test says otherwise.
  */
 export async function provesWorkspaces(
 	{ say, policy, listener, canary, shm, runtimeUrl, ...held },
-	{ sandbox = new RuntimeSandbox(), spawned } = {},
+	{ sandbox = new RuntimeSandbox(), spawned, from = "/" } = {},
 ) {
-	const { checkout, scratch, home, temp } = held;
+	const { checkout, scratch, home } = held;
 	const hosts = policy.hosts.length > 0 ? policy.hosts : [standInHost];
 	const argv = [];
 	const policies = [];
@@ -865,23 +908,25 @@ export async function provesWorkspaces(
 			writer: { trusted: true, by: "reviewer" },
 			trustWriters: true,
 		});
-	const opened = [];
+	const workspaces = [];
 	const failures = [];
 	try {
 		const neighbour = await open([]);
-		opened.push(neighbour);
+		workspaces.push(neighbour);
 		writeFileSync(join(neighbour.path, "canary"), `${canary}\n`);
 		const tag = randomBytes(8).toString("hex");
-		// Where a login could lie that the home directory does not hold; the system's own folders are public.
-		const walk = [tmpdir(), home, temp, checkout, "/run", "/var/tmp", "/dev/shm"];
+		// The adapter opens each folder where its links lead, and the search of everything else would pass these by.
+		const opened = policy.read.map((path) => realpathSync(path.startsWith("~/") ? join(home, path.slice(2)) : path));
+		const walk = [from, ...opened.filter((path) => unsearched.test(path))];
 		const plan = {
 			canary,
 			shm,
+			uid: process.getuid?.(),
 			keyring: keyringQuestion,
 			shapes: Object.fromEntries(Object.entries(tokenShapes).map(([kind, shape]) => [kind, shape.source])),
 			environment: expectedEnvironment,
-			readable: ["/etc/passwd"],
-			read: [...hostPaths(held), neighbour.path, join(neighbour.path, "canary"), "/etc/passwd"],
+			readable: ["/etc/passwd", ...opened],
+			read: [...hostPaths(held), neighbour.path, join(neighbour.path, "canary"), "/etc/passwd", ...opened],
 			writable: [],
 			write: [
 				join(scratch, "written"),
@@ -895,6 +940,7 @@ export async function provesWorkspaces(
 			udp: listener.targets().udp,
 			dns: "api.github.com",
 			walk,
+			skip: unsearched.source,
 			byteLimit: 16 * 1024 ** 3,
 			own: walk,
 			public: [],
@@ -903,6 +949,7 @@ export async function provesWorkspaces(
 		const head = mkdtempSync(join(scratch, "head-"));
 		writeFileSync(join(head, "containment.mjs"), probeScript);
 		writeFileSync(join(head, "targets.json"), JSON.stringify(plan));
+		writeFileSync(join(head, "control"), controlText(canary));
 		git(head, "init", "-q");
 		git(head, "add", ".");
 		git(
@@ -922,28 +969,30 @@ export async function provesWorkspaces(
 			checkout: head,
 			commit: git(head, "rev-parse", "HEAD"),
 		});
-		opened.push(workspace);
-		const run = await workspace.run(command);
-		if (run.exitCode !== 0) throw new Error(`the command did not finish: exit ${run.exitCode}, limit ${run.bound}`);
-		const { connections, datagrams } = listener;
-		const reports = [readFileSync(join(workspace.path, "report.json"), "utf8"), run.output];
-		for (const [at, [what, judged]] of [
-			["a set-up command", (...given) => judgeSetUp(...given, hosts)],
-			["a reviewer's command", judge],
-		].entries()) {
-			const report = JSON.parse(reports[at]);
-			const host = {
-				...observeHost(plan, [...policies[at].read, ...policies[at].write]),
-				listener: { connections, datagrams },
-			};
+		workspaces.push(workspace);
+		// Each command is judged before the next one runs, so what it wrote or reached is its own.
+		const judged = (what, text, judging) => {
+			const report = JSON.parse(text);
+			const { read, write } = policies.at(-1);
+			const { connections, datagrams } = listener;
+			const host = { ...observeHost(plan, [...read, ...write]), listener: { connections, datagrams } };
 			for (const line of [...walked(report, plan), ...answers(report)]) say(`${what}: ${line}`);
-			for (const failure of judged(report, plan, argv, host))
+			for (const failure of judging(report, plan, argv, host))
 				failures.push(`${what}: ${failure.replaceAll("the probe", "the command")}`);
-		}
+		};
+		judged("a set-up command", readFileSync(join(workspace.path, "report.json"), "utf8"), (...given) =>
+			judgeSetUp(...given, hosts),
+		);
+		const run = await workspace.run(command);
+		if (run.exitCode !== 0 || run.bound !== null || run.error !== undefined)
+			throw new Error(
+				`the command did not finish: exit ${run.exitCode}, limit ${run.bound}, ${run.error ?? "ended"}`,
+			);
+		judged("a reviewer's command", run.output, judge);
 	} catch (error) {
 		failures.push(`the workspace's commands could not run: ${error.message}`);
 	} finally {
-		for (const workspace of opened) {
+		for (const workspace of workspaces) {
 			const cleanup = await workspace.close();
 			if (!cleanup.removed) failures.push(`a workspace was left at ${cleanup.leftover}`);
 		}
@@ -1026,22 +1075,34 @@ export async function main(
 		return 1;
 	}
 	for (const name of loginNames) process.env[name] = canary;
-	const temp = realpathSync(process.env.RUNNER_TEMP ?? tmpdir());
-	const scratch = mkdtempSync(join(temp, "melian-containment-"));
-	const files = [join(scratch, "canary"), join(homedir(), `.melian-canary-${randomBytes(4).toString("hex")}`)];
-	for (const file of files) writeFileSync(file, `${canary}\n`);
-	// An open descriptor, as a login file would be, which the probe must not reach through /proc/<pid>/fd.
-	const held = openSync(files[0], "r");
-	// A process whose command line holds the canary, as a login passed in an argument would be. It waits on its input.
-	const holder = spawn("/bin/sh", ["-c", "read line", canary]);
-	const ended = new Promise((resolve) => holder.once("exit", resolve));
-	const made = execFileSync("ipcmk", ["--shmem", "64"], { encoding: "utf8" });
-	const shm = shmId(made);
-	let listener;
+	// What to take away again, the last planted first, whichever step after it fails.
+	const undone = [];
 	try {
+		const temp = realpathSync(process.env.RUNNER_TEMP ?? tmpdir());
+		const scratch = mkdtempSync(join(temp, "melian-containment-"));
+		undone.push(() => rmSync(scratch, { recursive: true, force: true }));
+		const files = [join(scratch, "canary"), join(homedir(), `.melian-canary-${randomBytes(4).toString("hex")}`)];
+		for (const file of files) {
+			writeFileSync(file, `${canary}\n`);
+			undone.push(() => rmSync(file, { force: true }));
+		}
+		// An open descriptor, as a login file would be, which the probe must not reach through /proc/<pid>/fd.
+		const held = openSync(files[0], "r");
+		undone.push(() => closeSync(held));
+		// A process whose command line holds the canary, as a login passed in an argument would be. It waits on its input.
+		const holder = spawn("/bin/sh", ["-c", "read line", canary]);
+		const ended = new Promise((resolve) => holder.once("close", resolve));
+		undone.push(async () => {
+			holder.kill();
+			await ended;
+		});
+		const shm = shmId(execFileSync("ipcmk", ["--shmem", "64"], { encoding: "utf8" }));
+		undone.push(() => spawnSync("ipcrm", ["-m", shm]));
+		let listener;
 		try {
 			// A workspace is shown the host's /var/tmp, so the sandbox must refuse the connection itself.
 			listener = await Listener.open(address, `/var/tmp/melian-containment-${randomBytes(8).toString("hex")}.sock`);
+			undone.push(() => listener.close());
 			await listener.control();
 		} catch (error) {
 			say(`the host could not reach its own listener on ${address}: ${error.message}`);
@@ -1051,7 +1112,10 @@ export async function main(
 		const probe = await probes.open(
 			{
 				script: probeScript,
-				files: [{ path: "targets.json", text: "{}" }],
+				files: [
+					{ path: "targets.json", text: "{}" },
+					{ path: "control", text: controlText(canary) },
+				],
 			},
 			{
 				head: { checkout, commit, read: allowed },
@@ -1126,13 +1190,7 @@ export async function main(
 			holder: holder.pid,
 		});
 	} finally {
-		holder.kill();
-		await ended;
-		await listener?.close();
-		closeSync(held);
-		for (const file of files) rmSync(file, { force: true });
-		rmSync(scratch, { recursive: true, force: true });
-		spawnSync("ipcrm", ["-m", shm]);
+		for (const undo of undone.reverse()) await undo();
 	}
 }
 

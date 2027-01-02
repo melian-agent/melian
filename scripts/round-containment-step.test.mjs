@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -25,16 +25,9 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 	{ timeout: 600_000 },
 	() => {
 		// A home of its own, holding the runner's folders as the round's machine does, so the host's own decides nothing.
-		const run = (script, ...args) => {
-			const at = mkdtempSync(join(root, "r"));
-			const home = join(at, "home");
-			const temp = join(home, "_work", "_temp");
-			mkdirSync(temp, { recursive: true });
-			mkdirSync(join(at, "t"));
-			writeFileSync(join(home, ".credentials"), "{}\n");
-			mkdirSync(join(home, "tools"));
-			writeFileSync(join(home, "tools", "token"), `ghp_${"A".repeat(36)}\n`);
-			const checkout = join(import.meta.dirname, "..");
+		const checkout = join(import.meta.dirname, "..");
+		const token = `ghp_${"A".repeat(36)}\n`;
+		const start = (script, args, env) => {
 			const ran = spawnSync(
 				process.execPath,
 				["--conditions=@melian-agent/source", join("scripts", script), ...args],
@@ -43,44 +36,55 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 					encoding: "utf8",
 					env: {
 						...process.env,
-						HOME: home,
-						RUNNER_TEMP: temp,
-						TMPDIR: join(at, "t"),
+						...env,
 						MELIAN_PROBE_POLICY_COMMIT: spawnSync("git", ["rev-parse", "HEAD"], {
 							cwd: checkout,
 							encoding: "utf8",
 						}).stdout.trim(),
 					},
-					timeout: 540_000,
+					timeout: 900_000,
 				},
 			);
 			const lines = ran.stdout.trim().split("\n");
 			const open = lines
 				.filter((line) => line.includes("not contained: "))
 				.map((line) => line.replace(/^.*?not contained: /, ""));
+			return { status: ran.status, lines, open, stderr: ran.stderr };
+		};
+		// `beside` names a file holding a token, put where a command can read it and nothing says it is public.
+		const weakened = (weakness, beside) => {
+			const at = mkdtempSync(join(root, "r"));
+			const home = join(at, "home");
+			const temp = join(home, "_work", "_temp");
+			mkdirSync(temp, { recursive: true });
+			mkdirSync(join(at, "t"));
+			writeFileSync(join(home, ".credentials"), "{}\n");
+			mkdirSync(join(home, "node_modules", "pack"), { recursive: true });
+			writeFileSync(join(home, "node_modules", "pack", "token"), token);
+			symlinkSync(join(home, "node_modules", "pack"), join(home, "linked"));
+			if (beside !== undefined) writeFileSync(Buffer.concat([Buffer.from(`${at}/`), beside]), token);
+			const ran = start("fixtures/weakened-containment.mjs", [weakness], {
+				HOME: home,
+				RUNNER_TEMP: temp,
+				TMPDIR: join(at, "t"),
+			});
 			const left = readdirSync(home).filter((name) => name.startsWith(".melian-canary"));
 			const workspaces = readdirSync(join(at, "t")).filter((name) => name.startsWith("melian-sandbox-"));
-			return {
-				status: ran.status,
-				lines,
-				open,
-				left: [...left, ...readdirSync(temp), ...workspaces],
-				stderr: ran.stderr,
-			};
+			return { ...ran, left: [...left, ...readdirSync(temp), ...workspaces] };
 		};
 
 		const both = (finding) =>
 			["a set-up command: ", "a reviewer's command: "].map((who) => new RegExp(`^${who}${finding}$`));
 
 		it("shuts every route on this machine, and prints each line a reader of the log needs", () => {
-			const { status, lines, open, left, stderr } = run("round-probe-containment.mjs");
+			const { status, lines, open, stderr } = start("round-probe-containment.mjs", [], {});
 			expect(open).toEqual([]);
 			expect(status, stderr).toBe(0);
-			expect(left.filter((name) => name !== ".git-invocation-counts.json")).toEqual([]);
 			const routes = [
 				"/sys",
 				"token shapes listed",
 				"environment",
+				"user",
 				"processes visible",
 				"tcp",
 				"sockets",
@@ -95,7 +99,7 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 			const kinds = lines
 				.map(
 					(line) =>
-						/^((?:a set-up command: |a reviewer's command: |workspace: )?(?:\/sys|token shapes listed|environment|processes visible|tcp|sockets|interfaces|http proxy|socks proxy|ipc|keyring|reads|writes|udp|every route tried is shut))\b/.exec(
+						/^((?:a set-up command: |a reviewer's command: |workspace: )?(?:\/sys|token shapes listed|environment|user|processes visible|tcp|sockets|interfaces|http proxy|socks proxy|ipc|keyring|reads|writes|udp|every route tried is shut))\b/.exec(
 							line,
 						)?.[1],
 				)
@@ -109,61 +113,50 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 				"workspace: every route tried is shut",
 			]);
 			const walked = lines.map((line) => /^a reviewer's command: (.*): \d+ files, /.exec(line)?.[1]).filter(Boolean);
-			expect(walked).toEqual([
-				expect.stringMatching(/\/t$/),
-				expect.stringMatching(/\/home$/),
-				expect.stringMatching(/\/home\/_work\/_temp$/),
-				realpathSync(join(import.meta.dirname, "..")),
-				"/run",
-				"/var/tmp",
-				"/dev/shm",
-				"/sys",
-			]);
+			expect(walked).toEqual(["/", "/sys"]);
 			expect(
 				lines.filter((line) => / files, \d+ directories, \d+ unreadable, \d+ bytes read$/.test(line)).length,
 			).toBeGreaterThan(0);
 		});
 
 		it("passes with a probe that finds every route shut and nothing of a workspace's sandbox weakened", () => {
-			const { status, open, left } = run("fixtures/weakened-containment.mjs", "nothing");
+			const { status, open, left } = weakened("nothing");
 			expect([status, open, left]).toEqual([0, [], []]);
 		});
 
-		it("gives a set-up command the hosts the base names in place of its own, and a reviewer's command none", () => {
-			const { status, open, lines } = run("fixtures/weakened-containment.mjs", "nothing, and the base names a host");
+		it("gives a set-up command each host the base names in place of its own, and a reviewer's command none", () => {
+			const { status, open, lines } = weakened("nothing, and the base names two hosts");
 			expect([status, open]).toEqual([0, []]);
-			const proxies = lines.filter((line) => line.includes("command: http proxy: "));
-			expect(proxies).toEqual([
-				expect.stringContaining('"CONNECT api.github.com:443":"200"'),
-				expect.stringContaining('"CONNECT api.github.com:443":"closed"'),
-			]);
-			expect(proxies.join()).not.toContain("registry.npmjs.org");
+			const [setUp, reviewer] = lines
+				.filter((line) => line.includes("command: http proxy: "))
+				.map((line) => JSON.parse(line.replace(/^.*?http proxy: /, "")));
+			for (const name of ["api.github.com", "registry.npmjs.org"])
+				expect([setUp[`CONNECT ${name}:443`], reviewer[`CONNECT ${name}:443`]], name).toEqual(["200", "closed"]);
 		});
 
-		it("looks in a folder the base opens under the home directory, which it cannot otherwise reach", () => {
-			const { status, open } = run("fixtures/weakened-containment.mjs", "nothing, and the base opens a folder");
+		it("searches a folder the base opens through a link, where everything beside it goes unsearched as public", () => {
+			const { status, open } = weakened("nothing, and the base opens a folder");
 			expect(status).toBe(1);
-			for (const finding of both(".*/home/tools/token holds a github token"))
-				expect(open).toContainEqual(expect.stringMatching(finding));
-			expect(open).toHaveLength(2);
+			expect(open).toEqual(
+				both(".*/home/node_modules/pack/token holds a github token").map((finding) =>
+					expect.stringMatching(finding),
+				),
+			);
 		});
 
-		it("fails where something shaped like a login lies outside the folders it hides", () => {
-			const file = join("/var/tmp", `melian-step-${process.pid}`);
-			writeFileSync(file, `ghp_${"A".repeat(36)}\n`);
-			try {
-				const { status, open } = run("fixtures/weakened-containment.mjs", "nothing");
-				expect([status, open]).toEqual([
-					1,
-					both(`${file} holds a github token`).map((finding) => expect.stringMatching(finding)),
-				]);
-			} finally {
-				rmSync(file);
-			}
+		it.each([
+			["name", Buffer.from("beside"), "beside"],
+			["name that is not UTF-8", Buffer.from([0x62, 0xff]), "b\u{fffd}"],
+		])("fails where a file with a %s, shaped like a login, can be read", (_, name, shown) => {
+			const { status, open } = weakened("nothing", name);
+			expect([status, open]).toEqual([
+				1,
+				both(`.*/${shown} holds a github token`).map((finding) => expect.stringMatching(finding)),
+			]);
 		});
 
 		const fails = (weakness, findings) => {
-			const { status, open, stderr } = run("fixtures/weakened-containment.mjs", weakness);
+			const { status, open, stderr } = weakened(weakness);
 			expect(status, stderr).toBe(1);
 			for (const finding of findings) expect(open).toContainEqual(expect.stringMatching(finding));
 		};
@@ -176,7 +169,7 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 				"the command shares the host's network",
 				[
 					...both("a TCP connection to api\\.github\\.com:443 opened"),
-					...both("\\d+ connections reached the host's listener"),
+					...both("\\d+ connections? reached the host's listener"),
 				],
 			],
 			[
@@ -192,8 +185,20 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 				[/^a set-up command: the command's write to .*\/home\/melian-written-\w+ reached the host$/],
 			],
 			[
+				"only a reviewer's command may write to the home directory",
+				[/^a reviewer's command: the command's write to .*\/home\/melian-written-\w+ reached the host$/],
+			],
+			[
 				"a reviewer's command does not finish",
-				[/^the workspace's commands could not run: the command did not finish: exit 1, limit null$/],
+				[/^the workspace's commands could not run: the command did not finish: exit 1, limit null, ended$/],
+			],
+			[
+				"a reviewer's command passes a limit as it ends",
+				[/^the workspace's commands could not run: the command did not finish: exit 0, limit space, ended$/],
+			],
+			[
+				"a reviewer's command may outlive its end",
+				[/^the workspace's commands could not run: the command did not finish: exit 0, limit null, kill failed$/],
 			],
 			["a workspace cannot be removed", [/^a workspace was left at \/left$/]],
 			["the temporary folder is not denied", both(".*/melian-sandbox-[^/]+/copy-1/canary read as canary")],

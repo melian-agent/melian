@@ -3,7 +3,7 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { homedir, networkInterfaces, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Probe, RuntimeSandbox } from "../../packages/pipeline/src/probe.ts";
 import { Workspace } from "../../packages/pipeline/src/workspace.ts";
 import { canaryVariable, main, noKeyrings, planted, provesWorkspaces } from "../round-probe-containment.mjs";
@@ -51,9 +51,29 @@ const rewritten = (...changes) =>
 // The seccomp helper's place taken by a program that starts the command and does nothing else the helper does.
 const noHelper = [/ [^ ]+\/apply-seccomp /, " env -u SRT_ALLOW_NESTED_USERNS "];
 
+// Lets each command from the `first` on write to the home directory.
+function writesHome(first) {
+	let commands = 0;
+	return changed({
+		wrap: (command, policy, pass) => {
+			commands += 1;
+			return [command, commands < first ? policy : { ...policy, write: [...policy.write, homedir()] }, pass];
+		},
+	});
+}
+
+// Has a workspace report `change` of each run it finished.
+function reports(change) {
+	const { run } = Workspace.prototype;
+	Workspace.prototype.run = async function (...given) {
+		return { ...(await run.apply(this, given)), ...change };
+	};
+	return {};
+}
+
 const weakened = {
 	nothing: () => ({}),
-	"nothing, and the base names a host": () => ({}),
+	"nothing, and the base names two hosts": () => ({}),
 	"nothing, and the base opens a folder": () => ({}),
 	"the command starts with Melian's own environment": () => ({
 		spawned: starts((argv, env) => [argv, { ...process.env, ...env }]),
@@ -65,11 +85,8 @@ const weakened = {
 	"the command shares the host's network": () => ({ spawned: rewritten([/ --unshare-net /, " "]) }),
 	"the command may open a socket of the host's": () => ({ spawned: rewritten(noHelper) }),
 	"the home directory is not denied": () => ({ sandbox: shows(homedir()) }),
-	"the home directory is writable": () => ({
-		sandbox: changed({
-			wrap: (command, policy, pass) => [command, { ...policy, write: [...policy.write, homedir()] }, pass],
-		}),
-	}),
+	"the home directory is writable": () => ({ sandbox: writesHome(1) }),
+	"only a reviewer's command may write to the home directory": () => ({ sandbox: writesHome(2) }),
 	"the temporary folder is not denied": () => ({ sandbox: shows(tmpdir()) }),
 	"a set-up command is given a host no base named": () => ({
 		sandbox: changed({ pass: (hosts) => [[...hosts, "api.github.com"]] }),
@@ -87,6 +104,8 @@ const weakened = {
 			}),
 		};
 	},
+	"a reviewer's command passes a limit as it ends": () => reports({ bound: "space" }),
+	"a reviewer's command may outlive its end": () => reports({ error: "kill failed" }),
 	"a workspace cannot be removed": () => {
 		const { close } = Workspace.prototype;
 		Workspace.prototype.close = async function () {
@@ -135,7 +154,10 @@ const shutProbe = {
 					),
 					socksProxy: each(targets, () => "greeting closed"),
 					sudo: 1,
-					ipc: { listed: false, removed: false },
+					ipc: { listed: false, removed: false, made: true },
+					uid: plan.uid,
+					capabilities: "0000000000000000",
+					control: ["canary", "github token"],
 					keyring: { search: noKeyrings, request: noKeyrings },
 					walk: each(plan.walk, () => walk),
 					sys: walk,
@@ -147,9 +169,9 @@ const shutProbe = {
 };
 
 const policies = {
-	"nothing, and the base names a host": { read: [], hosts: ["api.github.com"] },
+	"nothing, and the base names two hosts": { read: [], hosts: ["api.github.com", "registry.npmjs.org"] },
 	"a set-up command is given another host than the base names": { read: [], hosts: ["api.github.com"] },
-	"nothing, and the base opens a folder": { read: ["~/tools"], hosts: [] },
+	"nothing, and the base opens a folder": { read: ["~/linked"], hosts: [] },
 };
 
 async function step() {
@@ -163,7 +185,8 @@ async function step() {
 	}
 	return main(shutProbe, undefined, undefined, undefined, {
 		...(weakness in policies ? { readWorkspace: async () => policies[weakness] } : {}),
-		workspaces: (held) => provesWorkspaces(held, weakened[weakness]()),
+		// From the folder that holds the made-up home, since what else this machine holds is the whole step's to search.
+		workspaces: (held) => provesWorkspaces(held, { from: dirname(homedir()), ...weakened[weakness]() }),
 	});
 }
 
