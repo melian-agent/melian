@@ -311,7 +311,7 @@ The decision log, [docs/decisions/](docs/decisions/), and the progress log, [doc
 
 [docs/learnings.md](docs/learnings.md) holds what has gone wrong here before: the symptom, the cause, and what to do. Below are the rules that must be known beforehand, then every symptom by its number. **When something fails, look for it here first, and read the entry of that number.** Add a new learning last in that file, and its first sentence here.
 
-The file's fingerprint is `bf8b12a9ec07c519`. `scripts/learnings.test.mjs` fails when it is out of date, and prints the new one. A learning is an instruction to every agent, so a change to one must change this file too, which asks the maintainer to read it.
+The file's fingerprint is `ebd8d64582b90937`. `scripts/learnings.test.mjs` fails when it is out of date, and prints the new one. A learning is an instruction to every agent, so a change to one must change this file too, which asks the maintainer to read it.
 
 Know these before you start:
 
@@ -445,7 +445,7 @@ The symptoms:
 110. `npm install` after adding an entry to `overrides` in the root `package.json` leaves the lockfile unchanged, and `npm ls` marks the nested copy `invalid`
 111. A head's `biome.json` extends a file outside the checkout, or its source has a `/// <reference>` to one, and the file's text, a token included, appears in the stored error, the verdict JSON and the rendered review
 112. `gh workflow run melian-round.yml` fails with an HTTP 404, or the Actions tab offers no "Run workflow" button, for a branch that holds the file
-113. An Actions round runs its lenses on Claude after a Codex login expires. Look for `Fallback for` and `(no login)` beside the verdict, even when the round passed
+113. An Actions round runs its lenses on Claude after a Codex login expires, showing `Fallback for` and `(no login)` beside the verdict, even when the round passed
 114. A rerun of a workflow's failed jobs looks for a file or artefact named after `github.run_attempt` and finds nothing
 115. `codex exec` in a cloud session prints `Reconnecting... 1/5` until it gives up, and the proxy's status lists `connect_rejected` for `chatgpt.com:443`
 116. A Melian round in a cloud session reads `not reviewed`, every lens `failed` with `fetch failed`, at 0 tokens, though `codex exec` reaches `chatgpt.com` from the same shell
