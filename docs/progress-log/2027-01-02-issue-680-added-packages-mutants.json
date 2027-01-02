@@ -2,10 +2,11 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "95dd6c83c6fd7a77ad5086116cc8a8a39e6d1024",
-		"head": "c800c5e69c61d245e9b9cfa2f0e9ac321bec18fd"
+		"head": "b065499a2645039472a10507144286320a5a7979"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/added-packages.ts",
+		"packages/pipeline/src/mutation-static.ts",
 		"packages/core/src/static.ts",
 		"packages/core/src/dependencies.ts",
 		"packages/core/src/findings.ts",
@@ -1956,7 +1957,7 @@
 					"file": "packages/pipeline/test/added-packages.test.ts",
 					"path": [
 						"a module tsc cannot find",
-						"counts a shrinkwrap in a folder below as another project's"
+						"counts a lockfile's name in a folder below, or in a longer name, as no lockfile"
 					]
 				}
 			},
@@ -2525,7 +2526,7 @@
 					"file": "packages/pipeline/test/added-packages.test.ts",
 					"path": [
 						"a module tsc cannot find",
-						"blocks still when the base has no lockfile"
+						"blocks still when the base's install may come from another lockfile, which the change removes"
 					]
 				}
 			},
@@ -2898,11 +2899,11 @@
 			"line": 80,
 			"column": 6,
 			"endLine": 80,
-			"endColumn": 94,
+			"endColumn": 77,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "1f20d6f5eaaea448a46d34d6b4a6e35d2d87529189b8cc722c9da35e06e8edac",
+			"id": "ca64a272ee0d34d5fa46645a73fce071a0ff5382cf9ccca1e3607bea457201ac",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2920,11 +2921,11 @@
 			"line": 80,
 			"column": 6,
 			"endLine": 80,
-			"endColumn": 94,
+			"endColumn": 77,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "8271f91a06f7ecde4450462084b12e28d40b74ba56a22a2b3131e46a83f711ba",
+			"id": "585aed79d189eac4b7dd1fb034f2d2e0ace423e13ffba2f55347fa9353e7aa23",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -2942,11 +2943,11 @@
 			"line": 80,
 			"column": 6,
 			"endLine": 80,
-			"endColumn": 94,
+			"endColumn": 77,
 			"mutatorName": "LogicalOperator",
-			"replacement": "module === undefined && aliases.some(alias => module.startsWith(alias.split(\"*\")[0]!))",
+			"replacement": "module === undefined && aliases.some(alias => matches(alias, module))",
 			"status": "generated",
-			"id": "75c013eae6f32e1955d71f41d4625f9142289088ef9d59e2646f459d28f86e6b",
+			"id": "2121305442a6c5d061ff04f651b70695ffd31af7a66df9c99204f96aa85f24ba",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3010,11 +3011,11 @@
 			"line": 80,
 			"column": 30,
 			"endLine": 80,
-			"endColumn": 94,
+			"endColumn": 77,
 			"mutatorName": "MethodExpression",
-			"replacement": "aliases.every(alias => module.startsWith(alias.split(\"*\")[0]!))",
+			"replacement": "aliases.every(alias => matches(alias, module))",
 			"status": "generated",
-			"id": "bcb97bf784cffb99995255449f72ddd9d74b8ceada25fc25b0851a0afdabe884",
+			"id": "aac9605a3344bca06a53623edb5e9b5c846f3a9c16de3746eeac7dfae68664fb",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3034,11 +3035,11 @@
 			"line": 80,
 			"column": 43,
 			"endLine": 80,
-			"endColumn": 93,
+			"endColumn": 76,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "ff9bcc0d06cbd2b36af482a0104bddd6c11b99395a199172036a54c59852d413",
+			"id": "b4ed658a83e9603cfca67c8797bf1d8fe53dc74d9607d2c572673f639205c164",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -3054,48 +3055,13 @@
 		{
 			"file": "packages/pipeline/src/added-packages.ts",
 			"line": 80,
-			"column": 54,
+			"column": 86,
 			"endLine": 80,
-			"endColumn": 93,
-			"mutatorName": "MethodExpression",
-			"replacement": "module.endsWith(alias.split(\"*\")[0]!)",
-			"status": "generated",
-			"id": "e01cdf1d9d2d760783961410eae8ad659e11575d4eae858c2e754c43a7a16ad7",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/added-packages.test.ts",
-					"path": [
-						"a module tsc cannot find",
-						"blocks still for a path that climbs, and for a name the project gives its own files"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/added-packages.ts",
-			"line": 80,
-			"column": 84,
-			"endLine": 80,
-			"endColumn": 87,
-			"mutatorName": "StringLiteral",
-			"replacement": "\"\"",
-			"status": "ignored",
-			"ignoredBy": "config",
-			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "50bc9ffb332e231934c5248da146a55d4fc0f2a5c57de93086739231353a0afa"
-		},
-		{
-			"file": "packages/pipeline/src/added-packages.ts",
-			"line": 80,
-			"column": 103,
-			"endLine": 80,
-			"endColumn": 108,
+			"endColumn": 91,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "true",
 			"status": "generated",
-			"id": "6e8ac1f0f2bdac99251c5a616a6fae39481fb9e2aeb9d89bca71cf723cde9308",
+			"id": "0a6e862afcc710112bd74b7d0dfc7905db30a57f61f2c8c300bdf8b94fa01347",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4507,12 +4473,291 @@
 			"file": "packages/pipeline/src/added-packages.ts",
 			"line": 112,
 			"column": 57,
-			"endLine": 118,
+			"endLine": 115,
 			"endColumn": 1,
 			"mutatorName": "BlockStatement",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "0b16125a7ee853705fe4e93e1434c6f9b6d91e3996972751d51ddba37e2d37e7",
+			"id": "e21680f74280520f24a9a835f01ad29e64b9ed578ad5ba25ca218157ff4db5c2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a path that climbs, and for a name the project gives its own files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 113,
+			"column": 37,
+			"endLine": 113,
+			"endColumn": 40,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ec132edf9013e505816fb00fe05256bde1c3ac6ac7458f06333f64509f04c85c"
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 8,
+			"endLine": 114,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "14a202b2bd4e7d1d0573b2a6d860a445b572085360cc7edf24fa645e4164f31a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a path that climbs, and for a name the project gives its own files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 8,
+			"endLine": 114,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "895d480cdb6f1c3015a992f141bda89ff86975c330cd71162ed9c00127e9f4c0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a path that climbs, and for a name the project gives its own files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 8,
+			"endLine": 114,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "after !== undefined",
+			"status": "generated",
+			"id": "dd594882112811fa0e5532a6182eacd982e612829eed6d537523ecf01eb14899",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a path that climbs, and for a name the project gives its own files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 30,
+			"endLine": 114,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9fa79ac91f1d99bff465cfddae4705fefbdcc1bae82e0dc312dec7f41028f6c1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"reads a name in `paths` as tsc does, whole or around one star"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 30,
+			"endLine": 114,
+			"endColumn": 46,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0f89387bf6ed6130d044b3249a0e6373caa2bf3016ce885f53342a8b9fbecd57",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a path that climbs, and for a name the project gives its own files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 30,
+			"endLine": 114,
+			"endColumn": 46,
+			"mutatorName": "EqualityOperator",
+			"replacement": "module !== alias",
+			"status": "generated",
+			"id": "9936dc9dded6e35f8cb948ef88bc8d60a50ece27691000a08cce9b7cafac3887",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a path that climbs, and for a name the project gives its own files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 49,
+			"endLine": 114,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cbdc2d0d169faae79747828649df8670d5ec78e28540c0517f323fe9686f3d75",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a path that climbs, and for a name the project gives its own files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 49,
+			"endLine": 114,
+			"endColumn": 101,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3ee101262aadc07526ff60af0b30fb47118a2e9e0f229ee270dca62272c24d78",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a path that climbs, and for a name the project gives its own files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 49,
+			"endLine": 114,
+			"endColumn": 101,
+			"mutatorName": "LogicalOperator",
+			"replacement": "module.startsWith(before!) || module.endsWith(after)",
+			"status": "generated",
+			"id": "31ea8eb018b0549c26c7f2d2e8e387d3c1b0e9cd648fc06c8e591f5797640721",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a path that climbs, and for a name the project gives its own files"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 49,
+			"endLine": 114,
+			"endColumn": 75,
+			"mutatorName": "MethodExpression",
+			"replacement": "module.endsWith(before!)",
+			"status": "generated",
+			"id": "1ed2da3a6c7d2ae955a388ae6917f7282c97dff1ff57cfdf4d7eba9e5bc03b48",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"blocks still for a path that climbs, and for a name the project gives its own files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 114,
+			"column": 79,
+			"endLine": 114,
+			"endColumn": 101,
+			"mutatorName": "MethodExpression",
+			"replacement": "module.startsWith(after)",
+			"status": "generated",
+			"id": "cc0e90197966ea4a0b60d61f3ec23903166dac5acd5c2e3c075f51f59c42b8f4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"a module tsc cannot find",
+						"reads a name in `paths` as tsc does, whole or around one star"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/added-packages.ts",
+			"line": 118,
+			"column": 57,
+			"endLine": 124,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3f55cece4b8e0501709f48f0050d9b1b41cef197f1c24ed615e811384703f204",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4527,14 +4772,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/added-packages.ts",
-			"line": 114,
+			"line": 120,
 			"column": 8,
-			"endLine": 117,
+			"endLine": 123,
 			"endColumn": 2,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "5349cb6afb4f8cabdf3fd21168266f7d90ef3e2fdbbffd6161e0a3545bc00291",
+			"id": "1476b2759e7013bf33a102f9ee1b59358e145a4ede63dd9a649c059068ebf3ec",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4551,34 +4796,34 @@
 		},
 		{
 			"file": "packages/pipeline/src/added-packages.ts",
-			"line": 115,
+			"line": 121,
 			"column": 21,
-			"endLine": 115,
+			"endLine": 121,
 			"endColumn": 35,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "34a05ca00cf995dc8a9af1520029987bf68acb8c2c32727c82df0a45a2286b37"
+			"id": "d56e3a728a9c4af8795e86bfccba830af2538bcae287912d2bd7b49ab52c5f56"
 		},
 		{
 			"file": "packages/pipeline/src/added-packages.ts",
-			"line": 116,
+			"line": 122,
 			"column": 6,
-			"endLine": 116,
+			"endLine": 122,
 			"endColumn": 38,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "79da897e913d8a64d4cec940927d078ce21a9e4245488b3a73eed4f3be22a695",
+			"id": "d1e7dca2c2c89c930fb7f0591cf4d5e908f37b9db405cf8de8ce7d7bb3d2252c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/added-packages.test.ts",
 					"path": [
 						"a module tsc cannot find",
-						"blocks still when the package is added where the importing file cannot reach it"
+						"holds a name in `paths` against the project that gives it alone"
 					]
 				}
 			},
@@ -4586,14 +4831,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/added-packages.ts",
-			"line": 116,
+			"line": 122,
 			"column": 6,
-			"endLine": 116,
+			"endLine": 122,
 			"endColumn": 38,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "a6e8b81663ccbca2088ec30926695f503f78dfd587a15aeb5286629fbfee4787",
+			"id": "5edf654e9a973a741fd5a2d207dedf04395c7096d42df55fa217c33511816ef4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4608,14 +4853,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/added-packages.ts",
-			"line": 116,
+			"line": 122,
 			"column": 6,
-			"endLine": 116,
+			"endLine": 122,
 			"endColumn": 38,
 			"mutatorName": "EqualityOperator",
 			"replacement": "folder !== posix.dirname(folder)",
 			"status": "generated",
-			"id": "3e23750c26e8ec26583e419c50b157f638de8d038bcaa3abd4713b5810620f64",
+			"id": "db9ec6fecda06a1be98dd5fd8ab430ef405bb2918f107428dcdcfe2c1e0c8c4c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4630,14 +4875,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/added-packages.ts",
-			"line": 116,
+			"line": 122,
 			"column": 41,
-			"endLine": 116,
+			"endLine": 122,
 			"endColumn": 43,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "528893a79cadd516594b530a8ed9f333941db46e0e0e8d3ee51057f502ec25e1",
+			"id": "5ec04164c290e234bd443ac689c8d3c41f344daa0832e4177c5046aa28705365",
 			"claim": "equivalent",
 			"evidence": {
 				"reason": "The list gains \"Stryker was here\", which no lockfile lists and nothing is at, so neither answer changes."
@@ -4723,6 +4968,19 @@
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
 			"id": "7df6465c395d9ad8d70cb3ea9daaf998f13b5ef08b07f461728ebff7a8b77544"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 251,
+			"column": 45,
+			"endLine": 251,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "719bb0c109805ffd7afa6c3e585e2f96ec1af81fe415eaa2785fec57a99e3478"
 		},
 		{
 			"file": "packages/pipeline/src/code-hashes.ts",
@@ -4829,28 +5087,318 @@
 			"id": "2c560479afd54bf6f477459777a7f1e2ce6a4ef4b7a75a02d3a12b58270c6380"
 		},
 		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 171,
+			"column": 39,
+			"endLine": 180,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a5b1fb684f4144b6194b700a45783db2d231e6fe72e8b730d60a530d6fe571d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 172,
+			"column": 5,
+			"endLine": 177,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "68bed8bf9ee150a3168faa8aa5e77eff9e46f2b510453e96664a9b9a90c87ffb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 173,
+			"column": 15,
+			"endLine": 175,
+			"endColumn": 68,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2df576c134ccf420c9e6fffc300fb6a4e10f58a52e86edf0c195f3dc1b9aa70a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 174,
+			"column": 3,
+			"endLine": 175,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "17459cb98a2e02db5a1c701d6868763d7fdfa11d29654df1b63ba6f4dad4452a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 174,
+			"column": 3,
+			"endLine": 175,
+			"endColumn": 68,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "886eca4f384538972b5d286d4de138faee89989f505801205f27ebd29a3eedc2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 174,
+			"column": 3,
+			"endLine": 175,
+			"endColumn": 68,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!existsSync(posix.join(folder, \"node_modules\")) || folder === posix.dirname(folder) || none(posix.dirname(folder))",
+			"status": "generated",
+			"id": "c6dfd784ad98c5bb69c8e4a60ba179f3c430a1e0d029948ad26ca86bf41c922c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 174,
+			"column": 3,
+			"endLine": 174,
+			"endColumn": 50,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "existsSync(posix.join(folder, \"node_modules\"))",
+			"status": "generated",
+			"id": "9d233ce8d2d502408df3c67291c3e249d88c4038dbfcde2f7344a3082a0502dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 174,
+			"column": 34,
+			"endLine": 174,
+			"endColumn": 48,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a857b8920ebe0687662b58fbb880402be922f6e68cb13be62d130acdbfd7438a"
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 175,
+			"column": 4,
+			"endLine": 175,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "931167ae6b43104c7c6effe5cea397d062cedf6220cb6ee86b6e82aeada7927f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 175,
+			"column": 4,
+			"endLine": 175,
+			"endColumn": 67,
+			"mutatorName": "LogicalOperator",
+			"replacement": "folder === posix.dirname(folder) && none(posix.dirname(folder))",
+			"status": "generated",
+			"id": "ba342df2e789c2f491f5f4cc30af9ce2a9688707707ab52145c5d4fcdd49cd60",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 175,
+			"column": 4,
+			"endLine": 175,
+			"endColumn": 36,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a88a4eb8734ebc66db8cd2febca53c05c2680fb57b2d418fbea41d0e479fb147",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 175,
+			"column": 4,
+			"endLine": 175,
+			"endColumn": 36,
+			"mutatorName": "EqualityOperator",
+			"replacement": "folder !== posix.dirname(folder)",
+			"status": "generated",
+			"id": "2e871c962593bcbb9d91ec383b334d6780e5b03eaaee8857d32f8516b9f162bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 177,
+			"column": 9,
+			"endLine": 179,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f5e67dad256acf6151cd117917ae0f29e7ba635616e216ff2bba3017aab1411a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/mutation-static.ts",
+			"line": 178,
+			"column": 9,
+			"endLine": 178,
+			"endColumn": 14,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "true",
+			"status": "generated",
+			"id": "516fe90ae320678e5cc6aabe2a5eb640a10d8f5628826ce4430c55bc7407e430",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/added-packages.test.ts",
+					"path": [
+						"leaves an install unidentified while a folder above the temporary one has a node_modules"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
 			"file": "scripts/round.mjs",
-			"line": 106,
+			"line": 107,
 			"column": 24,
-			"endLine": 106,
+			"endLine": 107,
 			"endColumn": 52,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "1af387cb970ada37f783fa5ebdfd643c301afa19a5701cb3a6cc10287d5c46fc"
+			"id": "dcdb6d7771c13f8f8a6fcaa4543a9929212e4b2569070a3cbaece94ea47af396"
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 107,
+			"line": 108,
 			"column": 25,
-			"endLine": 110,
+			"endLine": 111,
 			"endColumn": 2,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "fdb27f9e7bf8240a32ae126d89569d1b5fa9ea97efea0f6302fd5ff897cda02d",
+			"id": "fc38e61540afaa26fb7ee5c57e87a0bb61216af8494e92c47c99d50eb56b423a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4865,14 +5413,14 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 108,
+			"line": 109,
 			"column": 1,
-			"endLine": 110,
+			"endLine": 111,
 			"endColumn": 2,
 			"mutatorName": "MethodExpression",
 			"replacement": "Array.isArray(advisory) ? advisory : []",
 			"status": "generated",
-			"id": "770fb291be4623c26cdd39145d3618d8e8412deb0c43dc0c21637db708066f7a",
+			"id": "d95ac7aecaa62ab03f1d77e9974e96c68e872df1eb10ec69ca6f227800b4de28",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4887,14 +5435,14 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 108,
+			"line": 109,
 			"column": 39,
-			"endLine": 108,
+			"endLine": 109,
 			"endColumn": 41,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[\"Stryker was here\"]",
 			"status": "generated",
-			"id": "2ff1127e1a385c3ac01d34cddceba48713c322e781d7e94e8385ee42cdc4a08a",
+			"id": "06d609ac7b3418618263fbcea8fcfaa309f19e0ddc2d8d58d675d1ea0d843962",
 			"claim": "equivalent",
 			"evidence": {
 				"reason": "The list gains a string, whose ruleId is undefined, so the filter drops it."
@@ -4905,21 +5453,21 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 109,
+			"line": 110,
 			"column": 2,
-			"endLine": 109,
+			"endLine": 110,
 			"endColumn": 100,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "5ceb0da74667fa1c3b10237707e6a7c908b600a3c1cc563775025e5f9e24e6eb",
+			"id": "624dc4b499cc135ba4af9e705ae0a7c0073f2d6fef6e6890f4b85fb87319df07",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "scripts/round-public.test.mjs",
 					"path": [
 						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
 					]
 				}
 			},
@@ -4927,14 +5475,14 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 109,
+			"line": 110,
 			"column": 30,
-			"endLine": 109,
+			"endLine": 110,
 			"endColumn": 100,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "b78d1b19d2cabc5fb97693f775ccbf850c90b0730d35c2a412379a25e42a4929",
+			"id": "0ea788402b3a0c7adec5ed6859bf675b7b082e0a65b73c25563556d86d84ab2e",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -4949,21 +5497,21 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 109,
+			"line": 110,
 			"column": 30,
-			"endLine": 109,
+			"endLine": 110,
 			"endColumn": 100,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "a9ad9977d1f97393a1c07b06e9715243408b9e9cb14a91d30e63b21ab77b7954",
+			"id": "91c823592414a7b0e34885fd866fb609c0166ffa8d3e0af2b55f9aa3907e6e85",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "scripts/round-public.test.mjs",
 					"path": [
 						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
 					]
 				}
 			},
@@ -4971,21 +5519,21 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 109,
+			"line": 110,
 			"column": 30,
-			"endLine": 109,
+			"endLine": 110,
 			"endColumn": 100,
 			"mutatorName": "LogicalOperator",
 			"replacement": "ruleId === uninstalledRule || properties.source.check === \"static.tsc\"",
 			"status": "generated",
-			"id": "f8193e2bb5b912a3985754d3f81639bf1f5a705a1499c216f89724fb3857f8a6",
+			"id": "7f0e8ca161f314d06bc0f8cd254fcbaabfc92000173b0434aa228f24273c61e9",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "scripts/round-public.test.mjs",
 					"path": [
 						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
 					]
 				}
 			},
@@ -4995,21 +5543,21 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 109,
+			"line": 110,
 			"column": 30,
-			"endLine": 109,
+			"endLine": 110,
 			"endColumn": 56,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "825d06905f9bd7b83363fca4b6affa4c7207a69bf8f85017c7d6a2697d2b77d2",
+			"id": "574cdf632254467036602c3d8715e72c9ab468f1bcd1b9db5d282475d700b273",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "scripts/round-public.test.mjs",
 					"path": [
 						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
 					]
 				}
 			},
@@ -5017,21 +5565,21 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 109,
+			"line": 110,
 			"column": 30,
-			"endLine": 109,
+			"endLine": 110,
 			"endColumn": 56,
 			"mutatorName": "EqualityOperator",
 			"replacement": "ruleId !== uninstalledRule",
 			"status": "generated",
-			"id": "7cf8011acf6f0b191d4fbab43683c83765713fdaaa0c234f8b8e38b0ae7fe627",
+			"id": "774b0e250e4469cbc84c963977be5dace353e8aefe7b39162aaf0589700be10b",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "scripts/round-public.test.mjs",
 					"path": [
 						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
 					]
 				}
 			},
@@ -5039,21 +5587,21 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 109,
+			"line": 110,
 			"column": 60,
-			"endLine": 109,
+			"endLine": 110,
 			"endColumn": 100,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "0e598e281c1c2068e261b3a86556b0a89dbbdf1c669684a0f054d6305746dde2",
+			"id": "d3f94f72dc4c59ee80881088a4251b0a31ef6e08cd4219eed351339a50543422",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "scripts/round-public.test.mjs",
 					"path": [
 						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
 					]
 				}
 			},
@@ -5061,21 +5609,21 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 109,
+			"line": 110,
 			"column": 60,
-			"endLine": 109,
+			"endLine": 110,
 			"endColumn": 100,
 			"mutatorName": "EqualityOperator",
 			"replacement": "properties.source.check !== \"static.tsc\"",
 			"status": "generated",
-			"id": "6ba85d3705fef5bbb4a36ecd5a5ffeef87c8318de0fc7b03569bbb6164d3301e",
+			"id": "c7d9fd309f469a2c05387669aed688b0048edaa8ca8950c90e800ab0997104af",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "scripts/round-public.test.mjs",
 					"path": [
 						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
 					]
 				}
 			},
@@ -5083,27 +5631,27 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 109,
+			"line": 110,
 			"column": 88,
-			"endLine": 109,
+			"endLine": 110,
 			"endColumn": 100,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "e29b5f0cf1002a247b834ff0a8998b6b6df4112e8ea9988b9d38b3229c21beea"
+			"id": "6f733dc1de9c6725630a710841960662be7e467a9f9b10ed984e6c9c348e75d6"
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 351,
+			"line": 352,
 			"column": 13,
-			"endLine": 359,
+			"endLine": 360,
 			"endColumn": 4,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "4c1bf003a38b983ed8288f6ee75083e518581fd8b6cc1bdf68d4143cd67b0c30",
+			"id": "0dfa745b172030d5fb3690c03aaeec0d24ba5df746f65683bcbc1a2d21fd490a",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5118,14 +5666,14 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 353,
+			"line": 354,
 			"column": 23,
-			"endLine": 356,
+			"endLine": 357,
 			"endColumn": 6,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "32e629a8237d0da043df7cb0a5fc21c4891e519f596d68b9b740b39214c4503e",
+			"id": "c3682c221b1815ca5209772f45e68eff28a0d9eb34b2b60fdcc090133a54541c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5140,14 +5688,14 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 353,
+			"line": 354,
 			"column": 39,
-			"endLine": 356,
+			"endLine": 357,
 			"endColumn": 6,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "4812c09b2e629f74912606bb437ae5a250a2a119bd5388ada3453a0fc555a33c",
+			"id": "e2929be30565373f389da84f8a01fcd9d009f52335ef5f192fbef965a402fa5d",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5164,21 +5712,21 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 358,
+			"line": 359,
 			"column": 8,
-			"endLine": 358,
+			"endLine": 359,
 			"endColumn": 30,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "06a6e741edaa0145c7f8a49cab01a39dd690b8baf1bbc450c2027e4ed216b95c",
+			"id": "03e725d4e7b66d6f7149d279ceb1ac7b634f1bedc9d457ffad91930320b1c1ad",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "scripts/round-public.test.mjs",
 					"path": [
 						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
 					]
 				}
 			},
@@ -5186,14 +5734,14 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 358,
+			"line": 359,
 			"column": 8,
-			"endLine": 358,
+			"endLine": 359,
 			"endColumn": 30,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "8fff3f4ba5c10eeb529e8e3a7fdb16f1b625d007be4db0e1618552fbf9c47af6",
+			"id": "d2cdc68b771af8ea4fa8f1bb82571034f45c220dd845f072afb817921a35bfc4",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5208,14 +5756,14 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 358,
+			"line": 359,
 			"column": 8,
-			"endLine": 358,
+			"endLine": 359,
 			"endColumn": 30,
 			"mutatorName": "EqualityOperator",
 			"replacement": "unchecked.length !== 0",
 			"status": "generated",
-			"id": "2f2b68bd0cc2b4964e3b047ce23c69eea8fc0deedbf26656919e03f16fd614b4",
+			"id": "70174e68ef29999cc67210007e85caf0f326b5839459b9f67e5c33e575489b33",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5230,21 +5778,21 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 358,
+			"line": 359,
 			"column": 38,
-			"endLine": 358,
+			"endLine": 359,
 			"endColumn": 74,
 			"mutatorName": "ObjectLiteral",
 			"replacement": "{}",
 			"status": "generated",
-			"id": "15626180ee5544d9645f88b7637685289457143756e9c17bcbd18efffecf503d",
+			"id": "7ba379ad2d77b3ac451bd3ef44d77101abd986574b612303d81def1fd1ff04c7",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "scripts/round-public.test.mjs",
 					"path": [
 						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
 					]
 				}
 			},
@@ -5252,80 +5800,14 @@
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 596,
+			"line": 597,
 			"column": 6,
-			"endLine": 596,
+			"endLine": 597,
 			"endColumn": 19,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "0571c687f1c7da9ae9f603392ff6fdf1a92aca6759386d80304430eba7e2c208",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "scripts/round-comment.test.mjs",
-					"path": [
-						"RoundComment",
-						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "scripts/round.mjs",
-			"line": 596,
-			"column": 6,
-			"endLine": 596,
-			"endColumn": 19,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "false",
-			"status": "generated",
-			"id": "fead021155c57a016eab9db6422496268b9077b1ae5be1938b94113a3213e416",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "scripts/round-public.test.mjs",
-					"path": [
-						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "scripts/round.mjs",
-			"line": 596,
-			"column": 6,
-			"endLine": 596,
-			"endColumn": 19,
-			"mutatorName": "EqualityOperator",
-			"replacement": "unchecked >= 0",
-			"status": "generated",
-			"id": "3d633f83212a46ad46f1aa7fe6d92ac9dc5a31c3b521ede97bfd1f0351c88065",
-			"claim": "killed",
-			"evidence": {
-				"test": {
-					"file": "scripts/round-comment.test.mjs",
-					"path": [
-						"RoundComment",
-						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "scripts/round.mjs",
-			"line": 596,
-			"column": 6,
-			"endLine": 596,
-			"endColumn": 19,
-			"mutatorName": "EqualityOperator",
-			"replacement": "unchecked <= 0",
-			"status": "generated",
-			"id": "2b236687938fa6802dfce71461ba7258f3a4df07d3a248b1d2c108f16278912d",
+			"id": "cf8ac0c9247910322ebaa53d7ff5951334576e103e6e09d02e50ce96240a343e",
 			"claim": "killed",
 			"evidence": {
 				"test": {
@@ -5341,20 +5823,64 @@
 		{
 			"file": "scripts/round.mjs",
 			"line": 597,
-			"column": 3,
-			"endLine": 600,
-			"endColumn": 5,
-			"mutatorName": "CallExpression",
-			"replacement": ";",
+			"column": 6,
+			"endLine": 597,
+			"endColumn": 19,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
 			"status": "generated",
-			"id": "8fedabd580bc4d87f555a76148335288bafb1d910fc6625c60e8cdb51d196e16",
+			"id": "f8aac6dd57442dc2bd277a1845b9d0437122a7efc9480789776ba4efc0f6048c",
 			"claim": "killed",
 			"evidence": {
 				"test": {
 					"file": "scripts/round-public.test.mjs",
 					"path": [
 						"what of a round leaves the job",
-						"says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing"
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 597,
+			"column": 6,
+			"endLine": 597,
+			"endColumn": 19,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unchecked >= 0",
+			"status": "generated",
+			"id": "398e43b1d6c05bc00e0e07f35407b8e62ee403f4f9e8d63ba9a1077c9a354165",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 597,
+			"column": 6,
+			"endLine": 597,
+			"endColumn": 19,
+			"mutatorName": "EqualityOperator",
+			"replacement": "unchecked <= 0",
+			"status": "generated",
+			"id": "e7fd5ce13b4cca3336c8e31a6f8ebbade2f6880baa87906fc11bc3d460336f8e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
 					]
 				}
 			},
@@ -5363,44 +5889,66 @@
 		{
 			"file": "scripts/round.mjs",
 			"line": 598,
+			"column": 3,
+			"endLine": 601,
+			"endColumn": 5,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "e522fafca3f2789df0abc51a31fec777d89e7fe5d31f12f5be21b341c02c0609",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 599,
 			"column": 4,
-			"endLine": 598,
+			"endLine": 599,
 			"endColumn": 6,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"Stryker was here!\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "9e14951014dd26bfbc39e643b01b4b49455c11b62f1ff88f39b09dc69440fc84"
+			"id": "71101b9209a228eb27a1dd94431b30e1ced3005bbc15c65fb360d95875e4a790"
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 599,
+			"line": 600,
 			"column": 4,
-			"endLine": 599,
-			"endColumn": 226,
+			"endLine": 600,
+			"endColumn": 246,
 			"mutatorName": "StringLiteral",
 			"replacement": "``",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "8cce525a62208b197ba9e26e31d243454d849a5ca68fbf468c64bdc4b4b1d3d4"
+			"id": "e94246901f31cb2a865e6ae00a23f0ebee296611c75434fc5599d2536532795c"
 		},
 		{
 			"file": "scripts/round.mjs",
-			"line": 599,
-			"column": 38,
-			"endLine": 599,
-			"endColumn": 46,
+			"line": 600,
+			"column": 53,
+			"endLine": 600,
+			"endColumn": 59,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "61157e027d14a712285f7cc29524c09c7f6b960552b0bc01ad5ec9a1f04b748b"
+			"id": "476b8f52ce2c0667ef4232779e616aa19a4c6f2950e7332d9515cfd6c771b42e"
 		}
 	],
-	"total": 264,
+	"total": 290,
 	"omitted": 0,
 	"unmutated": [
 		{
