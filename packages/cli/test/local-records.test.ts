@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import { commit, createRepository, gitIn, lines, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
+import { LocalRecords } from "../src/local-records.ts";
 import { main } from "../src/main.ts";
 import * as targets from "../src/target.ts";
 
@@ -133,6 +134,15 @@ function failing(root: string, refuses: (records: readonly { kind: string }[]) =
 				if (refuses(records)) throw new Error("the disk is full");
 				return add(records);
 			};
+		return store;
+	});
+}
+// Has the store at `root` refuse to be read, as a share that is not there does.
+function unreadable(root: string) {
+	const open = DirectoryRecordStore.open.bind(DirectoryRecordStore);
+	vi.spyOn(DirectoryRecordStore, "open").mockImplementation(async (path, payloads) => {
+		const store = await open(path, payloads);
+		if (path.endsWith(root)) store.list = () => Promise.reject(new Error("the store is away"));
 		return store;
 	});
 }
@@ -336,11 +346,13 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 	it("starts no later review, which could clear the report, while its record cannot be written", async () => {
 		const id = await cutOff(none);
 		const open = failing("records", none);
+		const asked = vi.spyOn(pipeline, "reviewChangeset");
 
 		expect(await melian(["review", range])).toMatchObject({
 			code: 2,
 			stderr: expect.stringContaining("disk is full"),
 		});
+		expect(asked).not.toHaveBeenCalled();
 		expect(await dismiss(id, "false-positive")).toMatchObject({
 			code: 1,
 			stderr: expect.stringContaining("this machine's record store failed: the disk is full"),
@@ -386,6 +398,11 @@ describe("a review whose records did not all land", { timeout: 60_000 }, () => {
 			await onGitHub();
 			const publish = vi.spyOn(pipeline, "publishReview").mockRejectedValue(new Error("GitHub is down"));
 			warns.push(await melian(["publish", "#7"], [], false), await dismiss(other, "wont-fix"));
+			// A dismissal at a version this machine has not reviewed decides no verdict, and warns too.
+			push({ "b.ts": thirty("b", { 6: `${refuses === none}` }) });
+			const here = await review([{ ...planted, line: 9, evidence: [{ file: "a.ts", line: 9, role: "cause" }] }]);
+			push({ "b.ts": thirty("b", { 7: `${refuses === none}` }) });
+			warns.push(await dismiss(here.id!, "false-positive"));
 			// One whose record landed still waits, so nothing is published over it.
 			expect(publish).toHaveBeenCalledTimes(refuses === none ? 1 : 0);
 			vi.restoreAllMocks();
@@ -663,6 +680,7 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		const { code, stderr } = await melian(["review", range, "--records", team()], [planted]);
 		open.mockRestore();
 		expect([code, stderr]).toEqual([2, expect.stringContaining("the disk is full")]);
+		expect((await local()).some(({ kind }) => kind === "lens")).toBe(true);
 		expect(await status()).toBe("not-reviewed");
 		push({ "b.ts": thirty("b", { 5: "b five" }) });
 
@@ -721,6 +739,154 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		await review([{ ...ordinary, severity: "P0" }], "--records", team());
 
 		expect(await status()).toBe("findings");
+	});
+
+	it("writes nothing to the store it names when this machine's own fails", async () => {
+		const open = failing("scripted/records", (records) => records.length > 0);
+		expect((await melian(["review", range, "--records", team()], [planted])).code).toBe(2);
+		open.mockRestore();
+
+		expect(await held(join(outside, "team"))).toEqual([]);
+	});
+
+	it("asks nothing again of text the store it names says is removed", async () => {
+		const { id } = await review([planted], "--records", team());
+		rmSync(join(folder(), "scripted/records"), { recursive: true });
+		const mine = join(outside, "mine");
+		renameSync(join(outside, "state"), mine);
+		push({ "a.ts": thirty("a", { 5: "a five" }) });
+		expect((await dismiss(id!, "removed", "--head", head(), "--records", team())).code).toBe(0);
+		rmSync(join(outside, "state"), { recursive: true });
+		renameSync(mine, join(outside, "state"));
+
+		expect((await review([], "--records", team())).verdict.status).toBe("passed");
+	});
+
+	it.each(["the text", "another finding"])("makes no second record when it dismisses %s there", async (what) => {
+		const { id, ordinary: other } = await review([planted, ordinary], "--records", team());
+		rmSync(join(folder(), "scripted/records"), { recursive: true });
+		push({ "a.ts": thirty("a", { 5: "a five" }) });
+		const removed = ["removed", "--head", head(), "--records", team()] as const;
+		if (what === "another finding") {
+			const mine = join(outside, "mine");
+			renameSync(join(outside, "state"), mine);
+			await dismiss(id!, ...removed);
+			rmSync(join(outside, "state"), { recursive: true });
+			renameSync(mine, join(outside, "state"));
+			await dismiss(other!, "false-positive", "--records", team());
+		} else await dismiss(id!, ...removed);
+
+		expect((await review([], "--records", team())).verdict.status).toBe("passed");
+	});
+
+	describe("with a report whose own record never landed", () => {
+		// The store holds an ordinary finding of an earlier version, and lacks the report.
+		const unsaved = async () => {
+			const { ordinary: id } = await review([ordinary], "--records", team());
+			push({ "b.ts": thirty("b", { 5: "b five" }) });
+			const open = failing("scripted/records", (records) => records.length > 0);
+			expect((await melian(["review", range], [planted])).code).toBe(2);
+			open.mockRestore();
+			expect(await keeps()).toBe(false);
+			return id!;
+		};
+		const keeps = async () => JSON.stringify(await local()).includes(planted.rule);
+
+		it("keeps it here when a dismissal of another finding goes to a store that lacks it", async () => {
+			expect((await dismiss(await unsaved(), "false-positive", "--records", team())).code).toBe(0);
+			expect(await keeps()).toBe(true);
+		});
+
+		it.each([
+			["dismissal", "read", "the store is away"],
+			["review", "read", "the store is away"],
+			["dismissal", "open", "shut"],
+			["review", "open", "shut"],
+			["dismissal", "write", "is not recorded, because the record store"],
+			["review", "write", "the disk is full"],
+		])("keeps it here when a %s cannot %s the store it names", async (command, what, why) => {
+			const id = await unsaved();
+			writeFileSync(join(outside, "shut"), "");
+			if (what === "write") failing("team");
+			else unreadable("team");
+			const store = what === "open" ? `dir:${join(outside, "shut")}` : team();
+
+			const { code, stderr } =
+				command === "review"
+					? await melian(["review", range, "--records", store], [])
+					: await dismiss(id, "false-positive", "--records", store);
+
+			expect([code === 0, stderr]).toEqual([false, expect.stringContaining(why)]);
+			vi.restoreAllMocks();
+			expect(await keeps()).toBe(true);
+		});
+
+		it("records no dismissal when it cannot be kept", async () => {
+			const id = await unsaved();
+			const open = failing("scripted/records", (records) => JSON.stringify(records).includes(planted.rule));
+
+			expect(await dismiss(id, "false-positive", "--records", team())).toMatchObject({
+				code: 1,
+				stderr: expect.stringContaining(
+					"is not recorded, because this machine's record store failed: the disk is full",
+				),
+			});
+
+			open.mockRestore();
+			const kinds = [...(await held(join(outside, "team"))), ...(await local())].map(({ kind }) => kind);
+			expect(kinds).not.toContain("dismissal");
+		});
+	});
+
+	it("records no dismissal when the store's records cannot be copied here", async () => {
+		const { ordinary: id } = await review([ordinary], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		failing("records", (records) => records.some(({ kind }) => kind === "lens"));
+
+		expect(await dismiss(id!, "false-positive", "--records", team())).toMatchObject({
+			code: 1,
+			stderr: expect.stringContaining(
+				"is not recorded, because this machine's record store failed: the disk is full",
+			),
+		});
+	});
+
+	it("makes no second record when the finding it dismisses there is unknown", async () => {
+		const { id } = await review([planted], "--records", team());
+		rmSync(join(folder(), "scripted/records"), { recursive: true });
+		push({ "a.ts": thirty("a", { 5: "a five" }) });
+
+		expect((await dismiss("0123456789abcdef", "false-positive", "--records", team())).code).toBe(1);
+		await dismiss(id!, "removed", "--head", head(), "--records", team());
+
+		expect((await review([], "--records", team())).verdict.status).toBe("passed");
+	});
+
+	it.each([true, false])(
+		"says the answer is recorded when what still waits cannot be read, reviewed: %s",
+		async (reviewed) => {
+			const { ordinary: id } = await review([ordinary], "--records", team());
+			if (!reviewed) rmSync(join(outside, "state"), { recursive: true });
+			vi.spyOn(LocalRecords.prototype, "waiting").mockRejectedValue(new Error("git failed"));
+
+			expect(await dismiss(id!, "false-positive", "--records", team())).toMatchObject({
+				code: 1,
+				stdout: expect.stringContaining("Dismissed"),
+				stderr:
+					"melian: the dismissal is recorded, and what still waits on this machine could not be read: git failed\n",
+			});
+		},
+	);
+
+	it("refuses an ordinary finding here on a machine that reviewed nothing", async () => {
+		const { ordinary: id } = await review([ordinary], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		expect((await dismiss(id!, "wont-fix", "--records", team())).code).toBe(0);
+
+		expect(await dismiss(id!, "false-positive")).toMatchObject({
+			code: 1,
+			stderr: expect.stringContaining("Melian has no review of"),
+		});
 	});
 
 	it("copies here what a dismissal read, on a machine that reviewed nothing", async () => {
