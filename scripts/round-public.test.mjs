@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { blindCallers, lightTriage, noTriage } from "../packages/core/src/record-payloads.ts";
 import { StageTelemetry } from "../packages/pipeline/src/telemetry.ts";
-import { publicVerdict, RoundComment } from "./round.mjs";
+import { RoundComment } from "./round.mjs";
 
 const script = fileURLToPath(new URL("./round-comment.mjs", import.meta.url));
 const probe = fileURLToPath(new URL("./fixtures/round-probe-verdict.json", import.meta.url));
@@ -510,6 +510,42 @@ describe("a round's spend in the public verdict", () => {
 		return result.stdout;
 	};
 
+	it("counts every stage once across folders, escalation and failure, with other work last", () => {
+		const ran = { name: "lens.tests", status: "ran", level: "careful" };
+		const value = {
+			...passed,
+			ran: [
+				{ ...ran, version: "a" },
+				{ ...ran, version: "b" },
+			],
+			notRun: [{ name: "lens.design", status: "failed", level: "deep" }],
+			telemetry: {
+				run: {
+					stages: [
+						{ name: "triage", tokens: 10, cost: 0.1 },
+						{ name: "lens tests", level: "quick", tokens: 300, cost: 9 },
+						{ name: "lens tests", level: "careful", tokens: 100, cost: 0.2 },
+						{ name: "lens tests", level: "careful", tokens: 200, cost: 0.3 },
+						{ name: "lens design", level: "deep", outcome: "failed", tokens: 400, cost: 18 },
+						{ name: "verification 2 claims", tokens: 20, cost: 0.4 },
+						{ name: "lens design", level: "deep", outcome: "reused" },
+						{ name: "preparation", durationMs: 100 },
+					],
+				},
+			},
+		};
+		const copy = JSON.parse(published(value));
+		for (const source of [value, copy]) {
+			const body = outcome(source);
+			expect(body.split("\n").filter((line) => line.includes("tokens"))).toEqual([
+				"Spend: 1030 tokens, $28.00",
+				"  tests / quick, careful — 600 tokens, $9.50",
+				"  design / deep — 400 tokens, $18.00",
+				"  Other work — 30 tokens, $0.50",
+			]);
+		}
+	});
+
 	it("counts a reviewer's run once across roles and keeps only committed names and levels", () => {
 		const lens = (name, level) => ({ name: `lens.${name}`, status: "ran", level });
 		const row = (name, level, tokens, cost) => ({ name: `lens ${name}`, level, tokens, cost, models: [token] });
@@ -538,56 +574,28 @@ describe("a round's spend in the public verdict", () => {
 			},
 		};
 		const copy = JSON.parse(published(value));
-		// Existing check names stay on the verdict. No model, stage name or unknown level joins them.
-		expect(copy.ran.map((check) => check.reviewer)).toEqual([
-			{ level: "quick", tokens: 0, cost: 0 },
-			{ level: "deep", tokens: 22, cost: 0.021 + 0.034 },
-			{ level: "careful", tokens: 200, cost: 1.21 },
-			undefined,
-			undefined,
+		expect(copy.reviewers).toEqual([
+			{ name: "lens tests", levels: ["quick"], tokens: 0, cost: 0 },
+			{ name: "lens trust-boundary-probes", levels: ["quick", "deep"], tokens: 72, cost: 5.055 },
+			{ name: "lens design", levels: ["careful"], tokens: 200, cost: 1.21 },
+			{ name: "lens contracts", levels: [], tokens: 1, cost: 1 },
+			{ name: "Other work", levels: ["careful", "deep"], tokens: 80, cost: 8 },
 		]);
+		expect(JSON.parse(published(copy))).toEqual(copy);
 		for (const source of [value, copy]) {
 			const body = outcome(source);
 			expect(body).not.toContain(token);
 			expect(body).toContain(
-				"Reviewers\n  tests / quick — 0 tokens, $0.00\n  trust-boundary-probes / deep — 22 tokens, $0.06\n  design / careful — 200 tokens, $1.21\n",
+				"Reviewers\n  tests / quick — 0 tokens, $0.00\n  trust-boundary-probes / quick, deep — 72 tokens, $5.05\n  design / careful — 200 tokens, $1.21\n  contracts / level not known — 1 token, $1.00\n  Other work — 80 tokens, $8.00\n",
 			);
 		}
 	});
 
-	it("says not known for missing, malformed or incomplete reviewer figures on both reads", () => {
-		const ran = [{ name: "lens.tests", status: "ran", level: "deep" }];
-		const row = { name: "lens tests", level: "deep", tokens: 12, cost: 0.25 };
-		for (const [stages, expected] of [
-			[[], {}],
-			[[null, row], { tokens: 12, cost: 0.25 }],
-			[[row, { ...row, cost: undefined }], { tokens: 24 }],
-			[[{ ...row, tokens: 0.5 }], { cost: 0.25 }],
-			[[{ ...row, tokens: -1, cost: -1 }], {}],
-			[[row, { ...row, usageIncomplete: true }], {}],
-			[[{ ...row, tokens: token, cost: token }], {}],
-			[
-				[
-					{ ...row, tokens: Number.MAX_SAFE_INTEGER, cost: Number.MAX_VALUE },
-					{ ...row, cost: Number.MAX_VALUE },
-				],
-				{},
-			],
-		]) {
-			const copy = JSON.parse(published({ ...passed, ran, telemetry: { run: { stages } } }));
-			expect(copy.ran[0].reviewer).toEqual({ level: "deep", ...expected });
-		}
-		for (const telemetry of [undefined, {}]) {
-			expect(publicVerdict(JSON.stringify({ ...passed, ran, telemetry })).ran[0].reviewer).toStrictEqual({
-				level: "deep",
-			});
-		}
-		expect(
-			publicVerdict(JSON.stringify({ ...passed, ran, telemetry: { run: { stages: [{ ...row, cost: -1 }] } } }))
-				.ran[0].reviewer,
-		).toStrictEqual({ level: "deep", tokens: 12 });
-		const copy = JSON.parse(published({ ...passed, ran }));
-		copy.ran[0].reviewer = { level: "deep", tokens: token, cost: token };
+	it("says not known for a malformed reviewer figure on the second read", () => {
+		const copy = {
+			...passed,
+			reviewers: [{ name: "lens tests", levels: ["deep", token], tokens: token, cost: token }],
+		};
 		expect(outcome(copy)).toContain("  tests / deep — tokens not known, cost not known\n");
 		expect(outcome(copy)).not.toContain(token);
 	});

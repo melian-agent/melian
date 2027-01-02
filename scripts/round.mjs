@@ -303,34 +303,55 @@ function publicCaveats(notes) {
 	return caveats.size ? { caveats: [...caveats] } : {};
 }
 
-// Only a committed lens name and a level the check actually ran identify a reviewer's rows.
-// The second read has the public figures instead of telemetry. Validate those numbers again.
-function reviewerOf(check, stages, names) {
-	const level = check.level ?? check.reviewer?.level;
-	if (!names.has(check.name) || !["quick", "careful", "deep"].includes(level)) return {};
-	const lens = `lens ${check.name.slice(5)}`;
-	const roles = new Set([lens, `${lens} planner`, `${lens} prober`]);
-	const rows = Array.isArray(stages)
-		? stages.filter((row) => roles.has(row?.name) && row.level === level)
-		: [check.reviewer];
-	const reviewer = { level };
-	if (rows.length && rows.every((row) => row && !row.usageIncomplete)) {
-		const tokens = rows.reduce(
-			(sum, row) => sum + (Number.isSafeInteger(row.tokens) ? amount(row.tokens) : Number.NaN),
-			0,
-		);
-		const cost = amount(rows.reduce((sum, row) => sum + amount(row.cost), 0));
-		if (Number.isSafeInteger(tokens)) reviewer.tokens = tokens;
-		if (cost !== undefined) reviewer.cost = cost;
+// A run row has no folder, and an escalated lens's check names only its last level.
+// Group the rows themselves, once, including the ones whose check failed.
+function reviewerSpend(verdict) {
+	const stages = verdict.telemetry?.run?.stages ?? verdict.reviewers;
+	if (!Array.isArray(stages)) return {};
+	const names = new Map();
+	for (const name of readdirSync(new URL("../.melian/lenses/", import.meta.url))) {
+		for (const suffix of ["", " planner", " prober"]) names.set(`lens ${name}${suffix}`, `lens ${name}`);
 	}
-	return { reviewer };
+	const groups = new Map();
+	const other = [];
+	for (const stage of stages) {
+		if (!stage) continue;
+		const name = names.get(stage.name);
+		const spent = Object.hasOwn(stage, "tokens") || Object.hasOwn(stage, "cost") || stage.usageIncomplete;
+		if (!name) {
+			if (stage.name === "Other work" || spent) other.push(stage);
+			continue;
+		}
+		if (!spent && (stage.outcome === "reused" || stage.outcome === "skipped")) continue;
+		if (!groups.has(name)) groups.set(name, []);
+		groups.get(name).push(stage);
+	}
+	if (!groups.size) return {};
+	if (other.length) groups.set("Other work", other);
+	const reviewers = [];
+	for (const [name, rows] of groups) {
+		const seen = new Set(rows.flatMap((row) => row.levels ?? [row.level]));
+		const levels = ["quick", "careful", "deep"].filter((level) => seen.has(level));
+		const reviewer = { name, levels };
+		if (rows.every((row) => !row.usageIncomplete)) {
+			const tokens = rows.reduce(
+				(sum, row) => sum + (Number.isSafeInteger(row.tokens) ? amount(row.tokens) : Number.NaN),
+				0,
+			);
+			const cost = amount(rows.reduce((sum, row) => sum + amount(row.cost), 0));
+			if (Number.isSafeInteger(tokens)) reviewer.tokens = tokens;
+			if (cost !== undefined) reviewer.cost = cost;
+		}
+		reviewers.push(reviewer);
+	}
+	return { reviewers };
 }
 
-function reviewerLine({ name, reviewer }) {
-	const { level, tokens, cost } = reviewer;
-	const count = tokens === undefined ? "tokens not known" : `${tokens} tokens`;
+function reviewerLine({ name, levels, tokens, cost }) {
+	const label = name === "Other work" ? name : `${name.slice(5)} / ${levels.join(", ") || "level not known"}`;
+	const count = tokens === undefined ? "tokens not known" : plural(tokens, "token");
 	const price = cost === undefined ? "cost not known" : `$${cost.toFixed(2)}`;
-	return `  ${name.slice(5)} / ${level} — ${count}, ${price}`;
+	return `  ${label} — ${count}, ${price}`;
 }
 
 // What of a verdict may leave the job: the fields the comment renders, and nothing a static tool printed. A head's
@@ -383,8 +404,6 @@ export function publicVerdict(text) {
 			};
 		};
 		const { findings } = verdict;
-		const names = new Set(readdirSync(new URL("../.melian/lenses/", import.meta.url)).map((name) => `lens.${name}`));
-		const ran = (record) => ({ ...check(record), ...reviewerOf(record, verdict.telemetry?.run?.stages, names) });
 		return {
 			status: Object.hasOwn(statuses, verdict.status) ? verdict.status : undefined,
 			blocking: typeof verdict.blocking === "boolean" ? verdict.blocking : undefined,
@@ -395,7 +414,8 @@ export function publicVerdict(text) {
 				]),
 			),
 			notRun: Array.isArray(verdict.notRun) ? verdict.notRun.map(check) : undefined,
-			...(Array.isArray(verdict.ran) ? { ran: verdict.ran.map(ran) } : {}),
+			...(Array.isArray(verdict.ran) ? { ran: verdict.ran.map(check) } : {}),
+			...reviewerSpend(verdict),
 			...(spend === undefined ? {} : { spend }),
 		};
 	} catch {
@@ -639,7 +659,7 @@ export class RoundComment {
 			if (fenced(quoted).length <= budget) break;
 			quoted[at] = `    ${label}: cut to fit the comment's limit; a local run shows it.`;
 		}
-		const reviewers = (verdict.ran ?? []).filter((check) => check.reviewer).map(reviewerLine);
+		const reviewers = (verdict.reviewers ?? []).map(reviewerLine);
 		if (reviewers.length) {
 			const detailed = quoted.toSpliced(afterSpend, 0, "", "Reviewers", ...reviewers);
 			if (fenced(detailed).length <= budget) return `${header}\n\n${fenced(detailed)}`;

@@ -91,10 +91,6 @@ describe("RoundComment", () => {
 			fence(2, [
 				"Verdict: not reviewed, blocking",
 				"",
-				"Reviewers",
-				"  correctness / careful — tokens not known, cost not known",
-				"  contracts / quick — tokens not known, cost not known",
-				"",
 				"3 checks did not run:",
 				"  lens.security  failed",
 				"  lens.tests  ended",
@@ -517,11 +513,11 @@ describe("RoundComment", () => {
 	});
 
 	it("drops reviewer spend before cutting any finding even one character over the limit", () => {
-		const ran = [{ name: "lens.tests", reviewer: { level: "quick", tokens: 2, cost: 0.02 } }];
+		const ran = [{ name: "lens tests", levels: ["quick"], tokens: 2, cost: 0.02 }];
 		const sized = (length, checks) => {
 			const base = finding({ resolution: "block", region: { startLine: 1 } });
 			const block = [{ ...base, properties: { ...base.properties, explanation: { whyHere: "x".repeat(length) } } }];
-			return comment(verdict({ blocking: true, block, ran: checks }), "1");
+			return comment({ ...verdict({ blocking: true, block }), reviewers: checks }, "1");
 		};
 		const length = 100 + maxLength - sized(100, ran).length;
 		expect(sized(length, ran)).toHaveLength(maxLength);
