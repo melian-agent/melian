@@ -578,6 +578,14 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 		return { refused: "names one finding twice from one producer" };
 	if (!once(claims)) return { refused: "judges one finding twice for one producer" };
 	checks.push(...account.filled.map((each) => present(each) as unknown as CheckRecord));
+	// A review verifies once a round, so neither of two results decides, and a change that lets one verify twice must say
+	// here which does. The round keeps its findings, since a status reads a static check's from its own round alone.
+	if (named.filter(({ kind }) => kind === "verification").length > 1)
+		checks.push({
+			name: "records",
+			status: "failed",
+			reason: `round ${id} names two verifier results, and a review verifies once a round`,
+		});
 	// The verifier's record follows every other check's, as the review appends it after the lenses.
 	const ordered = [...inManifestOrder(account.checks, checks), ...(verifier === undefined ? [] : [verifier])];
 	return {
