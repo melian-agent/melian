@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { satisfies } from "semver";
 
 /** The Node releases Melian runs on, as every package's `engines.node` declares them. */
-export const supportedNode = "^22.22.2 || ^24.15.0 || >=26.0.0";
+export const supportedNode = ">=26.13.0";
 
 /** Whether Melian runs on Node `version`. */
 export function nodeSupported(version: string): boolean {

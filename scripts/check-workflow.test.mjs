@@ -39,6 +39,20 @@ describe("the check workflow", () => {
 		}
 	});
 
+	it("sets up Node 26 in every job, the one line Melian supports", () => {
+		const pins = Object.entries(check.jobs).flatMap(([job, { steps }]) =>
+			steps
+				.filter(({ uses }) => uses?.startsWith("actions/setup-node@"))
+				.map((step) => [job, step.with["node-version"]]),
+		);
+		expect(pins).toEqual([
+			["check", "${{ matrix.node }}"],
+			["test-macos", 26],
+			["check-macos", 26],
+		]);
+		expect(check.jobs.check.strategy.matrix).toEqual({ node: [26] });
+	});
+
 	// Each leg of a matrix would overwrite the one output.
 	it("uploads the Linux report from one leg alone", () => {
 		expect(check.jobs.check.strategy.matrix).toEqual({ node: [26] });
