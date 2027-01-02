@@ -72,11 +72,12 @@ export function carrySandboxRuntime({ root, tarball }) {
 		});
 		const result = join(scratch, JSON.parse(packed)[0].filename);
 		unpack(result, "shipped");
-		// git compares each file's bytes and whether it can be run, and quotes an odd name.
+		// git compares each file's bytes and whether it can be run, and quotes an odd name. A user's setting could
+		// hide a changed line ending, so it gets no home and no system settings.
 		const compared = spawnSync("git", ["diff", "--no-index", "--name-status", "stage", "shipped"], {
 			cwd: scratch,
 			encoding: "utf8",
-			env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" },
+			env: { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: "1" },
 		});
 		if (compared.status !== 0)
 			throw new Error(`the packed copy differs from what npm installed:\n${compared.stdout}${compared.stderr}`);

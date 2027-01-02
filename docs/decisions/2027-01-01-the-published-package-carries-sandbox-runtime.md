@@ -8,13 +8,15 @@ Melian's probes run under `@anthropic-ai/sandbox-runtime`, which asks for zod `^
 
 ## Decision
 
-`npm run pack` puts a copy of sandbox-runtime, and of the four packages it needs, inside the pipeline package's tarball, as npm's `bundleDependencies` does. The copy is what `npm ci` installed here, zod 4.6.7 included. One line of it changes: the version of zod that sandbox-runtime's `package.json` asks for. A NOTICE in the package names the five packages and the change.
+`npm run pack` puts a copy of sandbox-runtime, and of the four packages it needs, inside the pipeline package's tarball, as npm's `bundleDependencies` does. One line of the copy changes: the version of zod that sandbox-runtime's `package.json` asks for. A NOTICE in the package names the five packages and the change.
 
-Packing fails, and writes no pipeline tarball, when:
+**The copy comes from a fresh install.** The script takes our manifests, our `.npmrc` and the lockfile to a temporary folder, and runs `npm ci --ignore-scripts` there. npm checks each package against the lockfile's hash as it installs it. The checkout's own `node_modules` is never read.
 
-- a package that `package-lock.json` gives sandbox-runtime is not installed, is another version, or differs in npm's own record of the install;
-- a file in the finished tarball differs from the installed one, in its bytes or in whether it can be run, or is missing or extra, but for that line;
-- sandbox-runtime accepts the installed zod, since the copy then has no purpose.
+**Git compares the finished tarball with that install,** each file's bytes and whether it can be run. Any difference but that line, our own manifest and the NOTICE fails the pack.
+
+**A release appears whole or not at all.** Every tarball is made in a folder beside the release's, which then takes its name. That fails when the release folder holds anything.
+
+Packing also fails once sandbox-runtime accepts the locked zod, since the copy then has no purpose.
 
 CI installs the tarballs into an empty project and runs `npm audit --audit-level=high` there.
 
@@ -34,16 +36,20 @@ When sandbox-runtime releases a version that accepts zod 4. Others have asked fo
 
 | Way | Why not |
 | --- | --- |
+| Copy from the checkout's `node_modules`, and check it | Built first. Four rounds of review each found another way for odd local content to pass: a missing package, a linked folder, a pipe, an unreadable file. npm's own check makes all of them impossible. |
 | The copy with no line changed | The audit passes, but `npm ls` reports an invalid zod in every user's project. |
 | Publish a renamed sandbox-runtime of our own | A second package to publish at each upgrade, and our build could not install it before it was published. |
 | Ship a lockfile with the CLI | pnpm and Yarn ignore it, and it fixes the version of every dependency. |
 | Compile sandbox-runtime into our code | It would hide zod from `npm audit`, so the next advisory would go unseen. |
 | Wait for sandbox-runtime | No date, and its three releases since 0.0.81 did not change the range. |
 
+## What is still trusted
+
+npm itself, the lockfile, and the machine while it packs. Someone who can write to its temporary or release folder during a pack can change what is released, and could as well replace the finished tarball.
+
 ## What this gives up
 
 - **A fix to one of the five packages reaches users only in a Melian release.** `npm audit` still sees each of them.
 - **The tarball grows** from 1.4 MB to 8.0 MB. Users download most of that today as sandbox-runtime itself.
 - **Yarn 1 installs an unused zod 3 beside the copy,** so its audit may still name it. npm and pnpm do not.
-- **A file changed by hand after `npm ci` is packed as it stands.** npm checks each package against the lockfile as it installs, and nothing checks the files again. Release from a fresh `npm ci`, as CI packs.
 - **Only `npm run pack` adds the copy.** A package published from its folder lacks it.

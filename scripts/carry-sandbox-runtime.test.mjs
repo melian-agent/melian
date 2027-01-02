@@ -184,13 +184,15 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 		refuses(`the packed copy differs from what npm installed:\nD\t"stage/package/${runtime}/dist/a\\033]0;x.orig"\n`);
 	});
 
-	// An npm that runs `change` in the package it is about to pack.
-	const npmThat = (change) => {
-		const npm = execFileSync("bash", ["-c", "command -v npm"], { encoding: "utf8" }).trim();
-		put(join(directory, "bin/npm"), `#!/bin/sh\nif [ "$1" = pack ]; then ${change}; fi\nexec '${npm}' "$@"\n`);
-		chmodSync(join(directory, "bin/npm"), 0o755);
+	// Puts a program of our own before the real one on the PATH, and returns the real one's path.
+	const program = (name, script) => {
+		const real = execFileSync("bash", ["-c", `command -v ${name}`], { encoding: "utf8" }).trim();
+		put(join(directory, "bin", name), `#!/bin/sh\n${script(real)}\n`);
+		chmodSync(join(directory, "bin", name), 0o755);
 		vi.stubEnv("PATH", `${join(directory, "bin")}:${process.env.PATH}`);
 	};
+	// An npm that runs `change` in the package it is about to pack.
+	const npmThat = (change) => program("npm", (real) => `if [ "$1" = pack ]; then ${change}; fi\nexec '${real}' "$@"`);
 
 	// The change is made to a copy npm packs from, so that what the script compares with stays as it was.
 	it.each([
@@ -201,6 +203,18 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 	])("refuses a packed copy with %s", (_, change, path) => {
 		npmThat(`cp -a . ../changed && cd ../changed && ${change}`);
 		refuses(path);
+	});
+
+	it("sees a changed line ending whatever the user's git settings say", () => {
+		put(join(directory, "gitconfig"), "[core]\n\tautocrlf = true\n");
+		vi.stubEnv("GIT_CONFIG_GLOBAL", join(directory, "gitconfig"));
+		npmThat(`cp -a . ../changed && cd ../changed && printf '#!/bin/sh\\r\\n' > ${helper}`);
+		refuses(helper);
+	});
+
+	it("refuses when the git on the PATH cannot compare", () => {
+		program("git", () => "echo no git here >&2; exit 2");
+		refuses("the packed copy differs from what npm installed:\nno git here\n");
 	});
 
 	it("asks for the copy's removal once sandbox-runtime accepts the locked zod", () => {
@@ -218,17 +232,21 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 		put(other, "other");
 		put(
 			join(directory, "bin/npm"),
-			`#!/bin/sh\n[ "$1" = run ] && exit 0\n[ "$2" = --workspaces ] && exec cp '${tarball}' '${other}' "$5"\nexec '${npm}' "$@"\n`,
+			`#!/bin/sh\n[ "$*" = "run build" ] && exec touch built\n[ "$2" = --workspaces ] && exec cp '${tarball}' '${other}' "$5"\nexec '${npm}' "$@"\n`,
 		);
 		chmodSync(join(directory, "bin/npm"), 0o755);
 		for (const name of ["pack.mjs", "carry-sandbox-runtime.mjs"])
 			put(join(root, "scripts", name), readFileSync(new URL(name, import.meta.url), "utf8"));
-		put(join(root, "tools.yaml"), "");
+		put(join(root, "tools.yaml"), "tools");
 		mkdirSync(join(root, "node_modules"));
 		symlinkSync(fileURLToPath(new URL("../node_modules/semver", import.meta.url)), join(root, "node_modules/semver"));
 		release = join(directory, "releases/one");
 		const env = { ...process.env, PATH: `${join(directory, "bin")}:${process.env.PATH}`, INIT_CWD: directory };
-		return spawnSync(process.execPath, [join(root, "scripts/pack.mjs"), "releases/one"], { env, encoding: "utf8" });
+		return spawnSync(process.execPath, [join(root, "scripts/pack.mjs"), "releases/one"], {
+			cwd: directory,
+			env,
+			encoding: "utf8",
+		});
 	};
 
 	it("writes every tarball, the pipeline's with its copy", () => {
@@ -237,6 +255,9 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 		expect(readdirSync(release).sort()).toEqual(["melian-agent-pipeline-1.2.3.tgz", "other-0.0.0.tgz"]);
 		tarball = join(release, "melian-agent-pipeline-1.2.3.tgz");
 		expect(json(join(unpacked(), "package.json")).bundleDependencies).toEqual(["@anthropic-ai/sandbox-runtime"]);
+		expect(existsSync(join(directory, "built"))).toBe(true);
+		const copied = ["tools.yaml", "release-policy.npmrc"].map((name) => join(root, "packages/pipeline", name));
+		expect(copied.map((path) => readFileSync(path, "utf8"))).toEqual(["tools", ""]);
 	});
 
 	it("writes no tarball when the copy is refused", () => {
