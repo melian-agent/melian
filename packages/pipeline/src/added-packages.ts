@@ -77,7 +77,7 @@ export class AddedPackages {
 		const { artifactLocation, region } = result.locations[0]!.physicalLocation;
 		const file = artifactLocation.uri.split("/").map(decodeURIComponent).join("/");
 		const module = await this.#moduleAt(file, region.startLine, region.startColumn ?? 1);
-		if (module === undefined || aliases.some((alias) => module.startsWith(alias.split("*")[0]!))) return false;
+		if (module === undefined || aliases.some((alias) => matches(alias, module))) return false;
 		// A name, then a path that climbs out of no folder.
 		const name = /^((?:@[^/]+\/)?[^@./#][^/]*)(?:\/(?!\.{0,2}(?:\/|$))[^/]+)*$/.exec(module)?.[1];
 		if (name === undefined) return false;
@@ -106,6 +106,12 @@ export class AddedPackages {
 		if (text === undefined || text.includes("\u{fffd}")) return [];
 		return text.replace(/^\u{feff}/u, "").split(/\r\n|[\n\r\u{2028}\u{2029}]/u);
 	}
+}
+
+// Whether a name in `paths` gives `module`, as tsc reads one: whole, or around its one star.
+function matches(alias: string, module: string): boolean {
+	const [before, after] = alias.split("*");
+	return after === undefined ? module === alias : module.startsWith(before!) && module.endsWith(after);
 }
 
 // Where a file's import of a package can find it, as Node and tsc look: in each folder above the file.

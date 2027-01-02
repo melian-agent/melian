@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -145,7 +146,8 @@ function digestOf(path: string): string {
 // A digest of each lockfile and install record at `repoRoot`, `unavailable` for one the checkout lacks and `unreadable`
 // for one it cannot read. A file that cannot be read, a lockfile none of whose manager's records is present, or a
 // node_modules with no manager's record and no Bun lockfile leaves the install unidentified, since a missing record
-// would read as an unchanged install.
+// would read as an unchanged install. tsc looks above the temporary folder it runs in too, and nothing records a
+// node_modules there, so one leaves the install unidentified as well.
 export function installDigests(repoRoot: string): InstallDigests {
 	const digests: Record<string, string> = Object.fromEntries(
 		managers
@@ -161,8 +163,20 @@ export function installDigests(repoRoot: string): InstallDigests {
 		(recorded || !existsSync(posix.join(repoRoot, "node_modules"))) &&
 		managers.every(
 			({ lockfiles, records }) => records.length === 0 || !lockfiles.some(present) || records.some(present),
-		);
+		) &&
+		noneAboveTemporary();
 	return { digests, identified };
+}
+
+function noneAboveTemporary(): boolean {
+	try {
+		const none = (folder: string): boolean =>
+			!existsSync(posix.join(folder, "node_modules")) &&
+			(folder === posix.dirname(folder) || none(posix.dirname(folder)));
+		return none(realpathSync(tmpdir()));
+	} catch {
+		return false;
+	}
 }
 
 export function mutationInstallation(repoRoot: string): string {

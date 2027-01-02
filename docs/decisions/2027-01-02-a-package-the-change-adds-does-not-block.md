@@ -13,18 +13,18 @@ Example: [pull request #678](https://github.com/melian-agent/melian/pull/678) ad
 ## Choice
 
 1. **Such an error gets a rule of its own,** `tsc/package-not-installed`, at `P3`. By default that is an advisory. It says why, and what was not checked. Every place that shows a finding builds a tsc finding's words from its rule, so each says the same.
-2. **The `melian round` comment counts them.** It lists no other advisory, and this one says what the round could not check.
+2. **The `melian round` comment counts the lines that hold one.** It lists no other advisory, and this one says what the round could not check.
 3. **Three things must hold,** or the error blocks as before:
    - The head's `package-lock.json` has the package in a folder the importing file can reach.
    - The base's has it in none of them.
-   - The install has it in none of them, nor does any folder above the one tsc runs in.
+   - The install has it in none of them, nor does any folder above the one tsc runs in. Nothing records what such a folder holds, so while one has a `node_modules`, no later review reuses the check's result.
 4. **A package that brings types alone counts under the name its types are for.** `@types/aws-lambda` answers an import of `aws-lambda`.
 5. **The package's name comes from the head's source,** at the line and column tsc gave. tsc's message quotes the name too, but Melian does not act on a tool's text.
 6. **Where Melian cannot tell, the error blocks.** That covers:
    - a lockfile it cannot read, or an entry in it that describes no package
    - another lockfile beside it: `npm-shrinkwrap.json`, or one of yarn's, pnpm's or bun's
    - a look at the install that fails
-   - a name written with an escape, a path that climbs such as `tar/../x`, or a name `paths` gives the project's own files
+   - a name written with an escape, a path that climbs such as `tar/../x`, or a name that the `paths` of the importing file's own project gives
    - a source file that is a link, is over 4 MiB, or is not all UTF-8
    - a change that holds a file whose name could pass one file's error off as another's, such as `a.ts(1,1): error TS2307: b.ts`
 

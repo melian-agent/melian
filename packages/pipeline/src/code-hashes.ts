@@ -150,7 +150,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/bin/bwrap-without-keyrings": "e897c82dc153fa66caba6d1784b664b028be5d943f333115113d52c7c4e9156a",
 
-	"packages/pipeline/src/added-packages.ts": "19b80afac1e75dbdd88d1816128733554105f7dd99dc56ca7de00eb5a39f94ae",
+	"packages/pipeline/src/added-packages.ts": "eda179e618c162a8ec2cf5f8b187cc3bddbf7791ce57998cef25b505d3d08492",
 
 	"packages/pipeline/src/adjudication.ts": "54f2bf06584f33eab585fd43501b50b59f95d55642b600a13082413e4e59e0a8",
 
@@ -248,7 +248,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/mutation-process.ts": "de26586bb15eea214d10e14f038775188205df4c4a75a8d63e61fd70472d34ff",
 
-	"packages/pipeline/src/mutation-static.ts": "9a0dffb0b6813dac79cf94b20b6a78a842fff763696b6077e039757f5f6c714e",
+	"packages/pipeline/src/mutation-static.ts": "3bb6d9c3cf0f0befb688ba521cbc79ba52a66dffb5f583d755995bc0ccc45ed9",
 
 	"packages/pipeline/src/mutation-stderr.ts": "3ea27614dfa8deb7fd045dceb83f97b14d916a36fb59c5a6b00ef2d66d058f6b",
 
@@ -296,7 +296,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
 
-	"packages/pipeline/src/static.ts": "f174fd5b21fdc3b44f03ac3be8c34d1a370755852b0318d299e5475dff80a6b6",
+	"packages/pipeline/src/static.ts": "e9607687bf2a001a2cba3564ad31b4681390e0fe5e82edf54a88c27cf58d164f",
 
 	"packages/pipeline/src/summarize.ts": "05e0c3b1835247e1439b00eaa87e5da25ea95d0a558f5b67cad4db48a9fd8fe6",
 

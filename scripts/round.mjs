@@ -102,7 +102,8 @@ export function ownComment(comments, { runId, nonce, author }) {
 // GitHub refuses a comment over 65,536 characters.
 export const maxLength = 60_000;
 const aboveAdvisory = ["block", "acknowledge"];
-// The one advisory a comment counts, since it says what the round could not check.
+// The one advisory a comment counts, since it says what the round could not check. Two such imports on one line are one
+// finding, so it counts lines.
 const uninstalledRule = `tsc/${packageNotInstalled}`;
 const uncheckedImports = ({ advisory }) =>
 	(Array.isArray(advisory) ? advisory : []).filter(
@@ -596,7 +597,7 @@ export class RoundComment {
 		if (unchecked > 0)
 			quoted.push(
 				"",
-				`Not checked: ${plural(unchecked, "import")} of a package this change adds, which the round's install lacks. ${uninstalledRule} does not say the import is wrong; only the pull request's own CI can. A local run lists each.`,
+				`Not checked: the imports on ${plural(unchecked, "line")} that name a package this change adds, which the round's install lacks. ${uninstalledRule} does not say they are wrong; only the pull request's own CI can. A local run lists each line.`,
 			);
 		// Past the limit, the longest detail goes first, and its line says so; fenced cuts whole lines only after that.
 		const budget = maxLength - header.length - 2;

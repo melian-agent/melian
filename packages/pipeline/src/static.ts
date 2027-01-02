@@ -230,16 +230,17 @@ export class Run {
 		return result.ok && result.value;
 	}
 
-	// tsc's log, with each package the change adds and the worktree at `root` lacks named as such. Only the head adds one.
-	async named(log: ToolLog, root: string, aliases: readonly string[]): Promise<ToolLog> {
+	// What gives a project's log back with each package the change adds and the worktree at `root` lacks named as such.
+	// `aliases` are the names that project's `paths` gives. Only the head adds a package.
+	async naming(root: string): Promise<(log: ToolLog, aliases: readonly string[]) => Promise<ToolLog>> {
 		const { repoRoot, commit, revision } = this.input;
-		if (revision === undefined || commit !== revision.head) return log;
-		const added = await AddedPackages.of(repoRoot, revision);
-		if (added === undefined) return log;
-		return added.name(log, root, aliases, async (path) => {
+		const added =
+			revision !== undefined && commit === revision.head ? await AddedPackages.of(repoRoot, revision) : undefined;
+		const absent = async (path: string) => {
 			const found = await this.input.env.exists(path, this.context);
 			return found.ok && !found.value;
-		});
+		};
+		return async (log, aliases) => (added === undefined ? log : added.name(log, root, aliases, absent));
 	}
 
 	async inWorktree<T>(use: (root: string, scratch: string) => Promise<T>): Promise<T> {
@@ -474,7 +475,8 @@ async function runTsc(
 	const dropped: string[] = [];
 	const results: ToolLog["runs"][0]["results"] = [];
 	let checked = 0;
-	for (const [index, { project: each, empty }] of projects.entries()) {
+	const name = await run.naming(root);
+	for (const [index, { project: each, empty, aliases }] of projects.entries()) {
 		const out = posix.join(scratch, `tsc-${index}.out`);
 		const { code } = await run.shell(
 			`cd ${quote(root)} && ${fileLimit} && ${quote(binary)} --noEmit --pretty false -p ${quote(each)} > ${quote(out)} 2>&1`,
@@ -495,7 +497,7 @@ async function runTsc(
 				`tsc exited with code ${code} on ${each}; run tsc --noEmit -p ${each} at ${run.input.commit.slice(0, 12)} to see why, since Melian keeps none of its output`,
 			);
 		}
-		results.push(...log.runs[0].results);
+		results.push(...(await name(log, aliases)).runs[0].results);
 		// tsc reports an error for most empty projects; one it ran without a word checked nothing.
 		if (!(empty && none)) checked += 1;
 	}
@@ -507,11 +509,7 @@ async function runTsc(
 			`tsc reported ${dropped.length} diagnostic(s) Melian does not review: ${dependencies} in node_modules and ${outside} outside the repository.`,
 		);
 	}
-	return run.named(
-		{ version: "2.1.0", runs: [{ tool: { driver: { name: "tsc", version } }, results }] },
-		root,
-		projects.flatMap(({ aliases }) => aliases),
-	);
+	return { version: "2.1.0", runs: [{ tool: { driver: { name: "tsc", version } }, results }] };
 }
 
 /** Where {@link runStaticTool} would take a tool from: the checkout's install, Melian's own, or neither. */

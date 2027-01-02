@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -13,6 +13,7 @@ import {
 } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backgroundContext as context, createNodeExecutionEnv } from "../src/harness.ts";
+import { installDigests } from "../src/mutation-static.ts";
 import { runStaticTool } from "../src/static.ts";
 import { commit, createRepository, lines, removeRepository, writeFiles } from "./fixtures/repo.ts";
 
@@ -76,6 +77,28 @@ async function rules(before: Record<string, string>, after: Record<string, strin
 }
 
 const uninstalled = "package-not-installed";
+
+it("leaves an install unidentified while a folder above the temporary one has a node_modules", () => {
+	const above = mkdtempSync(join(tmpdir(), "melian-above-"));
+	try {
+		mkdirSync(join(above, "b/c"), { recursive: true });
+		symlinkSync("b/c", join(above, "link"));
+		for (const folder of ["b/c", "link"]) {
+			vi.stubEnv("TMPDIR", join(above, folder));
+			expect(installDigests(repo).identified).toBe(true);
+			for (const place of ["node_modules", "b/node_modules", "b/c/node_modules"]) {
+				mkdirSync(join(above, place));
+				expect(installDigests(repo).identified, `${folder} ${place}`).toBe(false);
+				rmdirSync(join(above, place));
+			}
+		}
+		vi.stubEnv("TMPDIR", join(above, "absent"));
+		expect(installDigests(repo).identified).toBe(false);
+	} finally {
+		vi.unstubAllEnvs();
+		rmSync(above, { recursive: true, force: true });
+	}
+});
 
 describe("a module tsc cannot find", { timeout: 60_000 }, () => {
 	it("is named for the package, and does not block, when the change adds it and the install lacks it", async () => {
@@ -246,6 +269,56 @@ describe("a module tsc cannot find", { timeout: 60_000 }, () => {
 		writeFileSync(join(repo, "b.ts"), latin);
 		const { head } = await logs(base, commit(repo, {}));
 		expect(head.runs[0].results.map(({ ruleId }) => ruleId)).toEqual(["TS2882", "TS2882"]);
+	});
+
+	it("reads a name in `paths` as tsc does, whole or around one star", async () => {
+		const added = { "package-lock.json": lockfile("node_modules/tar-stream"), "a.ts": 'import "tar-stream/x";\n' };
+		const found = async (...names: string[]) => {
+			const paths = Object.fromEntries(
+				names.map((name) => [name, [name.includes("*") ? "./absent/*" : "./absent"]]),
+			);
+			const config = {
+				...JSON.parse(tsconfig),
+				compilerOptions: { ...JSON.parse(tsconfig).compilerOptions, paths },
+			};
+			return rules({ "package-lock.json": lockfile() }, { ...added, "tsconfig.json": JSON.stringify(config) });
+		};
+		expect(await found("tar", "tar-stream", "tar-*/y", "x/*", "*/stream/x")).toEqual([`a.ts:1 ${uninstalled}`]);
+		for (const name of ["tar-stream/x", "tar-*", "*/x", "tar-*/x"])
+			expect(await found(name), name).toEqual(["a.ts:1 TS2882"]);
+	});
+
+	it("holds a name in `paths` against the project that gives it alone", async () => {
+		const project = (paths?: object) =>
+			JSON.stringify({ compilerOptions: { ...JSON.parse(tsconfig).compilerOptions, paths } });
+		const found = await rules(
+			{ "package-lock.json": lockfile() },
+			{
+				"package-lock.json": lockfile("node_modules/tar"),
+				"tsconfig.json": JSON.stringify({ files: [], references: [{ path: "a" }, { path: "b" }] }),
+				"a/tsconfig.json": project({ "*": ["./absent/*"] }),
+				"a/a.ts": 'import "tar";\n',
+				"b/tsconfig.json": project(),
+				"b/b.ts": 'import "tar";\n',
+			},
+		);
+		expect(found).toEqual(["a/a.ts:1 TS2882", `b/b.ts:1 ${uninstalled}`]);
+	});
+
+	it.each(["\n", "\r"])(
+		"blocks still when a file the change leaves alone has the line break %j in its name",
+		async (end) => {
+			const before = { "package-lock.json": lockfile(), [`notes${end}old.txt`]: "" };
+			const after = { "package-lock.json": lockfile("node_modules/tar"), "a.ts": 'import "tar";\n' };
+			expect(await rules(before, after)).toEqual(["a.ts:1 TS2882"]);
+		},
+	);
+
+	it("blocks still when the base's install may come from another lockfile, which the change removes", async () => {
+		const base = commit(repo, { ...start, "package-lock.json": lockfile(), "yarn.lock": "" });
+		rmSync(join(repo, "yarn.lock"));
+		const head = commit(repo, { "package-lock.json": lockfile("node_modules/tar"), "a.ts": 'import "tar";\n' });
+		expect((await logs(base, head)).head.runs[0].results.map(({ ruleId }) => ruleId)).toEqual(["TS2882"]);
 	});
 
 	it("counts a lockfile's name in a folder below, or in a longer name, as no lockfile", async () => {

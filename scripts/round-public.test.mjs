@@ -95,7 +95,7 @@ describe("what of a round leaves the job", () => {
 		});
 	});
 
-	it("says how many imports tsc left unchecked for a package the change adds, and of other advisories nothing", () => {
+	it("says on how many lines tsc left the import of a package the change adds unchecked, and of other advisories nothing", () => {
 		const unchecked = (check, ruleId, line) => ({
 			...staticFinding,
 			ruleId,
@@ -130,13 +130,13 @@ describe("what of a round leaves the job", () => {
 				body.split("\n").filter((row) => row.startsWith("Not checked: ")),
 			];
 		};
-		const note = (imports) =>
-			`Not checked: ${imports} of a package this change adds, which the round's install lacks. tsc/package-not-installed does not say the import is wrong; only the pull request's own CI can. A local run lists each.`;
+		const note = (lines) =>
+			`Not checked: the imports on ${lines} that name a package this change adds, which the round's install lacks. tsc/package-not-installed does not say they are wrong; only the pull request's own CI can. A local run lists each line.`;
 		expect(said(...other)).toEqual([undefined, []]);
-		expect(said(...other, unchecked("static.tsc", rule, 1))).toEqual([1, [note("1 import")]]);
+		expect(said(...other, unchecked("static.tsc", rule, 1))).toEqual([1, [note("1 line")]]);
 		expect(said(unchecked("static.tsc", rule, 1), ...other, unchecked("static.tsc", rule, 2))).toEqual([
 			2,
-			[note("2 imports")],
+			[note("2 lines")],
 		]);
 	});
 
