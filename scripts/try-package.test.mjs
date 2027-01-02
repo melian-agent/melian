@@ -43,6 +43,7 @@ fs.writeFileSync(state, "");
 console.error("static.tsc 12ms" + again);
 console.log("half divides by 3.");
 process.exitCode = 1;`,
+	findings: "console.log(JSON.stringify([{ snippet: 'value / 3' }]));",
 };
 const attempt = async (changed = {}, files = {}, scratch = "scratch") => {
 	mkdirSync(join(directory, scratch), { recursive: true });
@@ -92,6 +93,13 @@ describe("try-package.sh", { timeout: 60_000 }, () => {
 
 	it("names the version from a temporary folder with a quote in its name", async () => {
 		expect((await attempt({}, {}, "it's")).stdout).toContain("melian 1.2.3 installs, and reviews a change\n");
+	});
+
+	it("installs under the repository's .npmrc, which refuses a package made for another Node", async () => {
+		const manifest = { name: "melian", version: "1.2.3", bin: { melian: "bin/melian.js" }, engines: { node: "<1" } };
+		const { code, stdout } = await attempt({}, { "package.json": JSON.stringify(manifest) });
+		expect(stdout).not.toContain("installs, and reviews");
+		expect(code).toBe(1);
 	});
 
 	it("fails a package with a high advisory", async () => {
@@ -159,6 +167,11 @@ describe("try-package.sh", { timeout: 60_000 }, () => {
 			"reviews only once",
 			{ review: `${answers.review} if (again) process.exitCode = 2;` },
 			"the second review exited 2",
+		],
+		[
+			"never read the code",
+			{ findings: "console.log('[]');" },
+			"the finding does not hold the line of code it is about",
 		],
 		[
 			"reuses nothing",

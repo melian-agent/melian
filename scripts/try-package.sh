@@ -30,7 +30,8 @@ grep -q '^Usage: melian ' "$scratch/help.out"
 if [ -s "$scratch/help.err" ]; then cat "$scratch/help.err"; fail "melian --help wrote to stderr"; fi
 
 # A change whose one fault a stand-in for the model reports, so that a whole review runs and costs nothing. Melian
-# records a finding only once it has read each line it cites, here one of the head and one of the base.
+# records a finding only once it has read each line it cites, here one of the head and one of the base, and keeps the
+# head's, which the stand-in never names.
 mkdir "$scratch/config" "$scratch/pi" "$scratch/repository"
 export XDG_CONFIG_HOME="$scratch/config" PI_CODING_AGENT_DIR="$scratch/pi" MELIAN_STATE_DIR="$scratch/state"
 cd "$scratch/repository"
@@ -78,14 +79,17 @@ grep -q 'tool enola.*not yet fetched' "$scratch/doctor.out"
 # Doctor runs a real probe, here under the copy of sandbox-runtime the package carries.
 grep -qE '^ok +probes +run under sandbox-runtime, git included$' "$scratch/doctor.out"
 
+export MELIAN_TEST_SCRIPT="$scratch/script.json"
 for run in first second; do
 	status=0
-	MELIAN_TEST_SCRIPT="$scratch/script.json" "$melian" review main...feature > "$scratch/review.out" 2> "$scratch/review.err" || status=$?
+	"$melian" review main...feature > "$scratch/review.out" 2> "$scratch/review.err" || status=$?
 	if [ "$status" != 1 ] || ! grep -q 'half divides by 3' "$scratch/review.out"; then
 		cat "$scratch/review.out" "$scratch/review.err"
 		fail "the $run review exited $status, where the stand-in's finding blocks and exits 1"
 	fi
 done
+"$melian" findings main...feature --json > "$scratch/findings.json"
+grep -q 'value / 3' "$scratch/findings.json" || fail "the finding does not hold the line of code it is about"
 # Melian keys a saved result by its own install and the code that made it. A package it cannot key would reuse nothing.
 grep -q 'static.tsc [0-9]*ms (reused)' "$scratch/review.err" || fail "the second review reused nothing from the first"
 version=$(node -p 'require(process.argv[1]).version' "$scratch/global/lib/node_modules/melian/package.json")

@@ -637,7 +637,7 @@ Match Pi's conventions unless there is a reason not to.
 
 Laid out in milestone 1. `pi-extension/` is a skeleton that exports only its package name. Milestone 2 filled `decisions/` with the recorded and LLM fallback adapters behind core's `Decider` port, and `state-git/` with the state branch, since rebuilt as the record store's git adapter, and milestone 4 adds the Jev and Clef adapters. The Pi extension is not yet scheduled.
 
-Packages publish under the `@melian-agent` npm scope. Melian runs on Node `>=26.13.0`, the first long-term-support release of the one Node line CI tests. [The decision](decisions/2027-01-02-melian-requires-node-26.md) says why.
+One package is published, `melian`, which holds the others, as [the decision](decisions/2027-01-02-one-published-package.md) says. Their `@melian-agent` names are for this repository alone. Melian runs on Node `>=26.13.0`, the first long-term-support release of the one Node line CI tests. [The decision](decisions/2027-01-02-melian-requires-node-26.md) says why.
 
 ```text
 packages/

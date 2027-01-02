@@ -180,12 +180,20 @@ const shipped = () => {
 };
 
 describe("pack.mjs", { timeout: 60_000 }, () => {
+	// Puts a program of our own before the real one on the PATH.
+	const program = (name, script) => {
+		const real = execFileSync("bash", ["-c", `command -v ${name}`], { encoding: "utf8" }).trim();
+		put(join(directory, "bin", name), `#!/bin/sh\n${script(real)}\n`, 0o755);
+	};
+
 	it("makes one package of the command, what it needs, and sandbox-runtime", () => {
 		const { status, stdout } = pack();
 		expect(status).toBe(0);
 		const head = git("rev-parse", "HEAD");
 		expect(stdout).toContain(`packing ${head}`);
 		expect(readdirSync(release())).toEqual(["melian-0.0.0.tgz"]);
+		mkdirSync(join(directory, "plain"));
+		expect(statSync(release()).mode).toBe(statSync(join(directory, "plain")).mode);
 		const path = shipped();
 		expect(json(join(path, "package.json"))).toEqual({
 			name: "melian",
@@ -255,13 +263,22 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 		expect(json(join(shipped(), "package.json")).gitHead).toBe(git("rev-parse", "HEAD"));
 	});
 
-	it("keeps a file's bytes whatever the user's git settings say", () => {
-		put(join(directory, "gitconfig"), "[core]\n\tautocrlf = true\n");
-		const user = { GIT_CONFIG_GLOBAL: join(directory, "gitconfig"), HOME: directory };
-		put(join(directory, ".gitconfig"), "[core]\n\tautocrlf = true\n");
-		expect(spawnSync(...command(), options(user)).status).toBe(0);
-		expect(readFileSync(join(shipped(), "LICENSE"), "utf8")).toBe("Our licence.\n");
-	});
+	it.each(["the user's settings", "the system's settings", "the user's attributes"])(
+		"keeps a file's bytes whatever %s say",
+		(place) => {
+			const settings = "[core]\n\tautocrlf = true\n";
+			if (place === "the user's settings") put(join(directory, ".gitconfig"), settings);
+			else if (place === "the user's attributes")
+				put(join(directory, ".config/git/attributes"), "* text eol=crlf\n");
+			else {
+				put(join(directory, "system"), settings);
+				program("git", (real) => `GIT_CONFIG_SYSTEM='${directory}/system' exec '${real}' "$@"`);
+			}
+			const home = { HOME: directory, XDG_CONFIG_HOME: join(directory, ".config") };
+			expect(spawnSync(...command(), options(home)).status).toBe(0);
+			expect(readFileSync(join(shipped(), "LICENSE"), "utf8")).toBe("Our licence.\n");
+		},
+	);
 
 	it("names what each package inside needs, once", () => {
 		create({
@@ -317,6 +334,12 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 		refuses("EBADENGINE");
 	});
 
+	it("quotes the name of a link", () => {
+		symlinkSync("x", join(root, "a\u001b]0;x\u202e"));
+		commit();
+		refuses(`could be any file: "a\\033]0;x\\342\\200\\256"\n`);
+	});
+
 	it.each(["LICENSE", "tools.yaml", ".npmrc", "packages/core/link"])(
 		"refuses a commit in which %s is a link, whose target could be any file",
 		(name) => {
@@ -345,14 +368,9 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 	// npm leaves such a file out of every package it packs.
 	it("refuses when npm leaves out a file", () => {
 		create({ files: { "dist/a\u001b]0;x.orig": 0o644 } });
-		refuses(`D\t"given/package/${inside}/${runtime}/dist/a\\033]0;x.orig"`);
+		refuses(`the package differs from what went in: ["${inside}/${runtime}/dist/a\\u001b]0;x.orig"]\n`);
 	});
 
-	// Puts a program of our own before the real one on the PATH.
-	const program = (name, script) => {
-		const real = execFileSync("bash", ["-c", `command -v ${name}`], { encoding: "utf8" }).trim();
-		put(join(directory, "bin", name), `#!/bin/sh\n${script(real)}\n`, 0o755);
-	};
 	// npm packs a changed copy kept apart from the folders git compares, so git reports the change and nothing else.
 	const packsChanged = (change) =>
 		program(
@@ -360,34 +378,17 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 			(real) =>
 				`if [ "$3" = --json ]; then cp -a . '${directory}/changed' && cd '${directory}/changed' && ${change}; fi\nexec '${real}' "$@"`,
 		);
-	const own = "M\tgiven/package/package.json";
-
 	it.each([
-		["other bytes", `echo >> ${helper}`, `M\tgiven/package/${helper}\n${own}`],
-		["a file that can no longer be run", `chmod a-x ${helper}`, `M\tgiven/package/${helper}\n${own}`],
-		["a changed line ending", `printf '#!/bin/sh\\r\\n' > ${helper}`, `M\tgiven/package/${helper}\n${own}`],
-		["a file more", "touch dist/x.js", `A\tshipped/package/dist/x.js\n${own}`],
-		["another file of our own", "echo >> dist/index.js", `M\tgiven/package/dist/index.js\n${own}`],
-	])("refuses a packed copy with %s", (_, change, lines) => {
+		["other bytes", `echo >> ${helper}`, helper],
+		["a file that can no longer be run", `chmod a-x ${helper}`, helper],
+		["a changed line ending", `printf '#!/bin/sh\\r\\n' > ${helper}`, helper],
+		["a file more", "touch dist/x.js", "dist/x.js"],
+		["a file less", "rm LICENSE", "LICENSE"],
+		["another file of our own", "echo >> dist/index.js", "dist/index.js"],
+	])("refuses a packed copy with %s", (_, change, name) => {
 		packsChanged(change);
-		refuses(`the package differs from what went in:\n${lines}\n`);
+		refuses(`the package differs from what went in: ["${name}"]\n`);
 	});
-
-	it.each(["the system's settings", "a repository around the temporary folder"])(
-		"sees a changed line ending whatever git reads in %s",
-		(place) => {
-			const settings = "[core]\n\tautocrlf = true\n";
-			packsChanged(`printf '#!/bin/sh\\r\\n' > ${helper}`);
-			if (place === "the system's settings") {
-				put(join(directory, "system"), settings);
-				program("git", (real) => `GIT_CONFIG_SYSTEM='${directory}/system' exec '${real}' "$@"`);
-			} else {
-				execFileSync("git", ["init", "-q", directory]);
-				put(join(directory, ".git/config"), settings);
-			}
-			refuses(`M\tgiven/package/${helper}\n${own}`);
-		},
-	);
 
 	it("packs when npm's copy is the same", () => {
 		packsChanged("true");
@@ -397,11 +398,6 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 	it("refuses a packed manifest that differs from the one it wrote", () => {
 		packsChanged(`sed -i.bak 's/"MIT"/"ISC"/' package.json && rm package.json.bak`);
 		refuses("npm changed package.json as it packed it");
-	});
-
-	it("refuses when git fails after printing what was expected", () => {
-		program("git", (real) => `'${real}' "$@"; code=$?; [ "$1" = diff ] && { echo broken >&2; exit 2; }; exit $code`);
-		refuses(`the package differs from what went in:\n${own}\nbroken\n`);
 	});
 
 	it("leaves an older release as it was, and adds nothing to it", () => {
@@ -443,11 +439,13 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 	});
 
 	it.each([
-		["a version that is not one", ["--version", "next"]],
-		["a version npm would write another way", ["--version", "v0.1.0"]],
-		["a second directory", ["releases/two"]],
-	])("refuses %s, and writes nothing", (_, more) => {
-		const { status, stderr } = pack(...more);
+		["a version that is not one", ["releases/one", "--version", "next"]],
+		["a version npm would write another way", ["releases/one", "--version", "v0.1.0"]],
+		["a second directory", ["releases/one", "releases/two"]],
+		["no directory", []],
+	])("refuses %s, and writes nothing", (_, given) => {
+		const { status, stderr } = spawnSync(process.execPath, [join(root, "scripts/pack.mjs"), ...given], options());
+		expect(left()).toEqual([]);
 		expect(status).toBe(64);
 		expect(stderr).toBe("Usage: npm run pack -- <directory> [--version <version>]\n");
 		expect(existsSync(join(directory, "releases"))).toBe(false);

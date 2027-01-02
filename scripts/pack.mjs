@@ -2,20 +2,23 @@
 // docs/decisions/2027-01-02-one-published-package.md says why it is one, and how it is laid out. Everything happens in
 // a fresh copy of the commit, so nothing else the checkout holds can reach the package: a change in no commit, the
 // output of an older build, or a file in its node_modules. Usage: npm run pack -- <directory> [--version <version>]
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
 import {
 	copyFileSync,
 	cpSync,
 	globSync,
+	lstatSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	renameSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { satisfies, valid, validRange } from "semver";
@@ -34,12 +37,15 @@ const directory = resolve(process.env.INIT_CWD ?? process.cwd(), positionals[0])
 const scratch = mkdtempSync(join(tmpdir(), "melian-pack-"));
 const root = join(scratch, "root");
 // A caller such as a git hook names its own repository in GIT_*, which git would read instead of ours. Git reads none of
-// the user's settings or the system's, since one could change a line ending.
+// the user's settings or the system's, or their attributes, since one could change a line ending as it writes the copy.
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
 Object.assign(env, {
 	GIT_CONFIG_GLOBAL: "/dev/null",
 	GIT_CONFIG_NOSYSTEM: "1",
-	GIT_CEILING_DIRECTORIES: dirname(scratch),
+	GIT_ATTR_NOSYSTEM: "1",
+	GIT_CONFIG_COUNT: "1",
+	GIT_CONFIG_KEY_0: "core.attributesFile",
+	GIT_CONFIG_VALUE_0: "/dev/null",
 });
 const run = (command, args, cwd = root) =>
 	execFileSync(command, args, {
@@ -55,8 +61,9 @@ function checkOut() {
 	run("git", ["init", "--quiet"]);
 	run("git", ["fetch", "--quiet", "--depth=1", "--no-tags", checkout, "HEAD"]);
 	run("git", ["checkout", "--quiet", "--detach", "FETCH_HEAD"]);
-	const link = run("git", ["ls-files", "--stage", "-z"])
-		.split("\0")
+	// Git quotes an odd name, so none reaches the terminal as it is.
+	const link = run("git", ["ls-files", "--stage"])
+		.split("\n")
 		.find((entry) => entry.startsWith("120000"));
 	if (link !== undefined)
 		throw new Error(`the commit holds a link, whose target could be any file: ${link.split("\t")[1]}`);
@@ -101,6 +108,20 @@ function sandboxRuntime() {
 	return { manifest: { name: runtime, dependencies: needs }, path: join(root, location) };
 }
 
+// Each file under `folder`, with its hash and whether it can be run. No tool's settings can hide a difference here.
+function contents(folder) {
+	return new Map(
+		readdirSync(folder, { recursive: true, withFileTypes: true })
+			.filter((entry) => !entry.isDirectory())
+			.map((entry) => {
+				const path = join(entry.parentPath, entry.name);
+				const { mode } = lstatSync(path);
+				const hash = createHash("sha256").update(readFileSync(path)).digest("hex");
+				return [relative(folder, path), `${hash} ${(mode & 0o111) !== 0}`];
+			}),
+	);
+}
+
 // npm treats packages in a package's own node_modules as bundled. It then leaves every other package it nests there as
 // an empty folder, which breaks a global install. Node looks in any node_modules above a file, so these lie in dist's.
 function assemble([{ manifest: own, path }, ...inside], commit) {
@@ -134,14 +155,11 @@ function assemble([{ manifest: own, path }, ...inside], commit) {
 	);
 	mkdirSync(join(scratch, "shipped"));
 	run("tar", ["xzf", join(scratch, filename), "-C", join(scratch, "shipped")]);
-	// git compares each file's bytes and whether it can be run, and quotes an odd name.
-	const compared = spawnSync("git", ["diff", "--no-index", "--name-status", "given", "shipped"], {
-		cwd: scratch,
-		encoding: "utf8",
-		env,
-	});
-	if (compared.status !== 1 || compared.stdout !== "M\tgiven/package/package.json\n")
-		throw new Error(`the package differs from what went in:\n${compared.stdout}${compared.stderr}`);
+	const [before, after] = [given, join(scratch, "shipped/package")].map(contents);
+	const differs = [...new Set([...before.keys(), ...after.keys()])].filter(
+		(name) => name !== "package.json" && before.get(name) !== after.get(name),
+	);
+	if (differs.length > 0) throw new Error(`the package differs from what went in: ${JSON.stringify(differs.sort())}`);
 	if (!isDeepStrictEqual(readJson(join(scratch, "shipped/package/package.json")), manifest))
 		throw new Error("npm changed package.json as it packed it");
 	return filename;
@@ -153,7 +171,8 @@ try {
 	const filename = assemble([...build(), sandboxRuntime()], commit);
 	mkdirSync(dirname(directory), { recursive: true });
 	// Renamed into place, which fails when the directory holds anything, so one release never joins another.
-	const aside = mkdtempSync(`${directory}-`);
+	const aside = `${directory}-${randomUUID()}`;
+	mkdirSync(aside);
 	try {
 		copyFileSync(join(scratch, filename), join(aside, filename));
 		renameSync(aside, directory);
