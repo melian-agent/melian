@@ -3844,6 +3844,23 @@ describe("on real git", () => {
 				expect(await waits({ ...start, "src/logo.png": nul }, held, { ...gone, "src/logo.png": null })).toBe(false);
 			});
 
+			it("asks beside a binary file when the time ran out before git said what it was at the report", async () => {
+				const repo = baseAndHead(start, { ...held, "src/logo.png": String.fromCharCode(0) });
+				repos.push(repo);
+				const report = finding("src/cart.ts", { text: fault });
+				const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [report]);
+				gitIn(repo, "rm", "--quiet", "src/cart.ts");
+				commit(repo, { "src/price.ts": "p3\n" });
+				const changeset = await Changeset.resolve(repo, "main...feature");
+				// The start, and the one rename lookup, come in time; what follows does not when `late`.
+				const open = async (late: number) => {
+					const times = [0, 0];
+					const now = await PresentChange.read(changeset, set, { clock: () => times.shift() ?? late });
+					return CoverageReader.of(set, changeset.id).read(now, lenses()).findings[0]!.open.length > 0;
+				};
+				expect([await open(0), await open(60_000)]).toEqual([false, true]);
+			});
+
 			it("asks when the change holds a submodule it did not hold at the report, and not one as it was", async () => {
 				const entered = (repo: string) => {
 					gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${"1".repeat(40)},vendor`);
