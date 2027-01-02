@@ -1,4 +1,13 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	realpathSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as core from "@melian-agent/core";
@@ -1530,7 +1539,7 @@ static: { mutation: { enabled: true } }
 		"preserves the exit code on a failed project lookup with decision provider %s",
 		async (configured) => {
 			if (configured) writeFileSync(join(repo, "melian.yaml"), "decisions: { provider: clef }");
-			vi.spyOn(pipeline, "missingTscProject").mockImplementation(async (_, project) => {
+			vi.spyOn(pipeline, "missingTscProject").mockImplementation((_, project) => {
 				expect(project).toBe("tsconfig.json");
 				throw new Error("project unreadable\n\u001b[31m");
 			});
@@ -1554,36 +1563,31 @@ static: { mutation: { enabled: true } }
 });
 
 describe("project diagnostics", () => {
-	it("distinguishes missing project names from directories, files and invalid roots", async () => {
+	it("distinguishes missing project names from directories, files and invalid roots", () => {
 		mkdirSync(join(repo, "packages/app"), { recursive: true });
 		writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
-		const source = await core.openSource(repo, { kind: "worktree" });
-		const exists = vi.spyOn(source, "exists");
-		for (const path of [
-			"/",
-			"/outside/tsconfig.json",
-			"..",
-			"../other",
-			"packages/../..",
-			"packages/../../other",
-			".",
-			"./",
-			"packages/..",
-		]) {
-			expect(await pipeline.missingTscProject(source, path), path).toBe(false);
-		}
-		expect(exists).not.toHaveBeenCalled();
-		for (const [path, canonical, missing] of [
-			["packages/app", "packages/app", false],
-			["packages/app///", "packages/app", false],
-			["./packages/app/../app/tsconfig.json", "packages/app/tsconfig.json", false],
-			["..config/missing.json", "..config/missing.json", true],
-			["./packages/none/", "packages/none", true],
-			["tsconfig.json", "tsconfig.json", true],
-		] as const) {
-			expect(await pipeline.missingTscProject(source, path), path).toBe(missing);
-			expect(exists).toHaveBeenLastCalledWith(canonical);
-		}
+		symlinkSync("packages/app", join(repo, "alias"), "dir");
+		const upper = "packages/app/TSCONFIG.JSON";
+		for (const [project, missing] of [
+			["/", false],
+			["/outside/tsconfig.json", false],
+			["..", false],
+			["../other", false],
+			["packages/../..", false],
+			["packages/../../other", false],
+			[".", false],
+			["./", false],
+			["packages/..", false],
+			["packages/app", false],
+			["packages/app///", false],
+			["./packages/app/../app/tsconfig.json", false],
+			["..config/missing.json", true],
+			["./packages/none/", true],
+			["tsconfig.json", true],
+			["alias/tsconfig.json", false],
+			[upper, !existsSync(join(repo, upper))],
+		] as const)
+			expect(pipeline.missingTscProject(repo, project), project).toBe(missing);
 	});
 
 	it("escapes both a missing project and a package suggestion", async () => {
@@ -1632,9 +1636,21 @@ describe("project diagnostics", () => {
 	it("keeps the model example for a route naming only effort and escapes a thrown string", async () => {
 		writeFileSync(join(repo, "melian.yaml"), "models: { heavy: { thinking: high } }");
 		expect((await run(github())).stdout).toContain("No model configured");
-		vi.spyOn(pipeline, "missingTscProject").mockRejectedValue("unreadable\nproject");
+		vi.spyOn(pipeline, "missingTscProject").mockImplementation(() => {
+			throw "unreadable\nproject";
+		});
 		const { stdout, status } = await run(github());
 		expect(status).toBe(0);
 		expect(stdout).toMatch(/^warn +setup +unreadable\\u000aproject$/m);
 	});
+});
+
+it("does not call a project under a linked directory missing", async () => {
+	mkdirSync(join(repo, "real"));
+	writeFileSync(join(repo, "real/tsconfig.json"), "{}");
+	symlinkSync("real", join(repo, "alias"), "dir");
+	writeFileSync(join(repo, "melian.yaml"), "static: { tsc: { project: alias/tsconfig.json } }");
+	const { stdout } = await run(github());
+	expect(stdout).toContain("No model configured");
+	expect(stdout).not.toContain("static.tsc will skip");
 });

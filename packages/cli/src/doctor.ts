@@ -160,7 +160,7 @@ async function setupChecks(root: string, config: MelianConfig): Promise<Check[]>
 	const source = await openSource(root, { kind: "worktree" });
 	const { project, enabled } = config.static.tsc;
 	const tsc = checks.includes("static.tsc") && !config.checks.allowSkip.includes("static.tsc");
-	const missing = tsc && enabled && (await missingTscProject(source, project));
+	const missing = tsc && enabled && missingTscProject(root, project);
 	const mutation = checks.includes("static.mutation");
 	const paths = missing || mutation ? await source.findPaths(/./s) : [];
 	if (tsc && (!enabled || missing)) {

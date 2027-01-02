@@ -14,7 +14,6 @@ import {
 	parseJsonc,
 	parseTscDiagnostics,
 	type Revision,
-	type SourceReader,
 	type StaticTool,
 	type StaticToolSettings,
 	type ToolLog,
@@ -372,11 +371,9 @@ function escapes(path: string): boolean {
 }
 
 /** Whether tsc would skip a missing project. A path outside the checkout fails instead. */
-export async function missingTscProject(source: SourceReader, project: string): Promise<boolean> {
-	const path = posix.normalize(project);
-	if (escapes(path)) return false;
-	const relative = path.replace(/\/$/, "");
-	return relative !== "." && (await source.exists(relative)) === undefined;
+export function missingTscProject(root: string, project: string): boolean {
+	// Like the runner, doctor follows links for existence only. It reads no contents and decides no verdict.
+	return !escapes(posix.normalize(project)) && !existsSync(posix.join(root, project));
 }
 
 // The projects a tsconfig asks tsc to check, from tsc's own effective configuration, so `extends` counts as tsc counts
