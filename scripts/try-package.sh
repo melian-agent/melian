@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Installs a packed melian in an empty project, as a user does, and runs it: the tests run the CLI from source, so
+# nothing else builds dist/, packs it, or runs the shim's packed branch. Usage: scripts/try-package.sh <tarball>
+set -euo pipefail
+package=$(realpath "$1")
+npmrc=$(realpath "$(dirname "$0")/../.npmrc")
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+fail() { echo "$1"; exit 1; }
+
+listing=$(tar tzf "$package")
+grep -qx package/bin/melian.js <<<"$listing"
+grep -qx package/dist/bin.js <<<"$listing"
+if grep -qE '^package/(node_modules/@melian-agent/[^/]+/)?src/' <<<"$listing"; then fail "the package ships src/"; fi
+
+mkdir "$scratch/project"
+cp "$npmrc" "$scratch/project/"
+cd "$scratch/project"
+npm init -y > /dev/null
+npm install --ignore-scripts "$package"
+# npm applies our overrides to our own install alone, so only an install like this one shows what a user gets.
+npm audit --audit-level=high
+melian=$PWD/node_modules/.bin/melian
+
+# An empty stderr proves the built CLI writes nothing there.
+"$melian" --help > "$scratch/help.out" 2> "$scratch/help.err"
+grep -q '^Usage: melian ' "$scratch/help.out"
+if [ -s "$scratch/help.err" ]; then cat "$scratch/help.err"; fail "melian --help wrote to stderr"; fi
+
+# A change whose one fault a stand-in for the model reports, so that a whole review runs and costs nothing.
+mkdir "$scratch/config" "$scratch/pi" "$scratch/repository"
+export XDG_CONFIG_HOME="$scratch/config" PI_CODING_AGENT_DIR="$scratch/pi" MELIAN_STATE_DIR="$scratch/state"
+cd "$scratch/repository"
+git init -q -b main
+commit() { git add -A && git -c user.name=melian -c user.email=melian@example.invalid commit -q -m "$1"; }
+printf 'tiers:\n  full: [static.biome, static.tsc, guardrails, lens.correctness]\n' > melian.yaml
+echo '{}' > biome.json
+echo '{ "files": ["half.ts"], "compilerOptions": { "strict": true, "noEmit": true } }' > tsconfig.json
+echo 'export const half = (value: number): number => value / 2;' > half.ts
+commit base
+git checkout -q -b feature
+echo 'export const half = (value: number): number => value / 3;' > half.ts
+commit feature
+cat > "$scratch/script.json" <<'JSON'
+{
+  "correctness": [
+    { "calls": [{ "name": "read_file", "arguments": { "path": "half.ts" }, "expectToolResult": "value / 3" }] },
+    {
+      "calls": [
+        {
+          "name": "report_finding",
+          "arguments": {
+            "file": "half.ts",
+            "line": 1,
+            "rule": "wrong-result",
+            "severity": "P1",
+            "explanation": { "what": "half divides by 3.", "why": "It divided by 2.", "fix": "Divide by 2." },
+            "failureScenario": "half(6) returns 2, where the base returned 3.",
+            "evidence": [{ "file": "half.ts", "line": 1, "role": "cause" }]
+          },
+          "expectToolResult": "recorded finding"
+        }
+      ]
+    },
+    { "text": "Reported 1 finding." }
+  ]
+}
+JSON
+
+"$melian" tools > "$scratch/tools.out"
+grep -q '^enola@.*not yet fetched' "$scratch/tools.out"
+"$melian" doctor > "$scratch/doctor.out"
+grep -q 'tool enola.*not yet fetched' "$scratch/doctor.out"
+# Doctor runs a real probe, here under the copy of sandbox-runtime the package carries.
+grep -qE '^ok +probes +run under sandbox-runtime, git included$' "$scratch/doctor.out"
+
+for run in first second; do
+	status=0
+	MELIAN_TEST_SCRIPT="$scratch/script.json" "$melian" review main...feature > "$scratch/review.out" 2> "$scratch/review.err" || status=$?
+	if [ "$status" != 1 ] || ! grep -q 'half divides by 3' "$scratch/review.out"; then
+		cat "$scratch/review.out" "$scratch/review.err"
+		fail "the $run review exited $status, where the stand-in's finding blocks and exits 1"
+	fi
+done
+# Melian keys a saved result by its own install and the code that made it. A package it cannot key would reuse nothing.
+grep -q 'static.tsc [0-9]*ms (reused)' "$scratch/review.err" || fail "the second review reused nothing from the first"
+echo "melian $(node -p "require('$scratch/project/node_modules/melian/package.json').version") installs, and reviews a change"

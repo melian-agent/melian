@@ -19,14 +19,15 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parse } from "yaml";
-import { carrySandboxRuntime } from "./carry-sandbox-runtime.mjs";
+import { onePackage } from "./one-package.mjs";
 
 const runtime = "node_modules/@anthropic-ai/sandbox-runtime";
 const helper = `${runtime}/vendor/apply-seccomp`;
 const started = process.cwd();
 let directory;
 let root;
+let packed;
+let made;
 let tarball;
 
 const put = (path, content) => {
@@ -39,14 +40,28 @@ const unpacked = () => {
 	execFileSync("tar", ["xzf", tarball, "-C", to]);
 	return join(to, "package");
 };
-const carry = () => {
+const carry = (release) => {
 	const scratch = mkdtempSync(join(directory, "scratch-"));
 	vi.stubEnv("TMPDIR", scratch);
 	try {
-		carrySandboxRuntime({ root, tarball });
+		tarball = onePackage({ root, packed, directory: made, release });
 	} finally {
 		expect(readdirSync(scratch).filter((name) => name.startsWith("melian-pack-"))).toEqual([]);
 	}
+};
+
+// Writes a workspace package's tarball, as our build would pack it.
+const pack = (name, fields) => {
+	const source = mkdtempSync(join(directory, "source-"));
+	put(join(source, "package/package.json"), { name, version: "1.2.3", files: ["dist"], ...fields });
+	put(join(source, "package/dist/index.js"), `// ${name}\n`);
+	execFileSync("tar", [
+		"czf",
+		join(packed, `${name.replace("@", "").replace("/", "-")}.tgz`),
+		"-C",
+		source,
+		"package",
+	]);
 };
 
 // Writes the lockfile's entry for a package, whose tarball npm reads from this machine and not from a registry.
@@ -120,17 +135,25 @@ beforeEach(() => {
 	process.chdir(directory);
 	// npm finds a package in its cache by hash alone, so a test that shared one could pass on another's package.
 	vi.stubEnv("npm_config_cache", join(directory, "cache"));
+	// Once in a while npm asks for its newest version, and prints that there is one.
+	vi.stubEnv("npm_config_update_notifier", "false");
 	root = join(directory, "root");
-	const source = join(directory, "pipeline");
-	put(join(source, "package.json"), {
-		name: "@melian-agent/pipeline",
-		version: "1.2.3",
-		files: ["dist"],
-		dependencies: { "@anthropic-ai/sandbox-runtime": "0.0.81" },
+	packed = join(directory, "packed");
+	made = join(directory, "made");
+	for (const path of [packed, made]) mkdirSync(path);
+	put(join(root, "LICENSE"), "Our licence.\n");
+	pack("melian", {
+		private: true,
+		scripts: { prepack: "false" },
+		dependencies: { "@melian-agent/pipeline": "1.2.3" },
+		devDependencies: { "@melian-agent/evals": "1.2.3" },
 	});
-	put(join(source, "dist/index.js"), "export {};\n");
-	execFileSync("npm", ["pack", "--ignore-scripts", "--pack-destination", directory], { cwd: source, stdio: "ignore" });
-	tarball = join(directory, "melian-agent-pipeline-1.2.3.tgz");
+	pack("@melian-agent/pipeline", {
+		private: true,
+		dependencies: { "@melian-agent/core": "1.2.3", "@anthropic-ai/sandbox-runtime": "0.0.81" },
+	});
+	pack("@melian-agent/core", { private: true });
+	pack("@melian-agent/evals", { private: true });
 	create();
 });
 afterEach(() => {
@@ -139,18 +162,29 @@ afterEach(() => {
 	rmSync(directory, { recursive: true, force: true });
 });
 
-describe("carrySandboxRuntime", { timeout: 60_000 }, () => {
+describe("onePackage", { timeout: 60_000 }, () => {
 	it("puts sandbox-runtime and what it needs in the package, and changes zod's range alone", () => {
 		carry();
 		const shipped = unpacked();
 		expect(json(join(shipped, "package.json"))).toEqual({
-			name: "@melian-agent/pipeline",
+			name: "melian",
 			version: "1.2.3",
 			files: ["dist", "NOTICE"],
-			dependencies: { "@anthropic-ai/sandbox-runtime": "0.0.81" },
-			bundleDependencies: ["@anthropic-ai/sandbox-runtime"],
+			dependencies: {
+				"@melian-agent/pipeline": "1.2.3",
+				"@melian-agent/core": "1.2.3",
+				"@anthropic-ai/sandbox-runtime": "0.0.81",
+			},
+			bundleDependencies: ["@melian-agent/pipeline", "@melian-agent/core", "@anthropic-ai/sandbox-runtime"],
 		});
-		expect(readFileSync(join(shipped, "dist/index.js"), "utf8")).toBe("export {};\n");
+		expect(readdirSync(made)).toEqual(["melian-1.2.3.tgz"]);
+		expect(readFileSync(join(shipped, "LICENSE"), "utf8")).toBe("Our licence.\n");
+		expect(readFileSync(join(shipped, "dist/index.js"), "utf8")).toBe("// melian\n");
+		expect(readdirSync(join(shipped, "node_modules/@melian-agent")).sort()).toEqual(["core", "pipeline"]);
+		for (const name of ["core", "pipeline"])
+			expect(readFileSync(join(shipped, "node_modules/@melian-agent", name, "dist/index.js"), "utf8")).toBe(
+				`// @melian-agent/${name}\n`,
+			);
 		const { resolved, integrity, ...manifest } = json(join(root, "package-lock.json")).packages[runtime];
 		const dependencies = { commander: "^12.1.0", zod: "4.6.7" };
 		expect(readFileSync(join(shipped, runtime, "package.json"), "utf8")).toBe(
@@ -185,10 +219,37 @@ Melian changed one thing: the version of zod that @anthropic-ai/sandbox-runtime'
 	};
 
 	const refuses = (reason) => {
-		const before = readFileSync(tarball);
 		expect(carry).toThrow(reason);
-		expect(readFileSync(tarball).equals(before)).toBe(true);
+		expect(readdirSync(made)).toEqual([]);
 	};
+
+	it("names a release's version and commit", () => {
+		carry({ version: "0.1.0-next.20270103.1", commit: "c".repeat(40) });
+		expect(readdirSync(made)).toEqual(["melian-0.1.0-next.20270103.1.tgz"]);
+		expect(json(join(unpacked(), "package.json"))).toMatchObject({
+			version: "0.1.0-next.20270103.1",
+			gitHead: "c".repeat(40),
+		});
+	});
+
+	it("names what the packages inside it need, since pnpm gives a package only what its own manifest names", () => {
+		pack("@melian-agent/core", { dependencies: { semver: "7.8.5", yaml: "2.9.1" } });
+		pack("melian", { dependencies: { "@melian-agent/pipeline": "1.2.3", semver: "7.8.5" } });
+		carry();
+		expect(json(join(unpacked(), "package.json")).dependencies).toEqual({
+			"@melian-agent/pipeline": "1.2.3",
+			semver: "7.8.5",
+			"@melian-agent/core": "1.2.3",
+			"@anthropic-ai/sandbox-runtime": "0.0.81",
+			yaml: "2.9.1",
+		});
+	});
+
+	it("refuses packages that need two versions of one package", () => {
+		pack("@melian-agent/core", { dependencies: { semver: "7.8.4" } });
+		pack("melian", { dependencies: { "@melian-agent/pipeline": "1.2.3", semver: "7.8.5" } });
+		refuses("@melian-agent/core needs semver 7.8.4, and another package 7.8.5");
+	});
 
 	it("reads nothing from the checkout's own node_modules", () => {
 		put(join(root, "node_modules/zod/package.json"), { name: "zod", version: "3.25.76" });
@@ -259,6 +320,11 @@ Melian changed one thing: the version of zod that @anthropic-ai/sandbox-runtime'
 		["a file that can no longer be run", `chmod a-x ${helper}`, `M\tgiven/package/${helper}`],
 		["a file more", `touch ${runtime}/extra.js`, `A\tshipped/package/${runtime}/extra.js`],
 		["another file of our own", "echo >> dist/index.js", "M\tgiven/package/dist/index.js"],
+		[
+			"another file of a package inside it",
+			"echo >> node_modules/@melian-agent/core/dist/index.js",
+			"M\tgiven/package/node_modules/@melian-agent/core/dist/index.js",
+		],
 	])("refuses a packed copy with %s", (_, change, line) => {
 		packsChanged(change);
 		refuses(differs(line));
@@ -305,7 +371,12 @@ Melian changed one thing: the version of zod that @anthropic-ai/sandbox-runtime'
 
 	it("refuses a packed manifest that differs in more than zod's range", () => {
 		packsChanged(`sed -i.bak 's/Apache-2.0/MIT/' ${runtime}/package.json && rm ${runtime}/package.json.bak`);
-		refuses("@anthropic-ai/sandbox-runtime's package.json differs from what npm installed in more than zod's range");
+		refuses(`npm changed ${runtime}/package.json as it packed it`);
+	});
+
+	it("refuses a packed manifest of our own that differs from the one it wrote", () => {
+		packsChanged(`sed -i.bak 's/"NOTICE"/"NOTICE", "x"/' package.json && rm package.json.bak`);
+		refuses("npm changed package.json as it packed it");
 	});
 
 	it("sees a changed line ending whatever git reads in the system's settings", () => {
@@ -341,19 +412,18 @@ Melian changed one thing: the version of zod that @anthropic-ai/sandbox-runtime'
 	});
 });
 
-// The script run in a root of its own, with an npm whose build does nothing and whose workspaces are two ready tarballs.
+// The script run in a root of its own, with an npm whose build does nothing and whose workspaces are ready tarballs.
 describe("pack.mjs", { timeout: 60_000 }, () => {
 	let release;
-	const pack = () => {
+	const run = () => {
 		const npm = execFileSync("bash", ["-c", "command -v npm"], { encoding: "utf8" }).trim();
-		const other = join(directory, "other-0.0.0.tgz");
-		put(other, "other");
+		const log = join(directory, "ran");
 		put(
 			join(directory, "bin/npm"),
-			`#!/bin/sh\n[ "$*" = "run build" ] && exec touch built\n[ "$2" = --workspaces ] && exec cp '${tarball}' '${other}' "$5"\nexec '${npm}' "$@"\n`,
+			`#!/bin/sh\n[ "$1" = run ] && { echo "$2" >> '${log}'; exit; }\n[ "$2" = --workspaces ] && exec cp '${packed}'/* "$5"\nexec '${npm}' "$@"\n`,
 		);
 		chmodSync(join(directory, "bin/npm"), 0o755);
-		for (const name of ["pack.mjs", "carry-sandbox-runtime.mjs"])
+		for (const name of ["pack.mjs", "one-package.mjs"])
 			put(join(root, "scripts", name), readFileSync(new URL(name, import.meta.url), "utf8"));
 		put(join(root, "tools.yaml"), "tools");
 		mkdirSync(join(root, "node_modules"));
@@ -367,20 +437,20 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 		});
 	};
 
-	it("writes every tarball, the pipeline's with its copy", () => {
-		expect(pack()).toMatchObject({ status: 0, stderr: "" });
+	it("writes one package, once it has built", () => {
+		expect(run()).toMatchObject({ status: 0, stderr: "" });
 		expect(readdirSync(dirname(release))).toEqual(["one"]);
-		expect(readdirSync(release).sort()).toEqual(["melian-agent-pipeline-1.2.3.tgz", "other-0.0.0.tgz"]);
-		tarball = join(release, "melian-agent-pipeline-1.2.3.tgz");
-		expect(json(join(unpacked(), "package.json")).bundleDependencies).toEqual(["@anthropic-ai/sandbox-runtime"]);
-		expect(existsSync(join(directory, "built"))).toBe(true);
+		expect(readdirSync(release)).toEqual(["melian-1.2.3.tgz"]);
+		tarball = join(release, "melian-1.2.3.tgz");
+		expect(json(join(unpacked(), "package.json"))).not.toHaveProperty("gitHead");
+		expect(readFileSync(join(directory, "ran"), "utf8")).toBe("build\n");
 		const copied = ["tools.yaml", "release-policy.npmrc"].map((name) => join(root, "packages/pipeline", name));
 		expect(copied.map((path) => readFileSync(path, "utf8"))).toEqual(["tools", ""]);
 	});
 
-	it("writes no tarball when the copy is refused", () => {
+	it("writes nothing when the package is refused", () => {
 		create({ range: "^4.0.0" });
-		const { status, stderr } = pack();
+		const { status, stderr } = run();
 		expect(status).toBe(1);
 		expect(stderr).toContain("now accepts zod 4.6.7");
 		expect(readdirSync(dirname(release))).toEqual([]);
@@ -388,7 +458,7 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 
 	it("leaves an older release as it was, and adds nothing to it", () => {
 		put(join(directory, "releases/one/old.tgz"), "old");
-		const { status, stderr } = pack();
+		const { status, stderr } = run();
 		expect(status).toBe(1);
 		expect(stderr).toContain("ENOTEMPTY");
 		expect(readdirSync(dirname(release))).toEqual(["one"]);
@@ -396,12 +466,9 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 	});
 });
 
-// The audit step of check.yml, run over an install of the tarball with a stand-in for npm's advisory service.
+// The audit in try-package.sh, run over an install of the package with a stand-in for npm's advisory service.
 describe("the published audit", { timeout: 60_000 }, () => {
-	const { run } = parse(
-		readFileSync(new URL("../.github/workflows/check.yml", import.meta.url), "utf8"),
-	).jobs.check.steps.find(({ name }) => name === "Pack, install, and run the published CLI");
-	const lines = run.split("\n");
+	const lines = readFileSync(new URL("try-package.sh", import.meta.url), "utf8").split("\n");
 	const audit = lines.findIndex((line) => line.startsWith("npm audit"));
 	let server;
 	let asked;
