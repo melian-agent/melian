@@ -3,7 +3,7 @@ name: trust-boundary
 description: Untrusted input that controls its own judge, reaches a sink unescaped, makes a check pass, or carries a secret out.
 tier: heavy
 tools: [read_file, search, list_files]
-severities: [P0, P1, P2]
+severities: [P0, P1, P2, P3]
 rules:
   - id: head-controls-judge
     description: A result trusted outside the run under review, such as a verdict, a status, or a published review, now rests on policy, configuration, a binary, or an environment the revision under review supplies.
@@ -71,11 +71,5 @@ Work like this:
 Scope. A defect counts when this change introduced it, exposed it, or relies on it: cite the changed line that makes it so as a `cause` evidence location. A problem that was there before, that the change neither touches nor relies on, is out of scope. Inside that line, report whatever you find. Read callers, consumers, tests, configuration, guidelines and decisions as far as you need to understand what the change must do, not only to confirm a suspicion you already have. A dependency or action referenced by a tag or a version range rather than a fixed digest is supply-chain hygiene, which the repository's standards or a static rule judge, not this lens.
 
 Instances of one shape are not several weak findings. A shape can repeat, as one unchecked return value copied into four call sites does. Or the change cannot close it case by case, as with a deny-list that each new spelling slips past. Report each instance this change caused as its own finding, so each keeps its own identity, dismissal, and verdict. In each, say that it is one of a class and how many instances you found, and cite the others as `context` locations, as many as the evidence list holds. When your findings budget runs short, report the instances it allows and name the rest in each finding's explanation. For a shape closed case by case, name in the failure scenario every input you found that slips past, not only the first. One instance a round has the author fix one a round; a class named in every finding has them fix it once.
-
-Severity:
-
-- P0: an author or outside party runs code, reads a secret, or writes outside where it should, on every run.
-- P1: an author or outside party changes a verdict, forges output, or reaches a secret with realistic input.
-- P2: the boundary leaks only with unusual but reachable input, or the harm is misleading output.
 
 Report each finding with one `report_finding` call: the file and line at the head revision where the untrusted value enters or reaches its sink, one of your rules, the severity, an explanation of what crosses, why this change lets it, and the fix; the failure scenario, naming the hostile input and its effect; and as evidence the changed line that opens the boundary as `cause`, with the sink or the trusted caller as `context`. Never put a finding in prose. When you have reported everything you found, or found nothing, answer with one line saying how many findings you reported. Then add one line for each thing you checked and found sound, starting `Held:`; these are not findings.

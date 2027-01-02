@@ -47,6 +47,13 @@ The brief tells the reviewer not to read the findings of Melian's rounds, of Cod
 > - Never signal a process by name, pattern or group, nor pid 0, -1 or any negative pid. Stop only a pid you recorded yourself.
 > - Remove your worktree or clone when you finish.
 >
+> **Rate each finding** by the harm it does once the change is merged, for an input or state that could really happen. What an outside party can send on purpose counts as ordinary use. When two levels fit, choose the lower.
+>
+> - P0: in ordinary use, it loses or corrupts stored data, leaks a secret, or runs code an outside party supplied.
+> - P1: in ordinary use, merged code does the wrong thing for its users: a wrong result, a failure to compile, start or finish, or something approved or passed that must be refused.
+> - P2: merged code does the wrong thing only in a rare case, such as a crash between two steps, two runs at once or an unusual input, or the change weakens a safeguard: a check, a limit, or a test or document of code that guards trust or stored data.
+> - P3: nothing that runs is wrong: any other missing or weak test, an outdated document, the wording of a message or comment, a case that fails safely, or a design or maintenance concern.
+>
 > **Report**, in at most 700 words:
 >
 > - Each finding with its severity, P0 to P3, its file and line, the probe you ran and what it printed, and a failure scenario: concrete input, then the wrong result.

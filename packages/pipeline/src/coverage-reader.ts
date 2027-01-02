@@ -1234,7 +1234,11 @@ const mild = ({ verification: { verdict, lowered } }: CountedClaim) => verdict =
 
 const answerCounts = (claim: CountedClaim): boolean => {
 	const standing = countedVersions.get(claim.verification.version)?.standing;
-	return standing === "counts" || (standing === "strict" && !mild(claim));
+	return (
+		standing === "counts" ||
+		(standing === "strict" && !mild(claim)) ||
+		(standing === "rerated" && claim.verification.lowered === undefined)
+	);
 };
 
 // The lines of the head a claim's evidence names, as the verifier read them.

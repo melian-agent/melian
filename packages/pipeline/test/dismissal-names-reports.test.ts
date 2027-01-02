@@ -527,13 +527,13 @@ describe("stuck", slow, () => {
 	});
 	it("with no basis, a refuted report a trust floor protects waits for a dismissal of its own", async () => {
 		const live = finding();
-		const floored = finding({ lens: "tests", cites: [["lib/x.ts", 20, 21]], rule: live.ruleId });
-		const [r, s] = [await run([live]), await run([floored], { lens: "tests" })];
+		const floored = finding({ lens: "trust-boundary", cites: [["lib/x.ts", 20, 21]], rule: live.ruleId });
+		const [r, s] = [await run([live]), await run([floored], { lens: "trust-boundary" })];
 		const N = await fullRound(
 			[r, s, await verify([r, s], [{ of: live }, { of: floored, verdict: "refuted" }])],
 			[live, floored].map((f) => f.properties.source as { check: string; version: string }),
 		);
-		const reading = { applies: () => ["correctness", "tests"] };
+		const reading = { applies: () => ["correctness", "trust-boundary"] };
 		const both = (await dismiss(N, live, {}, reading))!;
 		expect(named(both)).toBe(2);
 		const sightings = both.payload.sightings.filter(({ record }) => record === r.id);

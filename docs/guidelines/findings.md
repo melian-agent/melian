@@ -65,18 +65,20 @@ Melian states certainty with the verifier's word and nothing else.
 | refuted, protected, minimum `advisory` | ✖️ Refuted | Posted as an advisory in the review body. Its entry keeps the verifier's reason and "Trust floor: reported-severity policy requires no acknowledgement." under the footer. |
 | refuted, protected, minimum `silent`, or unprotected | ✖️ Refuted | Not posted. The ledger lists it with this marker. |
 
-A refutation is protected when the refuted claim came from `lens.trust-boundary`, `lens.trust-boundary-probes` or `lens.tests`, or reports `untested-behaviour` or `melian/injection-attempt` from any lens. `Finding.trustFloor` replays such a claim's confirmed outcome, capped at `acknowledge`, as [Lowering a severity](../design.md#lowering-a-severity) sets out. The minimum is whatever that outcome resolves to: `acknowledge` for a wholly refuted injection attempt, which still fails the status until a maintainer dismisses it; `advisory` for a refuted P3 test gap; and `silent` where the table hides the confirmed outcome, which stays hidden. Only a protected refutation with a visible minimum posts, and its note comes from `trustFloorNotes`, which reads that minimum. The finding states the refutation and the obligation together.
+A refutation is protected when the refuted claim came from `lens.trust-boundary` or `lens.trust-boundary-probes`, or reports `untested-safeguard`, `melian/injection-attempt` or `melian/other-defect:tests`. `Finding.trustFloor` replays such a claim's confirmed outcome, capped at `acknowledge`, as [Lowering a severity](../design.md#lowering-a-severity) sets out. The minimum is whatever that outcome resolves to: `acknowledge` for a wholly refuted injection attempt, which still fails the status until a maintainer dismisses it; `advisory` for a refuted P3 trust claim; and `silent` where the table hides the confirmed outcome, which stays hidden. Only a protected refutation with a visible minimum posts, and its note comes from `trustFloorNotes`, which reads that minimum. The finding states the refutation and the obligation together.
 
 When Melian is unsure, it says what it read and what it did not find, then how to settle it: "Melian read `writeOrder` and `syncOrder`. It found no other writer of `posId`. If one exists, this finding stands; if not, dismiss it." That sentence replaces every "may".
 
 ## The severity scale
 
-Every lens rates a finding by what happens once the change is merged, never by how sure it is or how much the code matters. A lens's own text defines its levels, each on a `- P<n>:` line, and the lens instructions define on this scale each level the lens leaves out. The verifier judges every finding by this scale, and lowers by one step a finding whose own scenario does not meet its level, as [the decision of 2026-11-28](../decisions/2026-11-28-lenses-report-every-real-defect.md) sets out.
+There is one scale. Every lens, the verifier and [the review of record](../review-of-record.md) rate a finding by the harm it does once the change is merged, for an input or state that could really happen, never by how sure they are or how much the code matters. What an outside party can send on purpose counts as ordinary use. [The decision](../decisions/2027-01-02-one-severity-scale-by-harm.md) says why.
 
-- **P0.** It loses or corrupts stored data, leaks a secret, or runs code an outside party supplied, on an input the code meets in ordinary use.
-- **P1.** A concrete input makes merged code lose data, expose what it must protect, approve or pass what it must refuse, or stop working for its users.
-- **P2.** A real wrong result that is narrower: it needs an unusual input or state, has a workaround, or misleads without losing anything. A missing test for a guard on trust or stored data is P2 too.
-- **P3.** Any other missing test, a wrong message or document, a case that fails safely, or a design concern.
+- **P0.** In ordinary use, it loses or corrupts stored data, leaks a secret, or runs code an outside party supplied.
+- **P1.** In ordinary use, merged code does the wrong thing for its users: a wrong result, a failure to compile, start or finish, or something approved or passed that must be refused.
+- **P2.** Merged code does the wrong thing only in a rare case, such as a crash between two steps, two runs at once or an unusual input, or the change weakens a safeguard: a check, a limit, or a test or document of code that guards trust or stored data.
+- **P3.** Nothing that runs is wrong: any other missing or weak test, an outdated document, the wording of a message or comment, a case that fails safely, or a design or maintenance concern.
+
+No lens Melian ships carries a list of its own. What one kind of defect needs said about its severity sits in that rule's description. A repository's lens may still define a level in its own text, on a `- P<n>:` line, and reads the rest from this scale. The verifier lowers by one step a finding whose own scenario does not meet its level, as [the decision of 2026-11-28](../decisions/2026-11-28-lenses-report-every-real-defect.md) sets out.
 
 ## A defect no rule fits
 

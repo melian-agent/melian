@@ -962,8 +962,13 @@ describe("adjudicating lowered and important pre-existing findings", () => {
 describe("trustFloorProtects", () => {
 	it.each([
 		["lens.trust-boundary", "any-rule", true],
-		["lens.tests", "any-rule", true],
-		["lens.correctness", "untested-behaviour", true],
+		["lens.trust-boundary-probes", "any-rule", true],
+		["lens.correctness", "untested-safeguard", true],
+		["lens.tests", "untested-safeguard", true],
+		["lens.tests", "untested-behaviour", false],
+		["lens.tests", "vacuous-test", false],
+		["lens.tests", "melian/other-defect:tests", true],
+		["lens.correctness", "melian/other-defect:correctness", false],
 		["lens.correctness", "melian/injection-attempt", true],
 		["lens.correctness", "wrong-result", false],
 	])("for %s under %s is %s", (check, rule, protects) => {

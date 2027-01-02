@@ -954,7 +954,7 @@ describe("reviewChangeset", () => {
 			{
 				match: correctness,
 				replies: [
-					call("report_finding", { ...nullDeref, severity: "P3" }),
+					call("report_finding", { ...nullDeref, severity: "nit" }),
 					call("report_finding", { ...nullDeref, rule: "made-up" }),
 					call("report_finding", nullDeref),
 					call("report_finding", { ...nullDeref, explanation: { ...nullDeref.explanation, what: "Reworded." } }),
@@ -967,7 +967,7 @@ describe("reviewChangeset", () => {
 		const findings = await review();
 
 		const results = requests[correctness]!.slice(1).map((messages) => toolResults(messages).at(-1));
-		expect(results[0]).toContain("Tool call blocked: severity P3 is outside this lens's severities: P0, P1, P2");
+		expect(results[0]).toContain("Tool call blocked: severity nit is outside this lens's severities: P0, P1, P2, P3");
 		expect(results[1]).toContain(
 			"Tool call blocked: rule made-up is not one of this lens's rules: null-dereference (",
 		);
@@ -1029,7 +1029,7 @@ describe("reviewChangeset", () => {
 			{
 				match: correctness,
 				replies: [
-					call("report_finding", { ...otherDefect, severity: "P3" }),
+					call("report_finding", { ...otherDefect, severity: "nit" }),
 					call("report_finding", { ...otherDefect, rule: "melian/made-up" }),
 					call("report_finding", otherDefect),
 					fauxAssistantMessage("Done."),
@@ -1041,7 +1041,7 @@ describe("reviewChangeset", () => {
 		const findings = await review();
 
 		const results = requests[correctness]!.slice(1).map((messages) => toolResults(messages).at(-1));
-		expect(results[0]).toContain("Tool call blocked: severity P3 is outside this lens's severities: P0, P1, P2");
+		expect(results[0]).toContain("Tool call blocked: severity nit is outside this lens's severities: P0, P1, P2, P3");
 		expect(results[1]).toContain(
 			"Tool call blocked: rule melian/made-up is not one of this lens's rules: null-dereference (",
 		);
@@ -2888,7 +2888,7 @@ describe("reviewChangeset", () => {
 					calls(
 						["read_file", { path: "src/user.ts", startLine: 7, maxLines: 1 }],
 						["search", { pattern: "managerName" }],
-						["report_finding", { ...nullDeref, severity: "P3" }],
+						["report_finding", { ...nullDeref, severity: "nit" }],
 					),
 					calls(["report_finding", nullDeref], ["list_files", {}]),
 					fauxAssistantMessage("Never asked."),
@@ -2906,7 +2906,7 @@ describe("reviewChangeset", () => {
 		expect(searched).toMatch(
 			/^\[not run: this lens may make 2 tool calls, report_finding included, and this was call 3\./,
 		);
-		expect(blocked).toContain("severity P3 is outside this lens's severities");
+		expect(blocked).toContain("severity nit is outside this lens's severities");
 		expect(findings).toHaveLength(1);
 		const record = verdict.ran?.find((check) => check.name === "lens.correctness");
 		expect(record).toMatchObject({
@@ -2988,7 +2988,7 @@ describe("reviewChangeset", () => {
 				match: correctness,
 				replies: [
 					call("read_file", { path: "src/user.ts", startLine: 7, maxLines: 1 }),
-					calls(["search", { pattern: "managerName" }], ["report_finding", { ...nullDeref, severity: "P3" }]),
+					calls(["search", { pattern: "managerName" }], ["report_finding", { ...nullDeref, severity: "nit" }]),
 					fauxAssistantMessage("Never asked."),
 				],
 			},
@@ -3164,7 +3164,7 @@ describe("reviewChangeset", () => {
 				{
 					match: correctness,
 					replies: [
-						call("report_finding", { ...nullDeref, severity: "P3" }),
+						call("report_finding", { ...nullDeref, severity: "nit" }),
 						fauxAssistantMessage("Never asked."),
 					],
 				},

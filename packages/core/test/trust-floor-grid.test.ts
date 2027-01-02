@@ -57,8 +57,11 @@ const tables: [string, object][] = [
 const ceilings: (Resolution | undefined)[] = [undefined, "silent", "advisory", "acknowledge"];
 const protectedKinds: [string, Partial<FindingInput>][] = [
 	["trust", {}],
-	["tests vacuous", { rule: "vacuous-test", source: { check: "lens.tests", version: "1" } }],
-	["untested (correctness)", { rule: "untested-behaviour", source: { check: "lens.correctness", version: "1" } }],
+	["untested safeguard", { rule: "untested-safeguard", source: { check: "lens.tests", version: "1" } }],
+	[
+		"untested safeguard (correctness)",
+		{ rule: "untested-safeguard", source: { check: "lens.correctness", version: "1" } },
+	],
 ];
 const causes = ["introduced", "pre-existing", "affected", "unproven"] as const;
 const unprovenEvidence = [

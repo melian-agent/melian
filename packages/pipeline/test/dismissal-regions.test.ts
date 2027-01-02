@@ -391,7 +391,7 @@ describe("a review's reopen commit, by the code a dismissal cites", { timeout: 6
 			expect(await statuses([[by("P2")]], "P2", by("P0", other), refuted)).toEqual(["dismissed", "dismissed"]);
 		});
 
-		it.each(["untested-behaviour", "melian/injection-attempt"])(
+		it.each(["untested-safeguard", "melian/injection-attempt"])(
 			"and so with a refuted %s report, which the trust floor protects from any lens",
 			async (rule) => {
 				const of = (severity: Severity) => {

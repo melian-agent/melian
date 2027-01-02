@@ -823,7 +823,7 @@ describe("step 29: lowered and refuted trust objections", () => {
 	});
 	it("deduplicates diagnostics and sorts them independently of the input", () => {
 		const a = report();
-		const b = report({ rule: "vacuous-test", source: { check: "lens.tests" } }, refuted);
+		const b = report({ rule: "untested-safeguard", source: { check: "lens.tests" } }, refuted);
 		const claims = [...a.trustFloor(defaultConfig), ...b.trustFloor(defaultConfig)];
 		const forward = a.floored(a.capped(defaultConfig), [], [...claims, ...claims]);
 		const reverse = a.floored(a.capped(defaultConfig), [], [...claims].reverse());
@@ -906,7 +906,10 @@ describe("step 29: exact survivor regressions", () => {
 
 	it("keeps an important defect display-only when its only visible protected minimum is a lift", () => {
 		const trust = report({ cause: "pre-existing", severity: "P1" }, refuted);
-		const tests = report({ cause: "pre-existing", rule: "vacuous-test", source: { check: "lens.tests" } }, refuted);
+		const tests = report(
+			{ cause: "pre-existing", rule: "untested-safeguard", source: { check: "lens.tests" } },
+			refuted,
+		);
 		const config = {
 			...defaultConfig,
 			resolution: { ...defaultConfig.resolution, P1: "silent" as const, P2: "silent" as const },
@@ -945,7 +948,7 @@ describe("step 29: exact survivor regressions", () => {
 
 	it("renders exact notes when only one of two protected claims needs acknowledgement", () => {
 		const trust = report();
-		const tests = report({ rule: "vacuous-test", severity: "P3", source: { check: "lens.tests" } }, refuted);
+		const tests = report({ rule: "untested-safeguard", severity: "P3", source: { check: "lens.tests" } }, refuted);
 		const verdict = new Adjudication({
 			findings: [trust, tests],
 			config: defaultConfig,
@@ -963,7 +966,7 @@ describe("step 29: exact survivor regressions", () => {
 				"Lowered from P2 to P3: The plant needs hostile Vitest configuration.",
 			],
 			[tests.id]: [
-				`${tests.id} lens.tests vacuous-test: refuted, reported P3, minimum advisory. ${refuted.reason}`,
+				`${tests.id} lens.tests untested-safeguard: refuted, reported P3, minimum advisory. ${refuted.reason}`,
 				"Verifier refuted this claim; maintainer review still required.",
 			],
 		};
@@ -989,16 +992,9 @@ describe("step 29: exact survivor regressions", () => {
 });
 
 describe("step 29: protected claims use stored checks and rules at every path", () => {
-	it.each([
-		"untested-behaviour",
-		"vacuous-test",
-		"weakened-assertion",
-		"disabled-test",
-		"fake-answers-unasked",
-		"new-rule",
-	])("protects tests rule %s", (rule) => {
+	it.each(["lens.tests", "lens.durability"])("protects untested-safeguard from %s", (check) => {
 		for (const judgement of [lowered, refuted]) {
-			const finding = report({ rule, file: "docs/example.ts", source: { check: "lens.tests" } }, judgement);
+			const finding = report({ rule: "untested-safeguard", file: "docs/example.ts", source: { check } }, judgement);
 			const verdict = new Adjudication({
 				findings: [finding],
 				config: defaultConfig,
@@ -1008,11 +1004,20 @@ describe("step 29: protected claims use stored checks and rules at every path", 
 			expect(verdict.findings.acknowledge.map((each) => each.id)).toEqual([finding.id]);
 		}
 	});
-	it("protects untested-behaviour from a repository lens", () => {
-		expect(report({ rule: "untested-behaviour", source: { check: "lens.durability" } }).resolve(defaultConfig)).toBe(
-			"acknowledge",
-		);
-	});
+	it.each(["untested-behaviour", "vacuous-test", "weakened-assertion", "disabled-test", "fake-answers-unasked"])(
+		"lets the verifier lower or refute the tests lens's %s with nobody asked",
+		(rule) => {
+			const claim = { rule, source: { check: "lens.tests" } };
+			expect(report(claim).resolve(defaultConfig)).toBe("advisory");
+			const verdict = new Adjudication({
+				findings: [report(claim, refuted)],
+				config: defaultConfig,
+				manifest: [],
+				checks: [],
+			}).adjudicate();
+			expect([verdict.findings.acknowledge, verdict.refuted?.length]).toEqual([[], 1]);
+		},
+	);
 	it.each(["lens.correctness", "static.mutation"])(
 		"does not classify other checks by prose or rule substrings: %s",
 		(check) => {
@@ -1044,7 +1049,7 @@ describe("step 29: protected claims use stored checks and rules at every path", 
 		expect(report().resolve({ resolution })).toBe("silent");
 	});
 	it("resolves a refuted P3 test gap as the same claim confirmed would", () => {
-		const gap = { rule: "untested-behaviour", severity: "P3" as const, source: { check: "lens.tests" } };
+		const gap = { rule: "untested-safeguard", severity: "P3" as const, source: { check: "lens.tests" } };
 		const finding = report(gap, refuted);
 		const verdict = new Adjudication({
 			findings: [finding],

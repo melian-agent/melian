@@ -1,4 +1,4 @@
-import { verificationQuestions } from "@melian-agent/core";
+import { Lens, severityQuestion, severityScale, verificationQuestions } from "@melian-agent/core";
 import Value from "typebox/value";
 import { describe, expect, it } from "vitest";
 import { reportVerdict } from "../src/lens-tools.ts";
@@ -24,10 +24,20 @@ describe("the versions whose answers count", () => {
 
 	it("hold each version since records said which report an answer judged", () => {
 		expect([...countedVersions].map(([version, { standing }]) => [version, standing])).toEqual([
-			["b6e9bef5c5d8c3b4", "counts"],
-			["b3fa6a7d097c02a3", "counts"],
+			["b6e9bef5c5d8c3b4", "rerated"],
+			["b3fa6a7d097c02a3", "rerated"],
+			[verifierVersion, "counts"],
 		]);
 	});
+});
+
+it("reads the reviewers' severity scale word for word", async () => {
+	const [correctness] = (await Lens.builtins()).filter(({ name }) => name === "correctness");
+	const scale = verifierInstructions.split("\n\n").find((each) => each.startsWith("Rate each finding"))!;
+	expect(scale).toBe(
+		[severityQuestion, ...severityScale.map(([severity, meaning]) => `${severity}: ${meaning}`)].join(" "),
+	);
+	expect(correctness!.renderInstructions([])).toContain(scale);
 });
 
 describe("the production verifier version", () => {
