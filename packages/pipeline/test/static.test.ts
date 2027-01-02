@@ -973,7 +973,12 @@ it("skips tsc on what its execution environment answers, whatever the host holds
 	const exists = env.exists.bind(env);
 	const asked: unknown[][] = [];
 	// Not the lookup's own default, so a call that passed none would show.
-	const own = { abortSignal: new AbortController().signal, value: () => undefined, toString: () => "own" };
+	const own = {
+		telemetry: context.telemetry,
+		abortSignal: new AbortController().signal,
+		value: () => undefined,
+		toString: () => "own",
+	};
 	vi.spyOn(env, "exists").mockImplementation(async (path, given) => {
 		if (!path.endsWith("/tsconfig.json")) return exists(path, given);
 		asked.push([path.startsWith(`${repo}/`), await exists(path, given), given]);
