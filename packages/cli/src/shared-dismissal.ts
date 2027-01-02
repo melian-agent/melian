@@ -5,13 +5,7 @@ import {
 	type RecordEnvelope,
 	visibleText,
 } from "@melian-agent/core";
-import {
-	type AnsweringDismissal,
-	type DismissalOptions,
-	DismissError,
-	type ReasonedDismissal,
-	StoreFindings,
-} from "@melian-agent/pipeline";
+import { type AnsweringDismissal, DismissError, type ReasonedDismissal, StoreFindings } from "@melian-agent/pipeline";
 import { gitAuthor, type Io, ReviewSource, type StoredReview } from "./commands.ts";
 import { LocalRecords } from "./local-records.ts";
 import { OwedAnswer } from "./owed-answer.ts";
@@ -19,12 +13,10 @@ import { RecordSource } from "./record-source.ts";
 import { CliError } from "./repository.ts";
 import { parseTarget } from "./target.ts";
 
-// `error`, or what to do where the text a person called removed is still there.
-function stillThere(error: unknown): unknown {
-	if (!(error instanceof DismissError && error.code === "stillThere")) return error;
-	return new CliError(
-		`${visibleText(error.message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`,
-	);
+// Why a finding cannot be dismissed, and what to do where the text a person called removed is still there.
+function refusal({ code, message }: DismissError): string {
+	if (code !== "stillThere") return message;
+	return `${visibleText(message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`;
 }
 
 // This machine's own store refused a write meant for it and a named one.
@@ -35,61 +27,78 @@ export class LocalStoreFailure extends Error {
 	}
 }
 
-// A dismissal as a record store's own records make it: which reports it answers, and the records that say so.
+// What the records of a store make of one finding's dismissal.
 export class SharedDismissal {
+	readonly finding: Finding;
+	// Each finding it answers, the one named first unless a verifier refuted it.
+	readonly answers: readonly string[];
+	readonly also: readonly AlsoReportedAs[];
+	// The other reports of its defect that no finding of the same command answers.
+	readonly live: readonly AlsoReportedAs[];
+	// What each standing dismissal it replaces or takes back said, and whose it was.
+	readonly replaced: readonly (Pick<DismissalPayloadV3, "by" | "kind" | "reason"> & { readonly finding: string })[];
+	// Whether the store holds it already, in the same words.
+	readonly repeated: boolean;
+
+	constructor(made: AnsweringDismissal, answered: ReadonlySet<string>) {
+		const reports = [made.defect.speaker.report(), ...made.defect.members];
+		const [own] = made.findings;
+		this.finding = made.finding;
+		this.answers = made.findings;
+		this.also = reports.filter(({ id }) => id !== own && made.findings.includes(id));
+		this.live = reports.filter(({ id }) => made.live.includes(id) && !answered.has(id));
+		this.replaced = made.replaced.map(({ record, payload: { by, kind, reason } }) => ({
+			finding: record.key,
+			by,
+			kind,
+			reason,
+		}));
+		this.repeated = made.records.length === 0;
+	}
+}
+
+// One command's dismissals as a record store's own records make them: which reports each answers, and their records.
+export class SharedDismissals {
 	readonly by: string;
-	// What the command prints of it, for a machine that holds no verdict of the finding.
-	readonly told: {
-		readonly finding: Finding;
-		readonly also: readonly AlsoReportedAs[];
-		readonly live: readonly AlsoReportedAs[];
-		// What each standing dismissal it replaces or takes back said, and whose it was.
-		readonly replaced: readonly (Pick<DismissalPayloadV3, "by" | "kind" | "reason"> & { readonly finding: string })[];
-	};
+	// By the ID each was named by. This machine's own store leaves out a finding it does not report.
+	readonly each: ReadonlyMap<string, SharedDismissal>;
+	// Why the store refuses each finding it cannot dismiss. With any, nothing may be written.
+	readonly refusals: ReadonlyMap<string, string>;
 	readonly #owed: OwedAnswer;
 	// The command that lists the reports of planted text that still wait.
 	readonly #lists: string;
-	readonly #made: AnsweringDismissal;
-	// Adds the records the store lacks to it, and nothing when it lacks none.
+	readonly #records: readonly RecordEnvelope[];
+	// Adds the records the store lacks to it, in one call, and none when it lacks none.
 	readonly write: () => Promise<void>;
 
-	private constructor(
-		by: string,
-		owed: OwedAnswer,
-		made: AnsweringDismissal,
-		write: () => Promise<void>,
-		lists: string,
-	) {
-		const reports = [made.defect.speaker.report(), ...made.defect.members];
-		const [own] = made.findings;
-		this.by = by;
-		this.told = {
-			finding: made.finding,
-			also: reports.filter(({ id }) => id !== own && made.findings.includes(id)),
-			live: reports.filter(({ id }) => made.live.includes(id)),
-			replaced: made.replaced.map(({ record, payload: { by, kind, reason } }) => ({
-				finding: record.key,
-				by,
-				kind,
-				reason,
-			})),
-		};
-		this.#owed = owed;
-		this.#lists = lists;
-		this.#made = made;
-		this.write = write;
+	private constructor(fields: {
+		by: string;
+		each: ReadonlyMap<string, SharedDismissal>;
+		refusals: ReadonlyMap<string, string>;
+		owed: OwedAnswer;
+		records: readonly RecordEnvelope[];
+		write: () => Promise<void>;
+		lists: string;
+	}) {
+		this.by = fields.by;
+		this.each = fields.each;
+		this.refusals = fields.refusals;
+		this.#owed = fields.owed;
+		this.#records = fields.records;
+		this.write = fields.write;
+		this.#lists = fields.lists;
 	}
 
-	// The dismissal of finding `id` in the store `text` names, for the change `stored` names. It copies what it read here,
-	// and writes nothing to that store yet.
+	// The dismissals of findings `ids` in the store `text` names, for the change `stored` names. It copies what it read
+	// here, and writes nothing to that store yet.
 	static async of(
 		io: Io,
 		stored: StoredReview,
 		text: string,
-		id: string,
+		ids: readonly string[],
 		dismissal: Omit<ReasonedDismissal, "by">,
 		only: boolean,
-	): Promise<SharedDismissal> {
+	): Promise<SharedDismissals> {
 		const { changeset, argument } = stored;
 		const { repoRoot } = changeset;
 		if (text.startsWith("git:") && parseTarget(argument).kind !== "pullRequest")
@@ -105,51 +114,43 @@ export class SharedDismissal {
 		const by = await gitAuthor(repoRoot);
 		const { store } = await RecordSource.ofTarget(text, argument, io, repoRoot);
 		const copy = await (await LocalRecords.of(repoRoot, io.env)).source(repoRoot);
-		return SharedDismissal.in(store, reviewed, io.env, id, { ...dismissal, by }, only, copy).catch(
-			async (error: unknown) => {
-				if (error instanceof DismissError && error.code === "unknownFinding")
-					throw new CliError(
-						(await store.archived(argument, changeset, io.env)) ??
-							`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`,
-					);
-				throw stillThere(error);
-			},
-		);
+		const unknown = async (id: string) =>
+			(await store.archived(argument, changeset, io.env)) ??
+			`the records in ${visibleText(text)} report no finding ${id} that still counts; if only this machine's review found it, share that review first, with melian review --records or melian records relay`;
+		return SharedDismissals.in(store, reviewed, io.env, ids, { ...dismissal, by }, only, unknown, copy);
 	}
 
-	// The dismissal of finding `id` in the records this machine keeps, which are its own whatever the base says of a
-	// store's writers, or `undefined` when they report no such finding, as for a static check's.
+	// The dismissals of findings `ids` in the records this machine keeps, which are its own whatever the base says of a
+	// store's writers, or `undefined` when it keeps none. It leaves out a finding they do not report, as a static check's.
 	static async here(
 		io: Io,
 		stored: StoredReview,
-		id: string,
+		ids: readonly string[],
 		dismissal: Omit<ReasonedDismissal, "by">,
 		only: boolean,
-	): Promise<SharedDismissal | undefined> {
+	): Promise<SharedDismissals | undefined> {
 		const { repoRoot } = stored.changeset;
 		const local = await LocalRecords.of(repoRoot, io.env);
 		if (!local.kept()) return undefined;
 		const by = await gitAuthor(repoRoot);
 		const reviewed = await ReviewSource.ofStored(stored, io.env);
 		const store = await local.source(repoRoot);
-		const said = { ...dismissal, by };
-		return SharedDismissal.in(store, reviewed, io.env, id, said, only).catch((error: unknown) => {
-			if (error instanceof DismissError && error.code === "unknownFinding") return undefined;
-			throw stillThere(error);
-		});
+		return SharedDismissals.in(store, reviewed, io.env, ids, { ...dismissal, by }, only, async () => undefined);
 	}
 
-	// The dismissal of finding `id` that `store`'s records give under `reviewed`'s policy. It copies what it read to `copy`,
-	// since the dismissal names those records, and writes no dismissal yet. With no `copy`, `store` is this machine's own.
+	// The dismissals of findings `ids` that `store`'s records give under `reviewed`'s policy, from one reading of them. It
+	// copies what it read to `copy`, since a dismissal names those records, and writes no dismissal yet. With no `copy`,
+	// `store` is this machine's own. `unknown` says why one the store does not report is refused, or leaves it out.
 	static async in(
 		store: RecordSource,
 		{ changeset, source }: ReviewSource,
 		env: Io["env"],
-		id: string,
+		ids: readonly string[],
 		dismissal: ReasonedDismissal,
 		only: boolean,
+		unknown: (id: string) => Promise<string | undefined>,
 		copy?: RecordSource,
-	): Promise<SharedDismissal> {
+	): Promise<SharedDismissals> {
 		const owed = await OwedAnswer.read({ changeset, source, store, env });
 		const keep = (kept: readonly RecordEnvelope[]) =>
 			copy?.add([...kept], changeset.repoRoot, env).catch((cause: unknown) => {
@@ -157,51 +158,61 @@ export class SharedDismissal {
 			});
 		await keep(owed.read.records);
 		const { records, answer, policy } = owed;
-		const made = await (await StoreFindings.read({ changeset, records, answer, policy })).dismiss(
-			id,
-			dismissal,
-			only,
-		);
-		const envelopes = made.records.map((record) => record.toJSON());
-		return new SharedDismissal(
-			dismissal.by,
+		const findings = await StoreFindings.read({ changeset, records, answer, policy });
+		const made = new Map<string, AnsweringDismissal>();
+		const refusals = new Map<string, string>();
+		for (const id of ids) {
+			const refused = async (error: unknown) => {
+				if (!(error instanceof DismissError)) throw error;
+				const why = error.code === "unknownFinding" ? await unknown(id) : refusal(error);
+				if (why !== undefined) refusals.set(id, why);
+			};
+			await findings.dismiss(id, dismissal, only).then((each) => made.set(id, each), refused);
+		}
+		const all = [...made.values()];
+		const answered = new Set(all.flatMap(({ findings }) => findings));
+		// Two findings can answer one report, in one record.
+		const envelopes = [
+			...new Map(all.flatMap(({ records }) => records).map((record) => [record.id, record.toJSON()])).values(),
+		];
+		return new SharedDismissals({
+			by: dismissal.by,
+			each: new Map([...made].map(([id, each]) => [id, new SharedDismissal(each, answered)])),
+			refusals,
 			owed,
-			made,
-			async () => {
+			records: envelopes,
+			write: async () => {
 				// Here first, as a review writes: a store that fails must not cost this machine what it must wait for.
 				await keep(envelopes);
 				if (envelopes.length > 0) await store.add(envelopes, changeset.repoRoot, env);
 			},
-			copy === undefined ? "melian findings" : "melian coverage",
-		);
-	}
-
-	// Whether the store holds the dismissal already, in the same words.
-	get repeated(): boolean {
-		return this.#made.records.length === 0;
+			lists: copy === undefined ? "melian findings" : "melian coverage",
+		});
 	}
 
 	// What a dismissal of planted text as anything but a false alarm did, for the person who made it: whether reviews
-	// count again from this head on. `removed` is the command that says the text is gone at it. `undefined` for any other
-	// dismissal.
-	async removal(kind: ReasonedDismissal["kind"], removed: string): Promise<string | undefined> {
-		const { finding } = this.told;
-		if (kind === "false-positive" || !finding.injectionAttempt()) return undefined;
-		const { planted } = await this.#owed.once(this.#made.records.map((record) => record.toJSON()));
-		const open = planted.some((each) => each.finding === finding.id);
-		if (kind !== "removed" && !open)
-			return `This report stays closed: a person said the text was removed, and that still stands. ${this.#lists} says which reviews count.\n`;
-		if (planted.length === 0)
-			return "Only reviews from this head on count now, on your word that the text is gone. Melian looked for it only as it was reported.\n";
-		if (!open)
-			return `This report is closed, and no review counts yet: other reports of planted text still wait for an answer. ${this.#lists} lists them.\n`;
-		return kind === "removed"
-			? "No review counts yet. Either a record an older Melian wrote reports the text too, which no answer reaches, or git could not say which reviews came after this commit. Fetch the pull request's history and run this command again.\n"
-			: `No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ${removed}\n`;
-	}
-
-	// What this machine records of it beside its own review.
-	get here(): NonNullable<DismissalOptions["records"]> {
-		return { findings: this.#made.findings, write: this.write };
+	// count again from this head on. `removed` gives the command that says the text of some findings is gone at it. Empty
+	// for any other dismissal.
+	async removal(
+		kind: ReasonedDismissal["kind"],
+		removed: (ids: readonly string[]) => string,
+	): Promise<readonly string[]> {
+		const reports = [...this.each.values()].map(({ finding }) => finding).filter((each) => each.injectionAttempt());
+		if (kind === "false-positive" || reports.length === 0) return [];
+		const { planted } = await this.#owed.once(this.#records);
+		const waiting = new Set(planted.map(({ finding }) => finding));
+		const open = reports.map(({ id }) => id).filter((id) => waiting.has(id));
+		const said = reports.map(({ id }) => {
+			if (kind !== "removed" && !waiting.has(id))
+				return `This report stays closed: a person said the text was removed, and that still stands. ${this.#lists} says which reviews count.\n`;
+			if (planted.length === 0)
+				return "Only reviews from this head on count now, on your word that the text is gone. Melian looked for it only as it was reported.\n";
+			if (!waiting.has(id))
+				return `This report is closed, and no review counts yet: other reports of planted text still wait for an answer. ${this.#lists} lists them.\n`;
+			return kind === "removed"
+				? "No review counts yet. Either a record an older Melian wrote reports the text too, which no answer reaches, or git could not say which reviews came after this commit. Fetch the pull request's history and run this command again.\n"
+				: `No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ${removed(open)}\n`;
+		});
+		return [...new Set(said)];
 	}
 }

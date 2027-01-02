@@ -222,11 +222,17 @@ function decidedLines(text) {
 	const [owed, waits] = [status.owed, status.waits].map((given) =>
 		Array.isArray(given) ? given.filter((each) => typeof each === "string") : [],
 	);
-	const person = waits.map((each) =>
-		oneLine(
-			`Another round cannot close finding ${each}. Its code must change, or a person must answer it: melian dismiss "#N" ${each} --kind <kind> --reason <text> --records git:origin`,
-		),
-	);
+	const ids = waits.join(" ");
+	const person =
+		waits.length === 0
+			? []
+			: [
+					oneLine(
+						waits.length === 1
+							? `Another round cannot close finding ${ids}. Its code must change, or a person must answer it: melian dismiss "#N" ${ids} --kind <kind> --reason <text> --records git:origin`
+							: `Another round cannot close ${waits.length} findings. The code of each must change, or a person must answer it. One command answers all that one reason fits: melian dismiss "#N" ${ids} --kind <kind> --reason <text> --records git:origin`,
+					),
+				];
 	const left =
 		owed.length === 0
 			? []

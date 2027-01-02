@@ -476,14 +476,14 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 			`the head is now ${at()}, not ${read}, the commit you read. Read it. If the text is gone there too, say so with this command, by which you vouch for that commit: ${paste()}`,
 		);
 		expect(await held()).toEqual(before);
-		const needs = "dismiss takes --kind removed with --head <full commit ID>, the commit you read, and only then";
+		const needs = "dismiss takes --head <full commit ID>, the commit you read, and --kind removed needs it";
 		for (const short of [[], ["--head", read.slice(0, 12)]]) {
 			said.err = "";
 			expect(await dismiss("removed", undefined, undefined, short)).toBe(64);
 			expect(said.err).toContain(needs);
 		}
 		said.err = "";
-		expect(await dismiss("wont-fix", undefined, undefined, ["--head", at()])).toBe(64);
+		expect(await dismiss("wont-fix", undefined, undefined, ["--head", at().slice(0, 12)])).toBe(64);
 		expect(said.err).toContain(needs);
 		expect(await dismiss("removed"), said.err).toBe(0);
 	});
@@ -554,6 +554,33 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 			}),
 		]);
 		expect(await decided()).toEqual({ repository: "melian-agent/example", rounds: [[round.id, "success"]] });
+	});
+
+	it("writes several dismissals in one commit, and sets the status once", async () => {
+		const others = [ofRule("biome/two", "static.biome", "P1", 2), ofRule("biome/three", "static.biome", "P1", 3)];
+		const { said, github, dismissals, dismiss } = await reviewedElsewhere(false, [reported, ...others]);
+		const ids = [id, ...others.map(({ properties }) => properties.id)];
+		const add = vi.spyOn(GitRecordStore.prototype, "add");
+
+		expect(await dismiss([...ids.slice(1), "--records", "git:origin"]), said.err).toBe(0);
+
+		expect((await dismissals()).map(({ key }) => key).sort()).toEqual(ids.toSorted());
+		expect(add).toHaveBeenCalledOnce();
+		expect(said.out.match(/^Dismissed/gm)).toHaveLength(3);
+		expect(said.out.match(/^melian\/review is now success: Passed\.$/gm)).toHaveLength(1);
+		expect(github.statuses.map(({ state }) => state)).toEqual(["success"]);
+	});
+
+	it("makes one record of a report named beside the finding it was merged into", async () => {
+		const { said, dismissals, dismiss } = await reviewedElsewhere(false, [reported, beside]);
+
+		expect(await dismiss(["--only", beside.properties.id, "--records", "git:origin"]), said.err).toBe(0);
+
+		expect((await dismissals()).map(({ key }) => key)).toEqual([id, beside.properties.id].sort());
+		expect(said.out).not.toContain("Still live");
+		const whole = await reviewedElsewhere(false, [reported, beside]);
+		expect(await whole.dismiss([beside.properties.id, "--records", "git:origin"])).toBe(0);
+		expect((await whole.dismissals()).map(({ key }) => key)).toEqual([id, beside.properties.id].sort());
 	});
 
 	it("decides failure from the records until the dismissal lands", async () => {

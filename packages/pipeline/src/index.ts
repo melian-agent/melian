@@ -59,9 +59,12 @@ export {
 } from "./decisions.ts";
 export {
 	type DismissalOptions,
+	type DismissalsOptions,
 	DismissHarness,
 	type RecordedDismissal,
+	type RecordedDismissals,
 	recordDismissal,
+	recordDismissals,
 } from "./dismiss.ts";
 export type { SharedDismissalRecord } from "./dismissed-code.ts";
 export {

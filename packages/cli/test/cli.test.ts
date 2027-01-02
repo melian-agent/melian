@@ -1815,7 +1815,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 				stderr: () => undefined,
 				color: false,
 			};
-			expect(await dismissIn(io, range, target, reason, { kind: "false-positive", only })).toBe(0);
+			expect(await dismissIn(io, range, [target], reason, { kind: "false-positive", only })).toBe(0);
 			return out;
 		};
 		expect(await run(member)).toContain(

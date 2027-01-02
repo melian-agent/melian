@@ -407,6 +407,11 @@ describe("RoundComment", () => {
 			'Another round cannot close finding 0123456789abcdef. Its code must change, or a person must answer it: melian dismiss "#N" 0123456789abcdef --kind <kind> --reason <text> --records git:origin';
 		const waits = ["0123456789abcdef", 1];
 		expect(waiting({ waits })).toEqual([asks, ""]);
+		expect(waiting({ waits: [] })).toEqual(["", "This round alone:"]);
+		expect(waiting({ waits: ["0123456789abcdef", "fedcba9876543210"] })).toEqual([
+			'Another round cannot close 2 findings. The code of each must change, or a person must answer it. One command answers all that one reason fits: melian dismiss "#N" 0123456789abcdef fedcba9876543210 --kind <kind> --reason <text> --records git:origin',
+			"",
+		]);
 		expect(waiting({ waits, owed: ["a.ts"] })).toEqual([asks, expect.stringContaining("Still to read: 1 file.")]);
 		expect(lines(20).slice(20, 22)).toEqual(["  f19", ""]);
 		expect(lines(21).slice(20, 23)).toEqual(["  f19", "  and 1 more", ""]);
