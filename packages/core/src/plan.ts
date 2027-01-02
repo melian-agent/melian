@@ -912,9 +912,7 @@ export class ReviewPlan {
 			const missing = planned.unknown?.some(({ model }) => model === planned.wanted)
 				? "is not in the catalogue"
 				: "has no credentials";
-			return [
-				`${tier} runs ${model}, which the committed route accepts, since ${planned.wanted} ${missing}`,
-			];
+			return [`${tier} runs ${model}, which the committed route accepts, since ${planned.wanted} ${missing}`];
 		};
 		const unknown = (label: string, { unknown }: PlannedRoute) =>
 			(unknown ?? []).map(
