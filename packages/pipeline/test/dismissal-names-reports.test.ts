@@ -1277,6 +1277,18 @@ describe("what a second attack found in the built reader", slow, () => {
 			"not-reviewed",
 		);
 	});
+	it("lapses once a file that changed beside the code is put back, where git does not say where the code went", async () => {
+		const S = await sighted();
+		const moved = (guard: string) =>
+			commit(repo, { "a.ts": thirty("a"), "b.ts": guard, "c.ts": `${thirty("c")}a five\n` });
+		moved(thirty("b", { 5: "b five" }));
+		const read = await round([await run([], { shown: ["b.ts", "c.ts"] })]);
+		const d = (await dismiss([...S, ...read], finding()))!;
+		expect(await status([...S, ...read], { naming: [d] })).toBe("success");
+		moved(thirty("b"));
+		const again = await round([await run([], { shown: ["c.ts"] })]);
+		expect(await status([...S, ...read, ...again], { naming: [d] })).toBe("not-reviewed");
+	});
 	it("closes nothing after an edit to any changed file, where no time was left to say where the report's file went", async () => {
 		const S = await sighted();
 		edit({ 20: "a twenty" });

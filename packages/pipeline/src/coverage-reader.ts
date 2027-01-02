@@ -544,16 +544,25 @@ function holdsCode(
 ): PresentChange["holds"] {
 	const known = new WeakMap<Finding, boolean>();
 	const find = (finding: Finding, revision: string) => {
+		if (sides === undefined) return true;
+		if (sides.every(({ head }) => head === "")) return false;
 		const { parts, whole } = finding.blamedText();
-		const lines = parts.flatMap((part) => part.split("\n").map(plain)).filter((line) => /[\p{L}\p{N}]/u.test(line));
-		if (sides === undefined || !whole) return true;
+		if (!whole) return true;
+		const code = parts
+			.map((part) =>
+				part
+					.split("\n")
+					.map(plain)
+					.filter((line) => /[\p{L}\p{N}]/u.test(line)),
+			)
+			.filter((lines) => lines.length > 0);
 		return (
+			code.length === 0 ||
 			sides.some(({ path, head }) => head === undefined && !unchanged(revision, path)) ||
 			// Each file counts by itself, so a line taken out of one hides none put into another.
-			lines.some((line) => sides.some(({ base, head = "" }) => partsOf(head, line) > partsOf(base, line))) ||
-			// Code that takes the place of other code with the same line leaves the count as it was. With no line to look for,
-			// this holds too, and nothing says that the code is gone.
-			lines.every((line) => sides.some(({ head = "" }) => head.includes(line)))
+			code.flat().some((line) => sides.some(({ base, head = "" }) => partsOf(head, line) > partsOf(base, line))) ||
+			// Code that takes the place of other code with the same line leaves the count as it was.
+			code.some((lines) => lines.every((line) => sides.some(({ head = "" }) => head.includes(line))))
 		);
 	};
 	return (finding, revision) => {
@@ -1072,11 +1081,11 @@ class Sighting {
 	// Whether the change it was reported on is undone, which ends it with no one asked: each file it cites is restored, and
 	// the change holds its code no more.
 	undone(present: PresentChange): boolean {
-		return this.#restored(present) && !this.#astray(present);
+		return this.#restored(present) && !this.astray(present);
 	}
 
 	// Whether its code is in the change still, at a place git does not give: every changed file is then in doubt.
-	#astray(present: PresentChange): boolean {
+	astray(present: PresentChange): boolean {
 		return this.#restored(present) && present.holds(this.finding, this.record.revision);
 	}
 
@@ -1092,7 +1101,7 @@ class Sighting {
 	paths(present: PresentChange): string[] {
 		const { path } = this.citation;
 		if (this.stands(present)) return [path];
-		const now = this.#astray(present) ? undefined : present.now(this.record.head, path);
+		const now = this.astray(present) ? undefined : present.now(this.record.head, path);
 		const keys = present.keys.filter((key) => this.fallenAt(present, key));
 		return now === undefined ? keys : [...keys, now];
 	}
@@ -1100,7 +1109,7 @@ class Sighting {
 	// Whether the sighting has fallen and its file, followed through renames from the run's head, is `key` now.
 	fallenAt(present: PresentChange, key: string): boolean {
 		if (this.stands(present)) return false;
-		return present.reaches(this.record.head, this.citation.path, key) || this.#astray(present);
+		return present.reaches(this.record.head, this.citation.path, key) || this.astray(present);
 	}
 }
 
@@ -1444,6 +1453,8 @@ class Judgements {
 	// cites, the one its debt fell on then, or every changed file where git cannot say which that was, and each it falls
 	// on now, since a file that person never saw can hold the code again.
 	#asSeen(sighting: Sighting, revision: string): boolean {
+		// Any change since can be to the code, or to what made it safe, where nothing says where the code is.
+		if (sighting.astray(this.#present)) return revision === this.#present.revision;
 		const { record, citation } = sighting;
 		const fell = this.#present.wasAt(record.head, revision, citation.path);
 		return [
@@ -1780,10 +1791,12 @@ export class CoverageReader {
 		// A lens has left the policy for a sighting when no present variant of its name applies to the file it cites now.
 		const changed = new Set(present.keys);
 		const covering = (path: string) => (changed.has(path) ? lenses.lenses(path) : lenses.unchanged(path));
-		const left = (sighting: Sighting) =>
-			!sighting
-				.paths(present)
-				.some((path) => covering(path).some(({ name }) => name === sighting.record.payload.name));
+		// Where its code is in doubt, the lens must read every file it can be in, or nobody of that lens would read it again.
+		const left = (sighting: Sighting) => {
+			const reads = (path: string) => covering(path).some(({ name }) => name === sighting.record.payload.name);
+			const paths = sighting.paths(present);
+			return !(sighting.astray(present) ? paths.every(reads) : paths.some(reads));
+		};
 		// A removed lens's report advises too, by the maintainer's ruling "Removed lens advises", unless it is an injection
 		// attempt, which waits for a person. A lens that only left the file never makes advice of a report a verifier judged,
 		// whatever has changed since, or a push that moved the file would drop it. Where the lens still covers the file, the

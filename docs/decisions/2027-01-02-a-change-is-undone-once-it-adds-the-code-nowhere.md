@@ -20,10 +20,10 @@ A change is undone only when none of the files it touches holds the code that th
 
 1. **That code** is each line the finding is on, and each line it names as the cause. Lines given as context do not count.
 2. **The change holds it** when one of those lines stands in some file more often than the base has it there. Each file counts by itself. So a line taken out of one file hides none put into another.
-3. **It also holds it** when every one of those lines stands in the files it touches. Code can take the place of other code that had the same line, and the count is then level.
+3. **It also holds it** when every line the finding is on stands in the files it touches, or every line of one cause. Code can take the place of other code that had the same line, and the count is then level.
 4. **Files are read whole.** A diff does not show the unchanged half of a split line. White space and characters that show nothing are left out on both sides. So moved code may be indented anew, split over lines, joined, or given a comment at its end.
 
-**Where it cannot be told, the change holds it.** There are four such cases:
+**Where it cannot be told, the change holds it,** unless none of the files it touches is left at the head. There are four such cases:
 
 - The finding's lines hold no letter or digit, such as a closing bracket.
 - Its text was cut at 2 KB, so some of its lines are not stored.
@@ -33,14 +33,18 @@ A change is undone only when none of the files it touches holds the code that th
 **The rule says that the code is there, and never where.** A change can plant the same line in a file of its choice. So when git sees no move and the code is still there, Melian does what it does where git cannot say where a file went:
 
 - The verifier is asked.
-- The finding's own lens owes a read of every changed file it covers. Both looks that close a changed finding are still needed.
-- A person's dismissal holds only while no changed file changes.
+- The finding's own lens owes a read of every changed file. Both looks that close a changed finding are still needed.
+
+It is stricter than that path in two places:
+
+- Where the lens does not cover every changed file, a person is asked and no verifier. Nobody of that lens would read the code again if it went to one of the others.
+- A person's dismissal holds only for the commit it was made at. A later change can be to the code, or to what made it safe.
 
 [The rename rule](2026-12-20-a-fixed-findings-debt-follows-a-rename.md) stays beside it. A file renamed with the cited line edited holds that line nowhere, and only git's answer then keeps the finding open. The maintainer ruled on 2027-01-02 that the rename rule goes "only if the test passes", and that is the test it fails.
 
 ## What it costs
 
-On 2027-01-02 the shared records held 65 findings that ended because their change was undone, on six pull requests. This rule keeps three of them open at most until they are answered: two whose lines stand in the change, and one whose text was cut. For each, one lens reads every changed file again.
+On 2027-01-02 the shared records held 65 findings that ended because their change was undone, on six pull requests. This rule keeps two of them open until they are answered, and for each one lens reads every changed file again.
 
 Reading the files of the 12 revisions came to 13 MB, and half a second for the slowest. They are read only where some report's own files are all as the base has them.
 
@@ -56,8 +60,7 @@ Reading the files of the 12 revisions came to 13 MB, and half a second for the s
 ## Limits, for the maintainer
 
 - **Edited on the way.** When git sees no move, and each blamed line was changed, such as a variable renamed, the finding still ends with nobody asked. So it does when some of the lines were changed, and the rest had stood in that file before. A reviewer reads each file the change holds, unless the code left that reviewer's folders, and can report it anew. To chase such edits needs a list that grows, against promise 24.
-- **Moved out of its lens's folders, where git sees no move.** A verifier is asked, and the lens reads the files it covers, but that lens never reads the code where it is now. Where git does see the move, a person is asked, as before.
-- **An undo that needs an answer.** When someone undoes a change and adds the same common line elsewhere, the finding stays open until it is answered. If a verifier had confirmed it before, "gone" may not close it: git calls the deleted line moved, and the verifier then has to name a new line. A person may have to dismiss it. This is the safe side, and it was three of 65 here at most.
+- **An undo that needs an answer.** When someone undoes a change and adds the same common line elsewhere, the finding stays open until it is answered. If a verifier had confirmed it before, "gone" may not close it: git calls the deleted line moved, and the verifier then has to name a new line. A person may have to dismiss it, and again after each push while the line stands. This is the safe side, and it was two of 65 here.
 
 ## Tests
 

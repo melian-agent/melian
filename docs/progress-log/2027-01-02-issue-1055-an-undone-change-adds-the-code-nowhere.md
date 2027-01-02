@@ -14,6 +14,6 @@ The builder then went too far. Reading whole files also says which file holds th
 
 So the rule now says that the code is there, and never where. Melian then does what it already did where git cannot say where a file went, and every changed file is in doubt. Most of the code of the second try is gone.
 
-Each rule was first counted on the shared records, over 65 honest undos. This one keeps three open at most.
+Each rule was first counted on the shared records, over 65 honest undos. This one keeps two open.
 
 The mutation proof is in [the inventory](2027-01-02-issue-1055-mutants.json): 158 mutants in `packages/core/src/findings.ts` and `packages/pipeline/src/coverage-reader.ts`, 150 killed and eight equivalent, each run against its one named test. Earlier passes left more alive. Many of those pointed at checks that did nothing, which were taken out, and not tested.

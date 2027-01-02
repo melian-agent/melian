@@ -3853,11 +3853,14 @@ describe("on real git", () => {
 			});
 
 			it("counts each file by itself, so a line taken out of one file hides none put into another", async () => {
+				// One of the two lines is nowhere at the head, so only the count of the other answers.
+				const text = `export function mean(items) {\n${fault}`;
 				const before = { ...start, "src/old.ts": `${fault}\nkept();\n` };
-				const next = { ...gone, "src/old.ts": "kept();\n", "src/utils.ts": big + faulty };
-				expect(await waits(before, held, next)).toBe(true);
-				expect(await waits(before, held, { ...gone, "src/old.ts": "kept();\n" })).toBe(false);
-				expect(await waits(before, held, { ...gone, "src/old.ts": `${fault}\n${fault}\nkept();\n` })).toBe(true);
+				const next = { ...gone, "src/old.ts": "kept();\n", "src/utils.ts": `${big}${fault}\n` };
+				expect(await waits(before, held, next, { text })).toBe(true);
+				expect(await waits(before, held, { ...gone, "src/old.ts": "kept();\n" }, { text })).toBe(false);
+				expect(await waits(before, held, { ...gone, "src/old.ts": `${fault}\nkept(1);\n` }, { text })).toBe(false);
+				expect(await waits(before, held, { ...gone, "src/old.ts": `${fault}\n${fault}\n` }, { text })).toBe(true);
 			});
 
 			it("asks when the code takes the place of other code that held the same line, unless a line of it is missing", async () => {
@@ -3869,6 +3872,29 @@ describe("on real git", () => {
 				expect(await waits(before, first, next, { text: "\treturn null;" })).toBe(true);
 				const undone = { ...gone, "src/utils.ts": `${big}${count}t\n` };
 				expect(await waits(before, first, undone, { text: "\tload();\n\treturn null;" })).toBe(false);
+			});
+
+			it("asks when the finding's own code takes that place, whatever it gives as the cause in a file left alone", async () => {
+				const before = {
+					...start,
+					"src/utils.ts": `${big}count();\n\treturn null;\n`,
+					"src/limit.ts": "limit = 0;\n",
+				};
+				const first = { ...held, "src/cart.ts": "user();\n\treturn null;\n" };
+				const next = { ...gone, "src/utils.ts": `${big}user(1);\n\treturn null;\n` };
+				const on = { text: "\treturn null;", evidence: ["src/limit.ts"], evidenceText: "limit = 0;" };
+				expect(await waits(before, first, next, { ...on, role: "context" })).toBe(true);
+				expect(await waits(before, first, next, { ...on, role: "cause" })).toBe(true);
+			});
+
+			it.each([
+				["a text cut for storage", `// ${"note ".repeat(600)}`],
+				["no letter or digit", "}"],
+			])("ends a finding with %s once nothing of the change is left at the head", async (_, text) => {
+				const first = { "src/cart.ts": `${text}\n` };
+				expect(await waits(start, first, gone, { text })).toBe(false);
+				expect(await waits(start, first, { ...gone, "src/utils.ts": null }, { text })).toBe(false);
+				expect(await waits(start, first, { ...gone, "src/utils.ts": "t\n" }, { text })).toBe(true);
 			});
 
 			it("asks about old code the change copies to a new file, and not about a file it only renames", async () => {
@@ -4098,9 +4124,10 @@ describe("on real git", () => {
 					);
 				});
 
-				// The named limit, by the same decision: text does not say where the code went, so the lens reads what it can.
-				it("a verifier and that lens, where only a file outside its folders holds the code", async () => {
-					expect(await asked({ "lib/utils.ts": big + faulty })).toEqual(verifier(["src/price.ts"]));
+				it("a person, where a changed file is outside its folders, whichever file holds the code", async () => {
+					expect(await asked({ "lib/utils.ts": big + faulty })).toEqual({ ...person, owes: ["src/price.ts"] });
+					const planted = { "lib/utils.ts": big + faulty, "src/utils.ts": `${big}// ${line}\n` };
+					expect(await asked(planted)).toEqual({ ...person, owes: ["src/price.ts", "src/utils.ts"] });
 				});
 
 				it("a person, where git says the file left its folders, though another inside them holds the line", async () => {
