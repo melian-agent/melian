@@ -475,7 +475,7 @@ async function runTsc(
 	const linked = await run.shell(`cd ${quote(scratch)} && ln -s /dev/null tsc.tsbuildinfo`);
 	if (linked.code !== 0) throw run.fail("toolFailed", `tsc was not run, since no link to /dev/null could be made`);
 	// With --incremental, since tsc before 5.6 refuses --tsBuildInfoFile in a project without it. Not turned off with
-	// --composite false, which would hide the errors only a composite project has.
+	// --composite false, which would hide TS6307, a file that a composite project does not list.
 	const writesNothing = `--incremental --tsBuildInfoFile ${quote(posix.join(scratch, "tsc.tsbuildinfo"))} --generateTrace null`;
 	for (const [index, { project: each, empty }] of projects.entries()) {
 		const out = posix.join(scratch, `tsc-${index}.out`);
