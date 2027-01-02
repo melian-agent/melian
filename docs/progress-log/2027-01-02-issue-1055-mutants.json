@@ -1,0 +1,1802 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "2a175f6df8e57bd8a1b56f2d2d85791fb098aec9",
+		"head": "e2e94e5ba9f9c192c648056d197b5e570171ff8d"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts",
+		"packages/core/src/findings.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "391f773a5a47a6554291e1ac3e7e51e9b2582c535511f051c0979a6aa9adba12",
+	"mutants": [
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 390,
+			"column": 14,
+			"endLine": 390,
+			"endColumn": 96,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "91bd4e7669b89711559d65f6724d5b6a38c8b05285e578866ad05c0fe423a03e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 390,
+			"column": 56,
+			"endLine": 390,
+			"endColumn": 88,
+			"mutatorName": "MethodExpression",
+			"replacement": "text",
+			"status": "generated",
+			"id": "20af61302ce81db4b5b9edd1e59c38d5a6503eb3d5d48665a28ea66f45cc33d8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 390,
+			"column": 70,
+			"endLine": 390,
+			"endColumn": 87,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+cutMarker.length",
+			"status": "generated",
+			"id": "e4a1e716d4dce80b162095deb48100d2383f17c384e8d8ccd133e6d8967a9a25",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1407,
+			"column": 15,
+			"endLine": 1407,
+			"endColumn": 77,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.locations[0]!.physicalLocation.region.snippet?.text && \"\"",
+			"status": "generated",
+			"id": "31fd3249f7ffa9d801273c11582b4abd260a443dd00c0706576be33c0f40a4c4",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1407,
+			"column": 15,
+			"endLine": 1407,
+			"endColumn": 71,
+			"mutatorName": "OptionalChaining",
+			"replacement": "this.locations[0]!.physicalLocation.region.snippet.text",
+			"status": "generated",
+			"id": "3c73189a7307479fb0468bfde835b0bbb87ac9ff88f9f656affc585e84753c21",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1407,
+			"column": 75,
+			"endLine": 1407,
+			"endColumn": 77,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7ba47238ac38fbd5ef4409371c85eaf3a764e445613241f99ad451cf6d9c55e7"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1415,
+			"column": 21,
+			"endLine": 1415,
+			"endColumn": 23,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "24263de33bf00001fc7bf57c15b019cacc3d728b682356b99af5b5ceb640355a",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The default stands only where a finding has no evidence, and a string in its place has no role, so the filter drops it."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1415,
+			"column": 39,
+			"endLine": 1415,
+			"endColumn": 41,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "2996ecec66e7ffb06fe3c92467a1299f9e3438a53eb29bdf970543f996f727cc",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The default stands only where a finding has no merged claim, and a string in its place has no evidence, so it adds nothing."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 17,
+			"endLine": 1418,
+			"endColumn": 3,
+			"mutatorName": "MethodExpression",
+			"replacement": "[...evidence, ...otherClaims.flatMap(claim => claim.evidence ?? [])]",
+			"status": "generated",
+			"id": "0d1cc16934088081dff1da1660572cce754aca394d00253dfd908a71473eb67b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 17,
+			"endLine": 1416,
+			"endColumn": 87,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "7f58ba497b350c0159c671337a48a13125232cc47e7c4de10dd636db3c56cb6d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 54,
+			"endLine": 1416,
+			"endColumn": 85,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "eb4772d664a8cc6adff13913112ebb15fcc12d95a44beabfc6e671920964286d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 65,
+			"endLine": 1416,
+			"endColumn": 85,
+			"mutatorName": "LogicalOperator",
+			"replacement": "claim.evidence && []",
+			"status": "generated",
+			"id": "de6f17a2d284d1dd3b5ef0439f88ee85795f8f3c95acb193d9118466da644f87",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1416,
+			"column": 83,
+			"endLine": 1416,
+			"endColumn": 85,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "9cbcfc842b4ec741bb18546e760baae066fb2e43910249b4f9e281ca381cc23b",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The default stands only for a merged claim with no evidence, and a string in its place has no role, so the filter drops it."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1417,
+			"column": 3,
+			"endLine": 1417,
+			"endColumn": 66,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "894699c2279e8266281369930e3c6545d14a2c3a3595a9d060bbfa9a049f1524",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1417,
+			"column": 27,
+			"endLine": 1417,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fb4d99399e3b884b06e78a322c2bf8d107ce839ec81684b5e6b969a972a3cecf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1417,
+			"column": 27,
+			"endLine": 1417,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5014ee8580444e9e8b11e1a1bf404fe11ca845eebf48ebe93ccfcc8bae49b8ed",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1417,
+			"column": 27,
+			"endLine": 1417,
+			"endColumn": 66,
+			"mutatorName": "LogicalOperator",
+			"replacement": "role === \"cause\" || revision === \"head\"",
+			"status": "generated",
+			"id": "0b8163ebaaf1cb0bca63acdd9c653f8afbd4896460be68da7407fe9eb93a2855",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1417,
+			"column": 27,
+			"endLine": 1417,
+			"endColumn": 43,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6089095092c490f24e60a78be1c95ee2e5968e1bbad5a05acea61d81d99de263",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1417,
+			"column": 27,
+			"endLine": 1417,
+			"endColumn": 43,
+			"mutatorName": "EqualityOperator",
+			"replacement": "role !== \"cause\"",
+			"status": "generated",
+			"id": "1702147fb6c6cf52b0dc1ab57b92f30a25f4429d2bb37189fc3859965f4cd5f7",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1417,
+			"column": 36,
+			"endLine": 1417,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "36ae43301f5105622c997bc0c8a211379c76a8e1ace6c8bf6cd70169561f0f09"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1417,
+			"column": 47,
+			"endLine": 1417,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d24f8a75d2e9860f7869baaef90d3a5964cd0fd6e66bd3fc0b68c7f56ea86420",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1417,
+			"column": 47,
+			"endLine": 1417,
+			"endColumn": 66,
+			"mutatorName": "EqualityOperator",
+			"replacement": "revision !== \"head\"",
+			"status": "generated",
+			"id": "0fee460ba69b523fd2d38dd16aba88619e03372a3b59d2642f7e6d3aa6a043b5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1417,
+			"column": 60,
+			"endLine": 1417,
+			"endColumn": 66,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f66b309b7e25b8ad5e2f7c03f4b839d3869fa18c8c33bc43193550fcb1eab514"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1419,
+			"column": 9,
+			"endLine": 1419,
+			"endColumn": 78,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2702b8bed9deb7c4883371bdf4164895711df958de7c64d5ade90542e72745f8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 1419,
+			"column": 45,
+			"endLine": 1419,
+			"endColumn": 76,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f5a923ebf6d451a4e9873acd66c17afce1242cd84d72a1a6a7d4b58b6922d462",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/findings.test.ts",
+					"path": [
+						"Finding.blamedText",
+						"gives its own lines, then each cause at the head, a merged claim's too, each without the note of a cut"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 53,
+			"column": 34,
+			"endLine": 53,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "36ea4042ec664c3a635d2e19aeb296c55dbded62843f829b2a055d2892be6783"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 193,
+			"column": 45,
+			"endLine": 193,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "11cf3f7cf3f2de06c682083c0321ebed642d964d2060e01b16ca147bbdd23a85"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 490,
+			"column": 14,
+			"endLine": 490,
+			"endColumn": 86,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ddf45377ae5e2e82ff1c8e72bf438c92eab80590724bd1d6607d8a4d36c44ce0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 490,
+			"column": 70,
+			"endLine": 490,
+			"endColumn": 80,
+			"mutatorName": "Regex",
+			"replacement": "/\\P{Cf}/gu",
+			"status": "generated",
+			"id": "0c3efc39d534bf966c7d6a55628b99e6cbfedfeb193a409955d8de863c9df287",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 490,
+			"column": 82,
+			"endLine": 490,
+			"endColumn": 84,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3ef2cb24dbeb33751b589544277ff3d4dd903a0a901a97521991f95170842fa7"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 498,
+			"column": 25,
+			"endLine": 514,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b6bc5067a17e3aff20cca466a403ff0d2440a39c3c40be442c50c99cca20c752",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 499,
+			"column": 42,
+			"endLine": 499,
+			"endColumn": 95,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c565b7c6fdb7343e7f40351d9c2fee0ea1d15f8d35c9339b9aa207c6ea02bb21",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 499,
+			"column": 67,
+			"endLine": 499,
+			"endColumn": 94,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d7b147c2afdb59cacdfab21a575da1a8c7ed1fcb2d576ff2ff91c4f50922095c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 500,
+			"column": 16,
+			"endLine": 502,
+			"endColumn": 2,
+			"mutatorName": "MethodExpression",
+			"replacement": "files",
+			"status": "generated",
+			"id": "0ac1cee919618dc750cea7bb4e3095b3a2e16991573e897fbc4e87794ad4af16",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 2,
+			"endLine": 501,
+			"endColumn": 94,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "f309ebdf25e04f23ec7895666bff45f53e3dd1a9f450ae7677eb840184713cd5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 35,
+			"endLine": 501,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2e4f85298d0775f69b1dcb429fb6de23e3c35f9b9216fd9cda47144e7504be23",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 35,
+			"endLine": 501,
+			"endColumn": 94,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1fcf314f18973ec1a16f5bd311c32384a83b8da94c869e9893a6abbd30d384dc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 35,
+			"endLine": 501,
+			"endColumn": 94,
+			"mutatorName": "LogicalOperator",
+			"replacement": "status !== \"deleted\" || binary || newKind === \"submodule\"",
+			"status": "generated",
+			"id": "fbc4265cc15808095c222fe6b3a576f1f8a33f081ead3de03320abff5ecf4de6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 35,
+			"endLine": 501,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b4f63f81a43058ba54c5ac693d6b58adf2e8e58fdd13ecec159133bcf3a5f16f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 35,
+			"endLine": 501,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "status === \"deleted\"",
+			"status": "generated",
+			"id": "05793de6d9f6fd195934edce9072ce01cf288d1944c9f2c2c226191988919bb0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 46,
+			"endLine": 501,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8783182dbddb590ef806023385ff7d817613392df0a2c8ca221f41eb9252f04a"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 60,
+			"endLine": 501,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "77dd8360480c3de4b87cd4a0ed15705846f09bac4c6dccd2e25335e74571871a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 60,
+			"endLine": 501,
+			"endColumn": 93,
+			"mutatorName": "LogicalOperator",
+			"replacement": "binary && newKind === \"submodule\"",
+			"status": "generated",
+			"id": "835ed6843ea8e656d7c0bd656d2f56efd13a59178b68a2b3bc37658100a69b6b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 70,
+			"endLine": 501,
+			"endColumn": 93,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c1b822149f7dd98f4baceaaf21c7d3d8b57a58de9586c6103e099c700dfcb378",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the change holds a submodule it did not hold at the report, and not one as it was"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 70,
+			"endLine": 501,
+			"endColumn": 93,
+			"mutatorName": "EqualityOperator",
+			"replacement": "newKind !== \"submodule\"",
+			"status": "generated",
+			"id": "37037d19d498565667379b70c2eb3c4ff1d2df7e86d2ba8a180de3e276e049e6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 501,
+			"column": 82,
+			"endLine": 501,
+			"endColumn": 93,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bf6abe1b80f6d923ac0099353bcd021b74e3ec2ac1d76a705dfa1e8631d4bb1a"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 503,
+			"column": 31,
+			"endLine": 513,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "74551b364b7d42a39290b9e188a1cee80804d4f812ac1b428a0276cf9175c527",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 504,
+			"column": 16,
+			"endLine": 507,
+			"endColumn": 48,
+			"mutatorName": "MethodExpression",
+			"replacement": "finding.blamedText().flatMap(text => text.split(\"\\n\").map(plain))",
+			"status": "generated",
+			"id": "80c36ff47e84eecaa6c32ee6af45a1b6f15b973d28a98c0d6cdd55738c61bea1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"compares no line without a letter or digit, and asks about a finding on nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 506,
+			"column": 12,
+			"endLine": 506,
+			"endColumn": 49,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "aff74fe3ae6dd8d2a426f5db33bf7dea501a1504af3fa174aaad68d313ee008c",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 506,
+			"column": 33,
+			"endLine": 506,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "504dd130982a6039a9473de9c715cb5b2be8b995eb1c83c53e1fd73d67fc0e3b"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 507,
+			"column": 11,
+			"endLine": 507,
+			"endColumn": 47,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "48d58e661f8cd38636574d0e24a3d5a7925ac89a6d74f255f3dc50d98085c9a0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 507,
+			"column": 21,
+			"endLine": 507,
+			"endColumn": 36,
+			"mutatorName": "Regex",
+			"replacement": "/[^\\p{L}\\p{N}]/u",
+			"status": "generated",
+			"id": "455882941df103709e4c5670c875f5a8fee8248e253f392a49bed4cc493e084b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"compares no line without a letter or digit, and asks about a finding on nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 507,
+			"column": 21,
+			"endLine": 507,
+			"endColumn": 36,
+			"mutatorName": "Regex",
+			"replacement": "/[\\P{L}\\p{N}]/u",
+			"status": "generated",
+			"id": "1b7c68c2faee2bb691c70226cac801e54c6bb80edf6b2f451c230fea3b198cdf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"compares no line without a letter or digit, and asks about a finding on nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 507,
+			"column": 21,
+			"endLine": 507,
+			"endColumn": 36,
+			"mutatorName": "Regex",
+			"replacement": "/[\\p{L}\\P{N}]/u",
+			"status": "generated",
+			"id": "6ae9c689193c99aa1de1028d76fafd8a91d696800ac1bfb660f1f60906474069",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"compares no line without a letter or digit, and asks about a finding on nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 509,
+			"column": 3,
+			"endLine": 511,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5f5c0d047d963a3de140138815ab5ae476ac55b66d40b57ac90fab126a2b5985",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 509,
+			"column": 3,
+			"endLine": 511,
+			"endColumn": 56,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c58d8b2f695302c891fa1a4337bbc2e74bfb735c92b2e3317bb5b9a3d3e9ffd4",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 509,
+			"column": 3,
+			"endLine": 511,
+			"endColumn": 56,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(lines.length === 0 || lines.some(line => added.some(text => text.includes(line)))) && unseen.some(({\n  path\n}) => !unchanged(revision, path))",
+			"status": "generated",
+			"id": "e1e3640341dec61a7e1f8bc5b0f87dd1a206593ee29eccf9c7f0000ccc9c7d36",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 509,
+			"column": 3,
+			"endLine": 510,
+			"endColumn": 66,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ba7777bfe83ca7c9ff0175fcb3ac4d83d1f1cac507fbc2cfe0f817a50c685500",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 509,
+			"column": 3,
+			"endLine": 510,
+			"endColumn": 66,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lines.length === 0 && lines.some(line => added.some(text => text.includes(line)))",
+			"status": "generated",
+			"id": "cdf37a6e19a5850a23deaa5ab9e6460e5d46977f87a46d965e9da0117efbe168",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 509,
+			"column": 3,
+			"endLine": 509,
+			"endColumn": 21,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "64ac74f783ab8cfd0ed942c9ebe482d519a0c6ecbacd9b0d0d1bb0072fd3ccf0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"compares no line without a letter or digit, and asks about a finding on nothing else"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 509,
+			"column": 3,
+			"endLine": 509,
+			"endColumn": 21,
+			"mutatorName": "EqualityOperator",
+			"replacement": "lines.length !== 0",
+			"status": "generated",
+			"id": "08bc7acb47efb923cefad9f1d3b650018b45f3fd0674958d748fdfef064eb84d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 510,
+			"column": 3,
+			"endLine": 510,
+			"endColumn": 66,
+			"mutatorName": "MethodExpression",
+			"replacement": "lines.every(line => added.some(text => text.includes(line)))",
+			"status": "generated",
+			"id": "f0d4ac85d089b0c1df12c652d7aa3de804455ffa094d6b3159c31bc13f8d7cd2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 510,
+			"column": 14,
+			"endLine": 510,
+			"endColumn": 65,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "34b7eb1fbb216a9148fcebdb1ad0e6874a8ebb3aafc2ae0f4f7c134400dc7122",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 510,
+			"column": 24,
+			"endLine": 510,
+			"endColumn": 65,
+			"mutatorName": "MethodExpression",
+			"replacement": "added.every(text => text.includes(line))",
+			"status": "generated",
+			"id": "4321085e2664390ac1ec53248f32ac815191c420a7f6a05f8f7dfb33d782e94f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 510,
+			"column": 35,
+			"endLine": 510,
+			"endColumn": 64,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "87e67427c6f654655fc7d8cf43e306c5ba3b79bdc38cc9e00558776be493891b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 511,
+			"column": 3,
+			"endLine": 511,
+			"endColumn": 56,
+			"mutatorName": "MethodExpression",
+			"replacement": "unseen.every(({\n  path\n}) => !unchanged(revision, path))",
+			"status": "generated",
+			"id": "83a875104efedc8893455270acea61efeddee145e4d8453fd20e7614d9862809",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when one line of several still stands somewhere, and not when none does"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 511,
+			"column": 15,
+			"endLine": 511,
+			"endColumn": 55,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "00f0c0612884956b79795d5ce855aff7ce55a291c334fbc63bd947d56d198e41",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 511,
+			"column": 29,
+			"endLine": 511,
+			"endColumn": 55,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "unchanged(revision, path)",
+			"status": "generated",
+			"id": "220915cff9b904ffb78174f512d6ebadf3f0905dc77f75439e42599199d5ff3b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 774,
+			"column": 52,
+			"endLine": 777,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a79a980f02b8b5f65a871c0e1ca8ec003b9ea6737cbdd7a20153c23bc9d886af",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 775,
+			"column": 22,
+			"endLine": 775,
+			"endColumn": 83,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "b2b3f822cd833e98d0df0eea175722720ce77806906891d1d10e56ea138a00e3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 775,
+			"column": 23,
+			"endLine": 775,
+			"endColumn": 46,
+			"mutatorName": "OptionalChaining",
+			"replacement": "then.get(made).entries",
+			"status": "generated",
+			"id": "95872ca38d99f7fef625eeca0b7d8615c31a3d50ac3c33f19452a86fd118e8c5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks beside a binary file when the time ran out before git said what it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 775,
+			"column": 59,
+			"endLine": 775,
+			"endColumn": 82,
+			"mutatorName": "OptionalChaining",
+			"replacement": "changed.get(path).head",
+			"status": "generated",
+			"id": "5df377f694c9a4db8916ee8bf9f95e816db4cb845ec56ab3a2fcf1f4f87103a9",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The path is of a changed file with a head, and the lookup holds each of those, so the value is never absent."
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 776,
+			"column": 11,
+			"endLine": 776,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2300228248d73d744ac229a1edbb05b8d3c16bb2d9e2063fc1b9916935101108",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 776,
+			"column": 11,
+			"endLine": 776,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9e22e3db1c56368657512176932c608d0f92d6ffdc134b05d2fdf143fd03ff73",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 776,
+			"column": 11,
+			"endLine": 776,
+			"endColumn": 45,
+			"mutatorName": "LogicalOperator",
+			"replacement": "was != null || was.oid === is?.oid",
+			"status": "generated",
+			"id": "2a9e59b658fb6674920d44d7c31af7c101a198c66a44e60789cb1274267bd06a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 776,
+			"column": 11,
+			"endLine": 776,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0ba08b02d257620795aa52c427b7141606601574dc88d75f7be1308cb038730a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the change holds a submodule it did not hold at the report, and not one as it was"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 776,
+			"column": 11,
+			"endLine": 776,
+			"endColumn": 22,
+			"mutatorName": "EqualityOperator",
+			"replacement": "was == null",
+			"status": "generated",
+			"id": "3ad7fcfeb220241355a1e8146a3a631da458d97dacbea2fca3093bed227b471d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 776,
+			"column": 26,
+			"endLine": 776,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fa410ee74cd4e002883c45f1cbed7930105f2d127e9ac2ecf03a88693e817331",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 776,
+			"column": 26,
+			"endLine": 776,
+			"endColumn": 45,
+			"mutatorName": "EqualityOperator",
+			"replacement": "was.oid !== is?.oid",
+			"status": "generated",
+			"id": "e365c929d900966a2d10172b5585a4a50e14c4c52a15a59af5daba9cbedda06e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when a binary file could hold the code, unless it is as it was at the report"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 776,
+			"column": 38,
+			"endLine": 776,
+			"endColumn": 45,
+			"mutatorName": "OptionalChaining",
+			"replacement": "is.oid",
+			"status": "generated",
+			"id": "2c3c2dced9dc20171e1223dd72310ffd9d9ae383fc04ad33e827880cb35c0bf3",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The file is not deleted, so its entry at the head is never absent."
+			},
+			"survivorClasses": [
+				"optional-chain"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1008,
+			"column": 3,
+			"endLine": 1008,
+			"endColumn": 52,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "present.adds(this.finding, this.record.revision)",
+			"status": "generated",
+			"id": "ec9a8f3cd2e9114cc372cd81c8bcbb1902444145a87613a1da455653fe99d619",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"on real git",
+						"a fallen sighting's debt follows its file through a rename (issue #870)",
+						"ends a finding unasked only once the change adds its lines nowhere",
+						"asks when the finding's code is appended to a larger file"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 81,
+	"omitted": 0,
+	"unmutated": []
+}
