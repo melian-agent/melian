@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
 	Changeset,
 	everyRecordCounts,
+	type KeptProbe,
 	Lens,
 	type LensPayload,
 	loadConfig,
@@ -290,6 +291,14 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 		result: { exitCode, signal: null, output: `exited ${exitCode}`, truncated: false, timedOut: false },
 		milliseconds: 1,
 	});
+	const host = { platform: "linux", sandbox: "unconfined", sandboxVersion: "1", arch: "x64", node: "v22" } as const;
+	const environment: ProbingEnvironment = {
+		writer: { trusted: true, by: "reviewer" },
+		trustWriters: true,
+		read: ["node_modules"],
+		conditions: ["dev"],
+		host,
+	};
 	const harnesses = async () => {
 		const harness = await openReviewHarness(createMemoryStorage(), createFakeModels().review, { retry: false });
 		opened.push(harness);
@@ -300,7 +309,7 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 		reports: readonly { readonly head: string | undefined; readonly scripts?: readonly string[] }[],
 		run: (at: "here" | "found", script: string) => ProbeRun | Promise<ProbeRun>,
 		harness?: Awaited<ReturnType<typeof harnesses>>,
-		environment = {},
+		within = environment,
 	) {
 		const { base, head } = (await Changeset.resolve(repo, "main...feature")).revision;
 		const calls: string[] = [];
@@ -313,7 +322,7 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 				probes: scripts?.map((script) => ({ attack: attacked, script, files: [], exit: 1 })),
 			})),
 			async () => ({
-				environment: environment as ProbingEnvironment,
+				environment: within,
 				at: async ({ script }, commit) => {
 					const at = commit === head ? "here" : "found";
 					calls.push(at);
@@ -408,12 +417,57 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 		expect([again.calls, again.outcomes.map(proofResult)]).toEqual([["here", "here", "here", "found"], ["passed"]]);
 	});
 
-	it("are made again once what they run in changes, such as the host's Node", async () => {
+	// Each fails once its part leaves the key: take `host`, or any other part, out of the environment `once` hashes.
+	it.each<[string, Partial<ProbingEnvironment>]>([
+		["the host's Node", { host: { ...host, node: "v24" } }],
+		["the host's sandbox", { host: { ...host, sandboxVersion: "2" } }],
+		["the conditions", { conditions: ["prod"] }],
+		["the read roots", { read: ["fixtures"] }],
+		["whether writers are trusted", { trustWriters: false }],
+	])("are made again once %s changes", async (_, change) => {
 		const harness = await harnesses();
 		const reports = [{ head: parent(), scripts: ["run()"] }];
-		await rerunning(reports, fixed, harness, { node: "v22" });
-		expect((await rerunning(reports, fixed, harness, { node: "v22" })).calls).toEqual([]);
-		expect((await rerunning(reports, () => ended(1), harness, { node: "v24" })).calls).toEqual(["here"]);
+		await rerunning(reports, fixed, harness);
+		expect((await rerunning(reports, fixed, harness)).calls).toEqual([]);
+		expect((await rerunning(reports, () => ended(1), harness, { ...environment, ...change })).calls).toEqual([
+			"here",
+		]);
+	});
+
+	// Fails once the revision leaves the stored runs' path: make `at` in `rerunReports` a constant.
+	it("are made again at the next commit, where the problem was found too", async () => {
+		const harness = await harnesses();
+		const reports = [{ head: parent(), scripts: ["run()"] }];
+		await rerunning(reports, fixed, harness);
+		commit(repo, { "other.txt": "next" });
+		const { calls, outcomes } = await rerunning(reports, () => ended(0), harness);
+		expect([calls, outcomes.map(proofResult)]).toEqual([["here", "here", "here", "found"], ["unrun"]]);
+	});
+
+	// Fails once `files` leaves the key, or the call to `runAt`.
+	it("are of the script and the files it was kept with", async () => {
+		const harness = await harnesses();
+		const seen: string[] = [];
+		const { base, head } = (await Changeset.resolve(repo, "main...feature")).revision;
+		const proved = ["one", "two"].map((text) => ({
+			head: undefined,
+			probes: [{ attack: attacked, script: "read()", files: [{ path: "note.txt", text }], exit: 1 }],
+		}));
+		await rerunReports(
+			harness,
+			ROOT_CONVERSATION_ID,
+			{ repoRoot: repo, base, head },
+			proved,
+			async () => ({
+				environment,
+				at: async ({ files }: Pick<KeptProbe, "files">) => {
+					seen.push(files.map(({ text }) => text).join());
+					return ended(1);
+				},
+			}),
+			context,
+		);
+		expect(seen).toEqual(["one", "two"]);
 	});
 
 	it("keep the run that ended first when two reviews make one at once", async () => {
