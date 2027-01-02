@@ -326,8 +326,8 @@ function reviewerSpend(verdict) {
 		if (!groups.has(name)) groups.set(name, []);
 		groups.get(name).push(stage);
 	}
-	if (!groups.size) return {};
 	if (other.length) groups.set("Other work", other);
+	if (!groups.size) return {};
 	const reviewers = [];
 	for (const [name, rows] of groups) {
 		const seen = new Set(rows.flatMap((row) => row.levels ?? [row.level]));
