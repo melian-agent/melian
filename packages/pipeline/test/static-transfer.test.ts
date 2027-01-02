@@ -15,7 +15,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { builtBy } from "../src/built-by.ts";
 import * as checks from "../src/checks.ts";
 import { checkSightings, FindingsDocument } from "../src/findings.ts";
-import { ReviewRecords } from "../src/review-records.ts";
+import { ReviewRecords, withheld } from "../src/review-records.ts";
 import { StaticProof } from "../src/static-proof.ts";
 import { exportStatic, transferred } from "../src/static-transfer.ts";
 import { commit, createRepository, removeRepository } from "./fixtures/repo.ts";
@@ -269,7 +269,12 @@ it("preserves a matching failed producer record without running the tool", async
 	await store.add([records.check(request, failed, []).toJSON()]);
 	const { result, executed } = await run(dir);
 	expect(executed).toEqual([]);
-	expect(result.records[0]).toMatchObject({ name: "static.tsc", status: "failed", reason: "unexpected" });
+	expect(result.records[0]).toMatchObject({
+		name: "static.tsc",
+		status: "failed",
+		reason: "unexpected",
+		error: withheld,
+	});
 	expect(JSON.stringify(result.records)).not.toContain("private details");
 }, 30000);
 
