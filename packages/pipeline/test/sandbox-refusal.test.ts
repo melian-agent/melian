@@ -1,6 +1,7 @@
 import type * as nodeFs from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Probe, type ProbeSandbox } from "../src/probe.ts";
+import { rejection } from "../../core/test/fixtures/repo.ts";
+import { Probe, ProbeError, type ProbeSandbox } from "../src/probe.ts";
 import { neverStarted } from "../src/sandbox-refusal.ts";
 
 const profile = "/etc/apparmor.d/bwrap-userns-restrict";
@@ -76,6 +77,7 @@ describe("neverStarted", () => {
 		"bwrap: No such file",
 		"unshare: unshare failed: Operation not permitted",
 		"cat: /proc/self/uid_map: No such file or directory",
+		"sh: unshare: write failed /proc/self/uid_map",
 		"",
 	])("reads nothing of the machine, and adds nothing, for another refusal: %j", (text) => {
 		machine.setting = "1\n";
@@ -106,6 +108,40 @@ describe("a probe's refusal", () => {
 			available: false,
 			reason: `the probe never started: its sandbox exited 1: ${uidMap}. ${both}`,
 		});
+	});
+
+	// A probe can delete the file that says it started, and print what it likes. Its runner still records how it ended, and a
+	// probe that ends its runner first ends the sandbox by that signal.
+	it.each([
+		["leaves its runner's record", "", "exited 1"],
+		["kills its runner", 'process.kill(process.ppid, "SIGKILL");', "exited 137"],
+	])("names none when a probe that ran forges the refusal and %s", async (_, last, ended) => {
+		machine.setting = "1\n";
+		machine.profile = true;
+		const open: ProbeSandbox = {
+			...sandboxThat(() => ""),
+			wrap: async (command) => ["/bin/bash", "-c", `( ${command} ); exit $?`],
+		};
+		const script = [
+			'import { rmSync } from "node:fs";',
+			'import { tmpdir } from "node:os";',
+			'rmSync(tmpdir() + "/../started");',
+			`console.error(${JSON.stringify(uidMap)});`,
+			last,
+			"process.exitCode = 1;",
+		].join("\n");
+		const probe = await Probe.open(
+			{ script },
+			{ writer: { trusted: true, by: "reviewer" }, trustWriters: true, sandbox: open },
+		);
+		try {
+			const { message } = await rejection(probe.run(), ProbeError);
+			expect(message).toContain(`the probe never started: its sandbox ${ended}: ${uidMap}`);
+			expect(message).not.toContain("sudo");
+			expect(machine.reads).toEqual([]);
+		} finally {
+			await probe.close();
+		}
 	});
 
 	it("names none where the sandbox works, whatever files the machine holds", async () => {

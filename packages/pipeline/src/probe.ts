@@ -1298,7 +1298,11 @@ export class Probe {
 		)
 			throw new ProbeError(
 				"sandboxUnavailable",
-				neverStarted(`the probe never started: its sandbox exited ${launched}`, outcome.output.trim()),
+				neverStarted(`the probe never started: its sandbox exited ${launched}`, outcome.output.trim(), {
+					// A probe can delete its started file and print a refusal's words. Its runner still records its ending, and a
+					// probe that kills the runner first ends the sandbox by that signal, where Ubuntu's refusals exit 1.
+					sandboxWrote: record.length === 0 && launched === 1,
+				}),
 			);
 		return outcome;
 	}

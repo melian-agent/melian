@@ -262,7 +262,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe-tools.ts": "da15d96e43e7260c4fefa61530e6c99601cc3452811ed73399b3fb5108b09afa",
 
-	"packages/pipeline/src/probe.ts": "eb526ff0234bd09a49790ca33d1785f749c8b6e265c9d262e51e1112979807f8",
+	"packages/pipeline/src/probe.ts": "6f6b61dba537fefe5a673ca148a60f0f6611ed855b657576d48e888b3cf4107d",
 
 	"packages/pipeline/src/probing.ts": "e2f821c4fb9ef4e9ccd1ff9ce99e13edfe8100580a74243b5b9d4dfc0a814ff2",
 
@@ -286,7 +286,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
-	"packages/pipeline/src/sandbox-refusal.ts": "708a13e17c10aa2039263ff4d6f8e352d379258af3d99f7ee6d64315aaa52b92",
+	"packages/pipeline/src/sandbox-refusal.ts": "62f129230d0162f935bcdb103b7e429440f114f84fbbcba4272864b4191d1fd3",
 
 	"packages/pipeline/src/sandbox-workspace.ts": "a4b333cdcc981ed3f9c4e7fe0ed3725bedb09fc5e32271885f16ea45fe1946f7",
 

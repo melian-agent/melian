@@ -39,6 +39,7 @@ function ubuntuDefenses(text: string): string {
 	return `. ${notes.join(". ")}. Melian ${run}. ${each} weakens a defence for every program on this machine until it restarts, which is fine on a machine made for one job and a person's choice on any other`;
 }
 
-export function neverStarted(what: string, text: string): string {
-	return text === "" ? what : `${what}: ${text}${ubuntuDefenses(text)}`;
+// Why a probe or command never started, from what was printed, which explains itself only where the sandbox wrote it.
+export function neverStarted(what: string, text: string, { sandboxWrote } = { sandboxWrote: true }): string {
+	return text === "" ? what : `${what}: ${text}${sandboxWrote ? ubuntuDefenses(text) : ""}`;
 }
