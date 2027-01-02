@@ -244,6 +244,36 @@ describe("the status several rounds give together", () => {
 			),
 		].map((each) => each.toJSON());
 		expect(of([{}], held).files).toEqual({ changed: 3, read: 2 });
+		// Two reviewers were shown only the new lines of one file, and a third its whole diff.
+		const entry = (digit: string) => ({ mode: "100644", oid: digit.repeat(40) });
+		const since = (request: string, path: string) =>
+			ReviewRecords.of(changeset.id, changeset.revision).lens(
+				{
+					name: "correctness",
+					version: "0123456789ab",
+					level: "careful",
+					request: request.repeat(64),
+					probe: false,
+				},
+				{ status: "done", model: "fake/heavy" },
+				[],
+				undefined,
+				{
+					coverageVersion: 1,
+					mergeBases: 1,
+					shown: [{ ...shown(path), head: entry("2"), since: entry("1") }],
+				},
+			);
+		expect(of([{}], [...held, since("1", "a.ts").toJSON(), since("2", "c.ts").toJSON()]).files).toEqual({
+			changed: 3,
+			read: 3,
+			news: 2,
+		});
+		expect(of([{}], [...held, since("1", "a.ts").toJSON(), since("2", "a.ts").toJSON()]).files).toEqual({
+			changed: 3,
+			read: 2,
+			news: 1,
+		});
 	});
 });
 

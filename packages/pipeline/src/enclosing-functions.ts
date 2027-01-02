@@ -274,16 +274,35 @@ export class EnclosingFunctions {
 		this.capped = capped;
 	}
 
+	// The functions each of `groups` holds in its `paths`, as one, so a prompt that carries them all has one limit.
+	static joined(
+		groups: readonly { readonly functions: EnclosingFunctions; readonly paths: readonly string[] }[],
+	): EnclosingFunctions {
+		const held = groups.filter(({ paths }) => paths.length > 0);
+		return new EnclosingFunctions(
+			held.flatMap(({ functions, paths }) => functions.functions.filter(({ path }) => paths.includes(path))),
+			held.find(({ functions }) => functions.unavailable !== undefined)?.functions.unavailable,
+			[...new Set(held.flatMap(({ functions }) => functions.capped))],
+		);
+	}
+
 	/** An instance holding no function, for a review that asks none. */
 	static none(): EnclosingFunctions {
 		return new EnclosingFunctions([], undefined, []);
 	}
 
-	/** Reads the functions around `changeset`'s hunks at its head. Never throws: a failure is `unavailable`. */
-	static async read(changeset: Changeset): Promise<EnclosingFunctions> {
+	/**
+	 * Reads the functions around `changeset`'s hunks at its head, in the files of `only` when given. Never throws: a
+	 * failure is `unavailable`.
+	 */
+	static async read(changeset: Changeset, only?: ReadonlySet<string>): Promise<EnclosingFunctions> {
 		const { repoRoot, revision } = changeset;
 		const typescript = revision.files.filter(
-			(file) => typescriptFile.test(file.path) && !file.path.endsWith(".d.ts") && file.status !== "deleted",
+			(file) =>
+				typescriptFile.test(file.path) &&
+				!file.path.endsWith(".d.ts") &&
+				file.status !== "deleted" &&
+				(only?.has(file.path) ?? true),
 		);
 		const candidates = typescript.slice(0, enclosingLimits.files);
 		if (candidates.length === 0) return EnclosingFunctions.none();

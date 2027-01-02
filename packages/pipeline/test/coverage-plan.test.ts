@@ -137,8 +137,22 @@ describe("PlanBytes", () => {
 		).toBe("invalidPlan");
 	});
 
-	it.each([1, 2, 3, 5])("refuses version %i, whatever its fields", (v) => {
+	it.each([1, 2, 3, 4, 6])("refuses version %i, whatever its fields", (v) => {
 		expect(refusal(edited((value) => Object.assign(value, { v })))).toBe("invalidPlan");
+	});
+
+	it("takes the versions of an owed file its lens has read, and refuses an empty list of them", () => {
+		const version = { commit: "a".repeat(40), head: { mode: "100644", oid: "b".repeat(40) } };
+		const reading = (read: unknown) =>
+			refusal(edited((value) => Object.assign((value.rows as object[])[0]!, { read })));
+		expect(reading([version])).toBe("accepted");
+		for (const read of [
+			[],
+			[{ ...version, head: null }],
+			[{ ...version, commit: "main" }],
+			[{ ...version, more: 1 }],
+		])
+			expect(reading(read)).toBe("invalidPlan");
 	});
 
 	it.each(["open", "advice"])("refuses a finding that does not say which of its sightings are %s", (field) => {
@@ -198,9 +212,9 @@ describe("PlanBytes", () => {
 			}
 			return "accepted";
 		};
-		expect(message("[]")).toBe("the plan does not fit version 4 of its schema at /");
+		expect(message("[]")).toBe("the plan does not fit version 5 of its schema at /");
 		expect(message(edited((value) => Object.assign(value, { v: 1 })))).toBe(
-			"the plan does not fit version 4 of its schema at /v",
+			"the plan does not fit version 5 of its schema at /v",
 		);
 	});
 

@@ -379,6 +379,11 @@ describe("RoundComment", () => {
 		expect(opening({ ...passed, files: { changed: 1, read: 1 } })[2]).toBe(
 			"Read 1 of 1 changed file at this version.",
 		);
+		const newsLine = (count) =>
+			`In ${count}, a reviewer that had read it before was shown only what changed since. To have every file read whole again, start the workflow with its review input at full.`;
+		expect(opening({ ...passed, files: { changed: 31, read: 4, news: 1 } })[3]).toBe(newsLine("1 file"));
+		expect(opening({ ...passed, files: { changed: 31, read: 4, news: 3 } })[3]).toBe(newsLine("3 files"));
+		expect(opening({ ...passed, files: { changed: 31, read: 4, news: 0 } })[3]).toBe("");
 		for (const state of ["error", "failure"])
 			expect(opening({ ...passed, state })[2]).toBe("Read 4 of 31 changed files at this version.");
 		// A verdict that cannot be read opens with what was decided all the same.

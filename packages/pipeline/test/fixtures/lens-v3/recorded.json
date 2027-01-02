@@ -1,0 +1,54 @@
+{
+  "commit": "de9538c0",
+  "conversation": 10,
+  "diffRead": [
+    {
+      "path": "src/a.ts",
+      "rows": 3,
+      "covered": [
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "path": "src/b.ts",
+      "rows": 5,
+      "covered": [
+        [
+          1,
+          2
+        ]
+      ]
+    }
+  ],
+  "told": {
+    "files": [
+      "src/b.ts"
+    ],
+    "diffRead": [
+      {
+        "path": "src/a.ts",
+        "rows": 3,
+        "covered": [
+          [
+            1,
+            3
+          ]
+        ]
+      },
+      {
+        "path": "src/b.ts",
+        "rows": 5,
+        "covered": [
+          [
+            1,
+            2
+          ]
+        ]
+      }
+    ],
+    "plan": []
+  }
+}

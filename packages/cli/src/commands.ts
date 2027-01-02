@@ -550,9 +550,10 @@ export async function review(
 		let verdict: Verdict;
 		let decisionIndexWarning: string | undefined;
 		let unshared: Review["unshared"] = [];
+		let newLines = 0;
 		const gaps: ProbeGap[] = [];
 		try {
-			({ verdict, decisionIndexWarning, unshared } = await reviewChangeset({
+			({ verdict, decisionIndexWarning, unshared, newLines } = await reviewChangeset({
 				harness: reviewHarness,
 				changeset,
 				config: loaded,
@@ -582,6 +583,7 @@ export async function review(
 			verdict = error.verdict;
 			decisionIndexWarning = error.decisionIndexWarning;
 			unshared = error.unshared;
+			newLines = error.newLines;
 		}
 		await owedRead.clear();
 		if (options.probeGaps !== undefined) await writeFile(options.probeGaps, `${JSON.stringify(gaps)}\n`, "utf8");
@@ -604,10 +606,14 @@ export async function review(
 			),
 		];
 		for (const text of texts) io.stderr(`melian: ${text}\n`);
+		if (newLines > 0)
+			io.stderr(
+				`melian: ${newLines === 1 ? "1 file was" : `${newLines} files were`} read before, so a reviewer that had read one was shown only what changed since; to have every file read whole again, review without --owed-from\n`,
+			);
 		const warnings = texts.length === 0 ? {} : { warnings: texts };
 		io.stdout(
 			options.json
-				? `${JSON.stringify({ ...JSON.parse(verdict.renderJson()), ...warnings, telemetry: timings.report() }, null, 2)}\n`
+				? `${JSON.stringify({ ...JSON.parse(verdict.renderJson()), ...warnings, ...(newLines === 0 ? {} : { newLines }), telemetry: timings.report() }, null, 2)}\n`
 				: withModelLines(
 						outcome.render(
 							io.color,

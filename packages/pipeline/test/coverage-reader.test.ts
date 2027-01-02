@@ -205,6 +205,8 @@ type Run = {
 	readonly level?: "quick" | "careful" | "deep";
 	readonly shown?: readonly string[];
 	readonly whole?: readonly string[];
+	// The world whose version of each file it holds the run had read before, when it was shown only the new lines.
+	readonly since?: World;
 	readonly policy?: (path: string) => string | null;
 	readonly sightings?: readonly StoredFinding[];
 	readonly outcome?: LensRunOutcome;
@@ -262,6 +264,7 @@ function run(fields: Run): SharedRecord {
 				rows: rowsOf(fields.world, path),
 				whole: (fields.whole ?? shown).includes(path),
 				policy: fields.policy === undefined ? digestOf(lens).value : fields.policy(path),
+				...(fields.since?.[path] === undefined ? {} : { since: entries(fields.since, path).head! }),
 			})),
 		},
 	);
@@ -1258,6 +1261,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			reasons: ["fileChanged", "partial"],
 			records: { fileChanged: [moved.id], partial: [partial.id] },
 			coveredBy: [],
+			read: [{ commit: R1.head, head: entries(W2, "a.ts").head }],
 		});
 	});
 
@@ -1267,6 +1271,154 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 		const ids = (list: SharedRecord[]) => list.map(({ id }) => id).sort();
 		expect(read(reviewed(...partials), { world: W1 }).rows[0]!.records).toEqual({ partial: ids(partials) });
 		expect(read(reviewed(...covering), { world: W1 }).rows[0]!.coveredBy).toEqual(ids(covering));
+	});
+});
+
+// By the maintainer's ruling "New lines, full read by choice" of 1 January 2027, on issue #983.
+describe("rule 3 for new lines: a lens has read a file once shown every line since a version it had read", () => {
+	const W3: World = { "a.ts": ["1", "4"] };
+	const first = () => run({ world: W1 });
+	const step = (fields: Partial<Run> = {}) => run({ world: W2, sides: R2, since: W1, ...fields });
+	const next = (fields: Partial<Run> = {}) => run({ world: W3, sides: R3, since: W2, ...fields });
+	const row = (records: readonly SharedRecord[], now: Now) => {
+		const [answer] = read(records, now).rows;
+		// The same records in another order give the same answer.
+		expect(read([...records].reverse(), now).rows[0]).toEqual(answer);
+		return answer!;
+	};
+	const atW2 = { world: W2, sides: R2 };
+	const atW3 = { world: W3, sides: R3 };
+	const versionAt = (world: World, sides: Sides) => ({ commit: sides.head, head: entries(world, "a.ts").head! });
+
+	it("offers each version the lens has read, by commit, for a file that changed since", () => {
+		expect(row(reviewed(first()), atW2)).toMatchObject({ owed: true, read: [versionAt(W1, R1)] });
+		const { read: both } = row([...reviewed(first()), ...reviewed(step())], atW3);
+		expect(both).toHaveLength(2);
+		expect(both).toEqual(expect.arrayContaining([versionAt(W1, R1), versionAt(W2, R2)]));
+	});
+
+	it("says in the text which files need only their new lines", () => {
+		const text = (records: readonly SharedRecord[]) =>
+			read(records, atW2)
+				.render((each) => each)
+				.split("\n")[0];
+		const start = `a.ts  correctness ${correctness.version}  owed: `;
+		expect(text(reviewed(first()))).toBe(`${start}fileChanged; its new lines will do`);
+		expect(text([])).toBe(`${start}noRecord`);
+	});
+
+	it("covers by the lines since a version read whole, and rests on that read too", () => {
+		const [whole, since] = [first(), step()];
+		const covered = row([...reviewed(whole), ...reviewed(since)], atW2);
+		expect(covered).toMatchObject({ owed: false, coveredBy: [whole.id, since.id].sort() });
+		expect(covered).not.toHaveProperty("read");
+		expect(read([...reviewed(whole), ...reviewed(since)], atW2).relied).toEqual(
+			expect.arrayContaining([whole.id, since.id]),
+		);
+	});
+
+	it("covers through any number of such steps, whichever record is read first", () => {
+		const [whole, since, last] = [first(), step(), next()];
+		const covered = row([...reviewed(whole), ...reviewed(since), ...reviewed(last)], atW3);
+		expect(covered).toMatchObject({ owed: false, coveredBy: [whole.id, since.id, last.id].sort() });
+	});
+
+	it("owes a file whose first read is missing, and one whose middle step was read in part", () => {
+		const since = step();
+		expect(row(reviewed(since), atW2)).toMatchObject({ reasons: ["partial"], records: { partial: [since.id] } });
+		expect(row(reviewed(since), atW2)).not.toHaveProperty("read");
+		const cut = [...reviewed(first()), ...reviewed(step({ whole: [] })), ...reviewed(next())];
+		expect(row(cut, atW3)).toMatchObject({ owed: true, read: [versionAt(W1, R1)] });
+	});
+
+	it.each([
+		["did not finish", { check: "failed" as const }],
+		["read under other rules", { policy: () => "0".repeat(64) }],
+		["read below the level owed", { level: "quick" as const }],
+		["saw several merge bases", { mergeBases: 2 }],
+		["read under another coverage version", { coverageVersion: 2 }],
+	])("starts from no run that %s", (_, fields) => {
+		const start = run({ world: W1, ...fields });
+		expect(row(reviewed(start), atW2)).not.toHaveProperty("read");
+		expect(row([...reviewed(start), ...reviewed(step())], atW2).owed).toBe(true);
+	});
+
+	it("starts from no run of another lens, nor one no round names", () => {
+		const other = run({ world: W1, lens: "trust-boundary" });
+		expect(row(reviewed(other), atW2)).not.toHaveProperty("read");
+		expect(row([first()], atW2)).not.toHaveProperty("read");
+	});
+
+	// The branch can keep a line the base deletes: its own file is then the same, and the line is new to the change.
+	it("shows the whole diff once the base side changed, though the head is as it was", () => {
+		const moved: World = { "a.ts": ["9", "2"] };
+		expect(row(reviewed(first()), { world: moved, sides: R2 })).not.toHaveProperty("read");
+		const since = run({ world: { "a.ts": ["9", "3"] }, sides: R2, since: W1 });
+		expect(row([...reviewed(first()), ...reviewed(since)], { world: { "a.ts": ["9", "3"] }, sides: R2 }).owed).toBe(
+			true,
+		);
+	});
+
+	it("shows the whole diff of a file that was gone when its lens last read it, and is back", () => {
+		const gone: World = { "a.ts": ["1", null] };
+		expect(row(reviewed(run({ world: gone })), { world: gone }).owed).toBe(false);
+		const back = row(reviewed(run({ world: gone })), atW2);
+		expect(back.owed).toBe(true);
+		expect(back).not.toHaveProperty("read");
+	});
+
+	it("shows the whole diff while its own report on the file is unsettled, and not for another lens's", () => {
+		const reported = run({ world: W1, sightings: [finding("a.ts")] });
+		expect(row(reviewed(reported), atW2)).toMatchObject({ reasons: ["changedFinding", "fileChanged"] });
+		expect(row(reviewed(reported), atW2)).not.toHaveProperty("read");
+		const beside = run({
+			world: W1,
+			lens: "trust-boundary",
+			sightings: [finding("a.ts", { lens: "trust-boundary" })],
+		});
+		const rows = read(reviewed(first(), beside), atW2, ["correctness", "trust-boundary"]).rows;
+		expect(rows.map((each) => [each.lens, each.read?.length])).toEqual([
+			["correctness", 1],
+			["trust-boundary", undefined],
+		]);
+	});
+
+	it("counts a read of one file whole for that file alone, beside another it was shown the new lines of", () => {
+		const shown = ["a.ts", "b.ts"];
+		const world: World = { ...W1, "b.ts": ["3", "5"] };
+		const F = finding("b.ts");
+		const start: World = { ...W1, "b.ts": ["3", "4"] };
+		const reported = run({ world: start, shown, sightings: [F] });
+		const again = run({ world, sides: R2, shown, since: { "b.ts": start["b.ts"]! } });
+		const claim = judged([reported], F, world, "refuted", { sides: R2 });
+		const answer = read([...reviewed(reported), ...reviewed(again, claim)], { world, sides: R2, keys: shown });
+		expect(answer.rows.map(({ key, owed }) => [key, owed])).toEqual([
+			["a.ts", false],
+			["b.ts", true],
+		]);
+	});
+
+	// Once a person says planted text was real and is removed, only runs from that commit on count.
+	it("starts from no read made before planted text was removed, and from one made after", () => {
+		const I = injection("a.ts");
+		const flagged = run({ world: W1, lens: "trust-boundary", sightings: [I] });
+		reports.set(canonicalJson([Revision.key(R2), I]), reviewed(flagged) as [SharedRecord, SharedRecord]);
+		const world: World = { "a.ts": ["1", "5"] };
+		const sides = at("e");
+		const follows = (from: string, to: string) => from === Revision.key(R2) && to !== Revision.key(R1);
+		const removed = dismissal(I, W2, { sides: R2, kind: "removed" });
+		const now = { world, sides, follows };
+		const before = [...reviewed(first()), ...reviewed(flagged), removed];
+		expect(row(before, now)).toMatchObject({ owed: true, reasons: ["fileChanged"] });
+		expect(row(before, now)).not.toHaveProperty("read");
+		const after = run({ world: W3, sides: R3 });
+		expect(row([...before, ...reviewed(after)], now).read).toEqual([versionAt(W3, R3)]);
+	});
+
+	it("shows the whole diff while nothing that was read counts", () => {
+		const planted = run({ world: W1, lens: "trust-boundary", sightings: [injection("a.ts")] });
+		expect(row(reviewed(first(), planted), atW2)).not.toHaveProperty("read");
+		expect(row(reviewed(first()), { ...atW2, mergeBases: "several" })).not.toHaveProperty("read");
 	});
 });
 
@@ -1436,7 +1588,7 @@ describe("the plan a round acts on", () => {
 			cited: [entries(world, "a.ts")],
 		});
 		expect(answer.plan(inputs)).toEqual({
-			v: 4,
+			v: 5,
 			changeset,
 			revision: Revision.key(R1),
 			base,
@@ -1516,7 +1668,7 @@ describe("the plan a round acts on", () => {
 		).read(present({ world: { ...then, "a.ts": ["1", "5"] }, keys: ["a.ts", "b.ts"] }), split);
 		expect(left.findings).toMatchObject([{ standing: false, open: named(ran, F) }]);
 		expect(left.plan(inputs)).toMatchObject({
-			v: 4,
+			v: 5,
 			findings: [
 				{
 					id: F.properties.id,
@@ -2451,6 +2603,14 @@ describe("rule 8: a run its budget ended covers, and is counted", () => {
 		const runs = reviewed(run({ world: W1, budgetEnded: true }), run({ world: W1, budgetEnded: true }));
 		expect(read(runs, { world: W1 }).stoppedShort).toBe(2);
 	});
+
+	it("counts a read that stopped short behind a later one of the new lines alone", () => {
+		const first = reviewed(run({ world: W1, budgetEnded: true }));
+		const stopped = (budgetEnded: boolean) =>
+			read([...first, ...reviewed(run({ world: W2, sides: R2, since: W1, budgetEnded }))], { world: W2, sides: R2 })
+				.stoppedShort;
+		expect([stopped(false), stopped(true)]).toEqual([1, 2]);
+	});
 });
 
 describe("the answer whole", () => {
@@ -3373,6 +3533,25 @@ describe("on real git", () => {
 				"src/basket.ts correctness: changedFinding,noRecord",
 				"src/price.ts correctness: covered",
 			]);
+		});
+
+		it("shows the renamed file whole at its next edit, while the finding is open", async () => {
+			const repo = baseAndHead(cart, h1);
+			const { set } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "mv", "src/cart.ts", "src/basket.ts");
+				commit(repo, {});
+			});
+			const renamed = await reviewedNow(await Changeset.resolve(repo, "main...feature"), []);
+			commit(repo, { "src/basket.ts": `new\n${body("cart")}h1\n`, "src/price.ts": "p3\n" });
+			const all = RecordSet.of([...set.records(), ...renamed.records()], {
+				counts: everyRecordCounts,
+				payloads: reviewPayloads,
+			});
+			const answered = (await answer(await Changeset.resolve(repo, "main...feature"), all)).rows;
+			const of = (key: string) => answered.find((row) => row.key === key && row.lens === "correctness")!;
+			expect(of("src/basket.ts").reasons).toContain("changedFinding");
+			expect(of("src/basket.ts")).not.toHaveProperty("read");
+			expect(of("src/price.ts").read).toHaveLength(2);
 		});
 
 		it("follows a chain of renames across two revisions", async () => {
@@ -5300,6 +5479,21 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 			]);
 			expect(answer.relied).toEqual(expect.arrayContaining([look.id, claim.id]));
 			expect(answer.render((text) => text)).toContain(`${look.id} read its file again and did not report it`);
+		});
+
+		// A lens shown one new line at the top of a file has not looked at the line its report is on.
+		it("not on the silence of a read of the new lines alone, which leaves the file owed whole", () => {
+			const first = report();
+			const [look, whole] = [reread({ since: W1 }), reread()];
+			const claim = answered(first, W2, R2, gone);
+			const shown = [...reviewed(first), ...reviewed(look, claim)];
+			const [row] = read(shown, atW2).rows;
+			expect(row).toMatchObject({ owed: true, reasons: ["changedFinding", "fileChanged"] });
+			expect(row).not.toHaveProperty("read");
+			expect(read(shown, atW2).findings[0]).toMatchObject({ awaits: "read" });
+			const answer = read([...shown, ...reviewed(whole)], atW2);
+			expect(answer.rows[0]!.owed).toBe(false);
+			expect(answer.checks.map(({ rereads }) => rereads)).toEqual([[whole.id]]);
 		});
 
 		it("says a code change is owed only for what its own lens reported again, on any code one report cites", () => {

@@ -1,0 +1,1464 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "634061227a17b210f0f87d5cd9067bf7acda8f60",
+		"head": "3b336097315bfaf5358ae3e3470622634881b0d6"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/coverage-reader.ts",
+		"packages/pipeline/src/diff-reads.ts",
+		"packages/pipeline/src/new-lines.ts",
+		"packages/pipeline/src/review.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "4359bf69545e40f66589a5cfa3e7e13e901f8c558c8a11dace301fe9d598ce70",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 193,
+			"column": 45,
+			"endLine": 193,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "11cf3f7cf3f2de06c682083c0321ebed642d964d2060e01b16ca147bbdd23a85"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 201,
+			"column": 40,
+			"endLine": 201,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8ec9a54081bdf358d156b4e7369e9566a59e86dded6dce6861b669f260e7c912"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 209,
+			"column": 49,
+			"endLine": 209,
+			"endColumn": 115,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "229d8889c235d75d59d3f54d8745e5d4aa6d0d96262333b2b59fdecff009ac95"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 213,
+			"column": 36,
+			"endLine": 213,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7b5f16983a38ed440eda45a9855f3269e7e42b898755d0a692d65857f571b7fe"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 259,
+			"column": 39,
+			"endLine": 259,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae86582fec6afb98ce8c63595ffc580665f0eb97aca08de36bb9f4ae49ae9c8b"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 289,
+			"column": 36,
+			"endLine": 289,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6e4a3ca661459fd7f630a09a0ebd738f2ab496936334ab40f2dac3e2bf9d146d"
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 2006,
+			"column": 8,
+			"endLine": 2006,
+			"endColumn": 13,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "owed",
+			"status": "generated",
+			"id": "1a6c3d9a20a00c347c3029597edbf091fa9889207fa3e25325d068369494a83e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 8: a run its budget ended covers, and is counted",
+						"counts each covered read of a run that stopped short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 2006,
+			"column": 8,
+			"endLine": 2006,
+			"endColumn": 13,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b6c77f53d929215b8582b66a69ac391fcb382c5a147f96abdbae0f4d73aa87a8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 8: a run its budget ended covers, and is counted",
+						"counts each covered read of a run that stopped short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 2006,
+			"column": 8,
+			"endLine": 2006,
+			"endColumn": 13,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "73ffd572a2d64bfb799887edcf982bd14a8e0d478e2ffe6828d635c4a775aa98",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 8: a run its budget ended covers, and is counted",
+						"counts each covered read of a run that stopped short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 2007,
+			"column": 5,
+			"endLine": 2009,
+			"endColumn": 13,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "stopped -= usable.filter(({\n  read: run\n}) => stoppedShort(run) && versions.get(entryKey(now.head))!.runs.has(run.id)).length",
+			"status": "generated",
+			"id": "65beae46c48bfacbfe16a6aaa25a269aa8967ee702754931f271cd0b7b2ed290",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 8: a run its budget ended covers, and is counted",
+						"counts each covered read of a run that stopped short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 2007,
+			"column": 16,
+			"endLine": 2009,
+			"endColumn": 6,
+			"mutatorName": "MethodExpression",
+			"replacement": "usable",
+			"status": "generated",
+			"id": "3cdda903be0337117c01bb43968f188af8c1beeb8b29f39c1c5de4122ff9811b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 8: a run its budget ended covers, and is counted",
+						"counts each covered read of a run that stopped short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 2008,
+			"column": 6,
+			"endLine": 2008,
+			"endColumn": 96,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "5b0affe7cd5d8fd0e066a5c47bb269a50a5c7c734f9881f8495b6186c2e8d5c5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 8: a run its budget ended covers, and is counted",
+						"counts each covered read of a run that stopped short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 2008,
+			"column": 25,
+			"endLine": 2008,
+			"endColumn": 96,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f6c4c4ec30137cb3e31a144ee226400adec605f6dfbcaf14ad40444b4b574f03",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 8: a run its budget ended covers, and is counted",
+						"counts each covered read of a run that stopped short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 2008,
+			"column": 25,
+			"endLine": 2008,
+			"endColumn": 96,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "60b3114fe0af58a928ebcc005fb529d105c3aaa4806fd0f26110be6729671bcc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 8: a run its budget ended covers, and is counted",
+						"counts each covered read of a run that stopped short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 2008,
+			"column": 25,
+			"endLine": 2008,
+			"endColumn": 96,
+			"mutatorName": "LogicalOperator",
+			"replacement": "stoppedShort(run) || versions.get(entryKey(now.head))!.runs.has(run.id)",
+			"status": "generated",
+			"id": "0dfeb1d2e5a4616ccf2bc99153f5990af589edda94d97cfd79f46f5889db1ff2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 8: a run its budget ended covers, and is counted",
+						"counts each covered read of a run that stopped short"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 63,
+			"column": 21,
+			"endLine": 66,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bf82a657978d647fd00df95ea640131f5cacac8f513859879e1bec7316ecaecd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"runs a lens on the file the answer owes it alone, and records a read of another"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 64,
+			"column": 41,
+			"endLine": 64,
+			"endColumn": 59,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c48d947cc9388dbab79801887ff908fdcc93e1e4d75f3ef9b61d82276c7fa580",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"records the whole diff once the lens asked for it, and nothing it started from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 65,
+			"column": 9,
+			"endLine": 65,
+			"endColumn": 84,
+			"mutatorName": "MethodExpression",
+			"replacement": "this.stored",
+			"status": "generated",
+			"id": "3b61f3ddbf8eb29a0a8a07763f5f9d89892886863cde40e72655aa27b52cf830",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"records the whole diff once the lens asked for it, and nothing it started from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 65,
+			"column": 28,
+			"endLine": 65,
+			"endColumn": 83,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0c8e5a07c20b0a103dfffd576d7866d117bbea63c9c048504b65c31ca7b297b7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"shows its new lines alone, and the reader then counts it read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 65,
+			"column": 49,
+			"endLine": 65,
+			"endColumn": 83,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5671bdcac2acb738e1fa5b61fb4302a7b0caa74f1a5e5fc1c003761b1f7713f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"records the whole diff once the lens asked for it, and nothing it started from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 65,
+			"column": 49,
+			"endLine": 65,
+			"endColumn": 83,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "aea87dfe866f54b994a15ccda6850b57d6d669906c1293a57aaf74dbad38e64e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"shows its new lines alone, and the reader then counts it read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 65,
+			"column": 49,
+			"endLine": 65,
+			"endColumn": 83,
+			"mutatorName": "LogicalOperator",
+			"replacement": "since === true || !whole.has(path)",
+			"status": "generated",
+			"id": "5bc91f3716c0a1d575c8e19e38a8c692f5b93923364bfbfa6b6e447c9829b3f7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"records the whole diff once the lens asked for it, and nothing it started from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 65,
+			"column": 49,
+			"endLine": 65,
+			"endColumn": 63,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "db28cf59ff87440b51eb12a3340df3ea913cef88d55793ecd51bad9ee523acce",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/read-diff-calls.test.ts",
+					"path": [
+						"says a file was shown as its new lines, all or some, unless its whole diff was read too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 65,
+			"column": 49,
+			"endLine": 65,
+			"endColumn": 63,
+			"mutatorName": "EqualityOperator",
+			"replacement": "since !== true",
+			"status": "generated",
+			"id": "95a494e77eabaf9905bb93d1b2dd61f40cd6b9c372a23e06b0587d7ab682ecb1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"shows its new lines alone, and the reader then counts it read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 65,
+			"column": 59,
+			"endLine": 65,
+			"endColumn": 63,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d163b2acb93f3e40affd1fe515c1e4a63dbe5fe7a01f486f2e532c29c14bebc2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"shows its new lines alone, and the reader then counts it read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 65,
+			"column": 67,
+			"endLine": 65,
+			"endColumn": 83,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "whole.has(path)",
+			"status": "generated",
+			"id": "62ffabc16de1fd563659c73c64d9aad87fc09cb4522d33886eb6cbef049fe235",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"shows its new lines alone, and the reader then counts it read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/diff-reads.ts",
+			"line": 65,
+			"column": 89,
+			"endLine": 65,
+			"endColumn": 107,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d95fa59ae6b0679a469f155322c4246f9a8dbe201f8968bc2b205839d19186a6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"shows its new lines alone, and the reader then counts it read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 280,
+			"column": 23,
+			"endLine": 287,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "da573471c324ae4ee0e35d6b1e1788fe8001b35b3997415f8b4ad21198d35971"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 281,
+			"column": 15,
+			"endLine": 281,
+			"endColumn": 61,
+			"mutatorName": "MethodExpression",
+			"replacement": "groups",
+			"status": "generated",
+			"id": "70d93c4490c1be6d4de2bd79f3a8df0cc8426c3723b0cb62466580d3e828cec8"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 281,
+			"column": 29,
+			"endLine": 281,
+			"endColumn": 60,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "2405ba1c9fd7f0240773f603896b776b943a3819e68d665b247302bdddaa023a"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 281,
+			"column": 44,
+			"endLine": 281,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cc6ecbdec99d67f9b74cb95e0a27327be5ea640c5c05199b62f7e8e9f3d80b92"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 281,
+			"column": 44,
+			"endLine": 281,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "38285888ac8d251aa444e4197343d4e329dce43db4a561108eafe1aff93215f0"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 281,
+			"column": 44,
+			"endLine": 281,
+			"endColumn": 60,
+			"mutatorName": "EqualityOperator",
+			"replacement": "paths.length >= 0",
+			"status": "generated",
+			"id": "ded7f65937ec9dfc548f7342b85761c052a4fad7c0c255d2256b2774002b1f98"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 281,
+			"column": 44,
+			"endLine": 281,
+			"endColumn": 60,
+			"mutatorName": "EqualityOperator",
+			"replacement": "paths.length <= 0",
+			"status": "generated",
+			"id": "c20e5e8a83665a7c96f8add1f3f309fac795f00dce760e5f5f84808dc4058b03"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 283,
+			"column": 16,
+			"endLine": 283,
+			"endColumn": 104,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "e9c41660e250428216c7d036c9a91502524e15d01259bd5db41f55fa81ba58b6"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 283,
+			"column": 42,
+			"endLine": 283,
+			"endColumn": 104,
+			"mutatorName": "MethodExpression",
+			"replacement": "functions.functions",
+			"status": "generated",
+			"id": "b19e6397b85316ae781db1b2ddff66767cc4cd0a832741729d5818241341b7b1"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 283,
+			"column": 69,
+			"endLine": 283,
+			"endColumn": 103,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "959176a8a9eacea6f59e081180e186d95a83e7a86f312b88598cbe22c6f96aa4"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 284,
+			"column": 3,
+			"endLine": 284,
+			"endColumn": 79,
+			"mutatorName": "OptionalChaining",
+			"replacement": "held.find(({\n  functions\n}) => functions.unavailable !== undefined).functions",
+			"status": "generated",
+			"id": "d2326a3970dd243cc98fa3f6c8392953ee6bbef1aef0a1fd4ae34d6611a34fa5"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 284,
+			"column": 13,
+			"endLine": 284,
+			"endColumn": 67,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d337ebd19259f0785b535760a315cffc7629e1fd809d47ebd8b8004e62e6009b"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 284,
+			"column": 32,
+			"endLine": 284,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "268480e8edd46463e141f4f92fbd794e45ad3e1bb70ca0e3a46561daddde7d4b"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 284,
+			"column": 32,
+			"endLine": 284,
+			"endColumn": 67,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "68f543a565fb48da7eb0a685a8fa369a21d2d72a583f14f471cb54555fc9c586"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 284,
+			"column": 32,
+			"endLine": 284,
+			"endColumn": 67,
+			"mutatorName": "EqualityOperator",
+			"replacement": "functions.unavailable === undefined",
+			"status": "generated",
+			"id": "02704d397d28883cd58a5aca9bc5e38a974a52b0e60f6e5deaf8efab02303bb3"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 285,
+			"column": 3,
+			"endLine": 285,
+			"endColumn": 66,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f6011edd5dfbba61c1ee6c4d515368381e04b7d3bcecebf42d6babf20f2988d1"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 285,
+			"column": 28,
+			"endLine": 285,
+			"endColumn": 63,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "0c200440d9875ebb1036b12763bcd1eefb7215f09be9016245b9eb6dd09c566a"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 301,
+			"column": 3,
+			"endLine": 305,
+			"endColumn": 34,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "3f78bee89a9e2a3153fb29a2476fb451da379ffd66b72d1dca03c8419b75262b"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 302,
+			"column": 4,
+			"endLine": 305,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d043a901ede5137292c749596a690b56e547ce8313677d109cb1bcf555dc1ee5"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 302,
+			"column": 4,
+			"endLine": 305,
+			"endColumn": 34,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d3d12a5272059c385625992cb9e1b06d6a38d557fee294a84c84103533873f77"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 302,
+			"column": 4,
+			"endLine": 305,
+			"endColumn": 34,
+			"mutatorName": "LogicalOperator",
+			"replacement": "typescriptFile.test(file.path) && !file.path.endsWith(\".d.ts\") && file.status !== \"deleted\" || (only?.has(file.path) ?? true)",
+			"status": "generated",
+			"id": "bb25cdd0dacb2cf9d6dd5334d9d98560e092051a3e5be5b8cb94babf93e771c8"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 302,
+			"column": 4,
+			"endLine": 304,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3f6b08f81578eb46403e961cb329488a29b475ee735498c335089665f2888bcc"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 302,
+			"column": 4,
+			"endLine": 304,
+			"endColumn": 29,
+			"mutatorName": "LogicalOperator",
+			"replacement": "typescriptFile.test(file.path) && !file.path.endsWith(\".d.ts\") || file.status !== \"deleted\"",
+			"status": "generated",
+			"id": "92000b01bd8a50286a34decb09ca04352dc23dbe6f2963c5aec911a0f0e5c45d"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 302,
+			"column": 4,
+			"endLine": 303,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d7a95e30f9a41188ba6a11502a1975dab1d5f72d8a9a2fd4461982f528dbc5f7"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 302,
+			"column": 4,
+			"endLine": 303,
+			"endColumn": 32,
+			"mutatorName": "LogicalOperator",
+			"replacement": "typescriptFile.test(file.path) || !file.path.endsWith(\".d.ts\")",
+			"status": "generated",
+			"id": "65c4aad7e1c3c9d6522afd00d8e825d4c4bd1c13d078dd1fc38b0b55192c1330"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 303,
+			"column": 4,
+			"endLine": 303,
+			"endColumn": 32,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "file.path.endsWith(\".d.ts\")",
+			"status": "generated",
+			"id": "1153150d7c2e20fdeb8401da4cfa38575ce60381002d9a1bd72655337f85d8cf"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 303,
+			"column": 5,
+			"endLine": 303,
+			"endColumn": 32,
+			"mutatorName": "MethodExpression",
+			"replacement": "file.path.startsWith(\".d.ts\")",
+			"status": "generated",
+			"id": "7651d4734ff895d883c42fc84669015bd147bc75d58e3275427048fcbedf7ea6"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 303,
+			"column": 24,
+			"endLine": 303,
+			"endColumn": 31,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e035f1b20e8c677d35b46138584f466075157ec81daf9135d05214aaf67eef1c"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 304,
+			"column": 4,
+			"endLine": 304,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6e35391e2807e0e33b1746ac27013c0f1ccab375e64ea08b8f586cbd16d7f66e"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 304,
+			"column": 4,
+			"endLine": 304,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "file.status === \"deleted\"",
+			"status": "generated",
+			"id": "6652ac4e3d69c2f1ea057874d99614c1fe19477cae93fae9d459fc1710dfe4c4"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 304,
+			"column": 20,
+			"endLine": 304,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b2bb804946a38efc1d6d30647ac671483753fc005191a33f7f04d752831a166c"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 305,
+			"column": 5,
+			"endLine": 305,
+			"endColumn": 33,
+			"mutatorName": "LogicalOperator",
+			"replacement": "only?.has(file.path) && true",
+			"status": "generated",
+			"id": "88fa7eb2c7ca983829423171ef61fb84cc50e4d9af25462316e6dc2299d1f6db"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 305,
+			"column": 5,
+			"endLine": 305,
+			"endColumn": 14,
+			"mutatorName": "OptionalChaining",
+			"replacement": "only.has",
+			"status": "generated",
+			"id": "a0b479ff2f5151368a2fb02e34550f1fa5effb8b163c1f02beed3f965e543937"
+		},
+		{
+			"file": "packages/pipeline/src/enclosing-functions.ts",
+			"line": 305,
+			"column": 29,
+			"endLine": 305,
+			"endColumn": 33,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "21215aa05e95149ff03f9f8110f9befbfdc07141c6ffceb0403a8b4c5a51c8b0"
+		},
+		{
+			"file": "packages/pipeline/src/errors.ts",
+			"line": 128,
+			"column": 18,
+			"endLine": 128,
+			"endColumn": 39,
+			"mutatorName": "LogicalOperator",
+			"replacement": "options.newLines && 0",
+			"status": "generated",
+			"id": "3d8b2084c886f7fdd36d35ddc021a938a360845b6f7bd14d9143c82047a1386b"
+		},
+		{
+			"file": "packages/pipeline/src/new-lines.ts",
+			"line": 72,
+			"column": 16,
+			"endLine": 72,
+			"endColumn": 41,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "b1d1ab1d04597735f5450ba9041c6e66d35f09326decdad34f3cc4039ff492ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/new-lines.test.ts",
+					"path": [
+						"NewLines",
+						"gives the functions around the new lines alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/new-lines.ts",
+			"line": 72,
+			"column": 46,
+			"endLine": 72,
+			"endColumn": 69,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a3cd5a26c1c8640f8428b044b4b0c9684c7b73149c1c91470b22d18da3e26bae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/new-lines.test.ts",
+					"path": [
+						"NewLines",
+						"gives the functions around the new lines alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/new-lines.ts",
+			"line": 73,
+			"column": 18,
+			"endLine": 73,
+			"endColumn": 93,
+			"mutatorName": "LogicalOperator",
+			"replacement": "this.#read.get(changes) && EnclosingFunctions.read(changes, new Set(paths))",
+			"status": "generated",
+			"id": "3d495e39df706329b5e59919e14442c81fe2578b32afabf4c6f0bb56b6806655",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/new-lines.test.ts",
+					"path": [
+						"NewLines",
+						"gives the functions around the new lines alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4143,
+			"column": 92,
+			"endLine": 4148,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5beac91319623ba652e64d4776600a30ba260db4b484a6e8af2d04a7e4f73883",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"runs a lens on the file the answer owes it alone, and records a read of another"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4144,
+			"column": 23,
+			"endLine": 4144,
+			"endColumn": 44,
+			"mutatorName": "OptionalChaining",
+			"replacement": "outcome.conversation",
+			"status": "generated",
+			"id": "c459736a57842d091454a9ad3b2dd2487a4ba3dbf28062498021883f41bc784d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage-record-export.test.ts",
+					"path": [
+						"a round's triage record",
+						"records that triage's input was cut, so a reader allows no skip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4146,
+			"column": 3,
+			"endLine": 4146,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5ccbe6b380437437369187b52dc66b68cdc08d964bac82ad1fda97f2e1780b7b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"runs a lens on the file the answer owes it alone, and records a read of another"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4146,
+			"column": 3,
+			"endLine": 4146,
+			"endColumn": 29,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1378d2e186a14b9e40670874d3f5401c30da697d7ae6a631370f130296b0a9b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/triage-record-export.test.ts",
+					"path": [
+						"a round's triage record",
+						"records that triage's input was cut, so a reader allows no skip"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4146,
+			"column": 3,
+			"endLine": 4146,
+			"endColumn": 29,
+			"mutatorName": "EqualityOperator",
+			"replacement": "conversation !== undefined",
+			"status": "generated",
+			"id": "940d679cfea3716c95df8aa11e84be1192a3786a41433fbc7d089b9633d9ce97",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"runs a lens on the file the answer owes it alone, and records a read of another"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 4174,
+			"column": 27,
+			"endLine": 4174,
+			"endColumn": 53,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "512e115105887f78389e9c6dd9d9fb5f6ac88d461801c71d250dbf234d86ce3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"shows its new lines alone, and the reader then counts it read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 5240,
+			"column": 95,
+			"endLine": 5240,
+			"endColumn": 113,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "3b0ca272826793f69c883a423433a01e829618bc3acf365e6b58589e9841f47a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/owed-lenses-review.test.ts",
+					"path": [
+						"a review with an owed answer",
+						"for a file the lens has read before",
+						"shows its new lines alone, and the reader then counts it read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 528,
+			"column": 39,
+			"endLine": 528,
+			"endColumn": 57,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "1775db861a697a1cd05b77ba632d27dd760357a74dc7c8ce6622acd266286bf7"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 529,
+			"column": 31,
+			"endLine": 529,
+			"endColumn": 86,
+			"mutatorName": "MethodExpression",
+			"replacement": "lens.news ?? []",
+			"status": "generated",
+			"id": "02b07429a2892b4c97e87bbb9b89f09a875725b23eabe8f5b22d3ce2212abeeb"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 529,
+			"column": 32,
+			"endLine": 529,
+			"endColumn": 47,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lens.news && []",
+			"status": "generated",
+			"id": "f0798ec3fa9f57e950f342d4344759d27fc940b915ef52a92a7f13da8c14e733"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 529,
+			"column": 45,
+			"endLine": 529,
+			"endColumn": 47,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "f8d2b783e81ba4c220c40f58ea20a0dbe09d39d1a0ddfb9f66b5aa5e11e6a8d2"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 529,
+			"column": 56,
+			"endLine": 529,
+			"endColumn": 85,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "c4fa232bb3b42500edeab3447ac28ba50723af7af0e6604c098d742d4c81e42b"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 531,
+			"column": 29,
+			"endLine": 531,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d3db6ef63e7da35c70f137f91df3ce1906ecea9ff4c22a6b10a18f266abe362b"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 531,
+			"column": 29,
+			"endLine": 531,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "line <= newStart + newLines",
+			"status": "generated",
+			"id": "4e489fef798227fd465e3707c93447b75af7df3157f62e10feef47ab947495fe"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 531,
+			"column": 29,
+			"endLine": 531,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "line >= newStart + newLines",
+			"status": "generated",
+			"id": "b971e66f230d97da645c0541b0b2a0c35e1d48e5684ff537a509565880348367"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 531,
+			"column": 36,
+			"endLine": 531,
+			"endColumn": 55,
+			"mutatorName": "ArithmeticOperator",
+			"replacement": "newStart - newLines",
+			"status": "generated",
+			"id": "279f28a6db04a68021afdfe0e977d4144ff53f88504eae6e749d7fbb8db6caef"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 531,
+			"column": 57,
+			"endLine": 531,
+			"endColumn": 63,
+			"mutatorName": "UpdateOperator",
+			"replacement": "line--",
+			"status": "generated",
+			"id": "3ee0eb8f2947e6e5eed019d02504215d8d56bcaee460c392e7d3aca3c5f17f8d"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 532,
+			"column": 21,
+			"endLine": 532,
+			"endColumn": 49,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lines.get(path) && new Set()",
+			"status": "generated",
+			"id": "06dfdf5aaf985266312bcc99ed9ee0e19286d053d2de9f1ce590d3a4a5cec158"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 960,
+			"column": 29,
+			"endLine": 960,
+			"endColumn": 51,
+			"mutatorName": "LogicalOperator",
+			"replacement": "policy?.diffRead && []",
+			"status": "generated",
+			"id": "a4c879258a7140abd4f03b67a8c51e0a6c8da9b2e7d3fc78716fb5524c3135c8"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 960,
+			"column": 29,
+			"endLine": 960,
+			"endColumn": 45,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policy.diffRead",
+			"status": "generated",
+			"id": "337944eb8d75a7ef0cfde51c7aedf504449bdf5376c80ad4e95937d4c6c1ce9e"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 960,
+			"column": 49,
+			"endLine": 960,
+			"endColumn": 51,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "0a5a8a268fc8f7b58ab77713d8a3c774cb331512e5df9cf1b71b9c37a5849fc6"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 3,
+			"endLine": 963,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fccfac55e8c8c3572103829fed6bdbe38eeaa13f2abf29345195ef0bf99f56de"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 3,
+			"endLine": 963,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "4cd6748ce655d98eb7302fd9c4fdf104b019dff8e0c5bf6c52dac437c7aa8305"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 3,
+			"endLine": 963,
+			"endColumn": 65,
+			"mutatorName": "LogicalOperator",
+			"replacement": "name !== \"melian.lens\" && policy?.lens?.revision === undefined",
+			"status": "generated",
+			"id": "48f886d5f4d271b2f57d13276ecdddd7c14c3aff2f347426a7ad5cf1dd986a99"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 3,
+			"endLine": 963,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a067de5b1262fcbb81cfdff52cdb7840f6bdeb39dc3a692327e365efbaa98bdb"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 3,
+			"endLine": 963,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "name === \"melian.lens\"",
+			"status": "generated",
+			"id": "c333a8eb8a52378bc0a10f56f84415c8d3c993f6df12aca07f12fec700dd5070"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 12,
+			"endLine": 963,
+			"endColumn": 25,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8506852e10e47323ae4540101bc58a7a5689b6a70cb9b9a35e6f8cd5a9391e91"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 29,
+			"endLine": 963,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6eded0a4fecfff9dbaf32b5166383243200f217e079fea1a8703f502d83c0784"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 29,
+			"endLine": 963,
+			"endColumn": 65,
+			"mutatorName": "EqualityOperator",
+			"replacement": "policy?.lens?.revision !== undefined",
+			"status": "generated",
+			"id": "8e0ce603962dde026898e890a4ecd80fb1893a70798b4d24ec77046d2299c371"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 29,
+			"endLine": 963,
+			"endColumn": 51,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policy?.lens.revision",
+			"status": "generated",
+			"id": "19fc562c3a0cfe2ec73a3035c8a763dce5b75c3cccf3b36920bada121bdd9e26"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 29,
+			"endLine": 963,
+			"endColumn": 41,
+			"mutatorName": "OptionalChaining",
+			"replacement": "policy.lens",
+			"status": "generated",
+			"id": "bd1626f86e4be8bfd2599ad5dfec70879a221ff6dc1bcdc405db3f86f07a02a6"
+		},
+		{
+			"file": "packages/pipeline/src/telemetry.ts",
+			"line": 963,
+			"column": 68,
+			"endLine": 963,
+			"endColumn": 70,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "9cfa2e8d6c4496de7ed6f7e8d0b238a79c573bdef60de2018507359cdece0d1a"
+		}
+	],
+	"total": 97,
+	"omitted": 0,
+	"unmutated": []
+}

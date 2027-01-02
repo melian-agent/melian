@@ -46,10 +46,10 @@ const sightingNames = Type.Array(
 	),
 );
 
-/** Version 4 of a plan, as `CoverageAnswer.plan` writes it, with no field it does not write. */
+/** Version 5 of a plan, as `CoverageAnswer.plan` writes it, with no field it does not write. */
 const planSchema = Type.Object(
 	{
-		v: Type.Literal(4),
+		v: Type.Literal(5),
 		changeset: text,
 		revision: text,
 		base: objectId,
@@ -71,6 +71,12 @@ const planSchema = Type.Object(
 						strict,
 					),
 					coveredBy: recordIds,
+					read: Type.Optional(
+						Type.Array(
+							Type.Object({ commit: objectId, head: fileEntriesSchema.properties.head.anyOf[0] }, strict),
+							{ minItems: 1 },
+						),
+					),
 				},
 				strict,
 			),
@@ -127,7 +133,7 @@ export class PlanError extends Error {
 
 /**
  * A plan's exact bytes, read once, and the plan they hold, by [the rebuild decision](../../../docs/decisions/2026-12-19-a-round-acts-on-the-answer-it-rebuilt.md).
- * Only bytes that are canonical JSON, that fit version 4's strict schema, and whose every candidate finding core's
+ * Only bytes that are canonical JSON, that fit version 5's strict schema, and whose every candidate finding core's
  * `Finding.parse` accepts, parse. The plan is a cache: a caller acts only on an answer it rebuilt to these bytes.
  */
 export class PlanBytes {
@@ -161,7 +167,7 @@ export class PlanBytes {
 		if (error !== undefined)
 			throw new PlanError(
 				"invalidPlan",
-				`the plan does not fit version 4 of its schema at ${error.instancePath || "/"}`,
+				`the plan does not fit version 5 of its schema at ${error.instancePath || "/"}`,
 			);
 		const plan = value as CoveragePlan;
 		for (const candidate of plan.candidates)

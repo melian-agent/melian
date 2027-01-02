@@ -33,7 +33,8 @@ export type DecidedStatus = ReviewStatus & {
 	readonly base: string;
 	readonly head: string;
 	// The files the change holds, and how many of them the reviews of this version were shown; none when unread.
-	readonly files?: { readonly changed: number; readonly read: number };
+	// `news` is how many of those a reviewer that had read them before was shown only the new lines of, absent for none.
+	readonly files?: { readonly changed: number; readonly read: number; readonly news?: number };
 	// The files still owed a read where that keeps the status from success, which one more review of them settles.
 	readonly owed?: readonly string[];
 	// The findings that keep it from success whatever is read, until a person answers each or its code changes.
@@ -271,14 +272,18 @@ export function pooled(
 	{ rounds, records }: Pick<DecidedRounds, "rounds" | "records">,
 	revision: Revision,
 ): ReviewStatus & Pick<DecidedStatus, "files" | "owed" | "waits"> {
-	const read = new Set(
-		records
-			.map((each) => SharedRecord.parseEnvelope(each))
-			.filter((record) => record.revision === Revision.key(revision))
-			// Only a lens record states a delivery.
-			.flatMap(({ payload }) => (payload as Partial<LensPayload>).delivery?.shown.map(({ path }) => path) ?? []),
-	);
-	const files = { changed: revision.files.length, read: revision.files.filter(({ path }) => read.has(path)).length };
+	const shown = records
+		.map((each) => SharedRecord.parseEnvelope(each))
+		.filter((record) => record.revision === Revision.key(revision))
+		// Only a lens record states a delivery.
+		.flatMap(({ payload }) => (payload as Partial<LensPayload>).delivery?.shown ?? []);
+	const read = new Set(shown.map(({ path }) => path));
+	const news = new Set(shown.filter(({ since }) => since !== undefined).map(({ path }) => path)).size;
+	const files = {
+		changed: revision.files.length,
+		read: revision.files.filter(({ path }) => read.has(path)).length,
+		...(news === 0 ? {} : { news }),
+	};
 	const verdicts = rounds.map((round) => round.read.verdict);
 	// A check that is not a lens reports in its own round alone, so each count is of every round's, once.
 	const distinct = (each: (verdict: Verdict) => readonly string[]) => new Set(verdicts.flatMap(each)).size;

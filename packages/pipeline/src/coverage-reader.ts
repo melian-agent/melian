@@ -37,6 +37,7 @@ import {
 	type TakenBack,
 	type UnansweredDismissal,
 } from "./answered-reports.ts";
+import type { ReadVersion } from "./change-lenses.ts";
 import { comparing, editedInPlace, lacksCommit, lostSince, needsNoNewLine, refutationNames } from "./changes-since.ts";
 import { DismissedCode, namingDismissal, RegionMaps, type SharedDismissalRecord } from "./dismissed-code.ts";
 import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
@@ -72,6 +73,11 @@ export interface ReadRow {
 	readonly reasons: readonly ReadReason[];
 	readonly records: Readonly<Partial<Record<ReadReason, readonly string[]>>>;
 	readonly coveredBy: readonly string[];
+	/**
+	 * For an owed file, each earlier version the lens has read, by commit: showing it every line that changed since one of
+	 * them is enough. Absent when none is, or when only the whole diff will do.
+	 */
+	readonly read?: readonly ReadVersion[];
 }
 
 /** A finding a counted record sighted: whether it stands now, and which judgements apply to it, by record ID. */
@@ -193,7 +199,7 @@ export interface PlanInputs {
 
 /** A plan as {@link CoverageAnswer.plan} writes it. */
 export type CoveragePlan = Omit<PlanInputs, "records"> & {
-	readonly v: 4;
+	readonly v: 5;
 	readonly revision: string;
 	readonly records: PlanInputs["records"];
 	readonly rows: readonly ReadRow[];
@@ -275,12 +281,12 @@ export class CoverageAnswer {
 	/**
 	 * The plan a round of this change acts on, by [the plan decision](../../../docs/decisions/2026-12-13-a-plan-names-what-it-was-computed-from.md):
 	 * what it was computed from, each row, each finding that stands or is open with the judgements that apply and its open
-	 * sightings and its advice, and the candidates. Version 2 added the open findings and sightings, version 3 the advice, and version 4 the answers a candidate has had.
+	 * sightings and its advice, and the candidates. Version 2 added the open findings and sightings, version 3 the advice, version 4 the answers a candidate has had, and version 5 the versions of an owed file its lens has read.
 	 * Every list is in a fixed order, so the same inputs give the same canonical JSON.
 	 */
 	plan(inputs: PlanInputs): CoveragePlan {
 		return {
-			v: 4,
+			v: 5,
 			changeset: inputs.changeset,
 			revision: this.revision,
 			base: inputs.base,
@@ -336,7 +342,9 @@ export class CoverageAnswer {
 	/** The answer as text, one line per row and finding, each line as `visible` renders it for a terminal. */
 	render(visible: (text: string) => string): string {
 		const lines = this.rows.map((row) =>
-			visible(`${row.key}  ${row.lens} ${row.version}  ${row.owed ? `owed: ${row.reasons.join(", ")}` : "covered"}`),
+			visible(
+				`${row.key}  ${row.lens} ${row.version}  ${row.owed ? `owed: ${row.reasons.join(", ")}${row.read === undefined ? "" : "; its new lines will do"}` : "covered"}`,
+			),
 		);
 		for (const finding of this.findings) {
 			const open = sorted(finding.open.map(({ record }) => record)).join(", ");
@@ -432,6 +440,7 @@ const same = (left: FileEntries, right: FileEntries | undefined) =>
 	right !== undefined &&
 	canonicalJson({ path: left.path, base: left.base, head: left.head }) ===
 		canonicalJson({ path: right.path, base: right.base, head: right.head });
+const entryKey = (entry: FileEntries["head"]) => canonicalJson(entry);
 const rank = (level: string) => scrutinyLevels.indexOf(level as (typeof scrutinyLevels)[number]);
 const unsettled = (sighting: Sighting): SettledSighting => ({
 	...sighting.key.pair(),
@@ -1938,18 +1947,31 @@ export class CoverageReader {
 					if (id !== undefined) ids.add(id);
 					given.set(reason, ids);
 				};
-				const covering: CountedRead[] = [];
+				const now = present.changed(key)!;
+				const usable: ShownRead[] = [];
 				for (const read of counted.reads) {
 					if (!read.speaksFor(lens, key, named)) continue;
 					const shown = read.shown.find(({ path }) => path === key);
 					if (shown === undefined) continue;
 					const reasons = reasonsFor(read, shown, present, digest, required);
 					for (const reason of reasons) give(reason, read.id);
-					if (reasons.length > 0) continue;
+					// A read of an earlier version, against the same base side, is one the lines since can start from.
+					if (reasons.some((reason) => reason !== "fileChanged") || entryKey(shown.base) !== entryKey(now.base))
+						continue;
 					const voiding = planted.voiding(read.revision);
-					if (voiding.length === 0) covering.push(read);
-					for (const record of voiding) give("injection", record);
+					if (voiding.length === 0) usable.push({ read, shown });
+					else if (reasons.length === 0) for (const record of voiding) give("injection", record);
 				}
+				const versions = versionsRead(usable);
+				const covering: CountedRead[] = [];
+				for (const { read, shown } of usable) {
+					if (!same(shown, now) || shown.rows !== present.rows(key)) continue;
+					if (shown.since === undefined || versions.has(entryKey(shown.since))) covering.push(read);
+					// It was shown the lines since a version no counted run read, so some line was never shown.
+					else give("partial", read.id);
+				}
+				// Only a run shown the whole diff looked at a finding's lines again, so only its silence says anything of one.
+				const wholly = covering.filter((run) => run.shown.find(({ path }) => path === key)!.since === undefined);
 				if (given.size === 0 && covering.length === 0) give("noRecord");
 				for (const sighting of sightings)
 					if (
@@ -1963,22 +1985,28 @@ export class CoverageReader {
 							continue;
 						}
 						const speaks = (run: CountedRead) => run.speaksFor(lens, key, named);
-						const silent = counted.silentOn(sighting, present, covering, speaks);
-						const over = decided(sighting, covering, speaks);
+						const silent = counted.silentOn(sighting, present, wholly, speaks);
+						const over = decided(sighting, wholly, speaks);
 						owing.set(sighting, { owed: prior.owed || !over, silent: silent && prior.silent !== false });
 						if (!over && !closed(sighting, silent)) give("changedFinding", sighting.record.id);
 					}
 				for (const { record } of planted.open) give("injection", record);
 				for (const { namedBy } of counted.missing) give("missingRecord", namedBy);
 				if (present.mergeBases === "several") give("mergeBases");
-				const owed =
-					covering.length === 0 ||
+				const whole =
 					given.has("changedFinding") ||
 					planted.open.length > 0 ||
 					counted.missing.length > 0 ||
 					present.mergeBases === "several";
-				if (!owed) stopped += covering.filter(stoppedShort).length;
+				const owed = covering.length === 0 || whole;
 				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
+				const read = owed && !whole ? [...versions.values()].flatMap(({ at }) => at) : [];
+				const through = covering.length === 0 ? [] : versions.get(entryKey(now.head))!.runs;
+				// A read of new lines rests on each read behind it, so one of those that stopped short counts too.
+				if (!owed)
+					stopped += usable.filter(
+						({ read: run }) => stoppedShort(run) && versions.get(entryKey(now.head))!.runs.has(run.id),
+					).length;
 				return [
 					{
 						key,
@@ -1988,13 +2016,41 @@ export class CoverageReader {
 						owed,
 						reasons,
 						records: Object.fromEntries(reasons.map((reason) => [reason, sorted(given.get(reason)!)])),
-						coveredBy: sorted(covering.map(({ id }) => id)),
+						// A read of new lines rests on each read behind it.
+						coveredBy: sorted(through),
+						...(read.length === 0 ? {} : { read }),
 					},
 				];
 			});
 		});
 		return { rows, stopped, owing };
 	}
+}
+
+type ShownRead = { readonly read: CountedRead; readonly shown: Shown };
+type VersionRead = { readonly at: ReadVersion[]; readonly runs: Set<string> };
+
+// Each version of a file a lens has read, by its head entry: shown the whole diff there, or every line new since a version read
+// already. With each, the commits it was read at, and every run that reading it rests on. The runs come in any order.
+function versionsRead(reads: readonly ShownRead[]): ReadonlyMap<string, VersionRead> {
+	const known = new Map<string, VersionRead>();
+	for (let grew = true; grew; ) {
+		grew = false;
+		for (const { read, shown } of reads) {
+			const from = shown.since === undefined ? undefined : known.get(entryKey(shown.since));
+			if (shown.since !== undefined && from === undefined) continue;
+			const version = known.get(entryKey(shown.head)) ?? { at: [], runs: new Set() };
+			known.set(entryKey(shown.head), version);
+			for (const run of [read.id, ...(from?.runs ?? [])]) {
+				if (version.runs.has(run)) continue;
+				version.runs.add(run);
+				grew = true;
+			}
+			if (shown.head !== null && !version.at.some(({ commit }) => commit === read.head))
+				version.at.push({ commit: read.head, head: shown.head });
+		}
+	}
+	return known;
 }
 
 // Rule 3: why `read` does not cover the file it was shown as `shown`, none when it does.

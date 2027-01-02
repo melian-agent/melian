@@ -105,7 +105,7 @@ import {
 	readRecordedDecision,
 } from "./decisions.ts";
 import { DependencyReads } from "./dependency-reads.ts";
-import { DiffReads } from "./diff-reads.ts";
+import { DiffReads, type StoredDiffRead } from "./diff-reads.ts";
 import { DismissedFindings } from "./dismissed-code.ts";
 import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
 import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
@@ -195,6 +195,7 @@ import {
 } from "./lens-tools.ts";
 import { hasCredentials, modelsOf, type ReviewModels } from "./models.ts";
 import { MutationEnumerationError, TypeScriptMutationAdapter } from "./mutation-enumeration.ts";
+import { NewLines, type NewLinesFile } from "./new-lines.ts";
 import { FilePolicies } from "./policy-digest.ts";
 import { Probe, type ProbeSandbox, probeLimits } from "./probe.ts";
 import { type ProbeTool, type ProbeToolSource, ProbeTools } from "./probe-tools.ts";
@@ -301,6 +302,9 @@ interface LensRun {
 	// The path of each changed file the prompt gives the lens to read with `read_diff`, which a reminder names once it is
 	// left unread. Set as `shown` is; absent from a task an older Melian created, whose lenses get no reminder.
 	readonly given?: readonly string[];
+	// Each file of `given` the lens has read before, as its diff from then, with its head entry there: read_diff returns
+	// that, and the run's record says it was shown the new lines alone. Absent when it is to read every diff whole.
+	readonly news?: readonly NewLinesFile[];
 	// Why the first call could not read the head's functions for this run, when it could not; absent from a task an
 	// older Melian created, whose records carry no such note.
 	readonly unread?: string;
@@ -619,6 +623,7 @@ function lensPolicy(
 		...((lens.level as ScrutinyLevel | undefined) === undefined ? {} : { level: lens.level }),
 		review: input.root,
 		revision: input.revision,
+		...(lens.news === undefined ? {} : { news: lens.news.map(({ file }) => structuredClone(file)) }),
 		tools: [...lens.tools],
 		severities: [...lens.severities],
 		rules: lens.rules.map((rule) => ({ ...rule })),
@@ -1540,6 +1545,19 @@ export function openReviewHarness(
 
 const maxPromptBytes = 200 * 1024;
 
+const newLinesNote =
+	'You have read the files marked "since you last read it" at an earlier version. For those, read_diff returns only the lines changed since, and a file counts as read once you have been returned all of them. Whatever else you need is yours to open: set whole on read_diff for a file\'s full diff against the base, or read any lines with read_file.';
+
+interface ChangePromptOptions {
+	readonly tools?: boolean;
+	readonly functions?: EnclosingFunctions;
+	// The files the reader has read before, and the head's functions around what is new in them.
+	readonly news?: {
+		readonly files: readonly NewLinesFile[];
+		readonly functions: readonly { readonly functions: EnclosingFunctions; readonly paths: readonly string[] }[];
+	};
+}
+
 /**
  * The input a lens receives: the revision, the files it changes, and its zero-context diff, bounded. Everything from
  * the head enters inside `quoteUntrusted` boundaries carrying the review's `nonce`: the file list as one listing, and
@@ -1560,10 +1578,7 @@ export class ChangePrompt {
 	 * For a reader with tools it lists the files with their counts and quotes no diff, which the reader reads with
 	 * `read_diff`. With `tools: false`, for a reader with no tools such as a decider, it quotes the diff.
 	 */
-	render(
-		only?: readonly string[],
-		options: { readonly tools?: boolean; readonly functions?: EnclosingFunctions } = {},
-	): string {
+	render(only?: readonly string[], options: ChangePromptOptions = {}): string {
 		return this.renderInput(only, options).text;
 	}
 
@@ -1574,7 +1589,7 @@ export class ChangePrompt {
 	 */
 	renderInput(
 		only?: readonly string[],
-		options: { readonly tools?: boolean; readonly functions?: EnclosingFunctions } = {},
+		options: ChangePromptOptions = {},
 	): {
 		readonly text: string;
 		readonly cut: boolean;
@@ -1591,13 +1606,17 @@ export class ChangePrompt {
 		);
 		const named = (file: (typeof files)[number]) =>
 			`${file.oldPath === undefined ? "" : `${visibleText(file.oldPath)} -> `}${visibleText(file.path)}`;
+		const news = new Map(options.news?.files.map(({ file }) => [file.path, file]));
 		const functions = () =>
 			options.functions === undefined
 				? []
-				: options.functions.blocks(
-						files.map((file) => file.path),
-						nonce,
-					);
+				: EnclosingFunctions.joined([
+						{
+							functions: options.functions,
+							paths: files.map((file) => file.path).filter((path) => !news.has(path)),
+						},
+						...(options.news?.functions ?? []),
+					]).blocks(undefined, nonce);
 		// A file on one side alone shows its mode only when it is not a plain file's, so an empty executable is told apart.
 		const mode = ({ oldMode, newMode }: (typeof files)[number]) =>
 			oldMode === newMode
@@ -1609,11 +1628,12 @@ export class ChangePrompt {
 					: ` mode ${oldMode} -> ${newMode}`;
 		const listed = (file: (typeof files)[number]) => `${file.status} ${named(file)}${mode(file)}`;
 		if (options.tools !== false) {
+			const count = (rows: readonly string[]) =>
+				`+${rows.filter((row) => row.startsWith("+")).length} -${rows.filter((row) => row.startsWith("-")).length}`;
 			const counted = (file: (typeof files)[number]) => {
+				const since = news.get(file.path);
 				const rows = file.hunks.flatMap((hunk) => hunk.text.split("\n"));
-				const added = rows.filter((row) => row.startsWith("+")).length;
-				const removed = rows.filter((row) => row.startsWith("-")).length;
-				return `${listed(file)} +${added} -${removed}`;
+				return `${listed(file)} ${count(rows)}${since === undefined ? "" : `, and since you last read it ${count(since.hunks.flatMap((hunk) => (hunk.rows ?? hunk.changes ?? "").split("\n")))}`}`;
 			};
 			const text = [
 				`Review the change from ${base.slice(0, 12)} to ${head.slice(0, 12)}.`,
@@ -1622,6 +1642,7 @@ export class ChangePrompt {
 				quoteUntrusted("listing", files.map(counted).join("\n"), nonce),
 				"",
 				"This prompt quotes no diff. Read each file's diff with read_diff before judging it, naming several files a call: a file counts as read only once its whole diff has been returned, and a file whose diff you have not read counts as not reviewed by you. The diff has no context lines; read the head revision with read_file for the code around each hunk.",
+				...(news.size === 0 ? [] : [newLinesNote]),
 			].join("\n");
 			return {
 				text: [text, ...functions()].join("\n\n"),
@@ -1966,6 +1987,8 @@ export interface OwedReader {
 
 /** What {@link reviewChangeset} found and concluded at the head under review. */
 export interface Review {
+	/** How many changed files a lens that had read them before was given only the new lines of. */
+	readonly newLines: number;
 	/**
 	 * The findings the review's lenses sighted at the head, as the root conversation's findings document holds them:
 	 * without a resolution, which only the verdict carries.
@@ -3259,6 +3282,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		...(options.owed === undefined ? {} : { owed: options.owed.rows }),
 	});
 	const { covering } = changeLenses;
+	// Only an answer of what is owed says what a lens has read, so a review without one shows every diff whole.
+	const newLines =
+		options.owed === undefined
+			? undefined
+			: await spans.time("newLines", () => NewLines.read(changeset, options.owed!.rows));
 	const covered = changeLenses.covered();
 	const bands = new Map(covering.map(({ lens }) => [lens, changeLenses.band(lens)] as const));
 	const tierAccount = TierAccount.of(config, tier, changeLenses.tierLenses());
@@ -3616,7 +3644,19 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			const { thinking } = routed;
 			const route = [...routed.route];
 			// A lens with tools reads each diff with read_diff; one that lists none is shown the diff quoted.
-			const rendering = { tools: lens.tools.length > 0, ...(functions === undefined ? {} : { functions }) };
+			const news = lens.tools.length === 0 ? [] : (newLines?.of(lens, covers) ?? []);
+			const rendering = {
+				tools: lens.tools.length > 0,
+				...(functions === undefined ? {} : { functions }),
+				...(news.length === 0
+					? {}
+					: {
+							news: {
+								files: news,
+								functions: functions === undefined ? [] : await newLines!.functions(lens, covers),
+							},
+						}),
+			};
 			const keyed = lensRequest({
 				run: (boundary, callers): Omit<LensRun, "request" | "escalation" | "shown" | "given"> => ({
 					key: `${lens.name}@${lens.version}@${level}`,
@@ -3649,6 +3689,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 					budget: settings.budget,
 					coverage,
 					prompt: new ChangePrompt(changeset, boundary).render(files, rendering),
+					...(news.length === 0 ? {} : { news }),
 					...(functions?.unavailable === undefined ? {} : { unread: functions.unavailable }),
 					...(probing === undefined ? {} : { probe: probing.run }),
 				}),
@@ -4098,6 +4139,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			},
 		));
 	const changedFiles = new Map(reviewFiles(revision.files).map((file) => [file.path, file]));
+	// A prober reads the plan alone and is offered no read_diff, so only the lens's own conversation reads diffs.
+	const diffReadsOf = async (outcome: LensResult[string] | undefined): Promise<DiffReads> => {
+		const conversation = outcome?.conversation;
+		const document =
+			conversation === undefined ? undefined : await harness.snapshot(LensDocument, conversation, context);
+		return DiffReads.of(structuredClone(document?.diffRead ?? []) as StoredDiffRead[]);
+	};
 	// What `run` was shown: each file its prompt carried whole, and each file `read_diff` delivered any row of to its
 	// conversations. `null` for a run an older Melian created, which kept no record of its prompt.
 	const deliveryOf = async (
@@ -4108,14 +4156,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		policies: FilePolicies | undefined,
 	): Promise<LensDelivery | null> => {
 		if (run.shown === undefined) return null;
-		const reads = DiffReads.of([]);
-		// A prober reads the plan alone and is offered no read_diff, so only the lens's own conversation reads diffs.
-		const conversation = outcome?.conversation;
-		if (conversation !== undefined)
-			for (const { path, rows, covered } of (await harness.snapshot(LensDocument, conversation, context))
-				?.diffRead ?? [])
-				for (const [first, last] of covered.length === 0 ? [[1, 0]] : covered) reads.add(path, rows, first, last);
+		const reads = await diffReadsOf(outcome);
 		const whole = new Set([...run.shown, ...reads.whole().map(({ path }) => path)]);
+		const news = new Set(reads.news().map(({ path }) => path));
+		const stepped = new Set(reads.stepped());
+		const since = new Map(run.news?.map((each) => [each.file.path, each.since]));
 		const shown = [...new Set([...run.shown, ...reads.shown()])];
 		return {
 			coverageVersion,
@@ -4123,8 +4168,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			shown: shown.map((key) => ({
 				...pairs.entries(key),
 				rows: diffRowsDigest(changedFiles.get(key)!),
-				whole: whole.has(key),
+				whole: whole.has(key) || news.has(key),
 				policy: policies?.digest(key, run)?.under(run.level) ?? null,
+				// One it read whole after all states no version it started from.
+				...(stepped.has(key) ? { since: since.get(key)! } : {}),
 			})),
 		};
 	};
@@ -5188,6 +5235,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		await request.records.add(round.map((record) => record.toJSON()));
 		unshared = made.unshared;
 	}
+	// Counted from what each run was shown, as its record states it, before a failure below ends the review.
+	const stepped = new Set<string>();
+	for (const { outcome } of settled) for (const path of (await diffReadsOf(outcome)).stepped()) stepped.add(path);
 	const exhausted = settled.flatMap(({ run, outcome }) =>
 		outcome?.status === "exhausted" ? [{ lens: run.name, ...outcome }] : [],
 	);
@@ -5202,6 +5252,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			verdict,
 			...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
 			unshared,
+			newLines: stepped.size,
 		});
 	}
 	const failed = settled.filter(({ outcome }) => outcome?.status !== "done").map(({ run }) => run.name);
@@ -5212,6 +5263,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			verdict,
 			...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
 			unshared,
+			newLines: stepped.size,
 		});
 	}
 	if (verificationCheck !== undefined && verificationCheck.status !== "ran")
@@ -5221,6 +5273,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			verdict,
 			...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
 			unshared,
+			newLines: stepped.size,
 		});
-	return { findings, verdict, ...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }), unshared };
+	return {
+		findings,
+		verdict,
+		...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
+		unshared,
+		newLines: stepped.size,
+	};
 }

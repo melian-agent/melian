@@ -2,6 +2,7 @@ import {
 	type Changeset,
 	checksOfTier,
 	configLookup,
+	type FileEntries,
 	Lens,
 	type LensSelection,
 	LevelBand,
@@ -41,6 +42,14 @@ export interface OwedRow {
 	readonly lens: string;
 	readonly version: string;
 	readonly owed: boolean;
+	/** The commits the lens has read the file at, with its entry there, from any of which the lines since are enough. */
+	readonly read?: readonly ReadVersion[];
+}
+
+// A version of a file a lens has read: a commit that held it, and its tree entry there.
+export interface ReadVersion {
+	readonly commit: string;
+	readonly head: NonNullable<FileEntries["head"]>;
 }
 
 // The names of the lenses `tier` runs under `config`.
