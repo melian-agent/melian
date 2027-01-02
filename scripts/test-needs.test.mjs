@@ -183,7 +183,9 @@ describe("each need's own check", () => {
 		expect(await present("needs-writable-checkout", place)).toBe(true);
 	});
 
-	it("finds socket files where one can be listened on, and leaves nothing behind", async () => {
+	it("finds socket files where one can be listened on, and leaves nothing behind", {
+		tags: ["needs-local-sockets"],
+	}, async () => {
 		vi.stubEnv("TMPDIR", place);
 		expect(await present("needs-local-sockets", place)).toBe(true);
 		expect(readdirSync(place)).toEqual([]);
@@ -195,7 +197,7 @@ describe("each need's own check", () => {
 		expect(readdirSync(deep)).toEqual([]);
 	});
 
-	it("finds npm on the PATH", async () => {
+	it("finds npm on the PATH", { tags: ["needs-host-programs"] }, async () => {
 		vi.stubEnv("PATH", `${place}:/usr/bin:/bin`);
 		writeFileSync(join(place, "npm"), "#!/bin/sh\n", { mode: 0o755 });
 		expect(await present("needs-host-programs", place)).toBe(true);
