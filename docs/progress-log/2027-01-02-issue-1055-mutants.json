@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "2a175f6df8e57bd8a1b56f2d2d85791fb098aec9",
-		"head": "568b828cd5ea543b3e4d7615ab4fb9a8d23ce0c1"
+		"head": "59f52c9c42476aea468ade9b8f8a930b1650d485"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/coverage-reader.ts",
@@ -4000,9 +4000,9 @@
 			"endLine": 761,
 			"endColumn": 58,
 			"mutatorName": "ArithmeticOperator",
-			"replacement": "64 * 1024 / 1024",
+			"replacement": "16 * 1024 / 1024",
 			"status": "generated",
-			"id": "3115cebbc0ab9b16964f3c785209b25a332f9a5d6f56e98d1cf21da9026cd30e",
+			"id": "9d1fb7c5b9a39f06cef628e29ddf20b2d123bfd8dda33e51ead9e70cb915c38d",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -4024,9 +4024,9 @@
 			"endLine": 761,
 			"endColumn": 51,
 			"mutatorName": "ArithmeticOperator",
-			"replacement": "64 / 1024",
+			"replacement": "16 / 1024",
 			"status": "generated",
-			"id": "6bea1028c920d936a7ef0ea175d310826bc6c87278e568979e360660c5fd594b",
+			"id": "8cd6515093db39468723104daa21382ab197d53d52ef0a1cc636c055f4b89fd6",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
