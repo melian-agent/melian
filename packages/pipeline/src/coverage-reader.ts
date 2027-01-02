@@ -758,7 +758,7 @@ export class PresentChange {
 		const { standing } = AnsweredReports.of(records, changeset.id, lookup.store, () => true);
 		// One diff per distinct head, in turn, so a changeset of many rounds starts no flood of git processes. The most
 		// heads a changeset on melian/state had on 2026-12-20 was 17, so 60 seconds for all of them is ample.
-		const { deadlineMs = 60_000, maxBytes = 64 * 1024 * 1024, clock = () => performance.now() } = lookup;
+		const { deadlineMs = 60_000, maxBytes = 16 * 1024 * 1024, clock = () => performance.now() } = lookup;
 		const started = clock();
 		const left = () => deadlineMs - (clock() - started);
 		const follow = async (from: string, to: string) => {

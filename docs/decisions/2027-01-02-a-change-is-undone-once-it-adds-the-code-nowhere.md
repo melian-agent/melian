@@ -28,7 +28,7 @@ A change is undone only when none of the files it touches holds the code that th
 - The finding's lines hold no letter or digit, such as a closing bracket.
 - Its text was cut at 2 KB, so some of its lines are not stored.
 - A file the change touches is a submodule, or is no text that can be searched, such as an image or a file in UTF-16. One that is as it was when the finding was made does not count.
-- Git could not read the files in time, or they come to more than 64 MiB.
+- Git could not read the files in time, or they come to more than 16 MiB, which takes about two seconds to compare.
 
 **The rule says that the code is there, and never where.** A change can plant the same line in a file of its choice. So when git sees no move and the code is still there, Melian does what it does where git cannot say where a file went:
 
