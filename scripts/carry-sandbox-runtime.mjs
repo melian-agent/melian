@@ -2,18 +2,9 @@
 // sandbox-runtime asks for. Melian's pipeline package therefore carries sandbox-runtime and what it needs, with the zod
 // this repository locks. docs/decisions/2027-01-01-the-published-package-carries-sandbox-runtime.md says why.
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-	copyFileSync,
-	cpSync,
-	mkdirSync,
-	mkdtempSync,
-	readdirSync,
-	readFileSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { copyFileSync, cpSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { satisfies } from "semver";
 
 const runtime = "@anthropic-ai/sandbox-runtime";
@@ -22,11 +13,15 @@ const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 // What the lockfile under `root` gives sandbox-runtime, in `directory`, where npm checks each package's hash as it
 // installs it. The checkout's own node_modules is never read, since a file there can have changed since its install.
 function install(root, directory) {
-	const workspaces = readdirSync(join(root, "packages")).map((name) => join("packages", name, "package.json"));
-	for (const path of ["package.json", "package-lock.json", ".npmrc", ...workspaces])
+	for (const path of [
+		"package.json",
+		"package-lock.json",
+		".npmrc",
+		...globSync("packages/*/package.json", { cwd: root }),
+	])
 		cpSync(join(root, path), join(directory, path));
 	const npm = (...args) => execFileSync("npm", args, { cwd: directory, encoding: "utf8" });
-	npm("ci", "--ignore-scripts", "--omit=dev", "--no-audit", "--workspace=packages/pipeline");
+	npm("ci", "--ignore-scripts", "--omit=dev", "--no-audit", "--no-bin-links", "--workspace=packages/pipeline");
 	return JSON.parse(npm("query", `[name="${runtime}"], [name="${runtime}"] *`));
 }
 
@@ -43,10 +38,7 @@ export function carrySandboxRuntime({ root, tarball }) {
 		const packages = install(root, join(scratch, "install"));
 		const stage = unpack(tarball, "stage");
 		for (const { location } of packages)
-			cpSync(join(scratch, "install", location), join(stage, location), {
-				recursive: true,
-				filter: (path) => basename(path) !== ".bin",
-			});
+			cpSync(join(scratch, "install", location), join(stage, location), { recursive: true });
 
 		const { version } = packages.find(({ name }) => name === "zod");
 		const path = join(stage, "node_modules", runtime, "package.json");

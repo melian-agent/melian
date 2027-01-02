@@ -64,7 +64,7 @@ const lock = (manifest, files = {}) => {
 };
 
 // A root whose lockfile gives sandbox-runtime a zod that its own range refuses, as our override does.
-const create = ({ zod = "4.6.7", range = "^3.25.0", files = {} } = {}) => {
+const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {} } = {}) => {
 	const dependencies = { "@anthropic-ai/sandbox-runtime": "0.0.81", commander: "15.0.0" };
 	const pipeline = { name: "@melian-agent/pipeline", version: "1.2.3", dependencies };
 	const project = { name: "root", version: "1.0.0", workspaces: ["packages/*"] };
@@ -92,7 +92,7 @@ const create = ({ zod = "4.6.7", range = "^3.25.0", files = {} } = {}) => {
 			[runtime]: lock(carried, { "vendor/apply-seccomp": 0o755, "dist/cli.js": 0o644, ...files }),
 			[`${runtime}/node_modules/commander`]: lock(commander, { "com.js": 0o644 }),
 			"node_modules/commander": lock({ name: "commander", version: "15.0.0", license: "MIT" }),
-			"node_modules/zod": lock({ name: "zod", version: zod, license: "MIT" }),
+			"node_modules/zod": lock({ name: "zod", version: zod, license: "MIT", ...extra }),
 		},
 	});
 };
@@ -176,6 +176,34 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 		value.packages["node_modules/zod"].integrity = `sha512-${createHash("sha512").update("other").digest("base64")}`;
 		put(path, value);
 		refuses("EINTEGRITY");
+	});
+
+	it("runs no script of a package it installs", () => {
+		const ran = join(directory, "ran");
+		create({ extra: { hasInstallScript: true, scripts: { install: `touch ${ran}` } } });
+		carry();
+		expect(existsSync(ran)).toBe(false);
+	});
+
+	it("installs under the repository's .npmrc", () => {
+		// npm hands its own settings to what it starts, so a gate run through it carries this one already.
+		vi.stubEnv("npm_config_engine_strict", undefined);
+		create({ extra: { engines: { node: "<1" } } });
+		put(join(root, ".npmrc"), "engine-strict=true\n");
+		refuses("EBADENGINE");
+	});
+
+	it("takes no notice of what is beside the packages", () => {
+		put(join(root, "packages/.DS_Store"), "");
+		mkdirSync(join(root, "packages/left"));
+		carry();
+		expect(json(join(unpacked(), "node_modules/zod/package.json")).version).toBe("4.6.7");
+	});
+
+	it("keeps a package's own .bin", () => {
+		create({ files: { "dist/.bin/x.js": 0o644 } });
+		carry();
+		expect(existsSync(join(unpacked(), runtime, "dist/.bin/x.js"))).toBe(true);
 	});
 
 	// npm leaves such a file out of every package it packs.
