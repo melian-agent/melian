@@ -1384,6 +1384,35 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		await expect(publish(again)).rejects.toMatchObject({ code: "notReviewed" });
 	});
 
+	it("publishes no verdict older than the store's answer to a finding it lacks, beside one said again", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "a.ts": thirty("a", { 5: "a six" }) });
+		const { machine, publish } = await publisher();
+		const round = await review({ on: machine, pull: true, reports: [report] });
+		const [found] = shown(round.verdict);
+		await dismiss(round, found!, { local: true });
+		const again = await review({ on: machine, pull: true, reports: [report] });
+		await again.relay();
+		await publish(again);
+		const lacks = "0123456789abcdef";
+
+		await pipeline.recordDismissals({
+			harness: machine.harness.harness,
+			revision: again.changeset.revision,
+			findings: [{ id: found! }, { id: lacks, answers: [lacks] }],
+			dismissal: {
+				by: "Ana <ana@melian.invalid>",
+				reason: "Handled.",
+				at: new Date().toISOString(),
+				kind: "false-positive",
+			},
+			repoRoot: repo,
+			write: async () => {},
+		});
+
+		await expect(publish(again)).rejects.toMatchObject({ code: "notReviewed" });
+	});
+
 	it("decides on the hunks of a file only an earlier round's report cites, which join two reports of one defect", async () => {
 		await (await review({ reports: [report], owedFrom: null })).relay();
 		push({ "b.ts": thirty("b", { 5: "b five", 20: "b twenty" }) });

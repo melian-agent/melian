@@ -403,7 +403,7 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 		// reader can say what a dismissal closes, so the verdict stands, out of date, until the review runs again.
 		if (settled) {
 			// What the store now says can differ though nothing changed here, as for a finding only it holds.
-			if (held.some(({ answers }) => answers !== undefined)) bump(findings, [revision]);
+			if (named.some(({ answers }) => answers !== undefined)) bump(findings, [revision]);
 			return { recorded, dismissed, verdict: Verdict.from(JSON.parse(JSON.stringify(stored))) };
 		}
 		// The review's own input with the findings version the dismissal moved to, so a later review that computes the same

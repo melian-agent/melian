@@ -1086,6 +1086,22 @@ describe("recording a dismissal", () => {
 			expect([also, live.map(({ id }) => id)]).toEqual([[], [member!.id]]);
 		});
 
+		it("keeps nothing of either here when their store refuses them", async () => {
+			const { harness, ids } = await two();
+			const root = (await harness.root(context)).id;
+			const held = async () => [
+				await harness.snapshot(FindingsDocument, root, context),
+				await harness.snapshot(ReviewIndex, root, context),
+			];
+			const before = JSON.stringify(await held());
+			const write = vi.fn(async () => Promise.reject(new Error("The disk is full.")));
+
+			await expect(dismissAll(harness, ids, { write })).rejects.toMatchObject({ code: "storeFailed" });
+
+			expect(write).toHaveBeenCalledOnce();
+			expect(JSON.stringify(await held())).toBe(before);
+		});
+
 		it("refuses every one of several a verifier refuted, and writes nothing", async () => {
 			const { harness, ids } = await two();
 			const root = await harness.root(context);
