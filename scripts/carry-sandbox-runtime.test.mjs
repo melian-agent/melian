@@ -1,4 +1,4 @@
-import { execFile, execFileSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import {
 	chmodSync,
 	existsSync,
@@ -14,6 +14,7 @@ import {
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -151,34 +152,34 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 		edit("node_modules/.package-lock.json", ({ packages }) => {
 			packages["node_modules/zod"].integrity = "sha512-other";
 		});
-		refuses("node_modules/zod is not what package-lock.json names; run npm ci");
+		refuses('"node_modules/zod" is not what package-lock.json names; run npm ci');
 	});
 
 	it.each(["version", "resolved"])("refuses a package whose recorded %s alone is not the lockfile's", (field) => {
 		edit("node_modules/.package-lock.json", ({ packages }) => {
 			packages["node_modules/zod"][field] = "4.6.6";
 		});
-		refuses("node_modules/zod is not what package-lock.json names; run npm ci");
+		refuses('"node_modules/zod" is not what package-lock.json names; run npm ci');
 	});
 
 	it("refuses a package that is gone from node_modules", () => {
 		rmSync(join(root, runtime, "node_modules"), { recursive: true });
-		refuses(`${runtime}/node_modules/commander is not what package-lock.json names; run npm ci`);
+		refuses(`"${runtime}/node_modules/commander" is not what package-lock.json names; run npm ci`);
 	});
 
 	it("refuses a package replaced by another version", () => {
 		edit("node_modules/zod/package.json", (manifest) => {
 			manifest.version = "4.6.6";
 		});
-		refuses("node_modules/zod is not what package-lock.json names; run npm ci");
+		refuses('"node_modules/zod" is not what package-lock.json names; run npm ci');
 	});
 
-	it("refuses a package the lockfile gives no integrity", () => {
+	it.each([undefined, null, ""])("refuses a package whose integrity in the lockfile is %j", (integrity) => {
 		for (const path of ["package-lock.json", "node_modules/.package-lock.json"])
 			edit(path, ({ packages }) => {
-				delete packages["node_modules/zod"].integrity;
+				packages["node_modules/zod"].integrity = integrity;
 			});
-		refuses("node_modules/zod is not what package-lock.json names; run npm ci");
+		refuses('"node_modules/zod" is not what package-lock.json names; run npm ci');
 	});
 
 	it("refuses a copy npm installed for one workspace alone", () => {
@@ -191,13 +192,22 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 		install({ at: "packages/one/" });
 		mkdirSync(join(root, "node_modules"), { recursive: true });
 		symlinkSync("../packages/one", join(root, "node_modules/one"));
-		refuses(`packages/one/${runtime} is not in the root's node_modules`);
+		refuses(`"packages/one/${runtime}" is not in the root's node_modules`);
 	});
 
 	// npm leaves such a file out of every package it packs.
 	it("refuses when npm leaves out a file of the copy", () => {
 		put(join(root, runtime, "dist/rules.orig"), "rules");
-		refuses(`the packed copy differs from what npm installed: ${runtime}/dist/rules.orig`);
+		refuses(`the packed copy differs from what npm installed: "${runtime}/dist/rules.orig"`);
+	});
+
+	it("escapes a file's name when it refuses it", () => {
+		const name = `a\u001b]0;x\u0007\u009b${String.fromCharCode(0x202e)}b`;
+		const shown = String.raw`a\u001b]0;x\u0007\u009b\u202eb`;
+		put(join(root, runtime, "dist", `${name}.orig`), "");
+		refuses(`the packed copy differs from what npm installed: "${runtime}/dist/${shown}.orig"`);
+		symlinkSync("package.json", join(root, runtime, name));
+		refuses(`"${join(root, runtime)}/${shown}" is neither a file nor a directory`);
 	});
 
 	// An npm that runs `change` in the package it is about to pack.
@@ -215,7 +225,7 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 		["another file of our own", "echo >> dist/index.js", "dist/index.js"],
 	])("refuses a packed copy with %s", (_, change, path) => {
 		npmThat(change);
-		refuses(`the packed copy differs from what npm installed: ${path}`);
+		refuses(`the packed copy differs from what npm installed: "${path}"`);
 	});
 
 	it("leaves out a package that lies beside the copy's own and that nothing in it needs", () => {
@@ -226,7 +236,7 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 
 	it("refuses a link in the copy", () => {
 		symlinkSync("package.json", join(root, runtime, "link"));
-		refuses(`${join(root, runtime, "link")} is neither a file nor a directory`);
+		refuses(`"${join(root, runtime, "link")}" is neither a file nor a directory`);
 	});
 
 	it("asks for the copy's removal once sandbox-runtime accepts the installed zod", () => {
@@ -263,6 +273,44 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 		rmSync(root, { recursive: true });
 		install({ zods: [] });
 		refuses("@anthropic-ai/sandbox-runtime needs one zod, and 0 are installed");
+	});
+});
+
+// The script run in a root of its own, with an npm whose build does nothing and whose workspaces are two ready tarballs.
+describe("pack.mjs", { timeout: 60_000 }, () => {
+	const pack = () => {
+		const npm = execFileSync("bash", ["-c", "command -v npm"], { encoding: "utf8" }).trim();
+		const other = join(directory, "other-0.0.0.tgz");
+		put(other, "other");
+		put(
+			join(directory, "bin/npm"),
+			`#!/bin/sh\n[ "$1" = run ] && exit 0\n[ "$2" = --workspaces ] && exec cp '${tarball}' '${other}' "$5"\nexec '${npm}' "$@"\n`,
+		);
+		chmodSync(join(directory, "bin/npm"), 0o755);
+		for (const name of ["pack.mjs", "carry-sandbox-runtime.mjs"])
+			put(join(root, "scripts", name), readFileSync(new URL(name, import.meta.url), "utf8"));
+		put(join(root, "tools.yaml"), "");
+		put(join(root, ".npmrc"), "");
+		put(join(root, "packages/pipeline/package.json"), { name: "@melian-agent/pipeline", version: "0.0.0" });
+		symlinkSync(fileURLToPath(new URL("../node_modules/semver", import.meta.url)), join(root, "node_modules/semver"));
+		const env = { ...process.env, PATH: `${join(directory, "bin")}:${process.env.PATH}`, INIT_CWD: directory };
+		return spawnSync(process.execPath, [join(root, "scripts/pack.mjs"), "release"], { env, encoding: "utf8" });
+	};
+
+	it("writes every tarball, the pipeline's with its copy", () => {
+		expect(pack()).toMatchObject({ status: 0, stderr: "" });
+		expect(readdirSync(destination).sort()).toEqual(["melian-agent-pipeline-0.0.0.tgz", "other-0.0.0.tgz"]);
+		expect(json(join(unpacked(), "package.json")).bundleDependencies).toEqual(["@anthropic-ai/sandbox-runtime"]);
+	});
+
+	it("writes no tarball when the copy is refused", () => {
+		edit("node_modules/zod/package.json", (manifest) => {
+			manifest.version = "4.6.6";
+		});
+		const { status, stderr } = pack();
+		expect(status).toBe(1);
+		expect(stderr).toContain("is not what package-lock.json names; run npm ci");
+		expect(readdirSync(destination)).toEqual([]);
 	});
 });
 

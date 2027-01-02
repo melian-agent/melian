@@ -22,6 +22,12 @@ import { satisfies } from "semver";
 
 const runtime = "@anthropic-ai/sandbox-runtime";
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+// A package's author names its files, so a refusal shows every character but printable ASCII as its code.
+const shown = (path) =>
+	JSON.stringify(path).replace(
+		/[^ -~]/g,
+		(character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+	);
 const digest = (content) => createHash("sha256").update(content).digest("hex");
 
 // Each file under `directory` by its path there, and what makes two alike: its bytes and whether it can be run.
@@ -37,7 +43,7 @@ function contents(directory, skip) {
 					relative(directory, path),
 					`${(statSync(path).mode & 0o111) !== 0} ${digest(readFileSync(path))}`,
 				);
-			else throw new Error(`${path} is neither a file nor a directory`);
+			else throw new Error(`${shown(path)} is neither a file nor a directory`);
 		}
 	};
 	walk(directory);
@@ -55,15 +61,16 @@ function installed(root) {
 	const locked = readJson(join(root, "package-lock.json")).packages;
 	const present = readJson(join(root, "node_modules/.package-lock.json")).packages;
 	return packages.map(({ location }) => {
-		if (!location.startsWith("node_modules/")) throw new Error(`${location} is not in the root's node_modules`);
+		if (!location.startsWith("node_modules/"))
+			throw new Error(`${shown(location)} is not in the root's node_modules`);
 		const path = join(root, location, "package.json");
 		const manifest = existsSync(path) ? readJson(path) : undefined;
 		if (
-			locked[location].integrity === undefined ||
+			!locked[location].integrity ||
 			!isDeepStrictEqual(present[location], locked[location]) ||
 			manifest?.version !== locked[location].version
 		)
-			throw new Error(`${location} is not what package-lock.json names; run npm ci`);
+			throw new Error(`${shown(location)} is not what package-lock.json names; run npm ci`);
 		return { location, name: manifest.name, version: manifest.version, license: manifest.license };
 	});
 }
@@ -128,7 +135,8 @@ export function carrySandboxRuntime({ root, tarball, destination }) {
 		const differs = [...new Set([...expected.keys(), ...shipped.keys()])].filter(
 			(path) => expected.get(path) !== shipped.get(path),
 		);
-		if (differs.length > 0) throw new Error(`the packed copy differs from what npm installed: ${differs.join(", ")}`);
+		if (differs.length > 0)
+			throw new Error(`the packed copy differs from what npm installed: ${differs.map(shown).join(", ")}`);
 		copyFileSync(result, join(destination, filename));
 	} finally {
 		rmSync(scratch, { recursive: true });
