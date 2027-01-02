@@ -1409,14 +1409,18 @@ export class Finding {
 
 	/**
 	 * The text of each part of the head the finding holds at fault: its own lines, then each location its evidence, or a
-	 * merged claim's, names as a cause. A long one is cut, as {@link Finding.reportedText} is.
+	 * merged claim's, names as a cause. `whole` says whether none was cut for storage, as {@link Finding.reportedText} is.
 	 */
-	blamedText(): string[] {
+	blamedText(): { readonly parts: readonly string[]; readonly whole: boolean } {
 		const { evidence = [], otherClaims = [] } = this.properties;
 		const causes = [...evidence, ...otherClaims.flatMap((claim) => claim.evidence ?? [])].filter(
 			({ role, revision }) => role === "cause" && revision === "head",
 		);
-		return [this.reportedText(), ...causes.map(({ snippet }) => uncut(snippet))];
+		const stored = [
+			this.locations[0]!.physicalLocation.region.snippet?.text ?? "",
+			...causes.map((each) => each.snippet),
+		];
+		return { parts: stored.map(uncut), whole: !stored.some(wasCut) };
 	}
 
 	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */

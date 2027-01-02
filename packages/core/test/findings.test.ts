@@ -91,9 +91,12 @@ describe("Finding.blamedText", () => {
 		const stored = finding.toJSON();
 		const merged = Finding.from({ ...stored, properties: { ...stored.properties, otherClaims: [bare, claim] } });
 		const kept = long.slice(0, cut.length - " [cut at 2 KiB]".length);
-		expect(finding.blamedText()).toEqual([evalInput.snippet, "limit = 0;", kept]);
-		expect(merged.blamedText()).toEqual([evalInput.snippet, "limit = 0;", kept, "merged();"]);
-		expect(Finding.create(minimalInput).blamedText()).toEqual([minimalInput.snippet ?? ""]);
+		expect(finding.blamedText()).toEqual({ parts: [evalInput.snippet, "limit = 0;", kept], whole: false });
+		expect(merged.blamedText()).toEqual({
+			parts: [evalInput.snippet, "limit = 0;", kept, "merged();"],
+			whole: false,
+		});
+		expect(Finding.create(minimalInput).blamedText()).toEqual({ parts: [minimalInput.snippet ?? ""], whole: true });
 	});
 });
 

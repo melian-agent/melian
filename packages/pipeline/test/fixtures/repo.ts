@@ -15,7 +15,7 @@ export function gitIn(root: string, ...args: string[]): string {
 	return execFileSync("git", args, { cwd: root, env: { ...process.env, ...isolatedGitEnv }, encoding: "utf8" }).trim();
 }
 
-export function writeFiles(root: string, files: Record<string, string>): void {
+export function writeFiles(root: string, files: Record<string, string | Buffer>): void {
 	for (const [path, content] of Object.entries(files)) {
 		mkdirSync(dirname(join(root, path)), { recursive: true });
 		writeFileSync(join(root, path), content);
@@ -50,7 +50,7 @@ export function removeRepository(root: string): void {
 }
 
 // Writes `files`, deleting `remove`, commits everything, and returns the commit.
-export function commit(root: string, files: Record<string, string>, remove: string[] = []): string {
+export function commit(root: string, files: Record<string, string | Buffer>, remove: string[] = []): string {
 	writeFiles(root, files);
 	for (const path of remove) gitIn(root, "rm", "--quiet", path);
 	gitIn(root, "add", "--all");
