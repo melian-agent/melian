@@ -20,7 +20,7 @@ If you have no model routes, doctor prints a `models` block. Copy it into `melia
 
 ## Check what runs
 
-By default, TypeScript checks use the root `tsconfig.json`. If you only have package projects, choose the project you want checked.
+TypeScript checks use the TypeScript your repository has installed, which must be 4.1 or later, or Melian's own where it has none. With an older one, the review reads **not reviewed**. By default, they use the root `tsconfig.json`. If you only have package projects, choose the project you want checked.
 
 ```yaml
 static:
