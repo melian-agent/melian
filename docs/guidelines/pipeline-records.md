@@ -211,7 +211,7 @@ A mutated class or function must stay in its module when another context uses it
 
 ## Token telemetry
 
-`TelemetryReader` derives a stage's optional `fallback` from the selected adjudication's plan, ordered requests and failed submissions, or the triage decision's refusals. Keep the first model, finished model, check, role and closed cause only. Use the [fallback decision](../decisions/2027-01-02-show-accepted-fallbacks.md) when changing the display. The run ledger and the records it reads stay unchanged.
+`TelemetryReader` derives a stage's optional `fallback` from the selected adjudication's plan, first request, failed submissions and final answer, or the triage decision's refusals. A background compaction can record usage after the answer. Keep the first model, finished model, check, role and closed cause only. Use the [fallback decision](../decisions/2027-01-02-show-accepted-fallbacks.md) when changing the display. The run ledger and the records it reads stay unchanged.
 
 [The decision](../decisions/2026-10-18-token-telemetry-incomplete-requests.md) contains the model-call audit and restates the stage timing contract. Read each selected conversation's UsageDoc once. Keep every model's provider-reported input, output, cache-read, cache-write, optional reasoning and one-hour cache tokens, totalTokens and cost. This includes failed attempts and Pi compaction. Sum totalTokens and cost.total directly; reasoning and one-hour cache tokens are subsets of other counters.
 
