@@ -59,6 +59,12 @@ export class DiffReads {
 		return this.#delivered(true);
 	}
 
+	// The files `read_diff` delivered as their new lines, all or some, and never as their whole diff.
+	stepped(): string[] {
+		const whole = new Set(this.whole().map(({ path }) => path));
+		return this.stored.filter(({ path, since }) => since === true && !whole.has(path)).map(({ path }) => path);
+	}
+
 	#delivered(since: boolean): { path: string }[] {
 		return this.stored
 			.filter((each) => (each.since ?? false) === since)

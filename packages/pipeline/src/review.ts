@@ -105,7 +105,7 @@ import {
 	readRecordedDecision,
 } from "./decisions.ts";
 import { DependencyReads } from "./dependency-reads.ts";
-import { DiffReads } from "./diff-reads.ts";
+import { DiffReads, type StoredDiffRead } from "./diff-reads.ts";
 import { DismissedFindings } from "./dismissed-code.ts";
 import { cutDiffNote, EnclosingFunctions } from "./enclosing-functions.ts";
 import { DismissError, ReviewError, type UnsharedCode } from "./errors.ts";
@@ -4139,6 +4139,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			},
 		));
 	const changedFiles = new Map(reviewFiles(revision.files).map((file) => [file.path, file]));
+	// A prober reads the plan alone and is offered no read_diff, so only the lens's own conversation reads diffs.
+	const diffReadsOf = async (outcome: LensResult[string] | undefined): Promise<DiffReads> => {
+		const conversation = outcome?.conversation;
+		const document =
+			conversation === undefined ? undefined : await harness.snapshot(LensDocument, conversation, context);
+		return DiffReads.of(structuredClone(document?.diffRead ?? []) as StoredDiffRead[]);
+	};
 	// What `run` was shown: each file its prompt carried whole, and each file `read_diff` delivered any row of to its
 	// conversations. `null` for a run an older Melian created, which kept no record of its prompt.
 	const deliveryOf = async (
@@ -4149,16 +4156,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		policies: FilePolicies | undefined,
 	): Promise<LensDelivery | null> => {
 		if (run.shown === undefined) return null;
-		const reads = DiffReads.of([]);
-		// A prober reads the plan alone and is offered no read_diff, so only the lens's own conversation reads diffs.
-		const conversation = outcome?.conversation;
-		if (conversation !== undefined)
-			for (const { path, rows, covered, since } of (await harness.snapshot(LensDocument, conversation, context))
-				?.diffRead ?? [])
-				for (const [first, last] of covered.length === 0 ? [[1, 0]] : covered)
-					reads.add(path, rows, first, last, since);
+		const reads = await diffReadsOf(outcome);
 		const whole = new Set([...run.shown, ...reads.whole().map(({ path }) => path)]);
 		const news = new Set(reads.news().map(({ path }) => path));
+		const stepped = new Set(reads.stepped());
 		const since = new Map(run.news?.map((each) => [each.file.path, each.since]));
 		const shown = [...new Set([...run.shown, ...reads.shown()])];
 		return {
@@ -4170,7 +4171,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				whole: whole.has(key) || news.has(key),
 				policy: policies?.digest(key, run)?.under(run.level) ?? null,
 				// One it read whole after all states no version it started from.
-				...(whole.has(key) || !news.has(key) ? {} : { since: since.get(key)! }),
+				...(stepped.has(key) ? { since: since.get(key)! } : {}),
 			})),
 		};
 	};
@@ -5234,6 +5235,9 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		await request.records.add(round.map((record) => record.toJSON()));
 		unshared = made.unshared;
 	}
+	// Counted from what each run was shown, as its record states it, before a failure below ends the review.
+	const stepped = new Set<string>();
+	for (const { outcome } of settled) for (const path of (await diffReadsOf(outcome)).stepped()) stepped.add(path);
 	const exhausted = settled.flatMap(({ run, outcome }) =>
 		outcome?.status === "exhausted" ? [{ lens: run.name, ...outcome }] : [],
 	);
@@ -5248,6 +5252,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			verdict,
 			...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
 			unshared,
+			newLines: stepped.size,
 		});
 	}
 	const failed = settled.filter(({ outcome }) => outcome?.status !== "done").map(({ run }) => run.name);
@@ -5258,6 +5263,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			verdict,
 			...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
 			unshared,
+			newLines: stepped.size,
 		});
 	}
 	if (verificationCheck !== undefined && verificationCheck.status !== "ran")
@@ -5267,13 +5273,13 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			verdict,
 			...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
 			unshared,
+			newLines: stepped.size,
 		});
-	const newLinesOf = new Set(runsOf(lenses).flatMap(({ news = [] }) => news.map(({ file }) => file.path))).size;
 	return {
 		findings,
 		verdict,
 		...(decisionIndexWarning === undefined ? {} : { decisionIndexWarning }),
 		unshared,
-		newLines: newLinesOf,
+		newLines: stepped.size,
 	};
 }

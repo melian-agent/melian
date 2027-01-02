@@ -99,6 +99,8 @@ export class ReviewError extends Error {
 	readonly decisionIndexWarning?: string;
 	/** Each dismissal the review's record export left out, for a review that failed after it exported its round. */
 	readonly unshared: readonly { readonly finding: string; readonly code: UnsharedCode }[];
+	/** How many files a lens that had read them before was shown only the new lines of, as on a review that finished. */
+	readonly newLines: number;
 
 	constructor(
 		code: ReviewErrorCode,
@@ -110,6 +112,7 @@ export class ReviewError extends Error {
 			verdict?: Verdict;
 			decisionIndexWarning?: string;
 			unshared?: readonly { readonly finding: string; readonly code: UnsharedCode }[];
+			newLines?: number;
 			cause?: unknown;
 		},
 	) {
@@ -122,6 +125,7 @@ export class ReviewError extends Error {
 		if (options.verdict !== undefined) this.verdict = options.verdict;
 		if (options.decisionIndexWarning !== undefined) this.decisionIndexWarning = options.decisionIndexWarning;
 		this.unshared = options.unshared ?? [];
+		this.newLines = options.newLines ?? 0;
 	}
 }
 

@@ -146,7 +146,10 @@ export type Stage = {
 	diffRead?: { path: string }[];
 	/** For a lens, how many times it called `read_diff`. */
 	diffReads?: number;
-	/** For a lens, the head lines of each changed file that `read_file` delivered to it, as first and last line of each run. */
+	/**
+	 * For a lens, the head lines of each changed file that `read_file` delivered to it, and those new since it last read
+	 * the file once `read_diff` returned them all, as first and last line of each run.
+	 */
 	read?: { path: string; ranges: [number, number][] }[];
 	/**
 	 * For a prober, the probes it ran, their summed time, and each probe's time limit; the attacks in the plan it was
@@ -513,14 +516,20 @@ export class StageTelemetry {
 	}
 }
 
-// The head lines `read_file` delivered whole for each changed file, as runs of consecutive lines; a search confers none.
-function delivered(records: readonly EntryRecord[], lens: LensPolicy): NonNullable<Stage["read"]> {
+// The head lines `read_file` delivered whole for each changed file, and those of a file's new lines once `read_diff` returned
+// them all, as runs of consecutive lines; a search confers none.
+function delivered(records: readonly EntryRecord[], lens: LensPolicy, reads: DiffReads): NonNullable<Stage["read"]> {
 	const { revision } = lens;
 	const paths = revision.files.map((file) => file.path);
 	const lines = new Map<string, Set<number>>();
 	for (const read of ReviewTranscript.from(records, lens.name, paths, revision.nonce).reads())
 		if (read.kind === "read" && read.revision === "head" && read.cut === undefined)
 			for (const line of read.lines) lines.set(read.path, (lines.get(read.path) ?? new Set()).add(line));
+	const news = new Set(reads.news().map(({ path }) => path));
+	for (const { path, hunks } of (lens.news ?? []).filter((file) => news.has(file.path)))
+		for (const { newStart, newLines } of hunks)
+			for (let line = newStart; line < newStart + newLines; line++)
+				lines.set(path, (lines.get(path) ?? new Set()).add(line));
 	return [...lines].map(([path, numbers]) => {
 		const ranges: [number, number][] = [];
 		for (const line of [...numbers].sort((a, b) => a - b)) {
@@ -948,10 +957,11 @@ export class TelemetryReader {
 			if (entries.next === undefined) break;
 			entries = await this.storage.scanEntries({ conversationId: id }, 200, entries.next, context);
 		}
+		const reads = DiffReads.of(policy?.diffRead ?? []);
 		// A stored policy that names no revision gives no paths or nonce to read against.
 		const read =
-			name !== "melian.lens" || policy?.lens?.revision === undefined ? [] : delivered(records, policy.lens);
-		const diffRead = DiffReads.of(policy?.diffRead ?? []).whole();
+			name !== "melian.lens" || policy?.lens?.revision === undefined ? [] : delivered(records, policy.lens, reads);
+		const diffRead = reads.whole();
 		return {
 			id: `conversation:${id}`,
 			name,

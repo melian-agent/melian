@@ -27,6 +27,7 @@ import {
 	ReviewHarness,
 	reviewChangeset,
 	type TaskId,
+	TelemetryReader,
 } from "@melian-agent/pipeline";
 import {
 	createFakeModels,
@@ -38,6 +39,8 @@ import {
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdjudicationTaskInput } from "../src/adjudication.ts";
+import type { ReviewError } from "../src/errors.ts";
+import type { Storage } from "../src/harness.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
@@ -56,6 +59,7 @@ let repo: string;
 let fake: FakeModels;
 let reviewHarness: ReviewHarness | undefined;
 let harness: Harness;
+let storage: Storage;
 let records: MemoryRecordStore;
 
 beforeEach(() => {
@@ -96,7 +100,8 @@ async function review(
 		...(lens.level === undefined ? {} : { lenses: { correctness: { level: { floor: lens.level } } } }),
 	};
 	if (!again) {
-		reviewHarness = await ReviewHarness.open(createMemoryStorage(), fake.review, { retry: false });
+		storage = createMemoryStorage();
+		reviewHarness = await ReviewHarness.open(storage, fake.review, { retry: false });
 		harness = reviewHarness.harness;
 		await harness.root(context, { agent: { model: fake.ref("orchestrator") } });
 	}
@@ -361,6 +366,46 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 			expect(v).toBe(5);
 			expect(delivery!.shown).toMatchObject([{ path: "src/a.ts", whole: true, since: rows[0]!.read![0]!.head }]);
 			expect((await owing()).rows.map(({ owed }) => owed)).toEqual([false, false]);
+			// A miss on such a line was seen and not reported, never one the lens was not shown.
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const { stages } = await TelemetryReader.open(storage).read(Revision.key(changeset.revision));
+			const [stage] = stages.filter(({ name }) => name === "melian.lens");
+			expect(stage!.read).toEqual([{ path: "src/a.ts", ranges: [[20, 20]] }]);
+			expect(stage).not.toHaveProperty("diffRead");
+		});
+
+		it("says what was read of new lines read in part, and leaves the file owed", async () => {
+			commit({ "src/a.ts": long(), "src/b.ts": long() });
+			await review(() => undefined, [read(["src/a.ts", "src/b.ts"]), done]);
+			const edits = { 10: "export const a10 = 3;", 20: "export const a20 = 3;" };
+			const head = commit({ "src/a.ts": long(edits) });
+			const { rows } = await owing();
+			const { result } = await review(
+				() => [...rows],
+				[read(["src/a.ts"], { startLine: 3 }), done, done],
+				"f".repeat(64),
+				true,
+			);
+			const { delivery } = await shownAt(head);
+			expect(delivery!.shown).toMatchObject([{ path: "src/a.ts", whole: false, since: rows[0]!.read![0]!.head }]);
+			expect(result.newLines).toBe(1);
+			const [owed] = (await owing()).rows;
+			expect([owed!.owed, owed!.reasons]).toEqual([true, ["fileChanged", "partial"]]);
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const { stages } = await TelemetryReader.open(storage).read(Revision.key(changeset.revision));
+			expect(stages.find(({ name }) => name === "melian.lens")).not.toHaveProperty("read");
+		});
+
+		it("counts the files shown so when the lens then fails", async () => {
+			commit({ "src/a.ts": long() });
+			await review(() => undefined, [read(["src/a.ts", "src/b.ts"]), done]);
+			commit({ "src/a.ts": long({ 20: "export const a20 = 3;" }) });
+			const { rows } = await owing();
+			const broken = fauxAssistantMessage("", { stopReason: "error", errorMessage: "the request was malformed" });
+			const error = await review(() => [...rows], [read(["src/a.ts"]), broken], "f".repeat(64), true).catch(
+				(thrown: ReviewError) => thrown,
+			);
+			expect(error).toMatchObject({ code: "lensFailed", newLines: 1 });
 		});
 
 		// Two files, each read at the commit before the last, whatever the store holds.
@@ -377,7 +422,7 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 					owed: true,
 					read: [{ commit: before, head: { mode: "100644", oid: gitIn(repo, "rev-parse", `${before}:${key}`) } }],
 				}));
-			return review(rows, [done, done], undefined, false, undefined, lens);
+			return review(rows, [read(["src/a.ts", "src/b.ts"]), done], undefined, false, undefined, lens);
 		}
 
 		it("quotes the functions around the new lines alone, at a level that reads functions, and counts each file", async () => {
@@ -404,7 +449,7 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 			await review(() => undefined, [read(["src/a.ts", "src/b.ts"]), done]);
 			const head = commit({ "src/a.ts": long({ 20: "export const a20 = 3;" }) });
 			const { rows } = await owing();
-			const { requests } = await review(
+			const { requests, result } = await review(
 				() => [...rows],
 				[read(["src/a.ts"]), read(["src/a.ts"], { whole: true }), done],
 				"f".repeat(64),
@@ -415,6 +460,7 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 			expect(v).toBe(4);
 			expect(delivery!.shown[0]).toMatchObject({ path: "src/a.ts", whole: true });
 			expect(delivery!.shown[0]).not.toHaveProperty("since");
+			expect(result.newLines).toBe(0);
 		});
 
 		it("leaves the file owed when the lens read none of its new lines", async () => {

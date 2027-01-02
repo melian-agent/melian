@@ -77,7 +77,9 @@ vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 			if (started.decide === false) throw new Error("the review started");
 			// A review that decided and then failed, as one whose export or verifier failed after its verdict does.
 			const { verdict } = await actual.reviewChangeset(options);
-			throw new actual.ReviewError("verifierFailed", "the review failed after its verdict", { lenses: [], verdict });
+			throw new actual.ReviewError("verifierFailed", "the review failed after its verdict", {
+				...{ lenses: [], verdict, newLines: started.newLines },
+			});
 		},
 	};
 });
@@ -244,16 +246,17 @@ describe("melian review --owed-from", { timeout: 60_000 }, () => {
 	});
 
 	it.each([
-		[0, undefined],
-		[1, "1 file was"],
-		[2, "2 files were"],
-	])(
-		"says when a reviewer was shown only new lines in %i files, and how to have them read whole",
-		async (count, files) => {
+		[0, "newLines", undefined],
+		[1, "newLines", "1 file was"],
+		[2, "newLines", "2 files were"],
+		[1, "throwing", "1 file was"],
+	] as const)(
+		"says when a reviewer was shown only new lines in %i files, and how to have them read whole: %s",
+		async (count, decide, files) => {
 			const owed = join(repo, "owed");
 			await stage(owed, []);
 			gitIn(repo, "checkout", "--quiet", "--detach", "main");
-			started.decide = "newLines";
+			started.decide = decide;
 			started.newLines = count;
 			await main(["review", "main...feature", "--owed-from", `dir:${owed}`, "--json"], io);
 			const said = `melian: ${files} read before, so a reviewer that had read one was shown only what changed since; to have every file read whole again, review without --owed-from\n`;

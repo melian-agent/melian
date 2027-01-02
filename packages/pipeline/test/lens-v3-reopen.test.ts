@@ -47,3 +47,7 @@ it("reads a lens document main wrote at version 3 as one that read whole diffs",
 	expect(reads.whole()).toEqual([{ path: "src/a.ts" }]);
 	expect(reads.news()).toEqual([]);
 });
+
+it("writes its own at version 4, which an older Melian refuses rather than read new lines as a whole diff", () => {
+	expect(LensDocument.definition.version).toBe(4);
+});

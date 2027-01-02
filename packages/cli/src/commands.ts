@@ -582,6 +582,7 @@ export async function review(
 			verdict = error.verdict;
 			decisionIndexWarning = error.decisionIndexWarning;
 			unshared = error.unshared;
+			newLines = error.newLines;
 		}
 		await owedRead.clear();
 		if (options.probeGaps !== undefined) await writeFile(options.probeGaps, `${JSON.stringify(gaps)}\n`, "utf8");
