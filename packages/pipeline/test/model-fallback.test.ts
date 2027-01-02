@@ -1,4 +1,4 @@
-import type { PlannedTier, StoredPlan } from "@melian-agent/core";
+import { modelLines, type PlannedTier, type StoredPlan } from "@melian-agent/core";
 import { expect, it } from "vitest";
 import { fallback } from "../src/model-fallback.ts";
 import type { Stage } from "../src/telemetry.ts";
@@ -84,7 +84,10 @@ it("uses triage's first refusal and drops provider text and reasoning settings",
 				calibrated: false,
 				answers: [],
 				model: `${finished} thinking=high`,
-				refused: [{ model: `${wanted} thinking=low`, reason: "usage limit reached, secret" }],
+				refused: [
+					{ model: `${wanted} thinking=low`, reason: "usage limit reached, secret" },
+					{ model: "other/second", reason: "401 unauthorized" },
+				],
 			},
 		}),
 	).toEqual({ check: "triage", role: "triage", wanted, finished, cause: "limit reached" });
@@ -100,4 +103,50 @@ it("does not infer an independent role's skipped model from the planner", () => 
 		finished,
 		cause: "temporary",
 	});
+});
+
+it("uses the first routed triage tier even when another tier lists the same model", () => {
+	const run = { ...stage(finished), name: "melian.triage" };
+	const routes: StoredPlan = {
+		...plan,
+		tiers: [
+			{ ...route, tier: "heavy", wanted: "other/model" },
+			route,
+			{ ...route, tier: "light", status: "uncredentialed", wanted: "other/light" },
+		],
+	};
+	expect(fallback(run, routes)).toEqual({ check: "triage", role: "triage", wanted, finished, cause: "no login" });
+});
+
+it("takes a folder's own lens route ahead of the tier and root lens of the same name", () => {
+	const run = { ...stage(finished), coverage: { scope: "src", paths: ["src/a.ts"], nearer: [] } };
+	const routes: StoredPlan = {
+		tiers: [{ ...route, wanted: "other/tier" }],
+		lenses: [
+			...plan.lenses,
+			{ name: "tests", scope: "src", levels: [{ level: "quick", route: true, tier: "medium" }] },
+		],
+		lensRoutes: [
+			{ ...route, lens: "tests", scope: "", wanted: "other/root" },
+			{ ...route, lens: "another", scope: "src", wanted: "other/lens" },
+			{ ...route, lens: "tests", scope: "src" },
+		],
+	};
+	expect(fallback(run, routes)).toEqual({ check: "lens.tests", role: "lens", wanted, finished, cause: "no login" });
+});
+
+it("keeps a successful retry on one model and a walkthrough out of the list", () => {
+	for (const name of ["melian.verification.candidate", "melian.lens"])
+		expect(fallback({ ...stage(wanted, wanted), name }, plan, { failure: "503 overloaded_error" })).toBeUndefined();
+	expect(
+		fallback({ ...stage(wanted, finished), name: "melian.walkthrough" }, plan, { failure: "503 overloaded_error" }),
+	).toBeUndefined();
+});
+
+it("escapes control characters in every label on the terminal", () => {
+	expect(
+		modelLines([
+			{ check: "lens.tests\n", role: "lens", wanted: "one/\u001b", finished: "two/\u202e", cause: "unknown" },
+		]),
+	).toEqual(["Fallback for tests\\u000a. one/\\u001b (unknown), finished on two/\\u202e."]);
 });

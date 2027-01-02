@@ -45,6 +45,7 @@ import {
 	reviewChangeset,
 	type SubmissionId,
 	type TaskId,
+	TelemetryReader,
 	upsertFinding,
 } from "@melian-agent/pipeline";
 import {
@@ -83,6 +84,7 @@ let repo: string;
 let fake: FakeModels;
 let reviewHarness: ReviewHarness | undefined;
 let harness: Harness;
+let storage: ReturnType<typeof createMemoryStorage>;
 let lenses: Lens[];
 let config: MelianConfig;
 
@@ -112,7 +114,8 @@ afterEach(async () => {
 // Opens a review harness holding `decider`'s decision extension, or none.
 async function open(decider?: Decider): Promise<void> {
 	await reviewHarness?.close(context);
-	reviewHarness = await ReviewHarness.open(createMemoryStorage(), fake.review, {
+	storage = createMemoryStorage();
+	reviewHarness = await ReviewHarness.open(storage, fake.review, {
 		retry: false,
 		...(decider === undefined ? {} : { decider }),
 	});
@@ -2610,6 +2613,10 @@ describe("the LLM fallback", () => {
 		])("moves to the next model on %s, and records which refused and which answered", async (_, message) => {
 			const { decider, reviewed, reached, stored } = await triageOn([() => failed(message), () => answer]);
 
+			const telemetry = await TelemetryReader.open(storage).read(revision());
+			expect(telemetry.modelLines()).toEqual([
+				`Fallback for triage. ${light()} (${message === limit ? "limit reached" : "content refused"}), finished on ${medium()}.`,
+			]);
 			expect(reached).toEqual(["light", "medium"]);
 			expect(lensRecord(reviewed)).toMatchObject({ status: "ran", level: "deep" });
 			expect(stored!.failure).toBeUndefined();
