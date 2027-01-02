@@ -144,14 +144,16 @@ export function isProviderLimit(message: string): boolean {
  * content filter refusing the request, or a model Codex no longer serves.
  */
 export function isFailoverError(message: string): boolean {
+	return failoverCause(message) !== undefined;
+}
+
+export function failoverCause(message: string) {
+	if (withdrawnModel.test(message)) return "withdrawn" as const;
+	if (isContentRefusal(message)) return "content refused" as const;
+	if (isProviderLimit(message)) return "limit reached" as const;
+	if (authenticationFailure.test(message)) return "login refused" as const;
 	const failed = { role: "assistant", stopReason: "error", errorMessage: message } as AssistantMessage;
-	return (
-		authenticationFailure.test(message) ||
-		isProviderLimit(message) ||
-		isContentRefusal(message) ||
-		withdrawnModel.test(message) ||
-		isRetryableAssistantError(failed)
-	);
+	return isRetryableAssistantError(failed) ? "temporary" as const : undefined;
 }
 
 /**
