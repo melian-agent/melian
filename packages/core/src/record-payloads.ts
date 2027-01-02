@@ -7,6 +7,7 @@ import { type CheckErrorCode, FindingError } from "./errors.ts";
 import { dismissalKindSchema, Finding, findingIdPattern, type StoredFinding } from "./findings.ts";
 import { lensVersionDigits, type ScrutinyLevel, scrutinyLevels } from "./lens.ts";
 import { canonicalJson, hashPattern, type PayloadChecks, type RecordJson, type SharedRecord } from "./record.ts";
+import { tokenShapes } from "./token-shapes.ts";
 import { verificationSchema } from "./verification.ts";
 
 /** What an exported record says in place of text a tool, a provider or the head's code may have written. */
@@ -333,13 +334,29 @@ export const deliverySchema = Type.Object(
 	},
 	strict,
 );
+/** The most bytes of canonical JSON a lens record keeps of the probes that proved one sighting. */
+export const keptProbesBytes = 16 * 1024;
+/**
+ * A probe that proved a sighting: the attack it was written for, its script, the files beside it, and the code it exited
+ * with. What it printed stays out, since the head's own code wrote that.
+ */
+export const keptProbeSchema = Type.Object(
+	{
+		attack: Type.Object({ target: text, reason: text, passing: text, failing: text }, strict),
+		script: Type.String(),
+		files: Type.Array(Type.Object({ path: text, text: Type.String() }, strict)),
+		exit: Type.Integer({ minimum: 1, maximum: 255 }),
+	},
+	strict,
+);
 /**
  * A lens record's payload: the lens, its version and level, whether the run probed, its outcome, each finding it
  * reported with the tree entries of every file that finding cites, what the run was shown, `null` where Melian could
  * not name it, and the check record the review decided for the run that stands for the lens, `null` in a
  * record exported as the lens ended, before the review decided. Since version 2 its check names the attacks its prober's
  * own budget stopped it reaching, `null` when there were none, since version 3 its lineage names `answeredAt`, and
- * since version 4 each sighting states its cited entries and its delivery states what the run was shown.
+ * since version 4 each sighting states its cited entries and its delivery states what the run was shown. A sighting its
+ * prober proved also holds every probe that did, unless {@link keepsProbes} refuses them.
  */
 export const lensPayloadSchema = Type.Object(
 	{
@@ -349,7 +366,16 @@ export const lensPayloadSchema = Type.Object(
 		level,
 		probe: Type.Boolean(),
 		outcome: lensOutcomeSchema,
-		sightings: Type.Array(Type.Object({ finding: Type.Unknown(), cited: Type.Array(fileEntriesSchema) }, strict)),
+		sightings: Type.Array(
+			Type.Object(
+				{
+					finding: Type.Unknown(),
+					cited: Type.Array(fileEntriesSchema),
+					probes: Type.Optional(Type.Array(keptProbeSchema, { minItems: 1 })),
+				},
+				strict,
+			),
+		),
 		delivery: nullable(deliverySchema),
 		check: nullable(lensCheckSchema),
 	},
@@ -403,6 +429,9 @@ export const verificationPayloadSchema = Type.Object(
 	strict,
 );
 
+// What the probes that proved an earlier report did when a review ran them again: every one passed; one did not, or the
+// change or the review's limit kept it from running; none may run on that host; or the record keeps none.
+const proofResult = literals(["passed", "failed", "unrun", "none"]);
 // A verification record's payload at version 6: each claim also names, in `from`, the lens record and finding hash of
 // every text its verifier was shown, none for a finding no lens record holds, and in `probed`, the lens records whose
 // probe evidence its verifier was shown. Its `doubts` name the verification records whose doubts about the texts in `from`
@@ -419,6 +448,9 @@ export const verificationPayloadV6Schema = Type.Object(
 					from: Type.Array(Type.Object({ record: recordId, finding: hash }, strict)),
 					probed: Type.Array(recordId),
 					doubts: Type.Optional(Type.Array(recordId)),
+					proofs: Type.Optional(
+						Type.Array(Type.Object({ record: recordId, finding: hash, probes: proofResult }, strict)),
+					),
 				},
 				strict,
 			),
@@ -685,9 +717,20 @@ export const legacyAccountPayloadSchema = Type.Object({ v, ...accountFields }, s
 export type CheckPayload = Static<typeof checkPayloadSchema>;
 /** A lens record's payload at version 4, whose sightings state their cited entries. */
 export type LensPayload = Static<typeof lensPayloadSchema>;
+export type KeptProbe = Static<typeof keptProbeSchema>;
+export type ProofResult = Static<typeof proofResult>;
 export type LegacyLensPayload = Static<typeof legacyLensPayloadSchema>;
 /** A lens record's payload as version 3 wrote it, its sightings bare findings. */
 export type LensPayloadV3 = Static<typeof lensPayloadV3Schema>;
+
+/**
+ * Whether a lens record keeps `probes`: together they are within {@link keptProbesBytes}, and none holds text shaped like
+ * a token, since a team's records can be public.
+ */
+export function keepsProbes(probes: readonly KeptProbe[]): boolean {
+	const text = canonicalJson(probes);
+	return Buffer.byteLength(text) <= keptProbesBytes && !Object.values(tokenShapes).some((shape) => shape.test(text));
+}
 
 /** The findings a lens record's payload of any version holds, without the entries a version 4 sighting states. */
 export function lensFindings(payload: LensPayload | LensPayloadV3 | LegacyLensPayload): unknown[] {
@@ -718,10 +761,11 @@ export function recordsNamed(record: SharedRecord): string[] {
 	if (record.kind === "account") return [...(record.payload as AccountPayload).records];
 	if (record.kind !== "verification") return [];
 	const claims = (record.payload as unknown as { claims: readonly Partial<VerificationClaimV6>[] }).claims;
-	return claims.flatMap(({ from = [], probed = [], doubts = [] }) => [
+	return claims.flatMap(({ from = [], probed = [], doubts = [], proofs = [] }) => [
 		...from.map((report) => report.record),
 		...probed,
 		...doubts,
+		...proofs.map(({ record }) => record),
 	]);
 }
 export type VerificationPayload = Static<typeof verificationPayloadSchema>;
@@ -798,16 +842,15 @@ function sightingsOf(
 	check: string,
 	versions: readonly (string | undefined)[] | undefined,
 	field = "",
-	list = "/sightings",
 ): string | undefined {
 	for (const [index, value] of values.entries()) {
-		const parsed = finding(value, `${list}/${index}${field}`);
+		const parsed = finding(value, `/sightings/${index}${field}`);
 		if (typeof parsed === "string") return parsed;
 		const { source } = parsed.properties;
 		const { version } = source;
 		const written = versions?.includes(version) ?? (version === undefined || checkVersion(check, version));
 		if (source.check !== check || !written)
-			return `holds a sighting at ${list}/${index} from another producer than the record's`;
+			return `holds a sighting at /sightings/${index} from another producer than the record's`;
 	}
 	return undefined;
 }
@@ -942,6 +985,14 @@ export const reviewPayloads: PayloadChecks = {
 		const uncited = cited.findIndex(({ finding, cited }) => !names(cited, Finding.parse(finding).cited()));
 		if (uncited !== -1)
 			return `states the entries of other files at /sightings/${uncited}/cited than those its sighting cites`;
+		const unproved = cited.findIndex(
+			({ finding, probes }) =>
+				probes !== undefined && (!probe || Finding.parse(finding).properties.source.version !== run),
+		);
+		if (unproved !== -1) return `holds probes at /sightings/${unproved}/probes that its producer did not run`;
+		const unkept = cited.findIndex(({ probes }) => probes !== undefined && !keepsProbes(probes));
+		if (unkept !== -1)
+			return `holds probes at /sightings/${unkept}/probes of more than ${keptProbesBytes} bytes, or with text shaped like a token`;
 		const { delivery } = payload as LensPayload;
 		if (delivery !== null && !ordered(delivery.shown, (a, b) => byText(a.path, b.path)))
 			return "lists the files it was shown at /delivery/shown out of path order, or one twice";
@@ -975,12 +1026,16 @@ export const reviewPayloads: PayloadChecks = {
 		);
 		if (unordered !== -1) return `lists the members at /outcomes/${unordered}/members out of order, or one twice`;
 		for (const [index, claim] of (claims as readonly Partial<VerificationClaimV6>[]).entries()) {
-			const { from, probed, doubts } = claim;
+			const { from, probed, doubts, proofs = [] } = claim;
 			if (from === undefined || probed === undefined) continue;
 			if (!ordered(doubts ?? [], byText))
 				return `lists the doubts at /claims/${index}/doubts out of order, or one twice`;
-			if (!ordered(from, (a, b) => byText(a.record, b.record) || byText(a.finding, b.finding)))
-				return `lists the texts at /claims/${index}/from out of order, or one twice`;
+			const byPair = (a: (typeof from)[number], b: (typeof from)[number]) =>
+				byText(a.record, b.record) || byText(a.finding, b.finding);
+			if (!ordered(from, byPair)) return `lists the texts at /claims/${index}/from out of order, or one twice`;
+			if (!ordered(proofs, byPair)) return `lists the proofs at /claims/${index}/proofs out of order, or one twice`;
+			if (!proofs.every((proof) => from.some((each) => byPair(proof, each) === 0)))
+				return `names a proof at /claims/${index}/proofs of a report its texts at /claims/${index}/from do not`;
 			if (!ordered(probed, byText))
 				return `lists the probed records at /claims/${index}/probed out of order, or one twice`;
 			const shown = new Set(from.map((each) => each.record));

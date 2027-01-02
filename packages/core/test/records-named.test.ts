@@ -40,6 +40,7 @@ const fields: Record<string, string> = {
 	"verification claims[].from[].record": "counted",
 	"verification claims[].probed[]": "counted",
 	"verification claims[].doubts[]": "counted",
+	"verification claims[].proofs[].record": "counted",
 	"verification dismissals[].record": "a host may keep a dismissal to itself",
 };
 

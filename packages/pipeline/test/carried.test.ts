@@ -2,6 +2,7 @@ import {
 	canonicalHash,
 	canonicalJson,
 	Finding,
+	type KeptProbe,
 	reviewPayloads,
 	type Severity,
 	SharedRecord,
@@ -62,7 +63,19 @@ let requests = 0;
 const none = (path: string) => ({ path, base: null, head: null });
 function lens(
 	sightings: readonly StoredFinding[],
-	{ model = "fake/one", ended = false, probe = false, level = "careful" as "careful" | "deep" } = {},
+	{
+		model = "fake/one",
+		ended = false,
+		probe = false,
+		level = "careful" as "careful" | "deep",
+		probes,
+	}: {
+		model?: string;
+		ended?: boolean;
+		probe?: boolean;
+		level?: "careful" | "deep";
+		probes?: readonly KeptProbe[];
+	} = {},
 ): SharedRecord {
 	return ReviewRecords.of(changeset, at).lens(
 		{
@@ -73,7 +86,7 @@ function lens(
 			probe,
 		},
 		ended ? { status: "exhausted", tried: ["fake/one", "fake/two"], reason: "gone" } : { status: "done", model },
-		sightings.map((each) => ({ finding: each, cited: Finding.from(each).cited().map(none) })),
+		sightings.map((each) => ({ finding: each, cited: Finding.from(each).cited().map(none), probes })),
 		undefined,
 	);
 }
@@ -103,6 +116,44 @@ describe("the reports earlier rounds left for this review's verifier", () => {
 		expect(carried.speaking()).toEqual([]);
 		expect(carried.under(claimOf(finding("a.ts")), undefined)).toBeUndefined();
 		expect(carried.finder({ id: "0".repeat(16), source: source() })).toBeUndefined();
+	});
+
+	it("gives each report a probe proved what its probes do now, and leaves the others as they were", () => {
+		const attack = { target: "a", reason: "b", passing: "c", failing: "d" };
+		const proof = (script: string) => ({ attack, script, files: [], exit: 1 });
+		// Read alone and strictest, so it comes first: a result must pass it by.
+		const worst = finding("a.ts", { severity: "P0", why: "Worst" });
+		const kept = finding("a.ts", { severity: "P1", why: "Kept" });
+		const bare = finding("a.ts", { severity: "P2", why: "Bare" });
+		const read = finding("a.ts", { severity: "P3", why: "Read" });
+		const planned = finding("a.ts", { severity: "P3", why: "Planned", level: "careful@planner" });
+		const proving = lens([kept], { probe: true, probes: [proof("1")] });
+		const unkept = lens([bare, planned], { probe: true });
+		const reading = lens([read, worst]);
+		const carried = CarriedFindings.from(input([proving, unkept, reading]), changeset);
+		expect(carried.proved()).toEqual([
+			{ head: at.head, probes: [proof("1")] },
+			{ head: at.head, probes: undefined },
+		]);
+
+		const ran = { probes: [{ ...proof("1"), passes: 0 }] };
+		const asked = carried.with([ran, { none: "kept" }]);
+		const { sightings, proofs } = asked.under(claimOf(read), undefined)!;
+		expect(sightings).toEqual([name(reading, worst), name(proving, kept), name(unkept, bare), name(reading, read)]);
+		const regions = [expect.objectContaining({ path: "a.ts", side: "head", startLine: 1 })];
+		expect(proofs).toEqual([
+			{ report: name(proving, kept), revision: proving.revision, head: at.head, rerun: ran, regions, cited: [] },
+			{
+				report: name(unkept, bare),
+				revision: unkept.revision,
+				head: at.head,
+				rerun: { none: "kept" },
+				regions,
+				cited: [],
+			},
+		]);
+		expect(asked.under(claimOf(planned), undefined)).not.toHaveProperty("proofs");
+		expect(carried.under(claimOf(read), undefined)).not.toHaveProperty("proofs");
 	});
 
 	it("gives a claim every earlier report of it from the strictest down, whatever order they came in", () => {

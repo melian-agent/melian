@@ -13,10 +13,13 @@ import {
 	hashPattern,
 	isReceipt,
 	isToolVersion,
+	type KeptProbe,
 	KeyedRequest,
+	keepsProbes,
 	type LensPayload,
 	type NamedRecord,
 	objectIdPattern,
+	type ProofResult,
 	type RecordJson,
 	Revision,
 	type RoundManifest,
@@ -111,7 +114,12 @@ export type VerificationFacts = {
 	// The `probeClaimKey` of each claim whose verifier was shown its probe; none when absent.
 	readonly probed?: ReadonlySet<string>;
 	// The earlier rounds' lens records a carried report is in, and the reports of theirs the verifier was shown.
-	readonly carried?: { readonly records: readonly SharedRecord[]; readonly sightings: readonly FindingPair[] };
+	// Those a probe proved are in `proofs`, each with what the verifier was told its probes do now.
+	readonly carried?: {
+		readonly records: readonly SharedRecord[];
+		readonly sightings: readonly FindingPair[];
+		readonly proofs?: readonly (FindingPair & { readonly probes: ProofResult })[];
+	};
 };
 
 const micros = (dollars: number): number => Math.round(dollars * 1_000_000);
@@ -132,8 +140,12 @@ const hashed = new RegExp(hashPattern);
 const coverageId = (id: string | undefined): string | null => (id !== undefined && hashed.test(id) ? id : null);
 const caveat = (text: string): typeof blindCallers | typeof lightTriage | typeof withheld =>
 	text.startsWith(blindCallers) ? blindCallers : text === lightTriage ? lightTriage : withheld;
-/** A finding a lens run reported, with the tree entries of every file it cites. */
-export type CitedSighting = { readonly finding: StoredFinding; readonly cited: readonly FileEntries[] };
+/** A finding a lens run reported, with the tree entries of every file it cites, and the probes that proved it. */
+export type CitedSighting = {
+	readonly finding: StoredFinding;
+	readonly cited: readonly FileEntries[];
+	readonly probes?: readonly KeptProbe[] | undefined;
+};
 
 /**
  * What a lens run was shown: the coverage version, the number of merge bases the round saw, and each changed file it was
@@ -209,7 +221,11 @@ export class ReviewRecords {
 			outcome: lensOutcome(outcome),
 			sightings: [...sightings]
 				.sort((a, b) => byId(a.finding, b.finding))
-				.map(({ finding, cited }) => ({ finding: asShared(finding), cited: cited.map(entriesOf) })),
+				.map(({ finding, cited, probes }) => ({
+					finding: asShared(finding),
+					cited: cited.map(entriesOf),
+					...(probes === undefined || !keepsProbes(probes) ? {} : { probes: [...probes] }),
+				})),
 			delivery:
 				delivery === null
 					? null
@@ -251,7 +267,7 @@ export class ReviewRecords {
 		};
 		const texts = [
 			...facts.shown.flatMap(textsOf).map((text) => ({ ...text, earlier: false })),
-			// Of an earlier round's record a verifier is shown the carried reports alone, and never its probe.
+			// Of an earlier round's record a verifier is shown the carried reports alone, and never what its probe printed then.
 			...(facts.carried?.records ?? [])
 				.flatMap(textsOf)
 				.filter((text) => carried.has(FindingKey.from(text).text))
@@ -273,6 +289,9 @@ export class ReviewRecords {
 					// A claim with no text closes nothing, so a lens finding's claim without one would be a judgement lost unseen.
 					if (own.length === 0 && source.check.startsWith("lens."))
 						throw new TypeError(`the claim on lens finding ${id} names no text its verifier was shown`);
+					const proofs = (facts.carried?.proofs ?? [])
+						.filter((proof) => own.some((text) => FindingKey.from(proof).names(text)))
+						.sort((a, b) => compare(a.record, b.record) || compare(a.finding, b.finding));
 					return {
 						id,
 						source: { check: source.check, version: sharedVersion(source) },
@@ -287,6 +306,7 @@ export class ReviewRecords {
 							? [...new Set(own.filter(({ probe }) => probe).map(({ record }) => record))].sort(compare)
 							: [],
 						...(doubts.length === 0 ? {} : { doubts: [...doubts] }),
+						...(proofs.length === 0 ? {} : { proofs }),
 					};
 				}),
 			dismissals: [...facts.dismissals].sort((a, b) => compare(a.finding, b.finding)),

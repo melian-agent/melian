@@ -1,9 +1,11 @@
 import {
 	accountPayloadSchema,
+	canonicalJson,
 	checkPayloadSchema,
 	dismissalPayloadSchema,
 	dismissalPayloadV3Schema,
 	Finding,
+	keptProbesBytes,
 	legacyAccountPayloadSchema,
 	legacyDismissalPayloadSchema,
 	lensPayloadSchema,
@@ -210,6 +212,26 @@ const payloads: readonly [string, RecordJson][] = [
 		}),
 	],
 	["lens", lens({ status: "unanswered", reason: withheld })],
+	[
+		"lens",
+		{
+			...lensV4({ status: "unanswered", reason: withheld }),
+			probe: true,
+			sightings: [
+				{
+					...lensV4({ status: "unanswered", reason: withheld }).sightings[0]!,
+					probes: [
+						{
+							attack: { target: "load()", reason: "it reads any path", passing: "held", failing: "LEAK" },
+							script: "process.exit(1);\n",
+							files: [{ path: "note.txt", text: "a\n" }],
+							exit: 1,
+						},
+					],
+				},
+			],
+		} as RecordJson,
+	],
 	["lens", lensV4({ status: "unanswered", reason: withheld })],
 	["lens", lens({ status: "exhausted", tried: ["anthropic/opus", "openai/sol"], reason: "aborted" })],
 	[
@@ -760,10 +782,9 @@ describe("a version 3 dismissal record's refusal", () => {
 	});
 });
 
-const [, lensSample] = payloads.find(([kind, payload]) => kind === "lens" && (payload as { v: number }).v === 4) as [
-	string,
-	{ sightings: { finding: RecordJson; cited: RecordJson[] }[] },
-];
+const [, lensSample] = payloads.find(
+	([kind, payload]) => kind === "lens" && (payload as { v: number }).v === 4 && !(payload as { probe: boolean }).probe,
+) as [string, { sightings: { finding: RecordJson; cited: RecordJson[] }[] }];
 const lensRefused = "a lens record's payload ";
 const otherLensCited = `${lensRefused}states the entries of other files at /sightings/0/cited than those its sighting cites`;
 
@@ -782,6 +803,78 @@ describe("a version 4 lens record's refusal", () => {
 		expect(refusal(envelope("lens", { ...lensSample, sightings: [{ finding: seen, cited }] } as RecordJson))).toBe(
 			message,
 		);
+	});
+
+	describe("the probes that proved a sighting", () => {
+		const attack = { target: "load()", reason: "it reads any path", passing: "held", failing: "LEAK" };
+		const kept = { attack, script: "process.exit(1);\n", files: [{ path: "note.txt", text: "a\n" }], exit: 1 };
+		const holding = (probe: unknown, version = `${lensVersion}@careful`, probes = true, others: unknown[] = []) =>
+			refusal(
+				envelope("lens", {
+					...lensSample,
+					probe: probes,
+					sightings: [
+						{
+							...lensSample.sightings[0]!,
+							finding: finding("lens.security", version),
+							probes: [probe, ...others],
+						},
+					],
+				} as RecordJson),
+			);
+
+		it("are taken from a run that probes", () => {
+			expect(holding(kept)).toBeUndefined();
+			expect(holding({ ...kept, files: [] })).toBeUndefined();
+			expect(holding({ ...kept, exit: 255 })).toBeUndefined();
+		});
+
+		it("are left out rather than listed empty", () => {
+			const { sightings } = lensSample as unknown as { sightings: Record<string, unknown>[] };
+			const empty = { ...lensSample, probe: true, sightings: [{ ...sightings[0]!, probes: [] }] };
+			expect(refusal(envelope("lens", empty as unknown as RecordJson))).toMatch(
+				/does not match its schema at \/sightings\/0\/probes/,
+			);
+		});
+
+		it("are refused from a run that does not, and beside a planner's sighting", () => {
+			const refused = `${lensRefused}holds probes at /sightings/0/probes that its producer did not run`;
+			expect(holding(kept, `${lensVersion}@careful`, false)).toBe(refused);
+			expect(holding(kept, `${lensVersion}@careful@planner`)).toBe(refused);
+		});
+
+		it("are refused past the bytes a record keeps of them, or with text shaped like a token", () => {
+			const unkept = `${lensRefused}holds probes at /sightings/0/probes of more than ${keptProbesBytes} bytes, or with text shaped like a token`;
+			const room = keptProbesBytes - Buffer.byteLength(canonicalJson([{ ...kept, script: "" }]));
+			expect(holding({ ...kept, script: "x".repeat(room) })).toBeUndefined();
+			expect(holding({ ...kept, script: "x".repeat(room + 1) })).toBe(unkept);
+			// Together, and not each: fails once the bound is asked of every probe alone.
+			const half = { ...kept, script: "x".repeat(9000) };
+			const rest = keptProbesBytes - Buffer.byteLength(canonicalJson([half, { ...kept, script: "" }]));
+			const two = (bytes: number) => holding(half, undefined, undefined, [{ ...kept, script: "x".repeat(bytes) }]);
+			expect([two(rest), two(rest + 1)]).toEqual([undefined, unkept]);
+			// Bytes, not characters: each of these is three.
+			expect(holding({ ...kept, script: "\u2713".repeat(Math.floor(room / 3) + 1) })).toBe(unkept);
+			// Built here, so no literal in this repository has the shape.
+			const token = `ghp_${"a".repeat(36)}`;
+			expect(holding({ ...kept, script: token })).toBe(unkept);
+			for (const longer of ["aaaa", "_suffix"]) expect(holding({ ...kept, script: token + longer })).toBe(unkept);
+			// JSON writes each as a backslash and a letter or a digit, and a script can write one the same way.
+			for (const before of ["\n", "\t", "\u0001", "\\n"])
+				expect(holding({ ...kept, script: `x${before}${token}` }), JSON.stringify(before)).toBe(unkept);
+			expect(holding({ ...kept, files: [{ path: "a", text: token }] })).toBe(unkept);
+			expect(holding({ ...kept, attack: { ...attack, reason: token } })).toBe(unkept);
+		});
+
+		it.each([
+			["what it printed", { ...kept, output: "LEAK" }],
+			["no script", { attack, files: [], exit: 1 }],
+			["an exit that shows no failure", { ...kept, exit: 0 }],
+			["an exit no process has", { ...kept, exit: 256 }],
+			["an attack that does not say what a pass shows", { ...kept, attack: { ...attack, passing: undefined } }],
+		])("are refused with %s", (_, probe) => {
+			expect(holding(JSON.parse(JSON.stringify(probe)))).toMatch(/does not match its schema at \/sightings\/0/);
+		});
 	});
 
 	it("refuses a sighting by another lens", () => {
