@@ -487,7 +487,9 @@ describe("recording a dismissal", () => {
 			]);
 		both();
 		const [one, two] = (await reviewed(harness)).findings.map((each) => each.properties.id) as [string, string];
-		await dismiss(harness, one, dismissal, { findings: [one, two], write: async () => {} });
+		const write = vi.fn(async () => {});
+		await dismiss(harness, one, dismissal, { findings: [one, two], write });
+		expect(write).toHaveBeenCalledOnce();
 
 		push("boss", unsafe, { "src/other.ts": "export const other = 1;\n" });
 		both();
@@ -974,6 +976,106 @@ describe("recording a dismissal", () => {
 			});
 		const unknown = ["0123456789abcdef", "fedcba9876543210"];
 
+		it("requires a local speaker for a single result, but a batch can answer its member alone", async () => {
+			const { harness, ids } = await two();
+			const id = unknown[0]!;
+			const answers = [id, ids[0]!];
+			const write = vi.fn(async () => {});
+			await expect(
+				recordDismissal({
+					harness,
+					revision: await revision(),
+					id,
+					dismissal,
+					repoRoot: repo,
+					records: { findings: answers, write },
+				}),
+			).rejects.toMatchObject({ code: "unknownFinding", finding: id });
+			expect(write).not.toHaveBeenCalled();
+			const result = await dismissAll(harness, [], { findings: [{ id, answers }], write });
+			expect(write).toHaveBeenCalledOnce();
+			expect(result.dismissed.size).toBe(0);
+			expect(result.verdict.dismissed.map((each) => each.properties.id)).toEqual([ids[0]]);
+			expect(result.verdict.attention().map((each) => each.properties.id)).toEqual([ids[1]]);
+		});
+
+		it("applies the store's answers here even where only the member and a second finding are held", async () => {
+			const { harness, ids } = await two();
+			const [member, second] = ids as [string, string];
+			const absent = unknown[0]!;
+			const recorded = await dismissAll(harness, [], {
+				findings: [
+					{ id: absent, answers: [absent, member] },
+					{ id: second, answers: [second] },
+				],
+			});
+			expect([...recorded.dismissed.keys()]).toEqual([second]);
+			expect(recorded.verdict.dismissed.map((each) => each.properties.id).sort()).toEqual([...ids].sort());
+			expect(recorded.decided).toBe(true);
+		});
+
+		it.each([true, false])("answers a planted speaker alone (store: %s)", async (shared) => {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptConversations(fake, [
+				{
+					match: correctness,
+					replies: [
+						report({ ...nullDeref, rule: "melian/injection-attempt", severity: "P0" }),
+						fauxAssistantMessage("Done."),
+					],
+				},
+				{
+					match: contracts,
+					replies: [report({ ...nullDeref, rule: "changed-return" }), fauxAssistantMessage("Done.")],
+				},
+			]);
+			const [shown] = (await reviewed(harness)).verdict.attention();
+			expect(shown!.ruleId).toBe("melian/injection-attempt");
+			const id = shown!.properties.id;
+			const member = shown!.properties.alsoReportedAs![0]!.id;
+			const result = await dismissAll(harness, [id], shared ? { findings: [{ id, answers: [id] }] } : {});
+			expect(result.dismissed.get(id)).toMatchObject({ also: [], live: [{ id: member }] });
+			expect(result.verdict.attention().map((each) => each.properties.id)).toEqual([member]);
+		});
+
+		it("ignores planted text from a producer the review left out", async () => {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptFinding(true);
+			const [shown] = (await reviewed(harness)).verdict.findings.block;
+			const member = shown!.properties.alsoReportedAs![0]!.id;
+			const root = await harness.root(context);
+			const at = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const { items } = await tx.doc(FindingsDocument, root.id);
+				for (const id of [shown!.properties.id, member]) {
+					const sightings = items[id]!.sightings[at]!;
+					const [own] = Object.values(sightings);
+					sightings["lens.contracts@stale"] = {
+						...own!,
+						ruleId: "melian/injection-attempt",
+						properties: { ...own!.properties, source: { check: "lens.contracts", version: "stale" } },
+					};
+				}
+			}, context);
+			const result = await dismissAll(harness, [shown!.properties.id]);
+			expect(result.dismissed.get(shown!.properties.id)).toMatchObject({ also: [{ id: member }], live: [] });
+		});
+
+		it("answers a speaker and its named member once each and returns both previous reasons", async () => {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptFinding(true);
+			const [shown] = (await reviewed(harness)).verdict.findings.block;
+			const speaker = shown!.properties.id;
+			const member = shown!.properties.alsoReportedAs![0]!.id;
+			await dismissAll(harness, [speaker]);
+			await dismissAll(harness, [member], { dismissal: { ...dismissal, reason: "Member." } });
+			const result = await dismissAll(harness, [speaker, member], { dismissal: { ...dismissal, reason: "Both." } });
+			expect([...result.dismissed].map(([id, item]) => [id, item.replaced?.reason])).toEqual([
+				[speaker, dismissal.reason],
+				[member, "Member."],
+			]);
+		});
+
 		it("dismisses them in one commit, and decides the verdict once", async () => {
 			const { harness, ids } = await two();
 			const waited = vi.spyOn(harness, "waitForTask");
@@ -1340,6 +1442,14 @@ describe("recording a dismissal", () => {
 		const long = `export const table = [${Array.from({ length: 300 }, (_, index) => `"cell${index}"`).join(", ")}];`;
 		push("boss", unsafe, { "src/long.ts": lines("// a", "// b", "// c", "// d", "", long, "", "// h") });
 		lenses = await Lens.load(repo, { kind: "revision", commit: gitIn(repo, "rev-parse", "main") }, ["src/long.ts"]);
+		lenses = lenses.map((lens) =>
+			lens.name === "contracts"
+				? Lens.from({
+						...lens.toJSON(),
+						rules: [...lens.rules, { id: "null-dereference", description: "A possible null dereference." }],
+					})
+				: lens,
+		);
 		config = { ...config, tiers: { ...config.tiers, full: [...config.tiers.full!, "lens.trust-boundary"] } };
 		const at = (line: number, endLine: number, rule: string, severity: string) => ({
 			...nullDeref,
@@ -1353,11 +1463,11 @@ describe("recording a dismissal", () => {
 		scriptConversations(fake, [
 			{
 				match: correctness,
-				replies: [report(at(5, 7, "melian/injection-attempt", "P2")), fauxAssistantMessage("Done.")],
+				replies: [report(at(5, 7, "null-dereference", "P2")), fauxAssistantMessage("Done.")],
 			},
 			{
 				match: contracts,
-				replies: [report(at(6, 6, "melian/injection-attempt", "P1")), fauxAssistantMessage("Done.")],
+				replies: [report(at(6, 6, "null-dereference", "P1")), fauxAssistantMessage("Done.")],
 			},
 			{
 				match: "You are the trust-boundary reviewer",
