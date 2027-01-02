@@ -292,6 +292,12 @@ describe("RecordedRound.verdict checks the account against its tier", () => {
 			await expectPassed(verified(...verifierResults(records(), verifierFailed)), tier(), "not-reviewed");
 		});
 
+		it("reads a round that holds three as not reviewed", async () => {
+			const written = verified(...verifierResults(records(), verifierPassed, verifierPassed, verifierPassed));
+			expect(written.filter(({ kind }) => kind === "verification")).toHaveLength(3);
+			expect((await decide(written, tier())).status).toBe("not-reviewed");
+		});
+
 		it.each([
 			["the first failed", verifierFailed, verifierPassed],
 			["the second failed", verifierPassed, verifierFailed],
@@ -305,9 +311,16 @@ describe("RecordedRound.verdict checks the account against its tier", () => {
 				.read.filter(({ kind }) => kind === "verification");
 			expect(named.map(({ id }) => id)).toEqual(results.map(({ id }) => id));
 			const verdict = await decide(written, tier());
-			expect([verdict.status, recordsReason(verdict)]).toEqual([
+			// A policy can let a skipped check pass, whatever its name, and never a failed one.
+			expect([verdict.status, verdict.notRun.filter(({ name }) => name === "records")]).toEqual([
 				"not-reviewed",
-				`round ${roundOf(written)} names two verifier results, and a review verifies once a round`,
+				[
+					{
+						name: "records",
+						status: "failed",
+						reason: `round ${roundOf(written)} names two verifier results, and a review verifies once a round`,
+					},
+				],
 			]);
 		});
 	});
