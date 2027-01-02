@@ -2,7 +2,7 @@
  "melianMutants": 2,
  "range": {
   "base": "d7c7cef8049d412be7c361993b9a53bf31733c5d",
-  "head": "c8fa14bf06e31eea8ea12696f27d0df3c3ea3cfa"
+  "head": "46a84994da14863ed9df7ebb1cdb04dc7180d155"
  },
  "claimsIn": [
   "packages/core/src/record-payloads.ts",
@@ -1822,11 +1822,11 @@
    "line": 4,
    "column": 17,
    "endLine": 4,
-   "endColumn": 46,
+   "endColumn": 45,
    "mutatorName": "Regex",
-   "replacement": "/gh[^pousr]_[A-Za-z0-9]{36}\\b/",
+   "replacement": "/gh[^pousr]_[A-Za-z0-9]{36,}/",
    "status": "generated",
-   "id": "c6aee6821aec8fd19758516262aca87ea051207645f55d33dfb8339ea6f989c4",
+   "id": "a153826369269e7271246d836b57535e31a941b5ea620edbd65ab88b7c733bf2",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -1845,19 +1845,18 @@
    "line": 4,
    "column": 17,
    "endLine": 4,
-   "endColumn": 46,
+   "endColumn": 45,
    "mutatorName": "Regex",
-   "replacement": "/gh[pousr]_[A-Za-z0-9]\\b/",
+   "replacement": "/gh[pousr]_[A-Za-z0-9]/",
    "status": "generated",
-   "id": "ee8362d9bac2c8daf9703cc2f391582681bfe141ffb0b5f06238ab25a82f2605",
-   "claim": "new-test",
+   "id": "1bc76458050da2c6f7a6303bb96b131162b9b1f96223bcaacb44fa7cbab1c972",
+   "claim": "killed",
    "evidence": {
     "test": {
-     "file": "packages/core/test/record-refusals.test.ts",
+     "file": "scripts/round-probe-containment.test.mjs",
      "path": [
-      "a version 4 lens record's refusal",
-      "the probes that proved a sighting",
-      "are refused past the bytes a record keeps of them, or with text shaped like a token"
+      "tokenShapes",
+      "matches each login shape a probe might find, and not text short of it"
      ]
     }
    },
@@ -1868,11 +1867,11 @@
    "line": 4,
    "column": 17,
    "endLine": 4,
-   "endColumn": 46,
+   "endColumn": 45,
    "mutatorName": "Regex",
-   "replacement": "/gh[pousr]_[^A-Za-z0-9]{36}\\b/",
+   "replacement": "/gh[pousr]_[^A-Za-z0-9]{36,}/",
    "status": "generated",
-   "id": "7d1712bcd2f313c3ab1cd0cc53881a79bf9e9a60407bd1b7c2181c2550699160",
+   "id": "7a3df21b118c95295b85a4557062bad72b808d3e17520fb783fabd7a30f6fe41",
    "claim": "new-test",
    "evidence": {
     "test": {

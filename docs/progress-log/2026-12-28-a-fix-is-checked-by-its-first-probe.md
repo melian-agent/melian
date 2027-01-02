@@ -32,3 +32,5 @@ Four first reviews of pull request [#984](https://github.com/melian-agent/melian
 - b3028d09b: a repeat reused a probe's run after its environment changed, two reviews could overwrite each other's run, and earlier probes were shown outside the verifier's evidence budget. A probe that also passes where it was found no longer counts as passed.
 
 The inventory now holds 562 mutants: 555 killed and seven equivalent. The fixes' own pass ran 477 at b3028d09b. It left 19 more than the known equivalents. A simpler helper, three tests and two test files the runner had left out answered those, and 181 ran again at c8fa14bf0. The other 381 keep their result, on lines no fix changed.
+
+[The round on those fixes](https://github.com/melian-agent/melian/pull/984#issuecomment-8294148288) found that the GitHub pattern missed a token longer than 36 characters, or with a word straight after it. It takes both now, and its 16 mutants ran again and were killed. The round also asked for a test that the run limit counts each probe of a report, which is there now.
