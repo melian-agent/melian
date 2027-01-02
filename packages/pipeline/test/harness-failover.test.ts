@@ -16,6 +16,9 @@ const limits = [
 	"billing_hard_limit_reached",
 	"billing not active",
 	"429 subscription_sharing_usage_limit_exceeded",
+	'429: {"code":"1308","message":"Account plan limit reached"}',
+	"You have reached your monthly shared allowance",
+	"429 gemini-3-pro is not available on the Google AI Ultra plan",
 ];
 
 describe("isFailoverError", () => {
@@ -55,6 +58,11 @@ describe("isFailoverError", () => {
 	it("does not move on from a failure another model would not fix", () => {
 		expect(isFailoverError("prompt is malformed")).toBe(false);
 		expect(isFailoverError("400 invalid_request_error: billing must be an object")).toBe(false);
+	});
+
+	it("takes no transient failure for a provider's limit", () => {
+		for (const message of ["429 too many requests", "503 overloaded_error", "prompt is malformed", ""])
+			expect({ message, limit: isProviderLimit(message) }).toEqual({ message, limit: false });
 	});
 });
 

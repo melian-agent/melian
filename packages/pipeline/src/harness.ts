@@ -142,13 +142,10 @@ export function defineDocFamily<T extends JsonObject, I extends JsonValue>(
 const authenticationFailure =
 	/no api key|api key auth failed|oauth|credential|run pi to refresh|authenticat|unauthori[sz]ed|forbidden|\b40[13]\b|invalid[ _-]?(x-)?(api[ _-]?key|token)/i;
 
-// pi-ai exports no classifier for provider limits, only `isRetryableAssistantError`, which refuses them because
-// retrying the same provider cannot help. Another provider is unaffected, so a lens moves on. The strings mirror
-// NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN in pi-ai's dist/utils/retry.js, with two differences: a bare "billing"
-// would also match a malformed request that names a billing field, so it is narrowed to limit wording; and the
-// "usage limit" and "usage_limit_reached" forms are added, which pi's Codex adapter emits (api/openai-codex-responses.js).
-const providerLimit =
-	/GoUsageLimitError|FreeUsageLimitError|usage[ _]limit|available balance|insufficient_quota|out of budget|quota exceeded|billing[ _](hard[ _])?(limit|quota)|billing[ _]not[ _]active|check your billing|subscription_sharing_usage_limit_exceeded/i;
+// What pi-ai does not count as a provider's limit: the "usage limit" forms its Codex adapter emits
+// (api/openai-codex-responses.js), and billing worded as a limit, since a bare "billing" would also match a malformed
+// request that names a billing field.
+const providerLimit = /usage[ _]limit|billing[ _](hard[ _])?(limit|quota)|billing[ _]not[ _]active|check your billing/i;
 
 // A provider's content filter stopping the reply, by the whole message each of pi-ai's adapters builds for one, so a
 // message that only mentions a filter does not match. Codex's text after its prefix is the provider's own. Anthropic's
@@ -170,7 +167,13 @@ export function isContentRefusal(message: string): boolean {
 
 /** Whether a model failure, by its message, is a provider's usage limit, quota or billing limit. */
 export function isProviderLimit(message: string): boolean {
-	return providerLimit.test(message);
+	// pi-ai exports no classifier for one. It would retry any other error that holds a 429, so an error it will not retry
+	// even with a 429 in front is a limit by its own list, which grows with each release.
+	const limited = `429 ${message.replaceAll(/billing/gi, "")}`;
+	return (
+		providerLimit.test(message) ||
+		!isRetryableAssistantError({ role: "assistant", stopReason: "error", errorMessage: limited } as AssistantMessage)
+	);
 }
 
 /**
