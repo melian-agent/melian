@@ -498,7 +498,7 @@ Solution: a lens may write a probe, a short Node script with its fixture files, 
 
 What it gives up: the probe shares the reviewer's kernel, so an escape from sandbox-runtime or a kernel bug is an escape. On macOS a child that detaches between two scans of the process table outlives the probe, still confined. Linux needs unprivileged user namespaces, which Ubuntu restricts by default, with a kernel setting from 24.04 and a bubblewrap profile in 26.04. Where the sandbox's own words show that one of them stopped it, the refusal of a probe or a workspace's command names each defence Melian finds on the machine and the command that lifts it. Melian runs neither command, since each weakens the whole machine, and [the setup guide](first-review.md#let-the-sandbox-start-on-ubuntu) gives both. A microVM would give the probe its own kernel; it was deferred because it needs a VM runtime and nested virtualisation, which builders' VMs and Actions runners may lack. [The decision](decisions/2026-11-07-probes-run-under-sandbox-runtime.md) records the ruling and each limit.
 
-The published pipeline package carries its own copy of sandbox-runtime, with zod 4 where sandbox-runtime asks for zod 3, so that installing Melian passes `npm audit`. The copy runs the same code either way: sandbox-runtime imports `zod/v3`, which zod 4 still ships with the audited flaw, and Melian never has it check data. [The decision](decisions/2027-01-01-the-published-package-carries-sandbox-runtime.md) says why, and when the copy goes.
+Melian is published as one package, `melian`, with the other packages it needs inside, as [the decision](decisions/2027-01-02-one-published-package.md) says. sandbox-runtime travels inside too, so that it gets zod 4 where it asks for zod 3, and installing Melian passes `npm audit`. It runs the same code either way: it imports `zod/v3`, which zod 4 still ships with the audited flaw, and Melian never has it check data. [The decision](decisions/2027-01-01-the-published-package-carries-sandbox-runtime.md) says why, and when the copy goes.
 
 ### A level that probes
 
@@ -639,7 +639,7 @@ Match Pi's conventions unless there is a reason not to.
 
 Laid out in milestone 1. `pi-extension/` is a skeleton that exports only its package name. Milestone 2 filled `decisions/` with the recorded and LLM fallback adapters behind core's `Decider` port, and `state-git/` with the state branch, since rebuilt as the record store's git adapter, and milestone 4 adds the Jev and Clef adapters. The Pi extension is not yet scheduled.
 
-Packages publish under the `@melian-agent` npm scope. Melian runs on Node `>=26.13.0`, the first long-term-support release of the one Node line CI tests. [The decision](decisions/2027-01-02-melian-requires-node-26.md) says why.
+One package is published, `melian`, which holds the others, as [the decision](decisions/2027-01-02-one-published-package.md) says. Their `@melian-agent` names are for this repository alone. Melian runs on Node `>=26.13.0`, the first long-term-support release of the one Node line CI tests. [The decision](decisions/2027-01-02-melian-requires-node-26.md) says why.
 
 ```text
 packages/

@@ -1,7 +1,7 @@
 {
-	"name": "@melian-agent/cli",
+	"name": "melian",
 	"version": "0.0.0",
-	"description": "The melian command",
+	"description": "A durable code review agent that keeps watch over your codebase",
 	"private": true,
 	"type": "module",
 	"license": "MIT",

@@ -19,8 +19,8 @@ rules:
   - id: readers-no-entrypoint
     forbid: review-readers
     to_name:
-      - "@melian-agent/cli"
-      - "@melian-agent/cli/*"
+      - "melian"
+      - "melian/*"
       - "@melian-agent/github"
       - "@melian-agent/github/*"
       - "@melian-agent/pipeline"

@@ -53,6 +53,14 @@ describe("the check workflow", () => {
 		expect(check.jobs.check.strategy.matrix).toEqual({ node: [26] });
 	});
 
+	it("installs and runs the very package it packs", () => {
+		const { run } = check.jobs.check.steps.find(({ name }) => name === "Pack, install, and run the published CLI");
+		expect(run.trim().split("\n")).toEqual([
+			'npm run pack -- "$RUNNER_TEMP/release"',
+			'scripts/try-package.sh "$RUNNER_TEMP"/release/melian-*.tgz',
+		]);
+	});
+
 	// Each leg of a matrix would overwrite the one output.
 	it("uploads the Linux report from one leg alone", () => {
 		expect(check.jobs.check.strategy.matrix).toEqual({ node: [26] });

@@ -1,6 +1,6 @@
 # Run your first review
 
-Use Node 24.15 or a later 24.x release and npm 11.10 or later. Install Melian from a separate checkout you trust. The linked command runs that checkout’s current source.
+Use Node 26.13 or later and npm 11.10 or later. Install Melian from a separate checkout you trust. The linked command runs that checkout’s current source.
 
 ```sh
 git clone https://github.com/melian-agent/melian.git

@@ -13,5 +13,5 @@
 
 ## Running the tests
 
-- Whole package: `npm test --workspace @melian-agent/cli`. It runs the CLI from source, with no build.
+- Whole package: `npm test --workspace melian`. It runs the CLI from source, with no build.
 - By hand: `npx melian doctor` from the repository root, straight after `npm ci`.

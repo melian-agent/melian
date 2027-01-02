@@ -146,7 +146,7 @@ A Biome plugin's `includes` in `biome.json` matches nothing, so the plugin never
 
 ## 36
 
-CI fails in "Pack, install, and run the published CLI" with npm `E404` for an `@melian-agent/<pkg>` package, while `npm run check` passes. Cause: the published CLI now depends on a workspace package, here `@melian-agent/decisions`, that the step did not install from its tarball, so npm looked for it on the registry, where no `@melian-agent` package is published. The step now installs every tarball `npm run pack` writes, `"$RUNNER_TEMP"/tarballs/*.tgz`; never go back to naming packages there. To check the step locally, extract its `run:` block to a file and run it from the checkout with `RUNNER_TEMP` set to a scratch directory, under `bash --noprofile --norc -eo pipefail`.
+CI fails in "Pack, install, and run the published CLI" with npm `E404` for an `@melian-agent/<pkg>` package, while `npm run check` passes. Cause: the published CLI now depends on a workspace package, here `@melian-agent/decisions`, that the step did not install from its tarball, so npm looked for it on the registry, where no `@melian-agent` package is published. `npm run pack` now makes one package with every workspace package it needs inside, found from each one's `dependencies`, so a new one needs no change there. To check the step locally, run `npm run pack -- <a new folder>`, then `scripts/try-package.sh <that folder>/melian-*.tgz`.
 
 ## 37
 
