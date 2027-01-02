@@ -39,7 +39,6 @@ function ubuntuDefences(text: string): string {
 	return `. ${notes.join(". ")}. Melian ${run}. ${each} weakens a defence for every program on this machine until it restarts, which is fine on a machine made for one job and a person's choice on any other`;
 }
 
-/** Why a command or probe never started, from the sandbox's own `text`, with what stopped it where Melian can tell. */
 export function neverStarted(what: string, text: string): string {
 	return text === "" ? what : `${what}: ${text}${ubuntuDefences(text)}`;
 }
