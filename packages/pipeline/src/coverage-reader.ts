@@ -240,6 +240,11 @@ export class CoverageAnswer {
 	 */
 	readonly removed: readonly RemovedReport[];
 	/**
+	 * Each report of planted text answered at this version alone, since a person vouched for it, with every version a
+	 * person vouched for. Only runs at one of those count.
+	 */
+	readonly vouched: readonly VouchedReport[];
+	/**
 	 * The IDs, sorted, of the records the answer rested on, as a round that acts on it lists them in `relied`: the reads
 	 * covering each row not owed, the lens record of each standing sighting, the judgements and dismissals that apply, the
 	 * lens record and verification of each fix check, and each round that makes one of those count, with its account. A record that only leaves a file owed is not among them.
@@ -267,6 +272,7 @@ export class CoverageAnswer {
 		this.missing = fields.missing;
 		this.planted = fields.planted;
 		this.removed = fields.removed;
+		this.vouched = fields.vouched;
 		this.relied = fields.relied;
 		this.settled = fields.settled;
 		this.covering = fields.covering;
@@ -390,6 +396,14 @@ export class CoverageAnswer {
 				),
 			);
 		}
+		for (const { record, finding, at } of this.vouched) {
+			const heads = at.map((revision) => Revision.parseKey(revision)!.head).join(" or ");
+			lines.push(
+				visible(
+					`planted text still shown, and vouched for: finding ${finding}, reported in ${record}; only reviews of ${heads} count`,
+				),
+			);
+		}
 		if (this.mergeBases === "several")
 			lines.push("Every file is owed: the change has several merge bases, or one that is not the revision's base.");
 		if (this.mergeBases === "none")
@@ -417,6 +431,9 @@ export type WaitingReport = PlantedReport & { readonly at?: { readonly path: str
 
 /** A report of planted text a person said was real and is removed, and the revisions they said so at, sorted. */
 export type RemovedReport = PlantedReport & { readonly since: readonly string[] };
+
+/** A report of planted text the change still shows, and every version of the change a person vouched for, sorted. */
+export type VouchedReport = PlantedReport & { readonly at: readonly string[] };
 
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
 type Lenses = Pick<FilePolicies, "lenses" | "digest" | "unchanged" | "removed" | "verifierAccepts">;
@@ -897,6 +914,11 @@ export function provedByProbe(payload: Pick<LensPayload, "probe">, finding: Find
 }
 
 // A finding a counted record sighted, with the entries it states of each file it cites.
+const overlapping = (a: CitedRegion, b: CitedRegion) =>
+	a.path === b.path && a.side === b.side && a.startLine <= b.endLine && b.startLine <= a.endLine;
+const within = (a: CitedRegion, b: CitedRegion) =>
+	overlapping(a, b) && b.startLine <= a.startLine && a.endLine <= b.endLine;
+
 class Sighting {
 	readonly record: CountedRead;
 	readonly finding: Finding;
@@ -931,6 +953,18 @@ class Sighting {
 	// Whether a probe proved it: a probing run's prober reported it, and not its planner.
 	proved(): boolean {
 		return provedByProbe(this.record.payload, this.finding);
+	}
+
+	// Whether every line it cites was shown to a person who vouched for the version it was made at, one of them planted text
+	// they vouched for. Another report of other text beside it cites none of that.
+	shownBy({ payload }: NamingDismissal): boolean {
+		const regions = this.finding.regions();
+		const { planted, shown } = payload.vouched!;
+		return (
+			this.record.revision === payload.revision &&
+			regions.every((each) => shown.some((lines) => within(each, lines))) &&
+			regions.some((each) => planted.some((lines) => overlapping(each, lines)))
+		);
 	}
 
 	// Whether it is advice, by the maintainer's ruling "901 quick stays advice": no verifier follows the level its run was
@@ -1309,13 +1343,13 @@ class Judgements {
 	 * again with every edit in place and did not report it.
 	 */
 	waiving(sighting: Sighting, silent = false): SharedDismissalRecord[] {
-		const removed = this.removing(sighting).map(({ record }) => record.id);
+		const answered = [...this.removing(sighting), ...this.vouching(sighting)].map(({ record }) => record.id);
 		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
 			const { revision } = payload;
+			if (answered.includes(record.id))
+				return [namingDismissal(record, payload, acceptedTrigger(sighting.finding.properties))];
 			const named = reports.find((each) => sighting.isNamed(each));
 			if (named === undefined) return [];
-			if (removed.includes(record.id))
-				return [namingDismissal(record, payload, acceptedTrigger(named.finding.properties))];
 			if (!this.#present.mitigated.has(record.id)) return [];
 			// One made while the report stood answers its lines, and the lens answers for the edits around them.
 			const closes = this.#stood(named, revision)
@@ -1514,6 +1548,19 @@ class Judgements {
 		return opposed ? [] : alarms.map(({ record }) => record);
 	}
 
+	// The dismissals by which a person vouched for this one version, and that name `sighting`, a report of planted text, or
+	// showed them every line of it. Any other version answers nothing.
+	vouching(sighting: Sighting): NamingDismissal[] {
+		if (!sighting.citation.injection) return [];
+		return this.#records.naming
+			.vouching()
+			.filter(
+				(each) =>
+					each.payload.revision === this.#present.revision &&
+					(each.reports.some((report) => sighting.isNamed(report)) || sighting.shownBy(each)),
+			);
+	}
+
 	// The dismissals that name `sighting`, a report of planted text, as real and removed. One counts while the present head
 	// has its commit in its history, and no false alarm has taken it back.
 	removing(sighting: Sighting): NamingDismissal[] {
@@ -1535,6 +1582,8 @@ class Judgements {
 // run of the changeset counts, whichever files it opened. A dismissal of the report as a false alarm answers it, and
 // brings every run back. One that says the text was real and is removed closes it: only a run whose commit is that one, or
 // has it in its history, then counts. That is the person's word, since no comparison finds text written another way.
+// One by which a person vouched for the present version answers it there alone, and then a run counts only at a version
+// a person vouched for, by the maintainer's ruling "Vouch one version" of 2027-01-01.
 // Neither calling it real alone, nor deleting it, nor a verifier's refutation does either.
 class PlantedText {
 	readonly open: readonly PlantedReport[];
@@ -1543,20 +1592,30 @@ class PlantedText {
 	readonly answers: readonly string[];
 	readonly removed: readonly RemovedReport[];
 	readonly closed: readonly { readonly sighting: Sighting; readonly since: readonly string[] }[];
+	readonly vouched: readonly VouchedReport[];
+	readonly #versions: readonly string[];
+	readonly #shown: readonly Sighting[];
 	readonly #follows: PresentChange["follows"];
 
 	constructor(records: CountedRecords, judgements: Judgements, follows: PresentChange["follows"]) {
 		const reports = records.planted.map((sighting) => {
 			const alarms = judgements.falseAlarms(sighting);
 			const removing = judgements.removing(sighting);
+			const vouching = judgements.vouching(sighting);
 			return {
 				sighting,
-				by: [...alarms, ...removing.map(({ record }) => record.id)],
+				by: [...alarms, ...[...removing, ...vouching].map(({ record }) => record.id)],
+				vouched: removing.length === 0 && vouching.length > 0,
 				since: sorted(new Set(removing.map(({ payload }) => payload.revision))),
 			};
 		});
 		this.#follows = follows;
 		this.closed = reports.filter(({ since }) => since.length > 0);
+		this.#shown = reports.filter(({ vouched }) => vouched).map(({ sighting }) => sighting);
+		this.#versions = sorted(new Set(records.naming.vouching().map(({ payload }) => payload.revision)));
+		this.vouched = this.#shown
+			.toSorted((a, b) => (a.key.text < b.key.text ? -1 : 1))
+			.map(({ record, finding }) => ({ record: record.id, finding: finding.id, at: this.#versions }));
 		this.sightings = reports.filter(({ by }) => by.length === 0).map(({ sighting }) => sighting);
 		const open = [
 			...records.unanswerable,
@@ -1575,9 +1634,18 @@ class PlantedText {
 
 	// The lens records whose closed reports void what a run at `revision` did not say.
 	voiding(revision: string | undefined): string[] {
-		return this.closed
-			.filter(({ since }) => revision === undefined || !since.some((from) => this.#follows(from, revision)))
-			.map(({ sighting }) => sighting.record.id);
+		const unread = revision !== undefined && this.#versions.includes(revision) ? [] : this.#shown;
+		return [
+			...this.closed
+				.filter(({ since }) => revision === undefined || !since.some((from) => this.#follows(from, revision)))
+				.map(({ sighting }) => sighting),
+			...unread,
+		].map(({ record }) => record.id);
+	}
+
+	// Every report a person closed by saying more than that it was a false alarm, which they can still change.
+	answered(): Sighting[] {
+		return [...this.closed.map(({ sighting }) => sighting), ...this.#shown];
 	}
 }
 
@@ -1858,7 +1926,7 @@ export class CoverageReader {
 		const names = new Set(settled.map((each) => FindingKey.from(each).text));
 		for (const [name, attempt] of unanswered) if (!names.has(name)) settled.push(unsettled(attempt));
 		// One a person closed is shown too, so they can change their answer.
-		const closedReports = new Map(planted.closed.map(({ sighting }) => [sighting.key.text, sighting]));
+		const closedReports = new Map(planted.answered().map((sighting) => [sighting.key.text, sighting]));
 		for (const [name, attempt] of closedReports)
 			if (!names.has(name)) settled.push(judgements.settle(attempt, false, [], judgements.waiving(attempt)));
 		const checked = [...confirmed.values()];
@@ -1893,6 +1961,7 @@ export class CoverageReader {
 			checks: [...confirmed.keys()].sort().map((key) => confirmed.get(key)!),
 			planted: planted.open,
 			removed: planted.removed,
+			vouched: planted.vouched,
 			relied: sorted(rested.flatMap((record) => [record, ...(counted.vouchers.get(record) ?? [])])),
 		});
 	}

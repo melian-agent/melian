@@ -616,11 +616,16 @@ export const dismissalPayloadSchema = Type.Object(
 
 // One report a dismissal answers: the round that made it, the lens or check record of the round, and the report's hash.
 const answeredReport = Type.Object({ round: recordId, record: recordId, finding: hash }, strict);
+const line = Type.Integer({ minimum: 1 });
+const shownLines = Type.Array(
+	Type.Object({ path: text, side: literals(["base", "head"]), startLine: line, endLine: line }, strict),
+);
 
 /**
  * A dismissal record's payload, version 3, by the decision that a dismissal names the reports it answers: who dismissed
  * the finding, why, when and of what kind, the files that mitigate it, the revision it was made at, and each report it
  * answers, by `canonicalHash` of the finding as its record holds it. It copies nothing of the finding, which a reader takes from the records it names.
+ * One of kind `vouched` adds the lines the person was shown at that revision, and which of them hold the planted text.
  */
 export const dismissalPayloadV3Schema = Type.Object(
 	{
@@ -632,6 +637,7 @@ export const dismissalPayloadV3Schema = Type.Object(
 		mitigatedBy: nullable(Type.Array(text, { minItems: 1 })),
 		revision,
 		sightings: Type.Array(answeredReport, { minItems: 1 }),
+		vouched: Type.Optional(Type.Object({ planted: shownLines, shown: shownLines }, strict)),
 	},
 	strict,
 );
@@ -896,10 +902,12 @@ const mitigatingRefusal = (kind: DismissalPayload["kind"], mitigatedBy: readonly
 function namingRefusal(payload: RecordJson): string | undefined {
 	const refused = shape(dismissalPayloadV3Schema, payload);
 	if (refused !== undefined) return refused;
-	const { at, kind, mitigatedBy, sightings } = payload as DismissalPayloadV3;
+	const { at, kind, mitigatedBy, sightings, vouched } = payload as DismissalPayloadV3;
 	if (!stampedTime(at)) return "holds an `at` that is not a time as Melian stamps one";
 	const unnamed = mitigatingRefusal(kind, mitigatedBy);
 	if (unnamed !== undefined) return unnamed;
+	if ((kind === "vouched") !== (vouched !== undefined))
+		return "names the lines a person was shown if and only if they vouched for its revision";
 	const inOrder = ordered(
 		sightings,
 		(a, b) => byText(a.round, b.round) || byText(a.record, b.record) || byText(a.finding, b.finding),

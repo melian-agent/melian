@@ -98,6 +98,8 @@ type F = {
 	at?: number;
 	end?: number;
 	cites?: readonly (readonly [string, number, number, ("base" | "head")?])[];
+	/** What it blames: each file, its first and last line, the text there, and the side, the base by default. */
+	blames?: readonly (readonly [string, number, number, string, ("base" | "head")?])[];
 	trigger?: string;
 	cause?: "introduced" | "affected";
 	rule?: string;
@@ -128,17 +130,27 @@ export const finding = (f: F = {}): StoredFinding =>
 				},
 		...(f.trigger === undefined ? {} : { trigger: { file: f.file ?? "a.ts", index: 0, snippet: f.trigger } }),
 		explanation: { what: "Wrong", whyHere: f.why ?? "Here", whatToDo: "Fix it" },
-		...(f.cites === undefined
+		...(f.cites === undefined && f.blames === undefined
 			? {}
 			: {
-					evidence: f.cites.map(([file, startLine, endLine, revision = "head" as const]) => ({
-						file,
-						startLine,
-						endLine,
-						role: "context" as const,
-						revision,
-						snippet: "y",
-					})),
+					evidence: [
+						...(f.blames ?? []).map(([file, startLine, endLine, snippet, revision = "base" as const]) => ({
+							file,
+							startLine,
+							endLine,
+							role: "cause" as const,
+							revision,
+							snippet,
+						})),
+						...(f.cites ?? []).map(([file, startLine, endLine, revision = "head" as const]) => ({
+							file,
+							startLine,
+							endLine,
+							role: "context" as const,
+							revision,
+							snippet: "y",
+						})),
+					],
 				}),
 	}).toJSON();
 
