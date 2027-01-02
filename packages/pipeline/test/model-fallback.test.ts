@@ -38,8 +38,22 @@ function stage(...models: string[]): Stage {
 it("tells a missing login from a missing model, an override and an older record", () => {
 	const expected = { check: "lens.tests", role: "lens", wanted, finished, cause: "no login" };
 	expect(fallback(stage(finished), plan)).toEqual(expected);
+	const other = { model: "other/typo", by: "melian.yaml" };
+	expect(fallback(stage(finished), { ...plan, tiers: [{ ...route, unknown: [other] }] })).toEqual(expected);
 	expect(
-		fallback(stage(finished), { ...plan, tiers: [{ ...route, unknown: [{ model: wanted, by: "melian.yaml" }] }] }),
+		fallback(stage(finished), { ...plan, tiers: [{ ...route, acceptOverridden: false, accept: [finished] }] }),
+	).toBeUndefined();
+	expect(
+		fallback(stage(finished), {
+			...plan,
+			tiers: [{ ...route, acceptOverridden: false, accept: [wanted, finished] }],
+		}),
+	).toEqual(expected);
+	expect(
+		fallback(stage(finished), {
+			...plan,
+			tiers: [{ ...route, unknown: [other, { model: wanted, by: "melian.yaml" }] }],
+		}),
 	).toEqual({ ...expected, cause: "not in the catalogue" });
 	expect(fallback(stage(finished), { ...plan, tiers: [{ ...route, by: "--model" }] })).toBeUndefined();
 	expect(fallback(stage(finished), undefined)).toBeUndefined();
@@ -149,4 +163,76 @@ it("escapes control characters in every label on the terminal", () => {
 			{ check: "lens.tests\n", role: "lens", wanted: "one/\u001b", finished: "two/\u202e", cause: "unknown" },
 		]),
 	).toEqual(["Fallback for tests\\u000a. one/\\u001b (unknown), finished on two/\\u202e."]);
+});
+
+it("requires the chosen route to explain the actual first request", () => {
+	const run = stage(finished);
+	const { wanted: _, ...unnamed } = route;
+	const other = { model: "other/first", credential: "secret" };
+	for (const tier of [
+		unnamed,
+		{ ...route, status: "uncredentialed" as const },
+		{ ...route, models: [] },
+		{ ...route, models: [other, ...route.models] },
+		{ ...route, models: [...route.models, { ...other, model: wanted }] },
+		{ ...route, acceptOverridden: false as const },
+	])
+		expect(fallback(run, { ...plan, tiers: [tier] })).toBeUndefined();
+	expect(fallback(stage(finished, wanted), plan)).toBeUndefined();
+	expect(fallback(run, { ...plan, tiers: [{ ...route, accept: [finished] }] })).toMatchObject({ cause: "no login" });
+	expect(fallback(stage(wanted, finished), undefined, { failure: "503 overloaded_error" })).toMatchObject({
+		wanted,
+		finished,
+		cause: "temporary",
+	});
+});
+
+it("requires evidence for both ends of the change", () => {
+	const decision = { decider: "test", questionSet: { name: "triage", version: "1" }, calibrated: false, answers: [] };
+	const empty = { ...stage(), name: "melian.triage" };
+	const refused = [{ model: wanted, reason: "401 unauthorized" }];
+	expect(fallback(empty, plan, { decision: { ...decision, model: finished } })).toBeUndefined();
+	expect(fallback(empty, plan, { decision: { ...decision, refused } })).toBeUndefined();
+	expect(
+		fallback({ ...stage("other/one", "other/two"), name: "melian.triage" }, undefined, {
+			decision: { ...decision, refused, model: finished },
+			failure: "503 overloaded_error",
+		}),
+	).toEqual({ check: "triage", role: "triage", wanted, finished, cause: "login refused" });
+});
+
+it("skips empty triage routes and takes light before medium and medium before heavy", () => {
+	const run = { ...stage(finished), name: "melian.triage" };
+	const light = { ...route, tier: "light" as const, wanted: "other/light" };
+	const heavy = { ...route, tier: "heavy" as const, wanted: "other/heavy" };
+	expect(fallback(run, { ...plan, tiers: [heavy, route, light] })?.wanted).toBe(light.wanted);
+	expect(fallback(run, { ...plan, tiers: [heavy, route, { ...light, models: [] }] })?.wanted).toBe(wanted);
+	expect(fallback(run, { ...plan, tiers: [heavy] })?.wanted).toBe(heavy.wanted);
+	expect(fallback(run, undefined)).toBeUndefined();
+});
+
+it("selects the planner by name, scope, level and tier, and never invents a missing lens route", () => {
+	const run = { ...stage(finished), role: "planner" as const };
+	const routes: StoredPlan = {
+		tiers: [{ ...route, tier: "light", wanted: "other/light" }, route],
+		lenses: [
+			{ name: "other", levels: [{ level: "quick", tier: "light" }] },
+			{ name: "tests", scope: "src", levels: [{ level: "quick", tier: "light" }] },
+			{
+				name: "tests",
+				levels: [
+					{ level: "careful", tier: "light" },
+					{ level: "quick", tier: "medium" },
+				],
+			},
+		],
+	};
+	expect(fallback(run, routes)).toEqual({ check: "lens.tests", role: "planner", wanted, finished, cause: "no login" });
+	expect(fallback({ ...run, subject: "tests@1@deep" }, routes)).toBeUndefined();
+	expect(
+		fallback(run, {
+			...plan,
+			lenses: [{ name: "tests", levels: [{ level: "quick", tier: "medium", route: true }] }],
+		}),
+	).toBeUndefined();
 });
