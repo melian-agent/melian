@@ -1,0 +1,626 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "abe44bd83d0f71bf827869d15d5470a289a2b49e",
+		"head": "1fa9717e185bfb618c0c2f2b7e0d2c29ed556fea"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/static-transfer.ts",
+		"packages/cli/src/commands.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "4359bf69545e40f66589a5cfa3e7e13e901f8c558c8a11dace301fe9d598ce70",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 425,
+			"column": 2,
+			"endLine": 425,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "e94988a2953ddbab4323598e2b4518c1e63f03a9979e3f4488f52a0f1357ef68",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 425,
+			"column": 2,
+			"endLine": 425,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "68d9c35b835dd2d092b482a5edb87c192098cad10cff0f9e851a4b3e4434a1b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 425,
+			"column": 2,
+			"endLine": 425,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.staticIn !== undefined",
+			"status": "generated",
+			"id": "98f51614ce27343ca71d4f34c892fa4b5690f1cef228bb08d0924185b6613710",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 163,
+			"column": 37,
+			"endLine": 163,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4cd89568b9d85eed769602e5230cb8cf94ec5814f0e1d567f65075cd2769a6b3"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 305,
+			"column": 45,
+			"endLine": 305,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8a01e392a4b4a6e431272938bcb48b252c15ea778c48c7ce97bdb8bb896c385d"
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 22,
+			"column": 81,
+			"endLine": 36,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "d90c401412dd6fd82ed98abdbb9a29e649ba89cb7893bfd0370f52a4198b5fcf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 23,
+			"column": 5,
+			"endLine": 33,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1dcf65e26a3ce0d155a666037db4e14263197b3af357d1229580799d7832c6ec",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 24,
+			"column": 6,
+			"endLine": 24,
+			"endColumn": 45,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "(await lstat(directory)).isDirectory()",
+			"status": "generated",
+			"id": "ee7c992c2dee205485d21824cbc97fd2e24ac246f8142096a09119cc78cc2bee",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 24,
+			"column": 6,
+			"endLine": 24,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4b941b61276a8be60a8d2821171a5bbce9c3a33118dbbad9b202c4798b8dbcac",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 24,
+			"column": 6,
+			"endLine": 24,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "58b4e6d48ebbcf896bb2c26a65346e5ba1961af2343636612d0be5dd118575a1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"rejects the whole transfer before reading records for a root link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 25,
+			"column": 18,
+			"endLine": 25,
+			"endColumn": 29,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "d7a8892d04acc7ac16efaffe61edfd9c0c848d814cd6c09e8aa8d6f4533b1167",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"rejects a nested link even outside the selected check"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 26,
+			"column": 32,
+			"endLine": 31,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6e60f7429c819973c44e5f15d2ebfa1c1ba968317aa3a091a4585d3b88c66507",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"rejects a nested link even outside the selected check"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 27,
+			"column": 45,
+			"endLine": 27,
+			"endColumn": 68,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9fa98bdef7628f82b2beffa027aeaf28a179f6ff5b70cd531f9e3f772ae1ce22",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 27,
+			"column": 62,
+			"endLine": 27,
+			"endColumn": 66,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "908fec010ce284b6a8caca13c16f9b5fcbec13f01d196c42169cea113417f539",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 27,
+			"column": 71,
+			"endLine": 30,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5a5ea9f8e536983e95bfc84bf04dcdaf5936ee1e25d515a08db342ce7774a39d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"rejects a nested link even outside the selected check"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 28,
+			"column": 8,
+			"endLine": 28,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5fe976e38e732b53d019f0d19b20d4ffa556d882506da841f6ec8782d8583024",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 28,
+			"column": 8,
+			"endLine": 28,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "cbaa5e9471993c1db68271ed21183f27ada33faf846a9bfe5dda00bdd81a1fa9",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 28,
+			"column": 29,
+			"endLine": 28,
+			"endColumn": 71,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "046f4e8bb6a05eaa31c045e4ca22832cc14ae56c8e74f2492d6bec208b67b9fe",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"rejects a nested link even outside the selected check"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 29,
+			"column": 13,
+			"endLine": 29,
+			"endColumn": 28,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "entry.isFile()",
+			"status": "generated",
+			"id": "9941950d6df5c1b265cc2888d94034df530a6b86fb0027a969d6be9418940086",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 29,
+			"column": 13,
+			"endLine": 29,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fce84cf040ec7d63a68c8aecf52c7a03034170c846133f46dbd22452d0e8352d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 29,
+			"column": 13,
+			"endLine": 29,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a26248e5021447ec736363f088b2dc93660ff5e2c0a31b2b15b138210d66b608",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"rejects a nested link even outside the selected check"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 33,
+			"column": 9,
+			"endLine": 35,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "73da3eceb06cf65cea3d91df27a69764501769c00bb7fc20b1f9385cced32cff",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The catch ends the async function. Falling through it and returning undefined both resolve to undefined without opening any file."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 43,
+			"column": 46,
+			"endLine": 46,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "122e660aa39e0bae748839b1ea074bda24cf26df7c713d5f1c585af5140bb481",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 49,
+			"column": 36,
+			"endLine": 53,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2f3ff711a3e9d9e3c735524888573e52f41e6a4413d6396bc6ec900cc9535a3d",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 51,
+			"column": 6,
+			"endLine": 51,
+			"endColumn": 16,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "directory",
+			"status": "generated",
+			"id": "f58d51ccd752b9cfc0b69ae3f63d8619f55e3c8ccbb2a0f7a2c3a447aa211de6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 51,
+			"column": 6,
+			"endLine": 51,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2d344ffe7f45c325c53d59ab7b8298f79000ff2ea8c3954557f605cd75d541a0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"shares one absolute directory with the readers of a complete transfer"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 51,
+			"column": 6,
+			"endLine": 51,
+			"endColumn": 16,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "36800878cf4a0ea7fec5cdb0d0fb08c2e3f1f1d45867ae592d61bbce77dca276",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"reports a missing static transfer before building a record path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 51,
+			"column": 18,
+			"endLine": 51,
+			"endColumn": 61,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "0c405d03b83d95976dc92af9b4eb94abb71118a65d823a380df434e3d69c43e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"reports a missing static transfer before building a record path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 51,
+			"column": 34,
+			"endLine": 51,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "02d01e33bf244ce985b5d5f89e7c97f43bc1067b94052bc3860583a519873312"
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 93,
+			"column": 50,
+			"endLine": 93,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2886735a4e9d1f727080e75773da6ec44c8aab705529c7d08bd6709940770933"
+		}
+	],
+	"total": 30,
+	"omitted": 0,
+	"unmutated": []
+}
