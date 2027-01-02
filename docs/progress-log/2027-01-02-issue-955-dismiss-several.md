@@ -57,6 +57,13 @@ The round at 6956f71c7 passed, with seven findings to acknowledge. Two were answ
 - **A very long list of what waits pushed the verdict out of a round's comment.** The list now gets half the comment at most. Past that, the comment names the command that lists it.
 - **Two refusals had tests with one finding alone.** Each now has one with two: both refuted, and one this machine's round made beside one it took from the store.
 
+## What the fifth round found
+
+The round at 6f1a118c6 passed, with four findings to acknowledge. Two were answered before.
+
+- **An old verdict could still be published** after one command answered a finding in the words it already had, and another that only a store holds. This machine now counts the second as a change too, so the review must run again first.
+- **No test read this machine's own state after a store refused two answers.** One does now. The code was right.
+
 ## Proof
 
 [The inventory](2027-01-02-issue-955-dismiss-several-mutants.json) claims 410 mutants in the four files that guard trust or durability: `commands.ts`, `shared-dismissal.ts` and `main.ts` in the CLI, and `dismiss.ts` in the pipeline. Each ran against one named test, which passed first on the unchanged code. 408 were killed and 2 are equivalent. Most ran at 2d715c59c, and each line changed since ran again after its change. Merging `main` changed none of the four files.

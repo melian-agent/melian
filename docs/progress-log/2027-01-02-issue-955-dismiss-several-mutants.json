@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "2a175f6df8e57bd8a1b56f2d2d85791fb098aec9",
-		"head": "73de98f89df7b9c98da8b2173dbeea64630ed0d0"
+		"head": "07c4c9035b15c1d2d0c0b9cf5e4f4c9fc443064c"
 	},
 	"claimsIn": [
 		"packages/cli/src/commands.ts",
@@ -9302,18 +9302,19 @@
 			"line": 406,
 			"column": 7,
 			"endLine": 406,
-			"endColumn": 56,
+			"endColumn": 57,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "5be744ebfee7358e4abfe1edfe9ba0657c9080bf1004177e1af530a32bfc71b2",
+			"id": "51beb76f4c3401381e4587327379a98bd2e25559ea26841663393ab17d1b1853",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
-					"file": "packages/cli/test/basis-round.test.ts",
+					"file": "packages/pipeline/test/dismiss.test.ts",
 					"path": [
-						"a review that acts on the answer of melian/state",
-						"publishes no verdict older than a shared dismissal in words this machine already held"
+						"recording a dismissal",
+						"several findings in one command",
+						"marks a verdict the store decided as out of date where no store answers any"
 					]
 				}
 			},
@@ -9324,33 +9325,11 @@
 			"line": 406,
 			"column": 7,
 			"endLine": 406,
-			"endColumn": 56,
+			"endColumn": 57,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "d5efdd93dd47f789685c5d4c3156821387a22f561f7793bf56778c5f172160fa",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/cli/test/basis-round.test.ts",
-					"path": [
-						"a review that acts on the answer of melian/state",
-						"publishes no verdict older than a dismissal of a finding only an earlier round reported"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/dismiss.ts",
-			"line": 406,
-			"column": 7,
-			"endLine": 406,
-			"endColumn": 56,
-			"mutatorName": "MethodExpression",
-			"replacement": "held.every(({\n  answers\n}) => answers !== undefined)",
-			"status": "generated",
-			"id": "e7d3bd1167a664d352ce45ea31dc1eaf8f407baa042825c0d9d48a74707eb90e",
+			"id": "fd64b7eef6aabcffe3772c08228edb52a276475a10129d752e4f96b76e16f1f4",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -9367,20 +9346,44 @@
 		{
 			"file": "packages/pipeline/src/dismiss.ts",
 			"line": 406,
-			"column": 17,
+			"column": 7,
 			"endLine": 406,
-			"endColumn": 55,
+			"endColumn": 57,
+			"mutatorName": "MethodExpression",
+			"replacement": "named.every(({\n  answers\n}) => answers !== undefined)",
+			"status": "generated",
+			"id": "f81d1a47bc01ea6c52fb41fb702748252f58f7b91474b6abc7da513519f74ed0",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/dismiss.test.ts",
+					"path": [
+						"recording a dismissal",
+						"several findings in one command",
+						"marks a verdict the store decided as out of date where a store answers one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/dismiss.ts",
+			"line": 406,
+			"column": 18,
+			"endLine": 406,
+			"endColumn": 56,
 			"mutatorName": "ArrowFunction",
 			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "5fa288ca5da023a2732f5f63018d6ca71cb92c5666c754dab44d002435202f76",
+			"id": "6205287c32766f4ee67361d5d2f6f3f57437fc4f5011dc459349cf57e6a0552d",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
-					"file": "packages/cli/test/basis-round.test.ts",
+					"file": "packages/pipeline/test/dismiss.test.ts",
 					"path": [
-						"a review that acts on the answer of melian/state",
-						"publishes no verdict older than a dismissal of a finding only an earlier round reported"
+						"recording a dismissal",
+						"several findings in one command",
+						"marks a verdict the store decided as out of date where a store answers one"
 					]
 				}
 			},
@@ -9389,20 +9392,21 @@
 		{
 			"file": "packages/pipeline/src/dismiss.ts",
 			"line": 406,
-			"column": 34,
+			"column": 35,
 			"endLine": 406,
-			"endColumn": 55,
+			"endColumn": 56,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "fc0b401912f034034be702bd32356ea3c7f33a8d12f9e62d54f5314876323ffb",
+			"id": "868dd68087a7b762337d1a650bc08a3bcf159e03364ea2b33a68e7bfcfba77a0",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
-					"file": "packages/cli/test/basis-round.test.ts",
+					"file": "packages/pipeline/test/dismiss.test.ts",
 					"path": [
-						"a review that acts on the answer of melian/state",
-						"publishes no verdict older than a shared dismissal in words this machine already held"
+						"recording a dismissal",
+						"several findings in one command",
+						"marks a verdict the store decided as out of date where no store answers any"
 					]
 				}
 			},
@@ -9411,20 +9415,21 @@
 		{
 			"file": "packages/pipeline/src/dismiss.ts",
 			"line": 406,
-			"column": 34,
+			"column": 35,
 			"endLine": 406,
-			"endColumn": 55,
+			"endColumn": 56,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "9dcff51f617419d51455b89a35fcaafa4a0481aaecc00c1655923fc9298e4ab0",
+			"id": "49aaa2eae6cdbd573a7094291a0252c34fdfa562231b2bb9e88c44628882bf55",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
-					"file": "packages/cli/test/basis-round.test.ts",
+					"file": "packages/pipeline/test/dismiss.test.ts",
 					"path": [
-						"a review that acts on the answer of melian/state",
-						"publishes no verdict older than a dismissal of a finding only an earlier round reported"
+						"recording a dismissal",
+						"several findings in one command",
+						"marks a verdict the store decided as out of date where a store answers one"
 					]
 				}
 			},
@@ -9433,20 +9438,21 @@
 		{
 			"file": "packages/pipeline/src/dismiss.ts",
 			"line": 406,
-			"column": 34,
+			"column": 35,
 			"endLine": 406,
-			"endColumn": 55,
+			"endColumn": 56,
 			"mutatorName": "EqualityOperator",
 			"replacement": "answers === undefined",
 			"status": "generated",
-			"id": "190b0bddf58e91650ba7729e65899da9294c3f8e792014de664895d910bf678b",
+			"id": "cf12b987989ad621351249a7e47173f1d527fb1c0081fc51864556c93d58b23a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
-					"file": "packages/cli/test/basis-round.test.ts",
+					"file": "packages/pipeline/test/dismiss.test.ts",
 					"path": [
-						"a review that acts on the answer of melian/state",
-						"publishes no verdict older than a dismissal of a finding only an earlier round reported"
+						"recording a dismissal",
+						"several findings in one command",
+						"marks a verdict the store decided as out of date where no store answers any"
 					]
 				}
 			},
@@ -9455,20 +9461,21 @@
 		{
 			"file": "packages/pipeline/src/dismiss.ts",
 			"line": 406,
-			"column": 73,
+			"column": 74,
 			"endLine": 406,
-			"endColumn": 83,
+			"endColumn": 84,
 			"mutatorName": "ArrayDeclaration",
 			"replacement": "[]",
 			"status": "generated",
-			"id": "f554557eabdf03d0cc956dd3c792d049ea64b2c752501b6982361416dea7d391",
+			"id": "6a1ae9cf359aa06b2925bdcfd7bbd6b368044ad800bb0a78824ac4fe048b6279",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
-					"file": "packages/cli/test/basis-round.test.ts",
+					"file": "packages/pipeline/test/dismiss.test.ts",
 					"path": [
-						"a review that acts on the answer of melian/state",
-						"publishes no verdict older than a dismissal of a finding only an earlier round reported"
+						"recording a dismissal",
+						"several findings in one command",
+						"marks a verdict the store decided as out of date where a store answers one"
 					]
 				}
 			},
