@@ -13,7 +13,6 @@ let flawed;
 
 beforeEach(async () => {
 	directory = mkdtempSync(join(tmpdir(), "melian-try-test-"));
-	mkdirSync(join(directory, "scratch"));
 	flawed = false;
 	// npm's advisory service, and nothing else of its registry.
 	server = createServer((request, response) => {
@@ -45,7 +44,8 @@ console.error("static.tsc 12ms" + again);
 console.log("half divides by 3.");
 process.exitCode = 1;`,
 };
-const attempt = async (changed = {}, files = {}) => {
+const attempt = async (changed = {}, files = {}, scratch = "scratch") => {
+	mkdirSync(join(directory, scratch), { recursive: true });
 	const source = mkdtempSync(join(directory, "source-"));
 	const put = (path, text) => {
 		mkdirSync(dirname(join(source, "package", path)), { recursive: true });
@@ -66,7 +66,7 @@ const attempt = async (changed = {}, files = {}) => {
 	const registry = `http://127.0.0.1:${server.address().port}/`;
 	const env = {
 		...process.env,
-		TMPDIR: join(directory, "scratch"),
+		TMPDIR: join(directory, scratch),
 		npm_config_registry: registry,
 		npm_config_cache: join(directory, "cache"),
 		NO_PROXY: "127.0.0.1",
@@ -78,7 +78,7 @@ const attempt = async (changed = {}, files = {}) => {
 		),
 	);
 	// Node keeps a cache of compiled code in the same place.
-	expect(readdirSync(join(directory, "scratch")).filter((name) => name !== "node-compile-cache")).toEqual([]);
+	expect(readdirSync(join(directory, scratch)).filter((name) => name !== "node-compile-cache")).toEqual([]);
 	return result;
 };
 
@@ -89,6 +89,10 @@ describe("try-package.sh", { timeout: 60_000 }, () => {
 		expect(code).toBe(0);
 	});
 
+	it("names the version from a temporary folder with a quote in its name", async () => {
+		expect((await attempt({}, {}, "it's")).stdout).toContain("melian 1.2.3 installs, and reviews a change\n");
+	});
+
 	it("fails a package with a high advisory", async () => {
 		flawed = true;
 		const { code, stdout } = await attempt();
@@ -97,7 +101,7 @@ describe("try-package.sh", { timeout: 60_000 }, () => {
 		expect(code).toBe(1);
 	});
 
-	it.each(["src/bin.ts", "node_modules/@melian-agent/core/src/index.ts"])(
+	it.each(["src/bin.ts", "dist/node_modules/@melian-agent/core/src/index.ts"])(
 		"fails a package that ships %s",
 		async (path) => {
 			const { code, stdout } = await attempt({}, { [path]: "" });
@@ -105,6 +109,13 @@ describe("try-package.sh", { timeout: 60_000 }, () => {
 			expect(code).toBe(1);
 		},
 	);
+
+	// npm once left every package nested in a global one as an empty folder, where an install in a project was whole.
+	it("runs the command installed for the whole machine, and not the project's", async () => {
+		const where = `if (!__filename.includes("/global/")) throw new Error("the project's");`;
+		const changed = Object.fromEntries(Object.entries(answers).map(([name, body]) => [name, `${where} ${body}`]));
+		expect(await attempt(changed)).toMatchObject({ code: 0 });
+	});
 
 	it.each([
 		["prints no usage", { "--help": "console.log('melian');" }],
