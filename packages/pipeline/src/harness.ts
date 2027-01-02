@@ -59,6 +59,7 @@ export {
 	type ToolCall,
 	Type,
 } from "@earendil-works/pi-ai";
+export { createModels } from "@earendil-works/pi-ai/models";
 // The validator Pi Durable's tool task applies to a call's arguments before any hook.
 export { validateToolArguments } from "@earendil-works/pi-ai/utils/validation";
 export {

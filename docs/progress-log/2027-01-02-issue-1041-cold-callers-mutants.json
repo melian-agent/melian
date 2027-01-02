@@ -1,0 +1,34 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "ab49b395277fd4b036f7ff3c80feb37bf4acc51d",
+    "head": "7ffa2c9e24d4d0211dcbf78ec43d6f3db927758e"
+  },
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "4359bf69545e40f66589a5cfa3e7e13e901f8c558c8a11dace301fe9d598ce70",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 163,
+      "column": 37,
+      "endLine": 163,
+      "endColumn": 103,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4cd89568b9d85eed769602e5230cb8cf94ec5814f0e1d567f65075cd2769a6b3"
+    }
+  ],
+  "total": 1,
+  "omitted": 0,
+  "unmutated": []
+}

@@ -48,6 +48,7 @@ import { installDigests, MutationRun, mutationInstallation, strykerVersion } fro
 import { attachable } from "./review-index.ts";
 import { runStaticTool, staticToolSource, staticToolVersion, toolLocale } from "./static.ts";
 import { StaticProof } from "./static-proof.ts";
+import { type StaticInput, transferred } from "./static-transfer.ts";
 import { SupersessionReview } from "./supersession.ts";
 import { TaskTiming } from "./task-timing.ts";
 import { ToolProvisioning } from "./tool-provisioning.ts";
@@ -197,8 +198,8 @@ const toolOf: Readonly<Record<Exclude<DeterministicCheck, "guardrails">, StaticT
 };
 
 /**
- * The checks that run the head's own code, and so the only ones whose results a fork's job hands over, by rule 6 of the
- * shared record decision: the job that holds the keys runs every other check itself.
+ * The checks that run the head’s own code. Keep them apart from the writer’s static job, which hands over
+ * ordinary tool results without running the head’s tests.
  */
 export const headCodeChecks: readonly DeterministicCheck[] = ["static.mutation"];
 
@@ -410,7 +411,7 @@ function ownsMutation(input: CheckInput, owners: Readonly<Record<string, string>
 // findings, so the task is safe to replay. The check's findings at this base and head are replaced, not added to, in
 // the commit that records it, so a failed rerun leaves none of an earlier run's findings behind.
 // `environment` is the host's, which supplies the token pinned tools download with; it never enters the task's input.
-function checkTask(environment: NodeJS.ProcessEnv) {
+function checkTask(environment: NodeJS.ProcessEnv, incoming?: StaticInput) {
 	return defineTask<CheckInput, { phase: "run"; legacyTiming?: true }, CheckRunRecord>({
 		name: "melian.check",
 		version: 6,
@@ -453,6 +454,33 @@ function checkTask(environment: NodeJS.ProcessEnv) {
 						await timing.end(tx);
 						return { status: "terminal", outcome: { status: "aborted" } };
 					}, context);
+					return;
+				}
+				const revision = Revision.key(changeset.revision);
+				const finish = (record: CheckRunRecord, findings: CheckReport["findings"]) =>
+					runtime.commit(async (tx) => {
+						const { runs, owners } = await tx.doc(ChecksDocument, runtime.conversationId);
+						// The run may have lost the revision while its tests ran; what it found then belongs to nobody.
+						await timing.end(tx);
+						if (!ownsMutation(task.input, owners)) return { status: "terminal", outcome: { status: "aborted" } };
+						const { request } = task.input;
+						const stamp = request === undefined ? undefined : { request, task: runtime.taskId };
+						await replaceCheckFindings(tx, runtime.conversationId, check, revision, findings, stamp);
+						runs[run] = { ...runs[run], [check]: record };
+						return { status: "terminal", outcome: { status: "completed", result: record } };
+					}, context);
+				if (incoming && check !== "guardrails") {
+					let taken: Awaited<ReturnType<typeof transferred>>;
+					try {
+						taken = await transferred(incoming, task.input);
+					} catch {
+						const error = new Error(
+							"The static job left no usable result. Rerun the workflow including the static job.",
+						);
+						await finish(failure(check, error), []);
+						return;
+					}
+					await finish(taken.record, taken.findings);
 					return;
 				}
 				let outcome: Outcome | undefined;
@@ -514,19 +542,7 @@ function checkTask(environment: NodeJS.ProcessEnv) {
 				} catch (error) {
 					record = failure(check, error);
 				}
-				const revision = Revision.key(changeset.revision);
-				await runtime.commit(async (tx) => {
-					const { runs, owners } = await tx.doc(ChecksDocument, runtime.conversationId);
-					// The run may have lost the revision while its tests ran; what it found then belongs to nobody.
-					await timing.end(tx);
-					if (!ownsMutation(task.input, owners)) return { status: "terminal", outcome: { status: "aborted" } };
-					const findings = outcome?.report?.findings ?? [];
-					const { request } = task.input;
-					const stamp = request === undefined ? undefined : { request, task: runtime.taskId };
-					await replaceCheckFindings(tx, runtime.conversationId, check, revision, findings, stamp);
-					runs[run] = { ...runs[run], [check]: record };
-					return { status: "terminal", outcome: { status: "completed", result: record } };
-				}, context);
+				await finish(record, outcome?.report?.findings ?? []);
 			},
 		},
 		abort: async (_task, runtime, context) => {
@@ -707,8 +723,8 @@ const ChecksTask = defineTask<ChecksInput, ChecksState, CheckRunRecord[]>({
  * harness's `env` option, the seam a container environment replaces. `environment` is the host's: its `GITHUB_TOKEN` or
  * `GH_TOKEN` downloads pinned tools through GitHub's release API.
  */
-export function checksExtensionFor(environment: NodeJS.ProcessEnv) {
-	return defineExtension({ name: "melian.checks", tasks: [ChecksTask, checkTask(environment)] });
+export function checksExtensionFor(environment: NodeJS.ProcessEnv, incoming?: StaticInput) {
+	return defineExtension({ name: "melian.checks", tasks: [ChecksTask, checkTask(environment, incoming)] });
 }
 
 /** {@link checksExtensionFor} without a host environment, so pinned tools download with no token. */

@@ -134,7 +134,7 @@ jobs:
       # a script pins the round job's Node.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 26
+          node-version: 26.15.1
       # The writer decision trusts a head only when the identity that pushed that exact commit holds write permission,
       # so a writer dispatching a round on a bot's branch is not enough. The repository's activity for the branch names
       # every push, force push and branch creation at once; the events feed lagged by hours and kept 300 events. Every
@@ -170,7 +170,8 @@ jobs:
     outputs:
       attempt: ${{ github.run_attempt }}
     steps:
-      - name: Refuse a commit the default branch has moved past
+      - &default-branch
+        name: Refuse a commit the default branch has moved past
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -199,8 +200,55 @@ jobs:
             '{ state: "pending", context: "melian/review", description: "A Melian round is reviewing this head", target_url: $target }' \
             | GH_TOKEN="$STATUS_TOKEN" gh api -X POST "repos/$REPOSITORY/statuses/$HEAD" --input - > /dev/null
 
-  round:
+  # No Environment or write token here. The gate admits a writer's head only. The tools
+  # run once, on this machine alone, before another machine receives any model login.
+  static:
     needs: [gate, pending]
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      records: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - *default-branch
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: melian
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26.15.1
+      - run: npm ci --ignore-scripts
+        working-directory: melian
+      - name: Write static results for the approved pair
+        id: produce
+        working-directory: melian
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.pull_request }}
+          BASE: ${{ needs.gate.outputs.base }}
+          HEAD: ${{ needs.gate.outputs.head }}
+        run: |
+          export MELIAN_STATE_DIR="$RUNNER_TEMP/state" XDG_CONFIG_HOME="$RUNNER_TEMP/config"
+          # Keep diagnostics from tools out of the log and the uploaded directory.
+          if ! node packages/cli/bin/melian.js review "#$NUMBER" --expect-base "$BASE" --expect-head "$HEAD" --static-out "$RUNNER_TEMP/static" > "$RUNNER_TEMP/static.log" 2>&1; then
+            echo "::error::The static job could not prepare the checks. Check writer trust, the install and the tier. Run mutation tests separately."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: melian-static-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/static
+          if-no-files-found: error
+          retention-days: 1
+
+  round:
+    needs: [gate, pending, static]
+    if: "!cancelled() && needs.gate.result == 'success' && needs.pending.result == 'success'"
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 150
     # The logins are secrets of the melian-round Environment, whose deployment branches are limited to main, so GitHub
@@ -211,13 +259,13 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      artifact: ${{ steps.artifact.outputs.name }}
+      artifact: ${{ steps.public-upload.outputs.artifact-id }}
       checked: ${{ steps.checked.outputs.sha }}
-      records: ${{ steps.records.outputs.name }}
+      records: ${{ steps.records-upload.outputs.artifact-id }}
       merge: ${{ steps.review.outputs.merge }}
     steps:
       # A rerun of failed jobs alone bumps run_attempt for report but keeps this job's earlier attempt, so report reads
-      # the name from this output, never from its own run_attempt. The nonce ties the run's comment to the run, for a rerun
+      # the ID from this output, never from its own run_attempt. The nonce ties the run's comment to the run, for a rerun
       # of the report and for a builder checking the comment. It goes to the report in the artefact, not a printed env.
       # The artefact is public once uploaded, so the nonce guards against nothing that can read it: such a workflow can
       # post a matching marker first, and the report then overwrites that comment with the round's own body.
@@ -226,27 +274,8 @@ jobs:
           echo "name=melian-round-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/public"
           openssl rand -hex 16 > "$RUNNER_TEMP/public/nonce"
-      # A rerun keeps the run's first event, ref and commit, and the default branch may have moved past a fix to this
-      # workflow or its scripts since, or another branch may have become the default. "Re-run failed jobs" can also skip
-      # the gate. So before any step holds a login, this job asks the repository which branch is the default now and
-      # where it points, and refuses any other ref or commit; a fresh dispatch runs the current code.
-      - name: Refuse a commit the default branch has moved past
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          REF: ${{ github.ref }}
-          SHA: ${{ github.sha }}
-        run: |
-          default=$(gh api "repos/$REPOSITORY" --jq .default_branch) || default=""
-          if [ "$REF" != "refs/heads/$default" ]; then
-            echo "::error::this run is from $REF, and the default branch is now ${default:-unreadable}; start a new round"
-            exit 1
-          fi
-          current=$(gh api "repos/$REPOSITORY/branches/$default" --jq .commit.sha) || current=""
-          if [ "$current" != "$SHA" ]; then
-            echo "::error::the default branch is at ${current:-an unreadable commit}, not $SHA, which this run would build; start a new round"
-            exit 1
-          fi
+      # Main may have moved while the static job ran. Check again before using model logins.
+      - *default-branch
       # The report job's first attempt carries on after the default branch moves only on this commit, which the check
       # above passed. A run that pending refused, or whose round failed before here, leaves it empty.
       - id: checked
@@ -265,7 +294,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 26
+          node-version: 26.15.1
       - run: npm ci --ignore-scripts
         working-directory: melian
       # The trust-boundary lens probes the head in sandbox-runtime, which needs bubblewrap, socat and ripgrep on Linux,
@@ -315,10 +344,18 @@ jobs:
       # nothing refreshes the login and rotates its refresh token. An expired token reads as absent, and the plan derives
       # a Claude route, which the comment lists as a check that left the committed routes.
       #
-      # Nothing a static tool printed leaves this job. A head's biome.json can extend /proc/<pid>/environ, which still
-      # holds the logins after unset, and Biome's parse error quotes it. GitHub masks secrets only in the log, so Melian's
-      # output stays in $raw, and only the public verdict, which keeps no check's reason or error and no static finding's
-      # text, goes to $out for the artefact.
+      # Never select by name, even on a retry. A missing upload is a failed static check.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        id: receive
+        if: needs.static.result == 'success' && needs.static.outputs.records != ''
+        continue-on-error: true
+        with:
+          artifact-ids: ${{ needs.static.outputs.records }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/received
+      - name: Accept only a complete download
+        if: steps.receive.outcome == 'success'
+        run: mv "$RUNNER_TEMP/received" "$RUNNER_TEMP/static"
       - name: Run the round
         id: review
         working-directory: melian
@@ -347,10 +384,11 @@ jobs:
           # Melian refuses, before it reads a login, a pull request that moved after the gate approved this base and head.
           # A level that probes and cannot probe here fails rather than pass without probes; this log names each one's cause
           # from a closed set, since its reason can name a path in the head.
-          node packages/cli/bin/melian.js review "#$NUMBER" --expect-base "$BASE" --expect-head "$HEAD" --json --no-walkthrough \
+          node packages/cli/bin/melian.js review "#$NUMBER" --expect-base "$BASE" --expect-head "$HEAD" --json --no-walkthrough --static-in "$RUNNER_TEMP/static" \
             --require-probes --probe-gaps "$raw/probe-gaps.json" --records "dir:$RUNNER_TEMP/records" ${OWED_FROM:+"$OWED_FROM"} \
             > "$raw/verdict.json" 2> "$raw/round.err"
           echo $? > "$out/exit"
+          if [ ! -d "$RUNNER_TEMP/static/records" ]; then touch "$out/missing-static"; fi
           node --conditions=@melian-agent/source scripts/round-probe-gaps.mjs "$raw/probe-gaps.json" "$out/probe-gaps.json"
           node scripts/round-comment.mjs --public "$raw/verdict.json" > "$out/verdict.json"
           # The commit to merge, where the round stopped for the change to merge its base first, and otherwise nothing.
@@ -381,6 +419,7 @@ jobs:
             --expect-base "$BASE" --expect-head "$HEAD" --check
           echo "name=melian-records-$ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: records-upload
         if: steps.records.outputs.name != ''
         with:
           name: ${{ steps.records.outputs.name }}
@@ -388,6 +427,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: public-upload
         if: always()
         with:
           name: ${{ steps.artifact.outputs.name }}
@@ -402,8 +442,8 @@ jobs:
   # reaches nothing the writer's own push does not; the rulesets bind both, so this job refuses unless they apply.
   record:
     needs: [gate, round]
-    # An empty name would download every artefact of the run.
-    if: needs.round.outputs.records != ''
+    # An empty ID would download every artefact of the run.
+    if: "!cancelled() && needs.round.result == 'success' && needs.round.outputs.records != ''"
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
     permissions:
@@ -461,12 +501,13 @@ jobs:
         run: bash melian/scripts/state-rulesets.sh
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 26
+          node-version: 26.15.1
       - run: npm ci --ignore-scripts
         working-directory: melian
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ needs.round.outputs.records }}
+          merge-multiple: true
+          artifact-ids: ${{ needs.round.outputs.records }}
           path: ${{ runner.temp }}/records
       # The relay checks the batch whole again and adds it in one write, or adds nothing. `gh auth setup-git` writes a
       # credential helper into the runner's global git configuration, which melian/state's push reads.
@@ -547,7 +588,7 @@ jobs:
       # a script pins the round job's Node.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 26
+          node-version: 26.15.1
       # The status step runs Melian, whose packages a fresh runner does not have.
       - run: npm ci --ignore-scripts
       # The status says what every record the pull request's rounds share says together, never what this round concluded.
@@ -594,12 +635,13 @@ jobs:
           # As JSON, so a path the description names can put no line of its own in the log.
           jq -r '"melian/review: " + ({state, description} | tojson)' "$RUNNER_TEMP/status.json"
       # A round that finished uploaded its artefact, so a missing one fails this job rather than post a comment that
-      # says the round ended before a verdict. An empty name would download every artefact of the run.
+      # says the round ended before a verdict. An empty ID would download every artefact of the run.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: ${{ !cancelled() && needs.round.outputs.artifact != '' }}
         continue-on-error: ${{ needs.round.result != 'success' }}
         with:
-          name: ${{ needs.round.outputs.artifact }}
+          merge-multiple: true
+          artifact-ids: ${{ needs.round.outputs.artifact }}
           path: ${{ runner.temp }}/round
       - name: Comment on the pull request
         id: comment
@@ -627,6 +669,13 @@ jobs:
             --exit "$(cat "$out/exit" 2>/dev/null || echo none)" --run-url "$RUN_URL" --run-id "$RUN_ID" --nonce "$nonce" --base "$BASE" --head "$HEAD" \
             --merge-base "$(cat "$out/merge-base" 2>/dev/null || echo none)" --probe-gaps "$out/probe-gaps.json" --decided "$RUNNER_TEMP/status.json" \
             ${current_head:+--current-base "$current_base" --current-head "$current_head"} > "$RUNNER_TEMP/comment.md"
+          if [ -f "$out/missing-static" ]; then
+            if [ "$(jq -r '.merge // empty' "$out/verdict.json")" = "$BASE" ]; then
+              printf '\nMerge the base first.\n' >> "$RUNNER_TEMP/comment.md"
+            else
+              printf '\nThe static job left no results. Rerun all jobs, including static.\n' >> "$RUNNER_TEMP/comment.md"
+            fi
+          fi
           # A rerun of this job alone finds the comment this run already posted, by its marker and by melian-status-bot's
           # login and account ID, 353727783, since a login can pass to another account. It updates that comment, so a post
           # GitHub accepted before the job failed is never repeated. A comment with the same marker from any other account

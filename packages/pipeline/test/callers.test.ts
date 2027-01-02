@@ -1,9 +1,13 @@
+import { readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
 	defaultConfig,
+	EnolaPolicy,
 	GraphCoverage,
 	GraphSnapshot,
 	ReviewCoverage,
+	revisionTree,
 	TestCoverage,
 	ToolManifest,
 } from "@melian-agent/core";
@@ -16,6 +20,7 @@ import {
 	createReviewRegistry,
 	GraphCache,
 	openHarness,
+	StaticInput,
 	ToolProvisioning,
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
@@ -351,4 +356,142 @@ it("reads the caveats a record written before caveats carried only as notes", ()
 	expect(legacyCaveats(["Callers unavailable for a.ts: line 1: directory-scoped name is ambiguous"])).toEqual([]);
 	expect(legacyCaveats(["Callers unavailable: x", "Callers unavailable: x"])).toEqual([`${blind}: x`]);
 	expect(legacyCaveats([`${lightTriage}, said twice`])).toEqual([]);
+});
+
+vi.mock("node:fs/promises", { spy: true });
+
+it("restores caller answers and the head graph in another cache and refuses damaged transfers", async () => {
+	const repo = createRepository();
+	repos.push(repo);
+	const head = commit(repo, { "main.ts": "export function a() {}\n" });
+	const bytes = toolArchive([{ name: "enola", text: "unused" }]);
+	const { name, ...pin } = testTool(bytes);
+	const download = vi.fn(async () => new Response(bytes));
+	const cache = (where: string) =>
+		ToolProvisioning.open(repo, {
+			root: join(repo, where),
+			platform: "darwin-arm64",
+			manifest: ToolManifest.parse(JSON.stringify({ format_version: 1, tools: { [name]: pin }, misses: [] })),
+			fetch: where === "second" ? download : async () => new Response(bytes),
+		});
+	const original = await cache("first");
+	const second = await cache("second");
+	const parts = {
+		tree: await revisionTree(repo, head),
+		version: pin.version,
+		binary: (await original.member("enola")).digest,
+		config: (await EnolaPolicy.load(repo, head)).hash,
+	};
+	const snapshot = GraphSnapshot.create(parts, {
+		"facts.jsonl": JSON.stringify({ id: "a", name: "a", kind: "symbol", file: "main.ts", line: 1 }),
+		"insights.json": "[]",
+		"receipt.json": JSON.stringify({
+			format_version: 1,
+			enola_version: parts.version,
+			snapshot_id: `sha256:${"d".repeat(64)}`,
+		}),
+	});
+	await (await GraphCache.open(original.cache.root)).store(snapshot);
+	const data = {
+		parts,
+		paths: ["main.ts"],
+		groups: [
+			{
+				file: "main.ts",
+				symbol: "a",
+				callers: [{ name: "b", file: "b.ts", line: 5, kind: "symbol" }],
+				truncated: false,
+			},
+		],
+		issues: [{ file: "main.ts", reason: "private tool output" }],
+		notes: [],
+	};
+	const before = CallerContext.from(data, original.cache.root);
+	const dir = join(repo, "transfer");
+	await before.writeTo(dir);
+	expect(writeFile).toHaveBeenCalledWith(expect.stringContaining(".callers-"), expect.any(String), { flag: "wx" });
+	const read = () =>
+		CallerContext.readFrom(new StaticInput(dir, "fast"), {
+			repoRoot: repo,
+			commit: head,
+			policyCommit: head,
+			tools: second,
+		});
+	expect(await second.cache.readiness(second.tool("enola"), second.platform)).toBe("not-fetched");
+	const after = await read();
+	expect(download).not.toHaveBeenCalled();
+	expect(await second.cache.readiness(second.tool("enola"), second.platform)).toBe("not-fetched");
+	const coverage = await (await CoverageCache.open(second.cache.root)).read(parts, "test");
+	expect(coverage?.toJSON()).toEqual(TestCoverage.unavailable(parts.tree, parts.version).toJSON());
+	expect(after.render(["main.ts"], "N")).toBe(before.render(["main.ts"], "N"));
+	expect(after.coverageSource()).toEqual({ parts, paths: ["main.ts"], root: second.cache.root });
+	expect((await GraphCache.openReadOnly(second.cache.root).read(parts))?.files()).toEqual(snapshot.files());
+	const path = join(dir, "callers.json");
+	const text = readFileSync(path, "utf8");
+	expect(text).not.toContain("private tool output");
+	expect(after.notes(["main.ts"])).toEqual(["Callers unavailable for main.ts: no caller result"]);
+	const link = join(dir, "extra");
+	symlinkSync(path, link);
+	await expect(read()).rejects.toThrow("Missing static transfer");
+	unlinkSync(link);
+	for (const changed of [
+		{ tree: "a".repeat(parts.tree.length) },
+		{ version: "99.99.99" },
+		{ binary: "e".repeat(64) },
+		{ config: "f".repeat(64) },
+	]) {
+		const other = { ...parts, ...changed };
+		const files = snapshot.files();
+		const receipt = JSON.parse(files["receipt.json"]);
+		const contrast = GraphSnapshot.create(other, {
+			...files,
+			"receipt.json": JSON.stringify({ ...receipt, enola_version: other.version }),
+		});
+		writeFileSync(path, JSON.stringify({ ...data, parts: other }));
+		// A digest naming no transferred graph cannot borrow the graph of another binary.
+		if ("binary" in changed) await expect(read()).rejects.toThrow("Missing or damaged Enola graph");
+		await (await GraphCache.open(dir)).store(contrast);
+		expect((await GraphCache.openReadOnly(dir).read(other))?.key).toBe(contrast.key);
+		if ("binary" in changed) expect((await read()).coverageSource()?.parts).toEqual(other);
+		else await expect(read()).rejects.toThrow("another graph");
+	}
+	for (const bad of [
+		{ ...data, unexpected: true },
+		{ ...data, issues: [{}] },
+		{ ...data, groups: [{}] },
+		{ ...data, groups: [{ ...data.groups[0], callers: [{}] }] },
+		{ ...data, groups: [{ ...data.groups[0], callers: [{ ...data.groups[0]?.callers[0], line: 0 }] }] },
+	]) {
+		writeFileSync(path, JSON.stringify(bad));
+		await expect(read()).rejects.toThrow("Invalid Enola caller data");
+	}
+	writeFileSync(path, JSON.stringify({ ...data, groups: Array(128).fill(data.groups[0]) }));
+	expect((await read()).callers(["main.ts"])).toHaveLength(128);
+	writeFileSync(path, JSON.stringify({ ...data, groups: Array(129).fill(data.groups[0]) }));
+	await expect(read()).rejects.toThrow("Invalid Enola caller data");
+	writeFileSync(path, JSON.stringify({ ...data, groups: [{ ...data.groups[0], callers: [null] }] }));
+	await expect(read()).rejects.toThrow("Invalid Enola caller data");
+	writeFileSync(path, "{");
+	await before.writeTo(dir);
+	await before.writeTo(dir);
+	expect(readFileSync(path, "utf8")).toBe(text);
+	writeFileSync(join(dir, "graphs", snapshot.key, "facts.jsonl"), "");
+	await expect(read()).rejects.toThrow("Missing or damaged Enola graph");
+});
+
+it("omits unavailable advisory callers without exporting the tool error", async () => {
+	const repo = createRepository();
+	repos.push(repo);
+	await CallerContext.unavailable("sensitive diagnostic").writeTo(repo);
+	expect(() => readFileSync(join(repo, "callers.json"))).toThrow("ENOENT");
+});
+
+it("escapes caller notes and per-file reasons for display", () => {
+	const callers = CallerContext.from({
+		groups: [],
+		paths: [],
+		notes: ["note\u001b"],
+		issues: [{ file: "main.ts", reason: "why\r" }],
+	});
+	expect(callers.notes(["main.ts"])).toEqual(["note\\u001b", "Callers unavailable for main.ts: why\\u000d"]);
 });

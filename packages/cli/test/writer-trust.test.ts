@@ -1,16 +1,30 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	statSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { Changeset } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
-import type * as Pipeline from "@melian-agent/pipeline";
-import { NpmSource } from "@melian-agent/pipeline";
+import * as Pipeline from "@melian-agent/pipeline";
+import { NpmSource, ToolCache, ToolProvisioning } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
 import { fakeMutationProcesses } from "../../pipeline/test/fixtures/mutation-process.ts";
 import { baseAndHead, fakeTool, gitIn, isolatedGitEnv, writeFiles } from "../../pipeline/test/fixtures/repo.ts";
 import { emptyVitestInstall } from "../../pipeline/test/fixtures/vitest-listing.ts";
+import * as commands from "../src/commands.ts";
 import { review } from "../src/commands.ts";
+import { main } from "../src/main.ts";
+import { RecordSource } from "../src/record-source.ts";
 import * as targets from "../src/target.ts";
 
 let repo: string;
@@ -18,12 +32,17 @@ let calls: string;
 
 // Who each review is told vouches for the head, which decides how the head's package configuration applies.
 const writers = vi.hoisted(() => [] as unknown[]);
+const failExport = vi.hoisted(() => vi.fn());
 const sources = vi.hoisted(() => [] as unknown[]);
 
 vi.mock("@melian-agent/pipeline", async (importOriginal) => {
 	const actual = await importOriginal<typeof Pipeline>();
 	return {
 		...actual,
+		exportStatic: async (...args: Parameters<typeof actual.exportStatic>) => {
+			await actual.exportStatic(...args);
+			failExport(args[0]);
+		},
 		reviewChangeset: (options: Parameters<typeof actual.reviewChangeset>[0]) => {
 			writers.push(options.writer);
 			return actual.reviewChangeset(options);
@@ -62,6 +81,7 @@ async function open(
 		failPermission?: boolean;
 		repositoryPermissions?: Record<string, boolean>;
 		// A provider that names neither a pusher nor a reason it has none.
+		advanceBase?: boolean;
 		noPusher?: boolean;
 	} = {},
 	baseFiles: Record<string, string> = {},
@@ -89,6 +109,12 @@ echo '{"files":{}}' > reports/mutation/mutation.json`,
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const state = pullRequestState();
 	moveTo(state, changeset);
+	if (identity.advanceBase) {
+		gitIn(repo, "checkout", "-q", "main");
+		gitIn(repo, "commit", "-q", "--allow-empty", "-m", "advance main");
+		state.pull.base.sha = gitIn(repo, "rev-parse", "main").trim();
+		gitIn(repo, "checkout", "-q", "feature");
+	}
 	if (author !== undefined) state.author = author;
 	state.permissions = permissions;
 	state.headRepository = identity.repository;
@@ -460,11 +486,11 @@ describe("static.mutation where the repository does not trust writers", { timeou
 const marker = ["__stryker", "__"].join("");
 const mutantFlag = ["active", "Mutant"].join("");
 
-describe("a head that forges mutation kills", { timeout: 60_000 }, () => {
-	const forged = {
-		"test/setup.ts": `if ((globalThis as { ${marker}?: { ${mutantFlag}?: unknown } }).${marker}?.${mutantFlag}) throw new Error("killed");\n`,
-	};
+const forged = {
+	"test/setup.ts": `if ((globalThis as { ${marker}?: { ${mutantFlag}?: unknown } }).${marker}?.${mutantFlag}) throw new Error("killed");\n`,
+};
 
+describe("a head that forges mutation kills", { timeout: 60_000 }, () => {
 	it("does not read as a clean review", async () => {
 		const { io, output } = await open("octocat", { octocat: "admin" }, forged, "guardrails, static.mutation");
 		expect(await review(io, "main...feature", { rerun: false, walkthrough: false, trustHead: true })).not.toBe(0);
@@ -500,4 +526,301 @@ describe("the head's package configuration and who vouches for the head", { time
 		expect(await review(io, "main...feature", { rerun: false, walkthrough: false, trustHead: true })).toBe(0);
 		expect(writers).toEqual([expect.objectContaining({ trusted: true, by: "reviewer" })]);
 	});
+});
+
+describe("separate static job", { timeout: 60000 }, () => {
+	const split = async (
+		tier = "static.tsc",
+		trusted: boolean | null = true,
+		permission = "write",
+		head: Record<string, string> = {},
+		advanceBase = false,
+	) => {
+		const { io, output } = await open(
+			"octocat",
+			{ octocat: permission },
+			head,
+			tier,
+			{ advanceBase },
+			{
+				"melian.yaml": `${trusted === null ? "" : `trust: { writers: ${trusted} }`}\ntiers: { full: [${tier}] }\nstatic: { enola: { enabled: ${tier.includes("static.enola")} } }\n`,
+				"tsconfig.json": "{}",
+			},
+		);
+		const expect = {
+			base: gitIn(repo, "rev-parse", "main").trim(),
+			head: gitIn(repo, "rev-parse", "feature").trim(),
+		};
+		const directory = join(repo, "static-results");
+		const opts = { rerun: false, walkthrough: false, expect };
+		return {
+			directory,
+			io,
+			trustHead: () => review(io, "#7", { ...opts, staticOut: directory, trustHead: true }),
+			unapproved: () => review(io, "#7", { rerun: false, walkthrough: false, staticOut: directory }),
+			cli: (...flags: string[]) =>
+				main(
+					[
+						"review",
+						"#7",
+						"--expect-base",
+						expect.base,
+						"--expect-head",
+						expect.head,
+						"--no-walkthrough",
+						...flags,
+					],
+					io,
+				),
+			send: (cold = false) => review(io, "#7", { ...opts, cold, staticOut: directory }),
+			receive: (owedFrom?: string) => review(io, "#7", { ...opts, staticIn: directory, owedFrom }),
+			output,
+		};
+	};
+	it.each(["link", "pipe", "root link", "plain root"])(
+		"rejects the whole transfer before reading records for a %s",
+		async (mode) => {
+			const { send, receive, directory, output } = await split();
+			expect(await send()).toBe(0);
+			const nested = join(directory, "nested");
+			mkdirSync(nested);
+			const path = join(nested, "unused");
+			if (mode === "pipe") execFileSync("mkfifo", [path]);
+			if (mode === "link") symlinkSync(join(directory, "records"), path, "dir");
+			if (mode === "root link" || mode === "plain root") {
+				renameSync(directory, `${directory}-original`);
+				if (mode === "root link") symlinkSync(`${directory}-original`, directory, "dir");
+				else writeFileSync(directory, "");
+			}
+			const opened = vi.spyOn(Pipeline, "openReviewHarness");
+			expect(await receive()).toBe(notReviewed);
+			await expect(opened.mock.calls[0]?.[2]?.staticInput?.directory()).rejects.toThrow("Missing static transfer");
+			expect(output()).toContain("static job");
+		},
+	);
+	it("sends a check without opening a review, then decides a single round", async () => {
+		const { send, receive, io, directory } = await split();
+		const opened = vi.spyOn(Pipeline, "openReviewHarness");
+		const harness = vi.spyOn(Pipeline, "openHarness");
+		const query = vi.spyOn(Pipeline.CallerContext, "open");
+		const reported = vi.spyOn(io, "stderr");
+		expect(await send()).toBe(0);
+		expect(reported).not.toHaveBeenCalledWith("melian: No verified caller data from the static job\n");
+		expect(sources).toEqual([]);
+		expect(query).not.toHaveBeenCalled();
+		expect(harness).toHaveBeenCalledOnce();
+		expect(writers).toEqual([]);
+		expect(await receive()).toBe(0);
+		expect(writers).toHaveLength(1);
+		const incoming = opened.mock.calls[0]?.[2]?.staticInput;
+		expect(incoming?.tier).toBe("full");
+		await expect(incoming?.directory()).resolves.toBe(directory);
+	});
+	it.each(["damaged", "verified", "rejected"])(
+		"uses the selected files and supplies %s caller context to the review",
+		async (mode) => {
+			const { send, receive, directory, io } = await split(
+				"static.enola, lens.correctness",
+				true,
+				"write",
+				{},
+				true,
+			);
+			const reported = vi.spyOn(io, "stderr");
+			const head = gitIn(repo, "rev-parse", "feature").trim();
+			const base = gitIn(repo, "rev-parse", "main").trim();
+			const callers = Pipeline.CallerContext.unavailable("advisory");
+			const query = vi.spyOn(Pipeline.CallerContext, "open").mockResolvedValue(callers);
+			const write = vi.spyOn(callers, "writeTo").mockRejectedValue(new Error("no graph"));
+			const restored = Pipeline.CallerContext.from({
+				groups: [],
+				issues: [],
+				notes: ["from transfer"],
+				paths: ["src/a.ts"],
+			});
+			const restore = vi.spyOn(Pipeline.CallerContext, "readFrom");
+			if (mode === "verified") restore.mockResolvedValue(restored);
+			else if (mode === "damaged") restore.mockRejectedValue(new Error("damaged"));
+			const checks = vi.spyOn(Pipeline, "runChecks").mockResolvedValue({
+				identity: { base, head, tier: "full", task: 1, policy: "policy" },
+				request: "a".repeat(64),
+				records: [
+					{ name: "static.enola", status: "ran", notes: [], findings: 0 },
+					{ name: "guardrails", status: "ran", notes: [], findings: 0 },
+				],
+			});
+			vi.spyOn(Pipeline, "exportStatic").mockResolvedValue(undefined);
+			const decide = vi.spyOn(Pipeline, "reviewChangeset").mockRejectedValue(new Error("at decision"));
+			expect(await send()).toBe(0);
+			expect(checks.mock.calls[0]?.[1]).toMatchObject({ tier: "full", writer: { trusted: true } });
+			expect(write).toHaveBeenCalledOnce();
+			expect(reported).toHaveBeenCalledWith("melian: No verified caller data from the static job\n");
+			expect(query.mock.calls[0]?.[0]).toMatchObject({
+				repoRoot: repo,
+				commit: head,
+				base: gitIn(repo, "merge-base", "main", "feature").trim(),
+				policyCommit: base,
+				environment: {},
+			});
+			expect(query.mock.calls[0]?.[1].map((file) => file.path)).toEqual(["src/a.ts"]);
+			expect(query.mock.calls[0]?.[3]).toEqual(["src/a.ts"]);
+			if (mode === "rejected") symlinkSync(repo, join(directory, "link"), "dir");
+			const tools = vi.spyOn(ToolProvisioning, "open");
+			await expect(receive()).rejects.toThrow("at decision");
+			if (mode === "rejected") {
+				await expect(restore.mock.results[0]?.value).rejects.toThrow("Missing static transfer");
+				expect(decide.mock.calls[0]?.[0].callers?.caveat()).toContain("no verified caller data");
+				return;
+			}
+			expect(tools).toHaveBeenCalledWith(repo, { env: io.env });
+			expect(query).toHaveBeenCalledOnce();
+			await expect(restore.mock.calls[0]?.[0].directory()).resolves.toBe(directory);
+			expect(restore).toHaveBeenCalledWith(expect.any(Pipeline.StaticInput), {
+				repoRoot: repo,
+				commit: head,
+				policyCommit: base,
+				tools: expect.any(ToolProvisioning),
+			});
+			if (mode === "verified") expect(decide.mock.calls[0]?.[0].callers).toBe(restored);
+			else expect(decide.mock.calls[0]?.[0].callers?.caveat()).toContain("no verified caller data");
+		},
+	);
+	it.each([
+		["static.enola, lens.correctness", "failed"],
+		["static.enola", "ran"],
+	] as const)("does not query when callers are unavailable for %s with Enola %s", async (tier, status) => {
+		const { send } = await split(tier);
+		const query = vi.spyOn(Pipeline.CallerContext, "open");
+		const checks = vi.spyOn(Pipeline, "runChecks").mockResolvedValue({
+			identity: { base: "b", head: "h", tier: "full", task: 1, policy: "policy" },
+			request: "a".repeat(64),
+			records: [
+				status === "failed"
+					? { name: "static.enola", status, reason: "unexpected", error: "failed" }
+					: { name: "static.enola", status, findings: 0, notes: [] },
+				{ name: "guardrails", status: "ran", notes: [], findings: 0 },
+			],
+		});
+		vi.spyOn(Pipeline, "exportStatic").mockResolvedValue(undefined);
+		expect(await send(true)).toBe(0);
+		expect(checks.mock.calls[0]?.[1].cold).toBe(true);
+		expect(query).not.toHaveBeenCalled();
+	});
+	it("leaves both transfer options absent for an ordinary command", async () => {
+		const { cli } = await split();
+		const invoke = vi.spyOn(commands, "review").mockResolvedValue(0);
+		expect(await cli()).toBe(0);
+		expect(invoke).toHaveBeenCalledOnce();
+		expect(invoke.mock.calls[0]?.[2]).not.toHaveProperty("staticIn");
+		expect(invoke.mock.calls[0]?.[2]).not.toHaveProperty("staticOut");
+	});
+	it("judges a guardrail violation on the receiver", async () => {
+		const { send, receive, output } = await split("guardrails, static.tsc", true, "write", forged);
+		expect(await send()).toBe(0);
+		expect(await receive()).toBe(3);
+		expect(output()).toContain("active-mutant variable");
+	});
+	it("publishes a whole directory only after a successful attempt", async () => {
+		const { send, receive, directory } = await split();
+		failExport.mockImplementationOnce(() => {
+			throw new Error("interrupted");
+		});
+		await expect(send()).rejects.toThrow("interrupted");
+		expect(existsSync(directory)).toBe(false);
+		expect(readdirSync(repo).filter((name) => name.startsWith("static-results.tmp-"))).toEqual([]);
+		expect(await send()).toBe(0);
+		expect(await receive()).toBe(0);
+	});
+	it("closes the producer and preserves the original failure if the staging directory disappeared", async () => {
+		const { send } = await split();
+		const start = Pipeline.openHarness;
+		const closed = vi.fn();
+		vi.spyOn(Pipeline, "openHarness").mockImplementationOnce(async (...args) => {
+			const harness = await start(...args);
+			const close = harness.close.bind(harness);
+			vi.spyOn(harness, "close").mockImplementation(async (...args) => {
+				closed();
+				await close(...args);
+			});
+			return harness;
+		});
+		failExport.mockImplementationOnce((path: string) => {
+			rmSync(path, { recursive: true });
+			throw new Error("lost results");
+		});
+		await expect(send()).rejects.toThrow("lost results");
+		expect(closed).toHaveBeenCalledOnce();
+	});
+	it("passes the read token only to the downloader and keeps it out of the upload", async () => {
+		const { send, directory, io } = await split("static.enola, static.tsc");
+		const token = "dummy-downloader-canary";
+		io.env.GITHUB_TOKEN = token;
+		const opened = vi.spyOn(ToolCache, "open");
+		vi.spyOn(ToolProvisioning.prototype, "binary").mockRejectedValue(new Error(token));
+		vi.spyOn(ToolCache.prototype, "materialise").mockRejectedValue(new Error(token));
+		expect(await send()).toBe(0);
+		expect(opened.mock.calls.some(([, options]) => options?.token === token)).toBe(true);
+		const files = readdirSync(directory, { recursive: true, encoding: "utf8" })
+			.map((name) => join(directory, name))
+			.filter((path) => statSync(path).isFile());
+		expect(files.length).toBeGreaterThanOrEqual(2);
+		for (const file of files) expect(readFileSync(file, "utf8")).not.toContain(token);
+	});
+	it("refuses reviewer trust in place of a writer", async () => {
+		const { trustHead } = await split();
+		await expect(trustHead()).rejects.toThrow("writer");
+	});
+	it("requires an approved pair on a writer pull request", async () => {
+		const { unapproved } = await split();
+		await expect(unapproved()).rejects.toThrow("--expect-base and --expect-head");
+		expect(sources).toEqual([]);
+	});
+	it("parses both static directions and requires a single destination", async () => {
+		const { cli } = await split();
+		expect(await cli("--static-out", "out", "--static-in", "out")).not.toBe(0);
+		expect(await cli("--static-out", "out")).toBe(0);
+		expect(writers).toEqual([]);
+		expect(await cli("--static-in", "out")).toBe(0);
+		expect(writers).toHaveLength(1);
+	});
+	it("still checks for a kept read on an ordinary owed review", async () => {
+		const { io } = await split();
+		gitIn(repo, "remote", "add", "origin", repo);
+		vi.spyOn(RecordSource, "owedBy").mockResolvedValue(await RecordSource.resolve("git:origin", repo, repo));
+		const resume = vi.spyOn(Pipeline.OwedRead, "kept");
+		const opened = vi.spyOn(Pipeline, "openReviewHarness");
+		expect(await review(io, "#7", { rerun: false, walkthrough: false, owedFrom: "git:origin" })).toBe(0);
+		expect(resume).toHaveBeenCalledOnce();
+		expect(opened.mock.calls[0]?.[2]).not.toHaveProperty("staticInput");
+	});
+	it("reads the owed git store on a fresh receiver and refuses reuse", async () => {
+		const { send, receive } = await split();
+		expect(await send()).toBe(0);
+		// Use a local remote in place of GitHub, preserving the real git store and resume lookup.
+		gitIn(repo, "remote", "add", "origin", repo);
+		vi.spyOn(RecordSource, "owedBy").mockResolvedValue(await RecordSource.resolve("git:origin", repo, repo));
+		const resume = vi.spyOn(Pipeline.OwedRead, "kept");
+		expect(await receive("git:origin")).toBe(0);
+		expect(resume).not.toHaveBeenCalled();
+		await expect(receive("git:origin")).rejects.toThrow("fresh MELIAN_STATE_DIR");
+	});
+	it.each(["static.tsc", "static.enola"])("does not replace a crashed static job by running %s here", async (tier) => {
+		const { receive, output } = await split(tier);
+		expect(await receive()).toBe(notReviewed);
+		expect(output()).toContain("static job");
+	});
+	it.each([
+		["static.mutation", true, "write", "mutation"],
+		["static.tsc", false, "write", "trust.writers"],
+		["static.tsc", null, "write", "trust.writers"],
+		["static.tsc", true, "read", "writer"],
+	] as const)(
+		"refuses %s on trust %s and permission %s before running a tool",
+		async (tier, trust, permission, reason) => {
+			const { send, receive } = await split(tier, trust, permission);
+			await expect(send()).rejects.toThrow(reason);
+			await expect(receive()).rejects.toThrow(reason);
+			expect(ran()).toBe(false);
+		},
+	);
 });

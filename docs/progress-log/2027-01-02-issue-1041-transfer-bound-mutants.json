@@ -1,0 +1,152 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "6ed6d2960ea72fb6905f0b466b99e0c88c47eba7",
+		"head": "28e0f9f78dbbf9bc0ac65ef086ab80a3a63d71b4"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/static-transfer.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "4359bf69545e40f66589a5cfa3e7e13e901f8c558c8a11dace301fe9d598ce70",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 305,
+			"column": 45,
+			"endLine": 305,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8a01e392a4b4a6e431272938bcb48b252c15ea778c48c7ce97bdb8bb896c385d"
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 30,
+			"column": 8,
+			"endLine": 30,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5aee3192ee65a03ccee87e3d3480da247a545cfe7b05c93a77c408a499b7b530",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"bounds all entries across the complete transfer including directories"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 30,
+			"column": 8,
+			"endLine": 30,
+			"endColumn": 39,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "88f342346062dd01c95ff587c7cc2218d98d588bce5a83cc5f12240be3dd6aee",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"bounds all entries across the complete transfer including directories"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 30,
+			"column": 8,
+			"endLine": 30,
+			"endColumn": 39,
+			"mutatorName": "EqualityOperator",
+			"replacement": "++entries >= relayLimits.entries",
+			"status": "generated",
+			"id": "2fb245eaa1cf06d60bc1a64dca36e6406514c098f8fc2e081687340cc91b63b8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"bounds all entries across the complete transfer including directories"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 30,
+			"column": 8,
+			"endLine": 30,
+			"endColumn": 39,
+			"mutatorName": "EqualityOperator",
+			"replacement": "++entries <= relayLimits.entries",
+			"status": "generated",
+			"id": "2cfacaf3d65982d401d96a8187030385012ac7977484f2b0a4cdf7d858c53460",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"bounds all entries across the complete transfer including directories"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 30,
+			"column": 8,
+			"endLine": 30,
+			"endColumn": 17,
+			"mutatorName": "UpdateOperator",
+			"replacement": "--entries",
+			"status": "generated",
+			"id": "3a796eb4293d8b7e0e5dc04a5e54e39f1ef3df0fed135ad39fd0d12ef65e7415",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"bounds all entries across the complete transfer including directories"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		}
+	],
+	"total": 6,
+	"omitted": 0,
+	"unmutated": []
+}

@@ -1,0 +1,813 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "59f57e06d86f7659bab03a71f5ab45e2076b376b",
+		"head": "fc961ee2d185472d9293cb45ff09bd163116aecb"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/static-transfer.ts",
+		"packages/pipeline/src/callers.ts",
+		"packages/cli/src/commands.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "4359bf69545e40f66589a5cfa3e7e13e901f8c558c8a11dace301fe9d598ce70",
+	"mutants": [
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 239,
+			"column": 81,
+			"endLine": 253,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e9dd6b8f4d42644113f012b69bc7ca199bc39888134b3b5a2a51e621a2b70844",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 240,
+			"column": 5,
+			"endLine": 250,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "57f23ca0acc223324383a6edba35e304f6d7cb044f3dc113fe0d231c377e387f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 241,
+			"column": 6,
+			"endLine": 241,
+			"endColumn": 45,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "(await lstat(directory)).isDirectory()",
+			"status": "generated",
+			"id": "8cd2a40025ddb00a9c4d4469c493b1a3065b9575c1b2244a64c8d4c9e14707b7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 241,
+			"column": 6,
+			"endLine": 241,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "aeb2502f18f844825840129a3b8873b61d2b6bf24d33028df96721341e85df1f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 241,
+			"column": 6,
+			"endLine": 241,
+			"endColumn": 45,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "091e4c6fd3892c77698f522dd6c5503dc36b4b86f40a8ee3a1fccc0a2b21eb57",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"rejects the whole transfer before reading records for a root link"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 242,
+			"column": 18,
+			"endLine": 242,
+			"endColumn": 29,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0c788721a5e821e45df633796a7418638b59f5b2a79ac88c6d489bbc14c8815b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"rejects the whole transfer before reading records for a pipe"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 243,
+			"column": 32,
+			"endLine": 248,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5896419d60f55b329a7363c57c9bd2d0e3f7dc0a457cbbf3abd6e741235d0a4b",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"rejects the whole transfer before reading records for a pipe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 244,
+			"column": 45,
+			"endLine": 244,
+			"endColumn": 68,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "36483c46806f5781d17d5f376ff4fb0663dd5fe35fd526eb026117a21c82e219",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 244,
+			"column": 62,
+			"endLine": 244,
+			"endColumn": 66,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c788ca6049b9fe5feb53f416b6e88bc56c264b97ef0e3935680e568cdac2e2e8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 244,
+			"column": 71,
+			"endLine": 247,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "e68136bd9acc00d75b56889abb37e96db47fa83ef08d1a31098f313137b956d6",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"rejects the whole transfer before reading records for a pipe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 245,
+			"column": 8,
+			"endLine": 245,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "efa579419883752e4f40b8fd616929db72ca6964123adff5e872a884c45d1a50",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 245,
+			"column": 8,
+			"endLine": 245,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "77c91811a7ce18104c1146267882673aa90aefbf25dc42d70bc1d3854a360781",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 245,
+			"column": 29,
+			"endLine": 245,
+			"endColumn": 71,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "176fa2388cf43e116b39f4fd9748a90e612fb5ea302c248482019997deaf7765",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"rejects the whole transfer before reading records for a pipe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 246,
+			"column": 13,
+			"endLine": 246,
+			"endColumn": 28,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "entry.isFile()",
+			"status": "generated",
+			"id": "d68ae1468c62c4dec8e5ed2adf4e2704b3bd72f33369a4f0385627505ba846bc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 246,
+			"column": 13,
+			"endLine": 246,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4565125b93ad95cd897b49d38147e4276547381c21782d6b1d068ccdc14b858d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 246,
+			"column": 13,
+			"endLine": 246,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "355dc166361d3486fdd2b20fcb7fa4fb297219021882219a880baccd248bca18",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"rejects the whole transfer before reading records for a pipe"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 250,
+			"column": 9,
+			"endLine": 252,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "eaf20edb431839db9a2373e442ed38c474384940e8eec69180e8108661be83bf",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The catch ends the async function. Falling through it and returning undefined both resolve to undefined without opening any file."
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 442,
+			"column": 2,
+			"endLine": 442,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7630c7306ab45a7f224a9f4a66f14606861762440537bf83d949d19346fea568",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 442,
+			"column": 2,
+			"endLine": 442,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2f950d7dc97cc45d95d46012aa2cea235fd8bbc237f278fb6b4c16b823afd8ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 442,
+			"column": 2,
+			"endLine": 442,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "options.staticIn !== undefined",
+			"status": "generated",
+			"id": "003671e9fc6035876ed2e166b27a2d7591ccfc9ab190bbd59d41dfdff74354c9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 444,
+			"column": 5,
+			"endLine": 444,
+			"endColumn": 84,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b7efd98dfeb6ef80daf9f56eb4b0d36eae7b1cbf5722a03b61a11d91c26a6017",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 465,
+			"column": 6,
+			"endLine": 465,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7a59fc87d3f35afef9bffa128e91425c120e554ae76b7a8c4f4a75ccd582d911",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/caller-review.test.ts",
+					"path": [
+						"queries callers for lens-selected files and drops callers in every changed file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 465,
+			"column": 6,
+			"endLine": 465,
+			"endColumn": 17,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d860c0c351c92cfe3266dbed76856c862d7da149345087fc58f9ca47db421f6f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"uses the selected files and supplies verified caller context to the review"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 467,
+			"column": 8,
+			"endLine": 467,
+			"endColumn": 30,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "staticInput.directory",
+			"status": "generated",
+			"id": "e78366c9ad29105397d854187a4fbedb78afd37b274a74ee15bf3f8c6ccaf593",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"uses the selected files and supplies verified caller context to the review"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 467,
+			"column": 8,
+			"endLine": 467,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cb7dc2d6dbb98ac6bae46e6e92d232c6b7a3e9edf8220427f1adf72b6db7fca3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"uses the selected files and supplies verified caller context to the review"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 467,
+			"column": 8,
+			"endLine": 467,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ec0dac8313f8e95fc28828f15cb533b3847aabc0cadcf1972e157c5480b748a2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"uses the selected files and supplies rejected caller context to the review"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 467,
+			"column": 32,
+			"endLine": 467,
+			"endColumn": 75,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "8f29c20957e39bf9803900e166d9a6a570f22f2c4f1df088f0a9c614b7a7df88",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"uses the selected files and supplies rejected caller context to the review"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 467,
+			"column": 48,
+			"endLine": 467,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2579dc15e4adda53332236c085ce6aedbb93814eb52e6de1de1798ad0e836d83"
+		},
+		{
+			"file": "packages/cli/src/commands.ts",
+			"line": 582,
+			"column": 20,
+			"endLine": 582,
+			"endColumn": 35,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c8aab89c85a1a237d293a57dbc20f4f6458a30be0027c862c7f454715a06e1b2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/cli/test/writer-trust.test.ts",
+					"path": [
+						"separate static job",
+						"sends a check without opening a review, then decides a single round"
+					]
+				}
+			},
+			"survivorClasses": [
+				"dropped-value"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/callers.ts",
+			"line": 188,
+			"column": 9,
+			"endLine": 188,
+			"endColumn": 102,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "aa5bfcc331dd29f26f9761f28f8257998f0dc8f54de6f041645461b28f65dbc3",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/callers.test.ts",
+					"path": [
+						"escapes caller notes and per-file reasons for display"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/callers.ts",
+			"line": 188,
+			"column": 20,
+			"endLine": 188,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "65eb154920e8db210b7b8195f28028b943e42541929bcb729ad371f0535cff9e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 163,
+			"column": 37,
+			"endLine": 163,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4cd89568b9d85eed769602e5230cb8cf94ec5814f0e1d567f65075cd2769a6b3"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 305,
+			"column": 45,
+			"endLine": 305,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8a01e392a4b4a6e431272938bcb48b252c15ea778c48c7ce97bdb8bb896c385d"
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 62,
+			"column": 5,
+			"endLine": 62,
+			"endColumn": 22,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "source.directory",
+			"status": "generated",
+			"id": "7acc2bbb3fe4e587b5881c576fe3ad6c764cf43e733b8f4dbf2648e5f8f72013",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"preserves a matching failed producer record without running the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 62,
+			"column": 5,
+			"endLine": 62,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "80a447ff277ac19299d59b3a1fafb7a3af07bf66cfc55747df23c0f3849c6bb2",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"preserves a matching failed producer record without running the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 62,
+			"column": 5,
+			"endLine": 62,
+			"endColumn": 22,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "788fe822206f3e5b21615651e249d62ca9869b3143b719bf3391c370d94faa98",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"reports a missing static transfer before building a record path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 62,
+			"column": 24,
+			"endLine": 62,
+			"endColumn": 67,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "a53336b67b2ac6641572d8167888aa6d14afdaeae225a99c921e9b8d55e99d45",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/static-transfer.test.ts",
+					"path": [
+						"reports a missing static transfer before building a record path"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/static-transfer.ts",
+			"line": 62,
+			"column": 40,
+			"endLine": 62,
+			"endColumn": 65,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c4981b410a30b79961204227808cc5b9b02924061773370bdd97d2834d43c32f"
+		}
+	],
+	"total": 38,
+	"omitted": 0,
+	"unmutated": []
+}
