@@ -20,6 +20,7 @@ import {
 	type TscSettings,
 	withoutAttributes,
 } from "@melian-agent/core";
+import { satisfies } from "semver";
 import { EnolaRun } from "./enola-static.ts";
 import { backgroundContext, type Context, createNodeExecutionEnv, type ExecutionEnv } from "./harness.ts";
 import { linkDependencies } from "./link-dependencies.ts";
@@ -441,6 +442,9 @@ async function tscProjects(
 	return projects;
 }
 
+// The first tsc that takes each option Melian keeps it from writing files with: --generateTrace came with 4.1.
+const oldestTsc = "4.1.0";
+
 async function runTsc(
 	run: Run,
 	root: string,
@@ -462,15 +466,21 @@ async function runTsc(
 	const dropped: string[] = [];
 	const results: ToolLog["runs"][0]["results"] = [];
 	let checked = 0;
-	// A head's configuration can have tsc write these two anywhere, even under --noEmit, and the command line wins over it.
-	// Build information goes nowhere, through a link of Melian's own, rather than off: a composite project without it loses
-	// the errors only such a project has.
-	const nowhere = posix.join(scratch, "tsc.tsbuildinfo");
-	const writesNothing = `--tsBuildInfoFile ${quote(nowhere)} --generateTrace null`;
+	// A head's configuration can have tsc write build information and a trace anywhere, even under --noEmit. The command
+	// line wins over it: the first goes to a link to /dev/null, and the second nowhere. A tsc that refuses one of these
+	// options checks no types, and says so at the base as at the head, which would read as clean.
+	if (!satisfies(version, `>=${oldestTsc}`, { includePrerelease: true }))
+		throw run.fail("toolFailed", `tsc ${version} cannot be kept from writing files; install ${oldestTsc} or later`);
+	// Made from the scratch directory, since a PATH with `.` in it would find an `ln` of the head's in its own.
+	const linked = await run.shell(`cd ${quote(scratch)} && ln -s /dev/null tsc.tsbuildinfo`);
+	if (linked.code !== 0) throw run.fail("toolFailed", `tsc was not run, since no link to /dev/null could be made`);
+	// With --incremental, since tsc before 5.6 refuses --tsBuildInfoFile in a project without it. Not turned off with
+	// --composite false, which would hide the errors only a composite project has.
+	const writesNothing = `--incremental --tsBuildInfoFile ${quote(posix.join(scratch, "tsc.tsbuildinfo"))} --generateTrace null`;
 	for (const [index, { project: each, empty }] of projects.entries()) {
 		const out = posix.join(scratch, `tsc-${index}.out`);
 		const { code } = await run.shell(
-			`cd ${quote(root)} && ln -sfn /dev/null ${quote(nowhere)} && ${fileLimit} && ${quote(binary)} --noEmit ${writesNothing} --pretty false -p ${quote(each)} > ${quote(out)} 2>&1`,
+			`cd ${quote(root)} && ${fileLimit} && ${quote(binary)} --noEmit ${writesNothing} --pretty false -p ${quote(each)} > ${quote(out)} 2>&1`,
 		);
 		const text = (await run.readOutput(out)) ?? "";
 		// A diagnostic names its file by a prefix of its line; the revision's own file list says which prefix is a file.

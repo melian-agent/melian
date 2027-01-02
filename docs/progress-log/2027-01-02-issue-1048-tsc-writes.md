@@ -4,5 +4,6 @@ For [issue #1048](https://github.com/melian-agent/melian/issues/1048). [The pipe
 
 - **One case, before and after.** A change sets `"incremental": true` and `"tsBuildInfoFile": "/home/me/notes.txt"`. Before: `melian review` passed, and the notes held the compiler's build information. Now: nothing is written, and the change's type errors are still reported.
 - **Turning it off was tried first.** `--composite false` stopped the writing, and with it `TS6307`, an error that only a composite project reports. So the file is sent to `/dev/null` instead.
-- **What was looked at:** each setting of tsc 5.9.3 and 7.0.2 that takes a path, by hand. Biome and Enola were traced with a hostile change, and wrote only their own files.
-- **By hand:** the command is in a file the mutant lister leaves out, since it sends signals. Five mutants of it each fail a named test: each setting left to the change, neither passed on, no link, and build information turned off in place of redirected.
+- **The first form let type errors through on an older tsc.** It left `--incremental` out, and tsc 5.5 then refused the other option and checked no types. Codex and both Melian rounds found it. It had been tried on 5.9.3 and 7.0.2 alone. It is now tried on thirteen versions, and four were run through a whole review of a project that has them installed: 4.0.8, 4.1.6, 5.5.4 and 5.8.3.
+- **Biome and Enola** were traced with a hostile change, and wrote only their own files.
+- **By hand:** the command is in a file the mutant lister leaves out, since it sends signals. Twelve mutants of the new lines each fail a named test.
