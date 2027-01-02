@@ -1,4 +1,4 @@
-import { lstat, readdir } from "node:fs/promises";
+import { lstat, opendir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
 	type ChangesetFields,
@@ -13,7 +13,7 @@ import {
 import type { CheckRun, CheckRunRecord } from "./checks.ts";
 import { checkSightings, FindingsDocument } from "./findings.ts";
 import type { Context, ConversationId, Harness } from "./harness.ts";
-import { RelayBatch } from "./record-relay.ts";
+import { RelayBatch, relayLimits } from "./record-relay.ts";
 import { ReviewRecords } from "./review-records.ts";
 import { StaticProof } from "./static-proof.ts";
 
@@ -22,9 +22,12 @@ import { StaticProof } from "./static-proof.ts";
 async function receivedDirectory(directory: string): Promise<string | undefined> {
 	try {
 		if (!(await lstat(directory)).isDirectory()) return undefined;
+		// Include graph files and directories in the same budget as the records.
+		let entries = 0;
 		const pending = [directory];
 		for (const parent of pending) {
-			for (const entry of await readdir(parent, { withFileTypes: true })) {
+			for await (const entry of await opendir(parent)) {
+				if (++entries > relayLimits.entries) return undefined;
 				if (entry.isDirectory()) pending.push(resolve(parent, entry.name));
 				else if (!entry.isFile()) return undefined;
 			}

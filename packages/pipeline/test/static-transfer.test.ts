@@ -16,6 +16,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { builtBy } from "../src/built-by.ts";
 import * as checks from "../src/checks.ts";
 import { checkSightings, FindingsDocument } from "../src/findings.ts";
+import { relayLimits } from "../src/record-relay.ts";
 import { ReviewRecords, withheld } from "../src/review-records.ts";
 import { StaticProof } from "../src/static-proof.ts";
 import { exportStatic, StaticInput, transferred } from "../src/static-transfer.ts";
@@ -327,3 +328,13 @@ it("rejects a nested link even outside the selected check", async () => {
 	symlinkSync(repo, join(inner, "unused"), "dir");
 	await expect(new StaticInput(dir, "fast").directory()).rejects.toThrow("Missing static transfer");
 });
+
+it("bounds all entries across the complete transfer including directories", async () => {
+	const dir = join(repo, "received");
+	const inner = join(dir, "graphs");
+	mkdirSync(inner, { recursive: true });
+	for (let i = 1; i < relayLimits.entries; i++) writeFileSync(join(inner, String(i)), "");
+	await expect(new StaticInput(dir, "fast").directory()).resolves.toBe(dir);
+	mkdirSync(join(dir, "extra"));
+	await expect(new StaticInput(dir, "fast").directory()).rejects.toThrow("Missing static transfer");
+}, 30000);

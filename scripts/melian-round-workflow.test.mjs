@@ -1674,6 +1674,57 @@ describe("the melian round workflow", () => {
 });
 
 describe("the static job holds no model login", () => {
+	it.each([0, 1])("runs the producer for the approved pair and handles exit %i", (code) => {
+		const { run } = workflow.jobs.static.steps.find((s) => s.id === "produce");
+		const dir = mkdtempSync(join(tmpdir(), "round-producer-"));
+		try {
+			const stub = join(dir, "node");
+			writeFileSync(
+				stub,
+				[
+					"#!/bin/sh",
+					'printf "%s\\n" "$@" > "$RUNNER_TEMP/args"',
+					'echo "private stdout"',
+					'echo "private stderr" >&2',
+					'exit "$RESULT"',
+					"",
+				].join("\n"),
+				{ mode: 0o755 },
+			);
+			const base = "a".repeat(40);
+			const head = "b".repeat(40);
+			const result = spawnSync("bash", ["-e", "-c", run], {
+				encoding: "utf8",
+				env: {
+					PATH: `${dir}:${process.env.PATH}`,
+					RUNNER_TEMP: dir,
+					RESULT: String(code),
+					NUMBER: "42",
+					BASE: base,
+					HEAD: head,
+				},
+			});
+			expect(result.status).toBe(code);
+			expect(readFileSync(join(dir, "args"), "utf8").trim().split("\n")).toEqual([
+				"packages/cli/bin/melian.js",
+				"review",
+				"#42",
+				"--expect-base",
+				base,
+				"--expect-head",
+				head,
+				"--static-out",
+				join(dir, "static"),
+			]);
+			expect(readFileSync(join(dir, "static.log"), "utf8")).toBe("private stdout\nprivate stderr\n");
+			expect(result.stderr).toBe("");
+			expect(result.stdout).not.toContain("private");
+			if (code === 0) expect(result.stdout).toBe("");
+			else expect(result.stdout).toContain("::error::The static job could not prepare the checks.");
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
 	it("runs first without an Environment and the review cannot start static tools after a crash", () => {
 		const { static: producer, round } = workflow.jobs;
 
