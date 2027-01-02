@@ -4,7 +4,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, cpSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { satisfies } from "semver";
 
 const runtime = "@anthropic-ai/sandbox-runtime";
@@ -25,8 +25,9 @@ function install(root, directory) {
 	return JSON.parse(npm("query", `[name="${runtime}"], [name="${runtime}"] *`));
 }
 
-// Puts the copy inside `tarball`, the pipeline package's. It throws unless the new tarball holds just what the old one and
-// the install hold, but for zod's range in sandbox-runtime's manifest, two fields of ours, and the NOTICE that says so.
+// Puts the copy inside `tarball`, the pipeline package's. The folder it packs holds what the old tarball and the install
+// hold, but for zod's range in sandbox-runtime's manifest, two fields of ours, and the NOTICE that says so. It throws
+// unless the new tarball holds just what that folder does.
 export function carrySandboxRuntime({ root, tarball }) {
 	const scratch = mkdtempSync(join(tmpdir(), "melian-pack-"));
 	const unpack = (archive, name) => {
@@ -42,13 +43,18 @@ export function carrySandboxRuntime({ root, tarball }) {
 
 		const { version } = packages.find(({ name }) => name === "zod");
 		const path = join(stage, "node_modules", runtime, "package.json");
-		const manifest = readJson(path);
-		if (satisfies(version, manifest.dependencies.zod))
+		const text = readFileSync(path, "utf8");
+		const manifest = JSON.parse(text);
+		const range = manifest.dependencies.zod;
+		if (satisfies(version, range))
 			throw new Error(`${runtime} now accepts zod ${version}, so Melian need not carry it: remove the copy`);
 		manifest.dependencies.zod = version;
-		writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
+		const edited = `${JSON.stringify(manifest, null, 2)}\n`;
+		if (edited !== text.replace(`"zod": "${range}"`, `"zod": "${version}"`))
+			throw new Error(`changing the zod that ${runtime}'s package.json asks for would change more than one line`);
+		writeFileSync(path, edited);
 		// The licences ask that a copy keep its notices, which lie in each package's folder, and that a change be named.
-		const names = packages.map(({ name, version, license }) => `- ${name} ${version}, ${license}`);
+		const names = packages.map(({ name, version }) => `- ${name} ${version}`);
 		writeFileSync(
 			join(stage, "NOTICE"),
 			`This package carries a copy of these, each with its licence in its folder under node_modules:\n\n${names.join("\n")}\n\nMelian changed one line: the version of zod that ${runtime}'s package.json asks for.\n`,
@@ -64,12 +70,12 @@ export function carrySandboxRuntime({ root, tarball }) {
 		});
 		const result = join(scratch, JSON.parse(packed)[0].filename);
 		unpack(result, "shipped");
-		// git compares each file's bytes and whether it can be run, and quotes an odd name. A user's setting could
-		// hide a changed line ending, so it gets no home and no system settings.
+		// git compares each file's bytes and whether it can be run, and quotes an odd name. A setting could hide a changed
+		// line ending, so it reads none of the user's, the system's, or a repository's around the temporary folder.
 		const compared = spawnSync("git", ["diff", "--no-index", "--name-status", "stage", "shipped"], {
 			cwd: scratch,
 			encoding: "utf8",
-			env: { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: "1" },
+			env: { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: "1", GIT_CEILING_DIRECTORIES: dirname(scratch) },
 		});
 		if (compared.status !== 0)
 			throw new Error(`the packed copy differs from what npm installed:\n${compared.stdout}${compared.stderr}`);

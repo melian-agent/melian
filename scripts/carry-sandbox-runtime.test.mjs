@@ -50,9 +50,9 @@ const carry = () => {
 };
 
 // Writes the lockfile's entry for a package, whose tarball npm reads from this machine and not from a registry.
-const lock = (manifest, files = {}) => {
+const lock = (manifest, files = {}, text = (written) => written) => {
 	const source = mkdtempSync(join(directory, "source-"));
-	put(join(source, "package/package.json"), manifest);
+	put(join(source, "package/package.json"), text(`${JSON.stringify(manifest, null, 2)}\n`));
 	for (const [path, mode] of Object.entries(files)) {
 		put(join(source, "package", path), "#!/bin/sh\n");
 		chmodSync(join(source, "package", path), mode);
@@ -64,7 +64,7 @@ const lock = (manifest, files = {}) => {
 };
 
 // A root whose lockfile gives sandbox-runtime a zod that its own range refuses, as our override does.
-const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {} } = {}) => {
+const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {}, manifest } = {}) => {
 	const dependencies = { "@anthropic-ai/sandbox-runtime": "0.0.81", commander: "15.0.0" };
 	const pipeline = { name: "@melian-agent/pipeline", version: "1.2.3", dependencies };
 	const project = { name: "root", version: "1.0.0", workspaces: ["packages/*"] };
@@ -89,7 +89,7 @@ const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {} } = {
 			"": project,
 			"node_modules/@melian-agent/pipeline": { resolved: "packages/pipeline", link: true },
 			"packages/pipeline": pipeline,
-			[runtime]: lock(carried, { "vendor/apply-seccomp": 0o755, "dist/cli.js": 0o644, ...files }),
+			[runtime]: lock(carried, { "vendor/apply-seccomp": 0o755, "dist/cli.js": 0o644, ...files }, manifest),
 			[`${runtime}/node_modules/commander`]: lock(commander, { "com.js": 0o644 }),
 			"node_modules/commander": lock({ name: "commander", version: "15.0.0", license: "MIT" }),
 			"node_modules/zod": lock({ name: "zod", version: zod, license: "MIT", ...extra }),
@@ -142,9 +142,9 @@ describe("carrySandboxRuntime", { timeout: 60_000 }, () => {
 		expect(readFileSync(join(shipped, "NOTICE"), "utf8")).toBe(
 			`This package carries a copy of these, each with its licence in its folder under node_modules:
 
-- @anthropic-ai/sandbox-runtime 0.0.81, Apache-2.0
-- commander 12.1.0, MIT
-- zod 4.6.7, MIT
+- @anthropic-ai/sandbox-runtime 0.0.81
+- commander 12.1.0
+- zod 4.6.7
 
 Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's package.json asks for.
 `,
@@ -222,22 +222,56 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 	// An npm that runs `change` in the package it is about to pack.
 	const npmThat = (change) => program("npm", (real) => `if [ "$1" = pack ]; then ${change}; fi\nexec '${real}' "$@"`);
 
-	// The change is made to a copy npm packs from, so that what the script compares with stays as it was.
+	// npm packs a changed copy kept apart from the folders git compares, so git reports the change and nothing else.
+	const packsChanged = (change) => npmThat(`cp -a . '${directory}/changed' && cd '${directory}/changed' && ${change}`);
+	const differs = (line) => new Error(`the packed copy differs from what npm installed:\n${line}\n`);
+
 	it.each([
-		["other bytes", `echo >> ${helper}`, helper],
-		["a file that can no longer be run", `chmod a-x ${helper}`, helper],
-		["a file more", `touch ${runtime}/extra.js`, `${runtime}/extra.js`],
-		["another file of our own", "echo >> dist/index.js", "dist/index.js"],
-	])("refuses a packed copy with %s", (_, change, path) => {
-		npmThat(`cp -a . ../changed && cd ../changed && ${change}`);
-		refuses(path);
+		["other bytes", `echo >> ${helper}`, `M\tstage/package/${helper}`],
+		["a file that can no longer be run", `chmod a-x ${helper}`, `M\tstage/package/${helper}`],
+		["a file more", `touch ${runtime}/extra.js`, `A\tshipped/package/${runtime}/extra.js`],
+		["another file of our own", "echo >> dist/index.js", "M\tstage/package/dist/index.js"],
+	])("refuses a packed copy with %s", (_, change, line) => {
+		packsChanged(change);
+		refuses(differs(line));
 	});
 
-	it("sees a changed line ending whatever the user's git settings say", () => {
-		put(join(directory, "gitconfig"), "[core]\n\tautocrlf = true\n");
-		vi.stubEnv("GIT_CONFIG_GLOBAL", join(directory, "gitconfig"));
-		npmThat(`cp -a . ../changed && cd ../changed && printf '#!/bin/sh\\r\\n' > ${helper}`);
-		refuses(helper);
+	it("packs when npm's copy is the same", () => {
+		packsChanged("true");
+		expect(carry).not.toThrow();
+	});
+
+	it.each(["the user's settings", "a repository around the temporary folder"])(
+		"sees a changed line ending whatever git reads in %s",
+		(place) => {
+			const settings = "[core]\n\tautocrlf = true\n";
+			if (place === "the user's settings") {
+				put(join(directory, "gitconfig"), settings);
+				vi.stubEnv("GIT_CONFIG_GLOBAL", join(directory, "gitconfig"));
+			} else {
+				execFileSync("git", ["init", "-q", directory]);
+				put(join(directory, ".git/config"), settings);
+			}
+			packsChanged(`printf '#!/bin/sh\\r\\n' > ${helper}`);
+			refuses(differs(`M\tstage/package/${helper}`));
+		},
+	);
+
+	it.each([
+		["is laid out another way", (text) => text.replaceAll("  ", "\t")],
+		[
+			"names zod elsewhere first",
+			(text) => text.replace("{", '{\n  "peerDependencies": {\n    "zod": "^3.25.0"\n  },'),
+		],
+		[
+			"asks for zod as a peer alone",
+			(text) => text.replace(/"zod": "\^3\.25\.0"/, '"left": "1"').replace("devDependencies", "peerDependencies"),
+		],
+	])("refuses a manifest that %s, where more than one line would change", (_, change) => {
+		create({ manifest: change });
+		refuses(
+			"changing the zod that @anthropic-ai/sandbox-runtime's package.json asks for would change more than one line",
+		);
 	});
 
 	it("refuses when the git on the PATH cannot compare", () => {
