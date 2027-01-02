@@ -11,6 +11,7 @@ export default defineConfig({
 	test: {
 		include: ["packages/*/test/**/*.test.ts", "scripts/**/*.test.mjs"],
 		globalSetup: ["./test-needs.ts"],
+		runner: "./test-needs-runner.ts",
 		tags: [
 			...(await needTags(import.meta.dirname, process.env)),
 			{

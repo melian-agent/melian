@@ -4,6 +4,6 @@
 		"noEmit": true,
 		"customConditions": ["@melian-agent/source"]
 	},
-	"include": ["packages/*/src/**/*", "packages/*/test/**/*", "vitest.config.ts"],
+	"include": ["packages/*/src/**/*", "packages/*/test/**/*", "vitest.config.ts", "test-needs-runner.ts"],
 	"exclude": ["**/dist/**", "**/node_modules/**"]
 }

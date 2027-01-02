@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
 import { type ProcessEntry, ProcessTable } from "@melian-agent/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { rejection } from "../../core/test/fixtures/repo.ts";
 import { convenienceWrites, type ProbePolicy, RuntimeSandbox, readRules } from "../src/probe.ts";
 import { hostSeam, noPrepareHosts, SandboxAdapter, sandboxWorkspaceSettings } from "../src/sandbox-workspace.ts";
@@ -98,9 +99,13 @@ const cat = (path: string) => `cat '${path}' 2>/dev/null || echo DENIED`;
 
 // As root no workspace opens, by ruling, so the file skips there even when MELIAN_PROBE_SANDBOX=1 asks it to fail.
 const runsAsRoot = process.getuid?.() === 0 || process.geteuid?.() === 0;
-describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefined || required))(
+describe.runIf(process.platform === "linux" && !runsAsRoot)(
 	"a Linux workspace under sandbox-runtime",
-	{ timeout: 60_000, tags: ["needs-sandbox", "needs-local-sockets"] },
+	{
+		timeout: 60_000,
+		tags: ["needs-sandbox", "needs-local-sockets"],
+		meta: unmet("needs-sandbox", reason !== undefined && !required),
+	},
 	() => {
 		it("opens here", () => {
 			expect(reason).toBeUndefined();

@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { gitIn, rejection } from "../../core/test/fixtures/repo.ts";
 import { ContainerAdapter, containerSettings } from "../src/container-workspace.ts";
 import { Workspace, WorkspaceError, type WorkspaceOptions } from "../src/workspace.ts";
@@ -166,9 +167,9 @@ const fetching = {
 	],
 };
 
-const real = describe.skipIf(!available);
+const real = { tags: ["needs-sandbox"], meta: unmet("needs-sandbox", !available) };
 
-real("a workspace in Apple's container tool", { timeout: 120_000 }, () => {
+describe("a workspace in Apple's container tool", { timeout: 120_000, ...real }, () => {
 	it("runs a command as an unprivileged user with no capabilities, seeing only the copy and nothing of the host", async () => {
 		process.env.MELIAN_WORKSPACE_CANARY = "CANARY-7f3e";
 		try {
@@ -344,7 +345,7 @@ real("a workspace in Apple's container tool", { timeout: 120_000 }, () => {
 	});
 });
 
-real("a Melian killed mid-command", { timeout: 120_000 }, () => {
+describe("a Melian killed mid-command", { timeout: 120_000, ...real }, () => {
 	const fixture = fileURLToPath(new URL("fixtures/container-workspace-crash.ts", import.meta.url));
 	const children: ChildProcess[] = [];
 

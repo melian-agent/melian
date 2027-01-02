@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as pipeline from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { gitIn, isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
 import { main, usageExitCode } from "../src/main.ts";
@@ -495,7 +496,8 @@ fs.writeFileSync(stop + ".count", String(count));
 		});
 	});
 
-	describe.skipIf(!availability.available && !required)("under the sandbox", { tags: ["needs-sandbox"] }, () => {
+	const sandboxed = { tags: ["needs-sandbox"], meta: unmet("needs-sandbox", !availability.available && !required) };
+	describe("under the sandbox", sandboxed, () => {
 		it("runs the probe in the checkout with its files and prints how it ended", { timeout: 60_000 }, async () => {
 			writeFileSync(join(dir, "fixture", "name.txt"), "fixture\n");
 			writeFileSync(

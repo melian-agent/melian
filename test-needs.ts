@@ -77,72 +77,74 @@ export const testNeeds: readonly TestNeed[] = [
 // CI must run every test, so there a need counts as met and a test that lacks it fails. No sandbox passes CI on.
 const inCi = (env: NodeJS.ProcessEnv) => (env.CI ?? "") !== "";
 
-export async function needTags(root: string, env: NodeJS.ProcessEnv): Promise<TestTagDefinition[]> {
+declare module "vitest" {
+	interface TaskMeta {
+		// The need this place lacks, which test-needs-runner.ts skips the test for when the run was asked for it.
+		unmetNeed?: string;
+		skippedFor?: string;
+	}
+}
+
+// What a file that checks a need itself gives its tests as `meta`.
+export const unmet = (need: string, absent: boolean) => (absent ? { unmetNeed: need } : {});
+
+export async function needTags(
+	root: string,
+	env: NodeJS.ProcessEnv,
+	needs: readonly TestNeed[] = testNeeds,
+): Promise<TestTagDefinition[]> {
 	const ci = inCi(env);
 	return Promise.all(
-		testNeeds.map(async ({ name, what, present }) => ({
+		needs.map(async ({ name, what, present }) => ({
 			name,
 			description: what,
-			...(ci || present === undefined || (await answers(() => present(root))) ? {} : { skip: true }),
+			meta: unmet(name, !ci && present !== undefined && !(await answers(() => present(root)))),
 		})),
 	);
 }
 
-export interface RunTest {
-	readonly fullName: string;
-	readonly tags: readonly string[];
-	readonly state: string;
-}
+// What a run that named its tests ends with: its own failure where it has one, and otherwise 125.
+const ending = (named: boolean, failed: boolean) => {
+	if (!named) return "The run was of the whole suite, so its exit code is that of the tests that ran.";
+	if (failed) return "The run failed for another reason, above, and exits with that.";
+	return "So this run exits 125, which a reviewer reads as showing nothing. To run a test that needs none of these, name it with -t.";
+};
 
-export interface Selection {
-	// The needs this place was found to lack, so a test that names several is listed under one it lacks.
-	readonly missing?: ReadonlySet<string>;
-	readonly name?: RegExp | undefined;
-	readonly tags?: readonly string[] | undefined;
-}
-
-// Each test the run was asked for and skipped for a need, under that need's name.
-export function unable(tests: readonly RunTest[], { missing, name, tags }: Selection): Map<string, string[]> {
-	const found = new Map<string, string[]>();
-	// A tags filter is the caller's own word on what to leave out.
-	if (tags !== undefined) return found;
-	for (const test of tests) {
-		const needs = test.tags.filter((tag) => tag.startsWith("needs-"));
-		const need = needs.find((tag) => missing?.has(tag)) ?? needs[0];
-		if (need === undefined || test.state !== "skipped" || name?.test(test.fullName) === false) continue;
-		found.set(need, [...(found.get(need) ?? []), test.fullName]);
-	}
-	return found;
-}
-
-export function renderUnable(found: ReadonlyMap<string, readonly string[]>, named: boolean): string {
-	const lines = [...found].map(([need, tests]) => {
+export function renderUnable(tests: readonly { readonly name: string; readonly need: string }[], end: string): string {
+	const shown = (name: string) =>
+		name.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (each) => `\\u{${each.codePointAt(0)!.toString(16)}}`);
+	const lines = [...Map.groupBy(tests, ({ need }) => need)].map(([need, found]) => {
 		const what = testNeeds.find(({ name }) => name === need)?.what ?? need;
-		const more = tests.length > 3 ? `; and ${tests.length - 3} more` : "";
-		return `- ${need}, ${what}: ${tests.slice(0, 3).join("; ")}${more}`;
+		const more = found.length > 3 ? `; and ${found.length - 3} more` : "";
+		return `- ${need}, ${what}: ${found
+			.slice(0, 3)
+			.map(({ name }) => shown(name))
+			.join("; ")}${more}`;
 	});
-	const end = named
-		? "This run exits 125, which a reviewer reads as showing nothing. To run a test that needs none of these, name it with -t."
-		: "The run was of the whole suite, so its exit code is that of the tests that ran.";
 	return ["Some tests could not run here, for want of what each needs:", ...lines, end].join("\n");
 }
 
 // A global setup, since --reporter on the command line replaces every reporter a configuration names.
 export default function setup({ vitest }: TestProject) {
 	if (inCi(process.env)) return undefined;
+	// Vitest forgets these once it has run.
+	const { related, changed } = vitest.config;
 	return () => {
 		const { testNamePattern, tagsFilter } = vitest.config;
 		// Vitest keeps the files a run was asked for here, and types it for itself alone.
 		const files = (vitest as unknown as { readonly filenamePattern?: readonly string[] }).filenamePattern;
-		const missing = new Set(vitest.config.tags.filter(({ skip }) => skip).map(({ name }) => name));
-		const tests = vitest.state
+		const found = vitest.state
 			.getTestModules()
 			.flatMap((module) => [...module.children.allTests()])
-			.map((test) => ({ fullName: test.fullName, tags: test.tags, state: test.result().state }));
-		const found = unable(tests, { missing, name: testNamePattern, tags: tagsFilter });
-		if (found.size === 0) return;
-		const named = files !== undefined || testNamePattern !== undefined;
-		console.error(renderUnable(found, named));
+			.flatMap((test) => {
+				const need = test.meta().skippedFor;
+				return need === undefined ? [] : [{ name: test.fullName, need }];
+			});
+		if (found.length === 0) return;
+		const named = [files, testNamePattern, tagsFilter, related, changed || undefined].some(
+			(each) => each !== undefined,
+		);
+		console.error(renderUnable(found, ending(named, Boolean(process.exitCode))));
 		if (named && !process.exitCode) process.exitCode = 125;
 	};
 }

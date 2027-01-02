@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { keylessBubblewrap, Probe, RuntimeSandbox } from "../src/probe.ts";
 import { hostSeam, SandboxAdapter, type SandboxProcess } from "../src/sandbox-workspace.ts";
 import { Workspace } from "../src/workspace.ts";
@@ -49,9 +50,9 @@ const required = process.env.MELIAN_PROBE_SANDBOX === "1";
 if (process.platform === "linux" && !availability.available && !required)
 	process.stderr.write(`skipped: no probe can run here: ${availability.reason}\n`);
 
-describe.runIf(process.platform === "linux" && (availability.available || required))(
+describe.runIf(process.platform === "linux")(
 	"the keyring of the process that starts a sandbox",
-	{ timeout: 60_000, tags: ["needs-sandbox"] },
+	{ timeout: 60_000, tags: ["needs-sandbox"], meta: unmet("needs-sandbox", !availability.available && !required) },
 	() => {
 		it("is read by a child with no sandbox, so the cases below can fail", () => {
 			const [command, ...args] = holding(["/bin/sh", "-c", reading]);
