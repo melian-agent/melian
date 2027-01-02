@@ -5,7 +5,7 @@ For [issue #293](https://github.com/melian-agent/melian/issues/293), as [the dec
 - **Before,** an empty project that installed our tarballs got zod 3.25.76 and failed `npm audit --audit-level=high`. **After,** it gets zod 4.6.7 alone and passes.
 - `npm run pack` puts the copy in, through `scripts/carry-sandbox-runtime.mjs`, and CI's packing step audits the install. That step also checks that the installed CLI runs a real probe, which starts the copy.
 - A test runs the audit line of `check.yml` over an install that carries zod 3, and it fails.
-- `scripts/carry-sandbox-runtime.mjs` guards trust: it decides which sandbox a user's probes run under. [The inventory](2027-01-01-issue-293-carried-copy-mutants.json) holds its 94 mutants, each killed by a named test run alone at d99213f9d.
+- `scripts/carry-sandbox-runtime.mjs` guards trust: it decides which sandbox a user's probes run under. [The inventory](2027-01-01-issue-293-carried-copy-mutants.json) holds its 96 mutants, each killed by a named test run alone at 8a57785a2.
 
 ## The first reviews
 
@@ -16,3 +16,5 @@ Three reviews read 23cdd5234. None found a fault in the package as CI packs it. 
 - **The edit could have changed another zod range** in an oddly spaced manifest, unseen. The edited manifest is now parsed and compared with the one wanted.
 - **No test held the comparison with npm's record** beyond one field. Two more do now.
 - **The decision said that no schema limits a list's length.** One does.
+
+The round of those fixes, at a25be7297, found no fault in what is packed, and three small gaps. 8a57785a2 closes them: an integrity of `null` or an empty string passed as present, a refusal printed a file's name with its control characters, and no test ran `pack.mjs` through a failure.
