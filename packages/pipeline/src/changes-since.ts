@@ -52,6 +52,13 @@ export async function lostSince(
 	);
 }
 
+// What a refutation must name to outweigh a probe that proved the report made at the revision `reported`: nothing new at
+// that very revision, where its verifier weighs the probe itself, nor once a line the report cites is `lost`; otherwise a
+// line new since. The one answer `report_verdict`, the verifier's words and the coverage reader all go by.
+export type Naming = "nothing" | "lost" | "new";
+export const refutationNames = (reported: string | undefined, at: string, lost: boolean): Naming =>
+	reported === at ? "nothing" : lost ? "lost" : "new";
+
 // Whether this clone holds no such commit, as after a force push, so nothing can be compared with it. One git had no time
 // to look for is not said to be lacking.
 export async function lacksCommit(repoRoot: string, commit: string, deadlineMs?: number): Promise<boolean> {
@@ -104,7 +111,7 @@ export async function withChangesSince(
 	const proofs = await Promise.all(
 		(claim.proofs ?? []).map(async (each) => ({
 			...each,
-			lapsed: each.revision === Revision.key(at) || (await lapses(each.head, each.cited, [each])),
+			naming: refutationNames(each.revision, Revision.key(at), await lapses(each.head, each.cited, [each])),
 		})),
 	);
 	const heads = new Set([...cited.heads, ...answers.map(({ head }) => head)]);

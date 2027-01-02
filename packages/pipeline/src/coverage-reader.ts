@@ -37,7 +37,7 @@ import {
 	type TakenBack,
 	type UnansweredDismissal,
 } from "./answered-reports.ts";
-import { comparing, editedInPlace, lacksCommit, lostSince } from "./changes-since.ts";
+import { comparing, editedInPlace, lacksCommit, lostSince, refutationNames } from "./changes-since.ts";
 import { DismissedCode, namingDismissal, RegionMaps, type SharedDismissalRecord } from "./dismissed-code.ts";
 import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
 import { acceptedTrigger, sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
@@ -1409,13 +1409,14 @@ class Judgements {
 	// Whether a refutation of `sighting` outweighs the probe that proved it, if one did: like an answer that the problem was
 	// there, the proof holds until something changed since. A verifier at the report's own revision was shown that probe.
 	#outweighs({ revision, claim }: Judged, sighting: Sighting): boolean {
+		if (!sighting.proved()) return true;
 		const { revision: reported } = sighting.record;
+		const naming = refutationNames(reported, revision ?? "", this.#lost(reported, sighting.cited, sighting));
 		return (
-			!sighting.proved() ||
-			revision === reported ||
+			naming === "nothing" ||
 			(sighting.proofIn(claim) !== undefined &&
 				!this.#contradicts(claim, sighting) &&
-				this.#since(reported, sighting.cited, claim, sighting))
+				(naming === "lost" || this.#gained(reported, claim)))
 		);
 	}
 
@@ -1439,14 +1440,21 @@ class Judgements {
 	// Whether `claim` names a line new since `at`, or a line `sighting` cites was deleted since. Against a commit the clone
 	// lacks no line can be compared, so a file the sighting cites, among those `rested` states, must be edited in place.
 	#since(at: string | undefined, rested: readonly FileEntries[], claim: CountedClaim, sighting: Sighting): boolean {
+		return this.#lost(at, rested, sighting) || this.#gained(at, claim);
+	}
+
+	#lost(at: string | undefined, rested: readonly FileEntries[], sighting: Sighting): boolean {
 		return at === undefined || this.#present.lacks(at)
 			? rested.some(
 					(entry) =>
 						sighting.cited.some(({ path }) => path === entry.path) &&
 						editedInPlace(entry, this.#present.cited(entry.path)),
 				)
-			: this.#present.newSince(at, namedLines(claim)) ||
-					this.#present.lostSince(at, sighting.record.revision, sighting.finding.regions());
+			: this.#present.lostSince(at, sighting.record.revision, sighting.finding.regions());
+	}
+
+	#gained(at: string | undefined, claim: CountedClaim): boolean {
+		return at !== undefined && !this.#present.lacks(at) && this.#present.newSince(at, namedLines(claim));
 	}
 
 	// A claim judges a sighting its `from` names, by record and hash, under the sighting's own source, when it cites every

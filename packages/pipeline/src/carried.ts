@@ -19,6 +19,7 @@ import {
 	type VerificationPayloadV6,
 	VerificationRecord,
 } from "@melian-agent/core";
+import type { Naming } from "./changes-since.ts";
 import { provedByProbe, type ReadCandidate } from "./coverage-reader.ts";
 import { type Context, type ConversationId, type DocumentReader, defineDoc, type Tx } from "./harness.ts";
 import type { ProvedReport, RerunReport } from "./kept-probes.ts";
@@ -65,9 +66,8 @@ export type Proof = {
 	head?: string;
 	rerun: RerunReport;
 	regions: CitedRegion[];
-	// Whether a refutation need name nothing new: git alone shows it no longer holds, as an answer's `lapsed` does, or it
-	// was made at this very revision, where a verifier weighs the probe itself. Set once the present head is read.
-	lapsed?: boolean;
+	// What a refutation must name to outweigh it. Set once the present head is read.
+	naming?: Naming;
 	cited: FileEntries[];
 };
 

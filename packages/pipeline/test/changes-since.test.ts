@@ -213,7 +213,7 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect(await lost({ answered: from })).toBe(false);
 	});
 
-	it("takes a proof as lapsed at its own revision, or once a file it cites was edited past a commit the clone lacks", async () => {
+	it("says what a refutation must name against a proof at its own revision, and past a commit the clone lacks", async () => {
 		const { revision } = await Changeset.resolve(repo, "main...feature");
 		const { cited } = await answered(head(), []);
 		const proof = { report: { record: "1", finding: "2" }, rerun: { none: "kept" } as const, cited };
@@ -227,10 +227,10 @@ describe("what a verifier is told changed since an earlier round", () => {
 			revision: Revision.key({ base: "0".repeat(40), head: "1".repeat(40) }),
 		};
 		const read = async () =>
-			(await since({ ...claim(), proofs: [own, other, gone] }, [])).proofs!.map((each) => each.lapsed);
-		expect(await read()).toEqual([true, false, false]);
+			(await since({ ...claim(), proofs: [own, other, gone] }, [])).proofs!.map((each) => each.naming);
+		expect(await read()).toEqual(["nothing", "new", "new"]);
 		commit(repo, { "a.ts": lines("new", "two") });
-		expect(await read()).toEqual([false, false, true]);
+		expect(await read()).toEqual(["new", "new", "lost"]);
 	});
 
 	it("reads no file as changed in place for its base's change alone, or one the report does not cite", async () => {
