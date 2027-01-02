@@ -208,7 +208,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/enola-static.ts": "31e3dfd8090c4045e8f66fe629ef8b67fa82d09e2d5ab88511427d488c21d901",
 
-	"packages/pipeline/src/errors.ts": "261d4b2aefec7481fff502f88c7e77a7ba670bfb8d20e2e9d82b1f0eab44cb52",
+	"packages/pipeline/src/errors.ts": "36abdaf85a0329d6429bebfdeff440fe967c1aa583ba83bab6b16c6c898ecfc9",
 
 	"packages/pipeline/src/file-coverage.ts": "749318a35aedbfabc0d841478b5ddb6b207ced8455071137118951da83491b61",
 

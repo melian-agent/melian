@@ -1888,7 +1888,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		[
 			"no ID",
 			["dismiss", "main", "--kind", "false-positive", "--reason", reason],
-			"dismiss takes a range or pull request and a finding ID",
+			"dismiss takes a range or pull request and one finding ID or more",
 		],
 		["findings with --open and --all", ["findings", "main", "--open", "--all"], "--open or --all, not both"],
 		["no kind", ["dismiss", "main", "0123456789abcdef", "--reason", reason], "dismiss needs --kind, one of"],
