@@ -26,7 +26,7 @@
 - it names an account whose key or records are not its own;
 - it names a lens record with no check, for a run that stands for its lens; an escalated lens's quick run, which counts only the findings it kept, needs none;
 - it names a verification with no check;
-- it names two verifier results, since a review verifies once a round and nothing says which one decides;
+- it names two verifier results, since a review verifies once a round and nothing says which one decides. This round keeps its findings where the others lose theirs, so a status still counts one that blocks;
 - it names one finding twice from one producer, since the host keeps one sighting a producer;
 - it judges one finding twice for one producer, since the host keeps one latest verdict;
 - its account does not name the resolution policy the reader reads. `verdict` compares the fingerprint `configsFor` gives for the round's own findings with the account's, so a `melian.yaml` edited between the review and the read leaves the round not reviewed rather than decided under the new policy. A `null` fingerprint stands for no policy, never for any, so it matches nothing: an account naming `null` reads not reviewed under every reader, and so does a reader without both a checkout and a policy source. An account of version 1, which names no policy, reads not reviewed with a refusal that says so. A read with `pooled`, for a status, compares no fingerprint, since it resolves every finding again by the present table. A round whose account differs from the present tier is not reviewed there either, and still counts the findings it holds, by [the decision](../decisions/2026-12-26-the-status-pools-what-every-review-recorded.md).

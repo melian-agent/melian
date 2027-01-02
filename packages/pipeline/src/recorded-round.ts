@@ -559,10 +559,6 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 				checks.push(present({ ...check, ...(capped === null ? {} : { capped }) }) as unknown as CheckRecord);
 			sightings.push(...(lensFindings(payload) as StoredFinding[]));
 		} else if (record.kind === "verification") {
-			// Without this a later result would replace an earlier one that failed, in the order of the records' IDs. A change
-			// that lets a review verify twice in one round must first say here which result decides.
-			if (verifier !== undefined)
-				return { refused: "names two verifier results, and a review verifies once a round" };
 			const { check, claims: judged, outcomes } = record.payload as VerificationPayload | VerificationPayloadV4;
 			if (check === null) return { refused: "names a verification without the verifier's check" };
 			// A verifier that left a claim unjudged is shared as that code alone, which stands for its cause too.
@@ -582,6 +578,14 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 		return { refused: "names one finding twice from one producer" };
 	if (!once(claims)) return { refused: "judges one finding twice for one producer" };
 	checks.push(...account.filled.map((each) => present(each) as unknown as CheckRecord));
+	// A review verifies once a round, so neither of two results decides, and a change that lets one verify twice must say
+	// here which does. The round keeps its findings, since a status reads a static check's from its own round alone.
+	if (named.filter(({ kind }) => kind === "verification").length > 1)
+		checks.push({
+			name: "records",
+			status: "failed",
+			reason: `round ${id} names two verifier results, and a review verifies once a round`,
+		});
 	// The verifier's record follows every other check's, as the review appends it after the lenses.
 	const ordered = [...inManifestOrder(account.checks, checks), ...(verifier === undefined ? [] : [verifier])];
 	return {

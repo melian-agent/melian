@@ -1325,6 +1325,27 @@ describe("a round read with every record of its changeset", () => {
 			]);
 	});
 
+	// A status ignores a round that is not reviewed once another passes, and only its own round reports a static finding.
+	it("still blocks on the static finding of a round that holds two verifier results", async () => {
+		const written = await skipping(null, {
+			filled: "ran",
+			checks: ["guardrails", "verifier"],
+			counted: [
+				records().check("r", { name: "guardrails", status: "ran", version: "1.0.0", findings: 1, notes: [] }, [
+					guarded,
+				]),
+				...verifierResults(records(), verifierFailed, verifierPassed),
+			],
+			producers: named,
+			resolves: [guarded],
+		});
+		const { verdict } = await read(written, stateOf([]).state, { policy: policy(), pooled: true, tier: relay() });
+		expect([verdict.status, verdict.findings.block.map(({ id }) => id)]).toEqual([
+			"not-reviewed",
+			[guarded.properties.id],
+		]);
+	});
+
 	it("names each file still owed once, and none while no review counts", async () => {
 		const row = (key: string, lens: string, owed: boolean) =>
 			({ key, lens, version: "0123456789ab", owed, reasons: owed ? ["noRecord"] : [] }) as unknown as ReadRow;
