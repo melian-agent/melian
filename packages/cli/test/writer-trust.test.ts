@@ -10,6 +10,7 @@ import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts
 import { fakeMutationProcesses } from "../../pipeline/test/fixtures/mutation-process.ts";
 import { baseAndHead, fakeTool, gitIn, isolatedGitEnv, writeFiles } from "../../pipeline/test/fixtures/repo.ts";
 import { emptyVitestInstall } from "../../pipeline/test/fixtures/vitest-listing.ts";
+import * as commands from "../src/commands.ts";
 import { review } from "../src/commands.ts";
 import { main } from "../src/main.ts";
 import { RecordSource } from "../src/record-source.ts";
@@ -552,7 +553,7 @@ describe("separate static job", { timeout: 60000 }, () => {
 					],
 					io,
 				),
-			send: () => review(io, "#7", { ...opts, staticOut: directory }),
+			send: (cold = false) => review(io, "#7", { ...opts, cold, staticOut: directory }),
 			receive: (owedFrom?: string) => review(io, "#7", { ...opts, staticIn: directory, owedFrom }),
 			output,
 		};
@@ -608,6 +609,35 @@ describe("separate static job", { timeout: 60000 }, () => {
 			tools: expect.any(ToolProvisioning),
 		});
 		expect(decide.mock.calls[0]?.[0].callers?.caveat()).toContain("no verified caller data");
+	});
+	it.each([
+		["static.enola, lens.correctness", "failed"],
+		["static.enola", "ran"],
+	] as const)("does not query when callers are unavailable for %s with Enola %s", async (tier, status) => {
+		const { send } = await split(tier);
+		const query = vi.spyOn(Pipeline.CallerContext, "open");
+		const checks = vi.spyOn(Pipeline, "runChecks").mockResolvedValue({
+			identity: { base: "b", head: "h", tier: "full", task: 1, policy: "policy" },
+			request: "a".repeat(64),
+			records: [
+				status === "failed"
+					? { name: "static.enola", status, reason: "unexpected", error: "failed" }
+					: { name: "static.enola", status, findings: 0, notes: [] },
+				{ name: "guardrails", status: "ran", notes: [], findings: 0 },
+			],
+		});
+		vi.spyOn(Pipeline, "exportStatic").mockResolvedValue(undefined);
+		expect(await send(true)).toBe(0);
+		expect(checks.mock.calls[0]?.[1].cold).toBe(true);
+		expect(query).not.toHaveBeenCalled();
+	});
+	it("leaves both transfer options absent for an ordinary command", async () => {
+		const { cli } = await split();
+		const invoke = vi.spyOn(commands, "review").mockResolvedValue(0);
+		expect(await cli()).toBe(0);
+		expect(invoke).toHaveBeenCalledOnce();
+		expect(invoke.mock.calls[0]?.[2]).not.toHaveProperty("staticIn");
+		expect(invoke.mock.calls[0]?.[2]).not.toHaveProperty("staticOut");
 	});
 	it("judges a guardrail violation on the receiver", async () => {
 		const { send, receive, output } = await split("guardrails, static.tsc", true, "write", forged);

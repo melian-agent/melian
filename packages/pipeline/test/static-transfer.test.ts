@@ -12,6 +12,7 @@ import {
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { builtBy } from "../src/built-by.ts";
 import * as checks from "../src/checks.ts";
 import { checkSightings, FindingsDocument } from "../src/findings.ts";
 import { ReviewRecords } from "../src/review-records.ts";
@@ -181,4 +182,56 @@ it("installs both check tasks only for a checkout and preserves the download env
 		"melian.checks",
 		"melian.check",
 	]);
+});
+
+// Observe the transition itself. Waiting for a task that omitted its terminal result would only time out.
+it("settles a disabled check without stamping an absent request", async () => {
+	const { changeset, config } = await setup();
+	const definition = checksExtensionFor({}).tasks?.find((task) => task.definition.name === "melian.check")?.definition;
+	const state = FindingsDocument.definition.initial();
+	const commits: unknown[] = [];
+	const checksState = checks.ChecksDocument.definition.initial();
+	const tx = {
+		doc: async (document: { definition: { initial(): unknown } }) =>
+			document === FindingsDocument
+				? state
+				: document === checks.ChecksDocument
+					? checksState
+					: document.definition.initial(),
+	};
+	const runtime = {
+		taskId: 1,
+		conversationId: 1,
+		now: () => 1,
+		memo: async () => 1,
+		env: async () => undefined,
+		snapshot: async () => undefined,
+		commit: async (change: (transaction: typeof tx) => Promise<unknown>) => {
+			commits.push(await change(tx));
+		},
+	};
+	const input = {
+		...builtBy("checks"),
+		changeset,
+		run: "standalone",
+		check: "static.enola",
+		config: { ...config, static: { ...config.static, enola: { ...config.static.enola, enabled: false } } },
+	};
+	const phase = definition?.phases.run;
+	if (typeof phase !== "function") throw new Error("Missing check phase");
+	const execute = (check: string) =>
+		phase({ input: { ...input, check }, state: { checkpoint: { phase: "run" } } }, runtime, context);
+	await execute("static.enola");
+	expect(commits.at(-1)).toEqual({
+		status: "terminal",
+		outcome: {
+			status: "completed",
+			result: { name: "static.enola", status: "skipped", reason: "static.enola.enabled is false" },
+		},
+	});
+	expect(state.checkRuns).toBeUndefined();
+	// A replacement acquired the revision between the snapshot and the commit.
+	checksState.owners = { [Revision.key(changeset.revision)]: "newer" };
+	await execute("static.mutation");
+	expect(commits.at(-1)).toEqual({ status: "terminal", outcome: { status: "aborted" } });
 });
