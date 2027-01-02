@@ -1,3 +1,8 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { findTooYoung, parseLockfile, policyProblem, readWindowDays } from "./check-release-age.mjs";
 
@@ -69,5 +74,31 @@ describe("policyProblem", () => {
 			expect(policyProblem("min-release-age=2\n", copy)).toBe(
 				"packages/pipeline/release-policy.npmrc is not .npmrc, whose release window Melian's own tools follow: copy it over",
 			);
+	});
+});
+
+describe("the gate step", () => {
+	// A lockfile with no package asks the registry for nothing.
+	function checked(npmrc, shipped) {
+		const root = mkdtempSync(join(tmpdir(), "melian-release-age-"));
+		try {
+			mkdirSync(join(root, "packages/pipeline"), { recursive: true });
+			writeFileSync(join(root, "package-lock.json"), "{}");
+			if (npmrc !== undefined) writeFileSync(join(root, ".npmrc"), npmrc);
+			if (shipped !== undefined) writeFileSync(join(root, "packages/pipeline/release-policy.npmrc"), shipped);
+			const script = fileURLToPath(new URL("./check-release-age.mjs", import.meta.url));
+			const { status, stderr } = spawnSync(process.execPath, [script], { cwd: root, encoding: "utf8" });
+			return [status, stderr];
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	}
+
+	it("fails when the copy Melian ships is missing or is not .npmrc, and passes when it is", () => {
+		const differs = `${policyProblem("a", "b")}\n`;
+		expect(checked("min-release-age=2\n", "min-release-age=1\n")).toEqual([1, differs]);
+		expect(checked("min-release-age=2\n", undefined)).toEqual([1, differs]);
+		expect(checked(undefined, "min-release-age=2\n")).toEqual([1, differs]);
+		expect(checked("min-release-age=2\n", "min-release-age=2\n")).toEqual([0, ""]);
 	});
 });
