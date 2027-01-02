@@ -85,7 +85,7 @@ export interface DismissalsOptions extends Omit<DismissalOptions, "id" | "record
 		readonly id: string;
 		/**
 		 * The findings a store's own merge answers with it, by {@link StoreFindings.dismiss}, in place of the verdict's. That
-		 * store then answers it alone where this review holds no such finding.
+		 * store can answer a member held here even when its speaker is absent from this verdict.
 		 */
 		readonly answers?: readonly string[];
 	}[];
@@ -105,7 +105,8 @@ export interface DismissalOptions {
 	/**
 	 * Dismiss the report `id` names alone, leaving every other report adjudication merged with it live. By default the
 	 * ID of the finding that speaks dismisses it with every report merged into it by snippet, a report that joined it
-	 * only through a hunk stays live, and the ID of a report merged into it dismisses that report alone.
+	 * only through a hunk stays live, and the ID of a report merged into it dismisses that report alone. A report
+	 * of planted text is always answered alone.
 	 */
 	readonly only?: boolean;
 	/**
@@ -211,11 +212,14 @@ async function restingOn(
  */
 export async function recordDismissal({ id, records, ...options }: DismissalOptions): Promise<RecordedDismissal> {
 	const findings = [{ id, ...(records === undefined ? {} : { answers: records.findings }) }];
-	const { dismissed, verdict, decided } = await recordDismissals({
-		...options,
-		findings,
-		...(records === undefined ? {} : { write: records.write }),
-	}).catch((error: unknown) => {
+	const { dismissed, verdict, decided } = await recordBatch(
+		{
+			...options,
+			findings,
+			...(records === undefined ? {} : { write: records.write }),
+		},
+		true,
+	).catch((error: unknown) => {
 		throw error instanceof DismissError && error.code === "noneDismissed" ? error.refusals[0] : error;
 	});
 	return { ...dismissed.get(id)!, verdict, decided };
@@ -227,6 +231,11 @@ export async function recordDismissal({ id, records, ...options }: DismissalOpti
  * `noneDismissed`, whose `refusals` name every such finding, and then none is dismissed.
  */
 export async function recordDismissals(options: DismissalsOptions): Promise<RecordedDismissals> {
+	return recordBatch(options, false);
+}
+
+// The single-finding API must return the named finding. A batch can answer a local member without its speaker.
+async function recordBatch(options: DismissalsOptions, requireNamed: boolean): Promise<RecordedDismissals> {
 	const { harness, findings: named, dismissal, repoRoot, write } = options;
 	const context = options.context ?? backgroundContext;
 	const revision = Revision.key(options.revision);
@@ -277,7 +286,8 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 				refusals,
 			});
 		};
-		if (held.length === 0) {
+		const elsewhere = named.flatMap(({ id, answers }) => (verdict.defect(id) === undefined ? (answers ?? []) : []));
+		if (held.length === 0 && (requireNamed || !elsewhere.some((id) => verdict.defect(id)))) {
 			refuse(unknown);
 			throw new DismissError("unknownFinding", `the review of ${revision} has none of the findings`, where);
 		}
@@ -326,7 +336,7 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 			// The finding as the verdict shows it: its own report and every report the snippet pass merged into it, so
 			// dismissing one defect never leaves another check's report of the same code live, unless the caller asked for
 			// the one report alone.
-			return { id, defect, answers, reports: answers ?? defect.dismiss(id, options.only, apart) };
+			return { id, defect, answers, reports: answers ?? defect.dismiss(id, options.only || planted(id), apart) };
 		});
 		refuse([
 			...unknown,
@@ -349,7 +359,8 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 			}),
 		]);
 		// A round with a basis also shows findings only the store's records hold, and none of those is this host's yet.
-		const all = new Set(answered.flatMap(({ reports }) => reports));
+		// The store can also answer a local report through a speaker this verdict never held.
+		const all = new Set([...answered.flatMap(({ reports }) => reports), ...elsewhere]);
 		const dismissed = [...all].filter(ours);
 		// The severity the verdict showed each report at, which bounds the restatements its dismissal may carry to. The
 		// store's merge can add one the verdict shows as a defect of its own.

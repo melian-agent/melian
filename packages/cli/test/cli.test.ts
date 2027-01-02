@@ -1723,7 +1723,7 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 
 	// The null dereference golden, with the contracts lens reporting the same lines under a rule of its own, so
 	// adjudication merges the two reports as one defect that correctness speaks for.
-	function reviewedMerged() {
+	function mergedScript() {
 		const golden = goldens["correctness-null-deref"]!;
 		const script = golden.script as { correctness: { calls?: { name: string; arguments: object }[] }[] };
 		const call = script.correctness
@@ -1731,7 +1731,38 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 			.find((each) => each.name === "report_finding")!;
 		const changedReturn = { ...call, arguments: { ...call.arguments, rule: "changed-return", severity: "P2" } };
 		const contracts = [{ calls: [changedReturn] }, { text: "Reported 1 finding." }];
-		const { repo, env } = goldenCheckout(golden, { ...script, contracts });
+		return { ...script, contracts };
+	}
+
+	it("dismisses a store speaker where only its member was found on this machine", async () => {
+		const script = mergedScript();
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, script, null);
+		policyBase(repo, "trusting", trustingPolicy);
+		const directory = join(scratch, "records");
+		const store = `dir:${directory}`;
+		const read = () => JSON.parse(melian(repo, ["findings", "trusting", "--json"], env).stdout) as StoredVerdict;
+		expect(melian(repo, ["review", "trusting", "--records", store], env).status).toBe(1);
+		const { id, alsoReportedAs } = read().findings.block[0]!.properties;
+		const member = alsoReportedAs![0]!.id;
+		env.MELIAN_STATE_DIR = join(scratch, "here");
+		writeFileSync(env.MELIAN_TEST_SCRIPT!, JSON.stringify({ ...script, correctness: [{ text: "Done." }] }));
+		const review = melian(repo, ["review", "trusting"], env);
+		expect(review.status, review.stderr).toBe(3);
+		expect(read().findings.acknowledge.map((each) => each.properties.id)).toEqual([member]);
+		const result = melian(
+			repo,
+			["dismiss", "trusting", id, "--kind", "false-positive", "--reason", reason, "--records", store],
+			env,
+		);
+		expect(result.status, result.stderr).toBe(0);
+		expect((await dismissalsIn(directory)).map((each) => each.key).sort()).toEqual([id, member].sort());
+		expect(read().findings.acknowledge, result.stdout).toEqual([]);
+		expect(result.stdout).toContain(`This machine's review does not hold ${id}.`);
+		expect(result.stdout).toContain("Verdict now: passed.");
+	});
+
+	function reviewedMerged() {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!, mergedScript());
 		const review = melian(repo, ["review", range], env);
 		expect(review.status).toBe(1);
 		const stored = JSON.parse(melian(repo, ["findings", range, "--json"], env).stdout) as StoredVerdict;

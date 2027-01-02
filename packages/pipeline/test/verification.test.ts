@@ -138,6 +138,14 @@ async function readerRows(records: MemoryRecordStore): Promise<string[]> {
 	return answer.rows.map((row) => `${row.key} ${row.lens}: ${row.owed ? row.reasons.join(",") : "covered"}`);
 }
 
+// Use the review harness for telemetry assertions so each model request has a usage receipt.
+async function recordRequests() {
+	await harness.close(context);
+	storage = createMemoryStorage();
+	harness = (await ReviewHarness.open(storage, fake.review, { retry: false })).harness;
+	await harness.root(context, { agent: { model: fake.ref("finder") } });
+}
+
 async function review(
 	rerun = false,
 	plan?: ReviewPlan,
@@ -272,6 +280,7 @@ describe("finder own-model notices", () => {
 	}
 
 	it("routes the verifier in its route's own order, with the finder's own model last", async () => {
+		await recordRequests();
 		const ref = (id: string) => `${fake.ref(id).provider}/${id}`;
 		const config = {
 			...defaultConfig,
@@ -324,6 +333,11 @@ describe("finder own-model notices", () => {
 				candidate.route.map(({ modelId }) => modelId),
 			),
 		).toEqual([["claude", "gpt-5.6-terra", "finder"]]);
+		const telemetry = await TelemetryReader.open(storage).read(Revision.key(changeset.revision));
+		expect(
+			telemetry.stages.find((stage) => stage.name === "melian.verification.candidate")?.usage?.requests?.[0]?.model,
+		).toBe(ref("claude"));
+		expect(telemetry.modelLines()).toEqual([]);
 	});
 
 	it("names each escalated run's own model as finder, beside the carried quick finding's", async () => {
@@ -2214,6 +2228,7 @@ describe("the verifier", () => {
 		);
 	});
 	it("fails over to the next verifier model when the second ask for an unjudged claim fails", async () => {
+		await recordRequests();
 		const models: string[] = [];
 		const requests = scriptConversations(fake, [
 			{
@@ -2250,6 +2265,19 @@ describe("the verifier", () => {
 		expect(result.verdict.status).toBe("findings");
 		expect(result.verdict.ran?.find((check) => check.name === "verifier")?.status).toBe("ran");
 		expect(result.findings[0]!.properties.verification?.model).toBe(`${fake.ref("backup").provider}/backup`);
+		const telemetry = await TelemetryReader.open(storage).read(Revision.key(changeset.revision));
+		const wanted = `${fake.ref("judge").provider}/judge`;
+		const finished = `${fake.ref("backup").provider}/backup`;
+		expect(telemetry.stages.find((stage) => stage.name === "melian.verification.candidate")?.fallback).toEqual({
+			check: "verifier",
+			role: "verifier",
+			wanted,
+			finished,
+			cause: "temporary",
+		});
+		expect(telemetry.modelLines()).toEqual([
+			`Fallback for verifier. ${wanted} (temporary), finished on ${finished}.`,
+		]);
 	});
 	it("gives the backup model its own second ask after the first model fails on its second ask", async () => {
 		const models: string[] = [];

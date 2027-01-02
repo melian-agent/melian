@@ -1,0 +1,735 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "f7b70d4e2a4c1e49c5c0dbfcbe97397d2d35bee5",
+    "head": "b103cde2a41124b66f487fe5b2e11188a01d3944"
+  },
+  "claimsIn": [
+    "packages/pipeline/src/dismiss.ts"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "391f773a5a47a6554291e1ac3e7e51e9b2582c535511f051c0979a6aa9adba12",
+  "mutants": [
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 216,
+      "column": 2,
+      "endLine": 220,
+      "endColumn": 3,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "c3878332894bbd00fa94d65f4417a54ef58d8410091befc4d895e917f08a5e73",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "keeps what each finding a store merged here rests on, so the next review leaves it dismissed"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 219,
+      "column": 7,
+      "endLine": 219,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "25386efeccb90ba3166e01d2dafc6a335652a7907acee1522cf9b8a61521fa2d",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "keeps what each finding a store merged here rests on, so the next review leaves it dismissed"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 219,
+      "column": 7,
+      "endLine": 219,
+      "endColumn": 28,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "e4defa3c93e21ecbb41a6a3dd0bd07a243aea224cf99f82047be04f57f7b8f5a",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "dismisses only the report the ID names when asked, leaving the report merged with it live"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 219,
+      "column": 7,
+      "endLine": 219,
+      "endColumn": 28,
+      "mutatorName": "EqualityOperator",
+      "replacement": "records !== undefined",
+      "status": "generated",
+      "id": "2303b7fbc6c5cf636f74aaa4acbc59f83096a75d509de2528eca83f78724f99a",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "dismisses only the report the ID names when asked, leaving the report merged with it live"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 219,
+      "column": 36,
+      "endLine": 219,
+      "endColumn": 60,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "1d311e186bdb032d782f2e750fbd234db6f251fb2aba699d5d84ee065a027cfc",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "keeps what each finding a store merged here rests on, so the next review leaves it dismissed"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 221,
+      "column": 2,
+      "endLine": 221,
+      "endColumn": 6,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "false",
+      "status": "generated",
+      "id": "415f8771b850eb02027ba160063dd362e9f743a2019d575e59857a62fa3efcbc",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 234,
+      "column": 29,
+      "endLine": 234,
+      "endColumn": 34,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "true",
+      "status": "generated",
+      "id": "5d9ddc4fa51a9d6d9a703fde8f7ae2862b181e60487c3ec15d13a85b32718c28",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 289,
+      "column": 34,
+      "endLine": 289,
+      "endColumn": 112,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "1ed36d3fb851286f0c8ff489544b1b8025289584593469da65ba9345eaa80f34",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 289,
+      "column": 56,
+      "endLine": 289,
+      "endColumn": 88,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "d9bdd71acc74a29a575e9769a9eb7be6e91a9290058f5f94d191b1e99f76cb33",
+      "survivorClasses": [],
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "Including held IDs here repeats their store answers. The held test short-circuits the refusal, and the set already contains every one of those answers in the same order."
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 289,
+      "column": 56,
+      "endLine": 289,
+      "endColumn": 88,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "e4762abc5645ee5b110ce376a2c01449a495d14a4cffd126e0f6003b08430aeb",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 289,
+      "column": 56,
+      "endLine": 289,
+      "endColumn": 88,
+      "mutatorName": "EqualityOperator",
+      "replacement": "verdict.defect(id) !== undefined",
+      "status": "generated",
+      "id": "f510416792854f54e4c17d60ff804ef43a92fe12f3b2f975180fcaa22acd961f",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 289,
+      "column": 92,
+      "endLine": 289,
+      "endColumn": 105,
+      "mutatorName": "LogicalOperator",
+      "replacement": "answers && []",
+      "status": "generated",
+      "id": "a69f306e6319b7494bf4016c1dcc7c1197c29a25b606251fef89539e34b88682",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 289,
+      "column": 103,
+      "endLine": 289,
+      "endColumn": 105,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "c6be9d12eb5496f1a5a4a0f2218839df0f957d6c7ec099e49dbd02014cdef979",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "Only a missing name without a store answer reaches this fallback. The unknown-finding refusal precedes any write and the added string is no verdict ID."
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 289,
+      "column": 109,
+      "endLine": 289,
+      "endColumn": 111,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "791ff6e8deb784c3a667127b18f6ce22768d9a8ac18c761ae26105b222743fec",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "Only a held name contributes this string. It cannot be a report ID, so it matches neither a sighting nor any member. The held name already prevents a missing-batch refusal."
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 290,
+      "column": 6,
+      "endLine": 290,
+      "endColumn": 88,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ae2a92daf9d2e6e044f985cc720be75eaf6c62e30af1e96b4e70f38e66cc3a41",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 290,
+      "column": 6,
+      "endLine": 290,
+      "endColumn": 88,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "5818dfee6b32d2798b0c728f17f49f1cb63d592591a52df8c8fae250fc4770bb",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 290,
+      "column": 6,
+      "endLine": 290,
+      "endColumn": 88,
+      "mutatorName": "LogicalOperator",
+      "replacement": "held.length === 0 || requireNamed || !elsewhere.some(id => verdict.defect(id))",
+      "status": "generated",
+      "id": "8e466b47c4ff09bc2072e0520b0b78edd42cefb77ec62be16a27ad4097bc5e80",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 290,
+      "column": 6,
+      "endLine": 290,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "09539e9ddb7d0024d06b846c891a905066eb8ceb5b33e33bd87ef8ccef2625e3",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "leaves to another store a finding it lacks, unless it lacks them all"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 290,
+      "column": 6,
+      "endLine": 290,
+      "endColumn": 23,
+      "mutatorName": "EqualityOperator",
+      "replacement": "held.length !== 0",
+      "status": "generated",
+      "id": "3412f1feeddfc87c4b962e64d08cd655ec5a1cb4050ae6e63ed65a664135342f",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 290,
+      "column": 28,
+      "endLine": 290,
+      "endColumn": 87,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "89bcfd9d51665bad2e47f25848cd186e9e132aaad458cc563fc36483b4d17e1b",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 290,
+      "column": 28,
+      "endLine": 290,
+      "endColumn": 87,
+      "mutatorName": "LogicalOperator",
+      "replacement": "requireNamed && !elsewhere.some(id => verdict.defect(id))",
+      "status": "generated",
+      "id": "7899611f79264e039158d56bb9576b0f97f2e6c0d7155368d608371267814e96",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 290,
+      "column": 44,
+      "endLine": 290,
+      "endColumn": 87,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "elsewhere.some(id => verdict.defect(id))",
+      "status": "generated",
+      "id": "57834009a8b06a2d83eef694c613af3345181fcc904404e9ff42150bd415bd36",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 290,
+      "column": 45,
+      "endLine": 290,
+      "endColumn": 87,
+      "mutatorName": "MethodExpression",
+      "replacement": "elsewhere.every(id => verdict.defect(id))",
+      "status": "generated",
+      "id": "51cebb3da81f1f2b24a3eec797c3875d57d81d93117d7c40676898052d6498f9",
+      "survivorClasses": [
+        "some-every"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 290,
+      "column": 60,
+      "endLine": 290,
+      "endColumn": 86,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "6f03944066e26ab677eec3612781112d74ccdbff1e8afe0034df5fee5e95a878",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "requires a local speaker for a single result, but a batch can answer its member alone"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 339,
+      "column": 10,
+      "endLine": 339,
+      "endColumn": 109,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "bff8ea75c772c3c0cfd80bcd44bde115cc7b1be29b294a1a0701bf98581f28c0",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "applies the store's answers here even where only the member and a second finding are held"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 339,
+      "column": 42,
+      "endLine": 339,
+      "endColumn": 107,
+      "mutatorName": "LogicalOperator",
+      "replacement": "answers && defect.dismiss(id, options.only || planted(id), apart)",
+      "status": "generated",
+      "id": "f5a66f97d23fc730899bdeec5e894395a7d540213a86253f850cb8f3fd7a85b1",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "answers a planted speaker alone (store: false)"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 339,
+      "column": 72,
+      "endLine": 339,
+      "endColumn": 99,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e76bf702fbdfaefbc6bd6e7cd8d7f1311dda1c16899287fa535b949d23768429",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "ignores planted text from a producer the review left out"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 339,
+      "column": 72,
+      "endLine": 339,
+      "endColumn": 99,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b863322413dc7f28055a16925b1ed935d2bf3378644c09ad70f68d77183f60cb",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "answers a planted speaker alone (store: false)"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 339,
+      "column": 72,
+      "endLine": 339,
+      "endColumn": 99,
+      "mutatorName": "LogicalOperator",
+      "replacement": "options.only && planted(id)",
+      "status": "generated",
+      "id": "dbb4be20fdf305a97d75d7658e511f8580cf6d7d573220dbfde2a8cec294f02d",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "answers a planted speaker alone (store: false)"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 363,
+      "column": 22,
+      "endLine": 363,
+      "endColumn": 83,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "f53d64ef708bed3e3b0f61eab5cf98041939cc289882fb0e0097b2aac0fbad8f",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "applies the store's answers here even where only the member and a second finding are held"
+          ]
+        }
+      }
+    },
+    {
+      "file": "packages/pipeline/src/dismiss.ts",
+      "line": 363,
+      "column": 43,
+      "endLine": 363,
+      "endColumn": 67,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "be232b891ee76a371d8c2ace839922e5a13a658d5058d4bad316f63e9f92350f",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "packages/pipeline/test/dismiss.test.ts",
+          "path": [
+            "recording a dismissal",
+            "several findings in one command",
+            "applies the store's answers here even where only the member and a second finding are held"
+          ]
+        }
+      }
+    }
+  ],
+  "total": 31,
+  "omitted": 0,
+  "unmutated": []
+}
