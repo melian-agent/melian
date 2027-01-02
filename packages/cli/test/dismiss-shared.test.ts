@@ -441,7 +441,7 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(said.out).toContain(`${waits}${paste()}`);
 		said.out = "";
 		expect(await dismiss("false-positive"), said.err).toBe(0);
-		for (const line of [waits, counts, others]) expect(said.out).not.toContain(line);
+		for (const line of [waits, counts, others, stays]) expect(said.out).not.toContain(line);
 	});
 
 	it("says that a report already said to be removed stays closed, when a person then only calls it real", async () => {
@@ -452,6 +452,7 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		said.out = "";
 		expect(await dismiss("wont-fix"), said.err).toBe(0);
 		only(said.out, stays);
+		expect(said.out).toContain(`${stays}\nThis machine holds no verdict`);
 	});
 
 	it("refuses to call removed what the change still shows, says where, and writes nothing", async () => {
