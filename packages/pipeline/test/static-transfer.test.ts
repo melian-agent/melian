@@ -272,3 +272,10 @@ it("preserves a matching failed producer record without running the tool", async
 	expect(result.records[0]).toMatchObject({ name: "static.tsc", status: "failed", reason: "unexpected" });
 	expect(JSON.stringify(result.records)).not.toContain("private details");
 }, 30000);
+
+it("reports a missing static transfer before building a record path", async () => {
+	const { changeset, config } = await setup();
+	await expect(
+		transferred({ directory: undefined, tier: "fast" }, { changeset, config, check: "static.tsc" }),
+	).rejects.toThrow("Missing static transfer");
+});
