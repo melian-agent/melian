@@ -373,16 +373,16 @@ describe("RoundComment", () => {
 		expect(opening(passed)).toEqual([
 			"```text",
 			"Decided: success. Passed",
-			"Read 4 of 31 changed files at this version. Earlier reviews cover the rest.",
+			"Read 4 of 31 changed files at this version. Each other one was read by an earlier review, or is kept from every reviewer.",
 			...rest.slice(0, 2),
 		]);
 		expect(opening({ ...passed, files: { changed: 1, read: 1 } })[2]).toBe(
 			"Read 1 of 1 changed file at this version.",
 		);
-		const asks = (count) =>
+		const newsLine = (count) =>
 			`In ${count}, a reviewer that had read it before was shown only what changed since. To have every file read whole again, start the workflow with its review input at full.`;
-		expect(opening({ ...passed, files: { changed: 31, read: 4, news: 1 } })[3]).toBe(asks("1 file"));
-		expect(opening({ ...passed, files: { changed: 31, read: 4, news: 3 } })[3]).toBe(asks("3 files"));
+		expect(opening({ ...passed, files: { changed: 31, read: 4, news: 1 } })[3]).toBe(newsLine("1 file"));
+		expect(opening({ ...passed, files: { changed: 31, read: 4, news: 3 } })[3]).toBe(newsLine("3 files"));
 		expect(opening({ ...passed, files: { changed: 31, read: 4, news: 0 } })[3]).toBe("");
 		for (const state of ["error", "failure"])
 			expect(opening({ ...passed, state })[2]).toBe("Read 4 of 31 changed files at this version.");
@@ -407,6 +407,12 @@ describe("RoundComment", () => {
 			"  f0",
 			"",
 		]);
+		const waiting = (given) => opening({ state: "error", description: "Not reviewed", ...given }).slice(2, 4);
+		const asks =
+			'Another round cannot close finding 0123456789abcdef. Its code must change, or a person must answer it: melian dismiss "#N" 0123456789abcdef --kind <kind> --reason <text> --records git:origin';
+		const waits = ["0123456789abcdef", 1];
+		expect(waiting({ waits })).toEqual([asks, ""]);
+		expect(waiting({ waits, owed: ["a.ts"] })).toEqual([asks, expect.stringContaining("Still to read: 1 file.")]);
 		expect(lines(20).slice(20, 22)).toEqual(["  f19", ""]);
 		expect(lines(21).slice(20, 23)).toEqual(["  f19", "  and 1 more", ""]);
 		for (const bad of ["", "null", { state: "success" }, { description: "Passed" }])

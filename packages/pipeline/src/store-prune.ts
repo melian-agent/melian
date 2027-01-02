@@ -195,7 +195,7 @@ export class StorePrune {
 				} else if (
 					node.link ||
 					!node.directory ||
-					!["graphs", "coverage", "mutation", "tools", "scripted"].includes(node.name)
+					!["graphs", "coverage", "mutation", "tools", "scripted", "records"].includes(node.name)
 				)
 					kept.push(node.name);
 			}

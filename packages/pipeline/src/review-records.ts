@@ -1,6 +1,7 @@
 import {
 	type AccountPayload,
 	type AccountPayloadV4,
+	type AccountPayloadV5,
 	type CheckPayload,
 	type CheckRecord,
 	canonicalJson,
@@ -79,6 +80,9 @@ export type LensRunIdentity = {
 	readonly request: string;
 	readonly probe: boolean;
 };
+
+// A finding as a lens's record holds it, which its hash there is of.
+export const asShared = (finding: StoredFinding) => shareable(sighting(finding));
 
 type Outcome = VerificationPayload["outcomes"][number]["outcome"];
 /** A candidate's outcome as the verifier ended it, its reason not yet withheld. */
@@ -220,7 +224,7 @@ export class ReviewRecords {
 			sightings: [...sightings]
 				.sort((a, b) => byId(a.finding, b.finding))
 				.map(({ finding, cited, probes }) => ({
-					finding: shareable(sighting(finding)),
+					finding: asShared(finding),
 					cited: cited.map(entriesOf),
 					...(probes === undefined || !keepsProbes(probes) ? {} : { probes: [...probes] }),
 				})),
@@ -389,6 +393,8 @@ export class ReviewRecords {
 		readonly resolutionPolicy: string | null;
 		// The policy commit and the store state the round's answer read, or none for a round that read no answer.
 		readonly basis: AccountPayloadV4["basis"];
+		// The commit the round read its policy and standards from, or none under a policy no commit holds.
+		readonly policy?: string | null;
 	}): SharedRecord {
 		const records = [...new Set(facts.records.map((record) => record.id))].sort(compare);
 		// Two versions withheld alike name one producer, whose findings are both producers' findings.
@@ -408,8 +414,9 @@ export class ReviewRecords {
 				compare(a.check, b.check) || compare(`${a.check}@${a.version ?? ""}`, `${b.check}@${b.version ?? ""}`),
 		);
 		const basis = facts.basis;
-		const payload: AccountPayloadV4 = {
-			v: 4,
+		const payload: AccountPayloadV5 = {
+			v: 5,
+			policy: facts.policy ?? null,
 			basis:
 				basis === null
 					? null
@@ -520,7 +527,7 @@ export function checkIdentity(check: { readonly name: string }): string {
 
 /**
  * An account's key: a request of its revision, the IDs of the records it counts, the fingerprint of the policy it
- * decided under, and the basis its answer read, where it read one. The rest of its payload follows from those.
+ * decided under, the basis its answer read, where it read one, and the commit its policy was read from, where one was. The rest of its payload follows from those.
  */
 export function accountKey(
 	revision: string | null,
@@ -528,10 +535,20 @@ export function accountKey(
 		records,
 		resolutionPolicy,
 		basis = null,
-	}: Pick<AccountPayload, "records" | "resolutionPolicy"> & { readonly basis?: AccountPayloadV4["basis"] },
+		policy = null,
+	}: Pick<AccountPayload, "records" | "resolutionPolicy"> & {
+		readonly basis?: AccountPayloadV4["basis"];
+		readonly policy?: string | null;
+	},
 ): string {
 	// A round that read no answer keys as version 3 did, since its account means what a version 3 account meant.
-	return KeyedRequest.of("account", { revision, records, resolutionPolicy, ...(basis === null ? {} : { basis }) }).key;
+	return KeyedRequest.of("account", {
+		revision,
+		records,
+		resolutionPolicy,
+		...(basis === null ? {} : { basis }),
+		...(policy === null ? {} : { policy }),
+	}).key;
 }
 
 /**

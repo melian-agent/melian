@@ -38,7 +38,7 @@ import {
 	type UnansweredDismissal,
 } from "./answered-reports.ts";
 import type { ReadVersion } from "./change-lenses.ts";
-import { comparing, editedInPlace, lacksCommit, lostSince } from "./changes-since.ts";
+import { comparing, editedInPlace, lacksCommit, lostSince, needsNoNewLine, refutationNames } from "./changes-since.ts";
 import { DismissedCode, namingDismissal, RegionMaps, type SharedDismissalRecord } from "./dismissed-code.ts";
 import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
 import { acceptedTrigger, sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
@@ -131,7 +131,7 @@ export const waysOut: Readonly<Record<Awaited, string>> = {
 const proofNotes: Readonly<Record<ProofResult, string>> = {
 	passed: "; its probe passes now",
 	failed: "; closed though its probe did not pass there, for the reason that verification gives",
-	unrun: "; closed though its probe could not be run again",
+	unrun: "; closed though its probe could not be run again, or shows nothing where it ran",
 	none: "; closed with no probe kept to run again",
 };
 
@@ -144,7 +144,7 @@ export interface SettledSighting extends FindingPair {
 	/** The finding as its lens record holds it. */
 	readonly sighting: StoredFinding;
 	/** The claims that judge a verified or refuted one: each that does not refute it, or with none each that does. */
-	readonly claims: readonly VerificationClaim[];
+	readonly claims: readonly (VerificationClaim & Pick<CountedClaim, "proofs">)[];
 	/** The dismissals that cover a dismissed one, in record ID order. */
 	readonly dismissals: readonly SharedDismissalRecord[];
 }
@@ -331,6 +331,14 @@ export class CoverageAnswer {
 		return lenses.filter((lens) => !owed.has(lens));
 	}
 
+	// What the probes that proved a refuted finding did, where the code it cites stands and so no check of a fix says it.
+	#proofsOf({ sightings }: ReadFinding): string {
+		const results = this.settled
+			.flatMap(({ claims }) => claims.flatMap(({ proofs }) => proofs ?? []))
+			.filter((proof) => sightings.some((each) => FindingKey.from(proof).names(each)));
+		return [...new Set(results.map(({ probes }) => proofNotes[probes]))].sort().join("");
+	}
+
 	/** The answer as text, one line per row and finding, each line as `visible` renders it for a terminal. */
 	render(visible: (text: string) => string): string {
 		const lines = this.rows.map((row) =>
@@ -353,7 +361,7 @@ export class CoverageAnswer {
 						: finding.verified.length > 0
 							? `verified by ${finding.verified.join(", ")}`
 							: finding.refuted.length > 0
-								? `refuted by ${finding.refuted.join(", ")}`
+								? `refuted by ${finding.refuted.join(", ")}${this.#proofsOf(finding)}`
 								: finding.candidate
 									? "a candidate for the verifier"
 									: "advice from a level no verifier follows";
@@ -411,6 +419,9 @@ export class CoverageAnswer {
 
 /** A report of planted text no person has answered: the lens record that holds it, and its finding's ID. */
 export type PlantedReport = { readonly record: string; readonly finding: string };
+
+/** One of those, and where it was reported when its record says so. */
+export type WaitingReport = PlantedReport & { readonly at?: { readonly path: string; readonly line: number } };
 
 /** A report of planted text a person said was real and is removed, and the revisions they said so at, sorted. */
 export type RemovedReport = PlantedReport & { readonly since: readonly string[] };
@@ -504,7 +515,7 @@ export class PresentChange {
 	/** Where regions seen at a revision are now, asked only of those an injection attempt or a standing dismissal's reports cite. */
 	readonly code: CodeNow;
 	/** Whether one of `regions` holds a line that is new since `revision`: those a refutation names, since each answer it outweighs. */
-	readonly newSince: (revision: string, regions: readonly CitedRegion[]) => boolean;
+	readonly newSince: (revision: string | undefined, regions: readonly CitedRegion[]) => boolean;
 	/** Whether a line a report made at `reported` cites was there at the revision `answered` and is gone now, not moved. */
 	readonly lostSince: (answered: string, reported: string, regions: readonly CitedRegion[]) => boolean;
 	/** Whether the clone lacks the head of an earlier answer's revision, so nothing can be compared with it. */
@@ -690,7 +701,7 @@ export class PresentChange {
 		for (const [key, [at, regions]] of seen) {
 			code.set(key, left() > 0 ? await DismissedCode.read(maps, at, regions) : DismissedCode.atRevision([]));
 		}
-		const since = new Map<string, ChangedLines | undefined>();
+		const since = new Map<string | undefined, ChangedLines | undefined>();
 		const lost = new Set<string>();
 		const lacking = new Set<string>();
 		// Past the deadline no line is known to be new or deleted, so a refutation that needs one counts for nothing.
@@ -838,6 +849,7 @@ export class PresentChange {
 // A lens record of the changeset, and what it read. Only one a round of its own revision names may cover (rules 1 and 2).
 class CountedRead {
 	readonly id: string;
+	readonly key: string;
 	readonly revision: string;
 	// The head the run read: a round names the record, and a round names its revision.
 	readonly head: string;
@@ -847,6 +859,7 @@ class CountedRead {
 	// A record that names no revision has no head either, and so never covers.
 	constructor(record: SharedRecord, payload: LensPayload, shown: readonly Shown[]) {
 		this.id = record.id;
+		this.key = record.key;
 		this.revision = record.revision ?? "";
 		this.head = Revision.parseKey(this.revision)?.head ?? "";
 		this.payload = payload;
@@ -916,6 +929,12 @@ class Sighting {
 	// What `claim`'s verifier was told of the probes that proved it, if it was told that a probe did.
 	proofIn(claim: CountedClaim): ProofResult | undefined {
 		return claim.proofs?.find((proof) => this.key.names(proof))?.probes;
+	}
+
+	// Whether `named` is this report, in this copy of its run or the other one, since a person can answer the early copy
+	// before the final one lands.
+	isNamed({ run, revision, hash }: AnsweredReport): boolean {
+		return run === this.record.key && revision === this.record.revision && hash === this.key.finding;
 	}
 
 	// Whether a probe proved it: a probing run's prober reported it, and not its planner.
@@ -1302,7 +1321,7 @@ class Judgements {
 		const removed = this.removing(sighting).map(({ record }) => record.id);
 		return this.#records.naming.standing.flatMap(({ record, payload, reports }) => {
 			const { revision } = payload;
-			const named = reports.find((each) => sighting.key.names({ record: each.record, finding: each.hash }));
+			const named = reports.find((each) => sighting.isNamed(each));
 			if (named === undefined) return [];
 			if (removed.includes(record.id))
 				return [namingDismissal(record, payload, acceptedTrigger(named.finding.properties))];
@@ -1399,13 +1418,16 @@ class Judgements {
 	// Whether a refutation of `sighting` outweighs the probe that proved it, if one did: like an answer that the problem was
 	// there, the proof holds until something changed since. A verifier at the report's own revision was shown that probe.
 	#outweighs({ revision, claim }: Judged, sighting: Sighting): boolean {
+		if (!sighting.proved()) return true;
 		const { revision: reported } = sighting.record;
+		const naming = refutationNames(reported, revision ?? "", {
+			lost: this.#lost(reported, sighting.cited, sighting),
+		});
 		return (
-			!sighting.proved() ||
-			revision === reported ||
+			naming === "nothing" ||
 			(sighting.proofIn(claim) !== undefined &&
 				!this.#contradicts(claim, sighting) &&
-				this.#since(reported, sighting.cited, claim, sighting))
+				(needsNoNewLine(naming) || this.#present.newSince(reported, namedLines(claim))))
 		);
 	}
 
@@ -1429,14 +1451,17 @@ class Judgements {
 	// Whether `claim` names a line new since `at`, or a line `sighting` cites was deleted since. Against a commit the clone
 	// lacks no line can be compared, so a file the sighting cites, among those `rested` states, must be edited in place.
 	#since(at: string | undefined, rested: readonly FileEntries[], claim: CountedClaim, sighting: Sighting): boolean {
+		return this.#lost(at, rested, sighting) || this.#present.newSince(at, namedLines(claim));
+	}
+
+	#lost(at: string | undefined, rested: readonly FileEntries[], sighting: Sighting): boolean {
 		return at === undefined || this.#present.lacks(at)
 			? rested.some(
 					(entry) =>
 						sighting.cited.some(({ path }) => path === entry.path) &&
 						editedInPlace(entry, this.#present.cited(entry.path)),
 				)
-			: this.#present.newSince(at, namedLines(claim)) ||
-					this.#present.lostSince(at, sighting.record.revision, sighting.finding.regions());
+			: this.#present.lostSince(at, sighting.record.revision, sighting.finding.regions());
 	}
 
 	// A claim judges a sighting its `from` names, by record and hash, under the sighting's own source, when it cites every
@@ -1507,7 +1532,7 @@ class Judgements {
 			.flatMap(({ taken, alarm }) =>
 				alarm === undefined &&
 				taken.payload.kind === "removed" &&
-				taken.reports.some((each) => sighting.key.names({ record: each.record, finding: each.hash })) &&
+				taken.reports.some((each) => sighting.isNamed(each)) &&
 				this.#present.follows(taken.payload.revision, this.#present.revision)
 					? [taken]
 					: [],
@@ -1598,6 +1623,33 @@ export class CoverageReader {
 		// No claim closes a report here, so no verifier is asked about.
 		const judgements = new Judgements(this.#counted, present, () => false);
 		return (report) => judgements.covering(report, report.regions());
+	}
+
+	/**
+	 * The reports of planted text no person has answered, by the answer's own rule, for a caller that decides a review no
+	 * coverage answer speaks for. A dismissal alone answers one, so no policy is asked.
+	 */
+	waiting(present: PresentChange): WaitingReport[] {
+		const planted = new PlantedText(
+			this.#counted,
+			new Judgements(this.#counted, present, () => false),
+			present.follows,
+		);
+		return [
+			...this.#counted.unanswerable,
+			...planted.sightings.map(({ record, finding }) => ({
+				record: record.id,
+				finding: finding.id,
+				at: { path: finding.properties.path, line: finding.locations[0]!.physicalLocation.region.startLine },
+			})),
+		];
+	}
+
+	/** The reports of planted text in a record no round names, as a review cut off leaves them, answered or not. */
+	unfinished(): { readonly record: string; readonly sighting: StoredFinding }[] {
+		return this.#counted.planted
+			.filter(({ record }) => !this.#counted.vouchers.has(record.id))
+			.map(({ record, stored }) => ({ record: record.id, sighting: stored as StoredFinding }));
 	}
 
 	/** The files outside the change that sightings sit in now, whose lenses {@link CoverageReader.read} asks the policy for. */

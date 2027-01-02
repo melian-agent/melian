@@ -4,6 +4,7 @@ import {
 	diffFlags,
 	type FileEntries,
 	git,
+	Revision,
 	visibleText,
 	withoutAttributes,
 } from "@melian-agent/core";
@@ -50,6 +51,26 @@ export async function lostSince(
 			side === "head" && since.lost(path, span).some((line) => !then.lost(path, span).includes(line)),
 	);
 }
+
+// What a refutation must name to outweigh a probe that proved the report made at the revision `reported`: nothing new at
+// that very revision, where its verifier weighs the probe itself, nor once a line the report cites was `lost`; otherwise a
+// line new since. Where the clone `lacks` the commit no line can be compared: an edit of a file the report cites is then
+// enough, and without one no refutation is; only the verifier's words tell those two apart from a compared commit's. The
+// one answer `report_verdict`, those words and the coverage reader all go by.
+export type Naming = "nothing" | "lost" | "edited" | "new" | "unknown";
+export function refutationNames(
+	reported: string | undefined,
+	at: string,
+	{ lacks, lost }: { readonly lacks?: boolean; readonly lost: boolean },
+): Naming {
+	if (reported === at) return "nothing";
+	if (lacks) return lost ? "edited" : "unknown";
+	return lost ? "lost" : "new";
+}
+
+// Whether a refutation that names no new line can outweigh it.
+export const needsNoNewLine = (naming: Naming | undefined): boolean =>
+	naming === "nothing" || naming === "lost" || naming === "edited";
 
 // Whether this clone holds no such commit, as after a force push, so nothing can be compared with it. One git had no time
 // to look for is not said to be lacking.
@@ -101,7 +122,13 @@ export async function withChangesSince(
 		claim.answers.map(async (each) => ({ ...each, lapsed: await lapses(each.head, each.cited, each.about) })),
 	);
 	const proofs = await Promise.all(
-		(claim.proofs ?? []).map(async (each) => ({ ...each, lapsed: await lapses(each.head, each.cited, [each]) })),
+		(claim.proofs ?? []).map(async (each) => ({
+			...each,
+			naming: refutationNames(each.revision, Revision.key(at), {
+				lacks: each.head === undefined || (await lacksCommit(repoRoot, each.head)),
+				lost: await lapses(each.head, each.cited, [each]),
+			}),
+		})),
 	);
 	const heads = new Set([...cited.heads, ...answers.map(({ head }) => head)]);
 	heads.delete(at.head);

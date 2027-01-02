@@ -12,6 +12,7 @@ import {
 	lensListedTools,
 	lensToolLimits,
 	readDiff,
+	readStandards,
 	recordPlan,
 	reportFinding,
 	runProbe,
@@ -39,6 +40,7 @@ export const handoverWording = Object.freeze({
 export type LensRequestRun = {
 	readonly name: string;
 	readonly tools: readonly LensToolName[];
+	readonly named?: unknown;
 	readonly probe?: { readonly probesAs?: string; readonly [field: string]: unknown };
 };
 
@@ -129,7 +131,8 @@ const specOf = ({ name, description, parameters, outputLimits, argumentBytes, te
  * base and head, how the head's package configuration applies to its dependency reads, the hash of the owed answer the
  * review acts on, `escalateAt`, the escalation by
  * its next run's key, the probing wording of its own lens for a run that probes and the shared lines for one that
- * escalates, the standards it quotes as their source gave them, and, for a run offered `list_mutants`, the instrumenter
+ * escalates, the standards it quotes as their source gave them, each standard it looks up instead by its name and the
+ * sha256 of its text, in the run, and, for a run offered `list_mutants`, the instrumenter
  * that answers it. Best-effort context stays out, as rule 5 of the shared record decision says: the caller section, and
  * the Enola graph its tools read. The lens task reads `unkeyed.bestEffort`, the run under the review's own nonce with
  * its caller section.
@@ -150,9 +153,13 @@ export function lensRequest<Run extends LensRequestRun>(
 			packages: melianInstall().digest,
 			identified: melianInstall().identified,
 			policy: { section: injectionPolicySection.key, text: injectionPolicy(identityNonce) },
-			tools: [...read, ...(read.length === 0 ? [] : [readDiff]), reportFinding, ...(probes ? [recordPlan] : [])].map(
-				specOf,
-			),
+			tools: [
+				...read,
+				...(read.length === 0 ? [] : [readDiff]),
+				...(keyed.named === undefined ? [] : [readStandards]),
+				reportFinding,
+				...(probes ? [recordPlan] : []),
+			].map(specOf),
 			limits: lensToolLimits,
 			handover: handoverWording,
 			// What a run that reads diffs by tool is told once it ends its turn with one unread.

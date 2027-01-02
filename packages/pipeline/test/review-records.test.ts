@@ -667,7 +667,8 @@ describe("ReviewRecords", () => {
 		expect(SharedRecord.parse(account.toJSON(), reviewPayloads).id).toBe(account.id);
 		expect(account.revision).toBe(`${base}..${head}`);
 		expect(account.toJSON().payload).toEqual({
-			v: 4,
+			v: 5,
+			policy: null,
 			basis: null,
 			checks: ["static.biome", "lens.security", "decisions.triage"],
 			records: [check.id, lens.id].sort(),
@@ -711,6 +712,10 @@ describe("ReviewRecords", () => {
 		expect(records().account(reordered).bytes).toBe(account.bytes);
 		expect(records().account({ ...facts, records: [check] }).key).not.toBe(account.key);
 		expect(records().account({ ...facts, allowSkip: [] }).key).toBe(account.key);
+		// The commit a round read its policy from keys it: the same records under two policies are two accounts.
+		const under = (policy: string) => records().account({ ...facts, policy });
+		expect(under(base).payload).toMatchObject({ policy: base });
+		expect(new Set([account.key, under(base).key, under(head).key]).size).toBe(3);
 		// Two reviews of one range under two policies count the same records, and must stay two accounts.
 		const other = records().account({ ...facts, resolutionPolicy: "2:fedcba9876543210" });
 		const none = records().account({ ...facts, resolutionPolicy: null });

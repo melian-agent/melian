@@ -2,11 +2,12 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { ProcessTable } from "@melian-agent/core";
+import { ProcessTable, RecordError } from "@melian-agent/core";
 import * as pipeline from "@melian-agent/pipeline";
-import { GitRecordStore } from "@melian-agent/state-git";
+import { GitRecordStore, TipSize } from "@melian-agent/state-git";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
+import { RecordRepository } from "../../state-git/src/repository.ts";
 import { check, Remote } from "../../state-git/test/fixtures/remote.ts";
 import type { Io } from "../src/commands.ts";
 import { doctor } from "../src/doctor.ts";
@@ -52,8 +53,11 @@ afterEach(async () => {
 	rmSync(directory, { recursive: true, force: true });
 });
 
-// The name column is as wide as the longest name doctor prints, so the line is read without its padding.
-const line = () =>
+const nothing = new TipSize({ entries: 0, bytes: 0, listing: 0 });
+// The name column is as wide as the longest name doctor prints, so the line is read without its padding. The size has a
+// test of its own.
+const line = () => whole()?.replace(/; it holds [^;]* of listing(?=; )/, "");
+const whole = () =>
 	output
 		.split("\n")
 		.find((row) => /^\S+\s+records\s/.test(row))
@@ -116,6 +120,55 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		expect(await doctor(io)).toBe(0);
 		expect(line()).toBe(
 			`warn records melian/state holds a file Melian did not write, which a writer must remove: notes.txt; ${writersTrusted("origin/main", trusted)}`,
+		);
+	});
+
+	it("says how much the branch holds, and warns once that is past half of what it may", async () => {
+		origin(remote.url);
+		await (await remote.open()).add([check("a")]);
+		await doctor(io);
+		expect(whole()).toBe(
+			`ok records ${clean}; it holds 0 of 256 MiB of records, 1 of 65,536 files and 0 of 64 MiB of listing; ${writersTrusted("origin/main", trusted)}`,
+		);
+		vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValue(
+			new TipSize({ entries: 1, bytes: 2 ** 27 + 1, listing: 0 }),
+		);
+		output = "";
+		expect(await doctor(io)).toBe(0);
+		expect(whole()).toBe(
+			`warn records ${clean}; melian/state is past half of what it may hold, in bytes of records, and a full one stops every merge; melian records prune --apply removes those of pull requests that merged long ago; it holds 128 of 256 MiB of records, 1 of 65,536 files and 0 of 64 MiB of listing; ${writersTrusted("origin/main", trusted)}`,
+		);
+	});
+
+	it("warns of a branch that holds more files than Melian counts, which it cannot read whole", async () => {
+		origin(remote.url);
+		await (await remote.open()).add([check("a")]);
+		vi.spyOn(RecordRepository.prototype, "entries").mockResolvedValue(undefined);
+		expect(await doctor(io)).toBe(0);
+		expect(whole()).toMatch(
+			/^warn records \S.*; melian\/state is past half of what it may hold, in files, .*; it holds more files than Melian counts; /,
+		);
+		expect(whole()).not.toContain("holds only records");
+	});
+
+	it("says why it could not read the branch, and no size, unless its size may be why", async () => {
+		origin(remote.url);
+		await (await remote.open()).add([check("a")]);
+		const strays = vi.spyOn(GitRecordStore.prototype, "strays");
+		const failed = async (error: Error) => {
+			strays.mockRejectedValueOnce(error);
+			output = "";
+			expect(await doctor(io)).toBe(0);
+			return whole();
+		};
+		expect(await failed(new RecordError("unreachable", "read failed"))).toBe(
+			`warn records read failed; ${writersTrusted("origin/main", trusted)}`,
+		);
+		vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValue(
+			new TipSize({ entries: 1, bytes: 2 ** 27 + 1, listing: 0 }),
+		);
+		expect(await failed(new Error("a fault"))).toBe(
+			`warn records a fault; ${writersTrusted("origin/main", trusted)}`,
 		);
 	});
 
@@ -274,6 +327,7 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		origin(remote.url);
 		vi.spyOn(GitRecordStore, "open").mockResolvedValue({
 			strays: async () => [],
+			size: async () => nothing,
 			sweep: { removed: ["records.git.gone"], kept: [], failed: ["refs/melian/fetch/held"] },
 			close: async () => {},
 		} as unknown as GitRecordStore);
@@ -287,6 +341,7 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		origin(remote.url);
 		vi.spyOn(GitRecordStore, "open").mockResolvedValue({
 			strays: async () => [],
+			size: async () => nothing,
 			sweep: { removed: [], kept: [], failed: [], unswept: 3 },
 			close: async () => {},
 		} as unknown as GitRecordStore);
@@ -300,6 +355,7 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		origin(remote.url);
 		vi.spyOn(GitRecordStore, "open").mockResolvedValue({
 			strays: async () => [],
+			size: async () => nothing,
 			sweep: { removed: [], kept: [], failed: [], unswept: 2, unlisted: true },
 			close: async () => {},
 		} as unknown as GitRecordStore);
@@ -313,6 +369,7 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		origin(remote.url);
 		vi.spyOn(GitRecordStore, "open").mockResolvedValue({
 			strays: async () => [],
+			size: async () => nothing,
 			sweep: { removed: [], kept: [], failed: [], unlisted: true },
 			close: async () => {},
 		} as unknown as GitRecordStore);
@@ -326,6 +383,7 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		origin(remote.url);
 		vi.spyOn(GitRecordStore, "open").mockResolvedValue({
 			strays: async () => [],
+			size: async () => nothing,
 			sweep: { removed: ["records.git.gone"], kept: [], failed: [], bounded: true },
 			close: async () => {},
 		} as unknown as GitRecordStore);
@@ -339,6 +397,7 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		origin(remote.url);
 		vi.spyOn(GitRecordStore, "open").mockResolvedValue({
 			strays: async () => [],
+			size: async () => nothing,
 			sweep: { removed: [], kept: [], failed: [], unswept: 1 },
 			close: async () => {},
 		} as unknown as GitRecordStore);
@@ -352,6 +411,7 @@ describe("doctor's record store line", { timeout: 60_000 }, () => {
 		origin(remote.url);
 		vi.spyOn(GitRecordStore, "open").mockResolvedValue({
 			strays: async () => [],
+			size: async () => nothing,
 			sweep: { removed: ["records.git.gone"], kept: [], failed: [] },
 			close: async () => {},
 		} as unknown as GitRecordStore);

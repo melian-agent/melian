@@ -1,17 +1,28 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	realpathSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as core from "@melian-agent/core";
 import * as githubProvider from "@melian-agent/github";
 import * as pipeline from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
-import { GitRecordStore } from "@melian-agent/state-git";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { GitRecordStore, TipSize } from "@melian-agent/state-git";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, onTestFinished, vi } from "vitest";
 import { gitIn, isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
 import { fakeGitHub, fakeState } from "../../github/test/fixtures/fake-github.ts";
+import { RecordRepository } from "../../state-git/src/repository.ts";
 import type { Io } from "../src/commands.ts";
 import { doctor } from "../src/doctor.ts";
 
+let fetched: MockInstance<RecordRepository["fetch"]>;
 let repo: string;
 let home: string;
 
@@ -31,7 +42,9 @@ beforeEach(() => {
 	vi.spyOn(pipeline.Probe, "availability").mockResolvedValue({ available: true });
 	vi.spyOn(pipeline.Probe, "gitAvailability").mockResolvedValue({ available: true });
 	// The origin below is GitHub's; the record store line has tests of its own against a local remote.
+	vi.spyOn(GitRecordStore.prototype, "size").mockResolvedValue(new TipSize({ entries: 0, bytes: 0, listing: 0 }));
 	vi.spyOn(GitRecordStore.prototype, "strays").mockResolvedValue([]);
+	fetched = vi.spyOn(RecordRepository.prototype, "fetch").mockRejectedValue(new Error("no test here may fetch"));
 	const fallback = github();
 	fallback.login = "global-viewer";
 	vi.stubGlobal("fetch", fakeGitHub(fallback));
@@ -60,6 +73,7 @@ const outsideGit = () => {
 };
 
 afterEach(() => {
+	const origins = fetched.mock.calls.map(([url]) => url);
 	for (const each of outside.splice(0)) rmSync(each, { recursive: true, force: true });
 	vi.useRealTimers();
 	vi.unstubAllEnvs();
@@ -67,6 +81,9 @@ afterEach(() => {
 	vi.restoreAllMocks();
 	rmSync(repo, { recursive: true, force: true });
 	rmSync(home, { recursive: true, force: true });
+	// Doctor only warns of a fetch that fails, so a store method left unstubbed would pass, and ask GitHub on every run.
+	// A hook that throws stops the cleanup after it, so this comes last.
+	expect(origins, "doctor fetched; stub what it asked the record store").toEqual([]);
 });
 
 function github() {
@@ -837,6 +854,17 @@ describe("doctor workspace", () => {
 		expect(status).toBe(0);
 	});
 
+	it("says that a base's named hosts limit nothing on a Mac", async () => {
+		onPlatform("darwin");
+		commitPolicy(`workspace: { image: '${image}', prepare: [npm ci], hosts: [a.example] }\n`);
+		found("container 1.7.1", "internet-and-host");
+		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
+		const { stdout } = await run(github());
+		expect(line(stdout)).toMatch(
+			/can reach this Mac and its local network, whatever workspace\.hosts names, which holds on Linux alone$/,
+		);
+	});
+
 	it.each([
 		["a recipe with no prepare commands", "", "internet-and-host"],
 		["an adapter whose prepare network reaches the internet alone", ", prepare: [npm ci]", "internet"],
@@ -1049,7 +1077,7 @@ describe("doctor workspace", () => {
 		const { stdout } = await run(github());
 		const root = realpathSync(repo);
 		expect(sandbox.mock.calls).toEqual([
-			[["~/.nvm", "/opt/tools"], { listed: [root, join(root, ".git")], checkout: root }],
+			[["~/.nvm", "/opt/tools"], { hosts: [], listed: [root, join(root, ".git")], checkout: root }],
 		]);
 		expect(availability.mock.calls).toEqual([[{ image, prepare: [] }, adapter]]);
 		expect(line(stdout)).toContain(
@@ -1080,7 +1108,9 @@ describe("doctor workspace", () => {
 		vi.spyOn(pipeline.Workspace, "availability").mockResolvedValue({ available: true });
 		await run(github(), undefined, { cwd: linked });
 		const root = realpathSync(linked);
-		expect(sandbox.mock.calls).toEqual([[[], { listed: [root, join(realpathSync(repo), ".git")], checkout: root }]]);
+		expect(sandbox.mock.calls).toEqual([
+			[[], { hosts: [], listed: [root, join(realpathSync(repo), ".git")], checkout: root }],
+		]);
 	});
 
 	// Finding cfb953cd: a git that answers where the checkout is, and where Melian's store is, but refuses doctor's lookup.
@@ -1167,6 +1197,40 @@ describe("doctor workspace", () => {
 			expect(availability.mock.calls).toEqual([[{ image, prepare: [] }, docker]]);
 			expect(sandboxed).not.toHaveBeenCalled();
 			expect(status).toBe(0);
+		});
+
+		describe("what prepare reaches under sandbox-runtime", () => {
+			const recipe = ", prepare: [npm ci], hosts: [b.example, a.example]";
+			const proxies = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"];
+			const reached = "; its prepare commands alone reach b.example, a.example";
+			beforeEach(() => {
+				for (const name of proxies) vi.stubEnv(name, "");
+			});
+			const said = async (policy: string) => {
+				const made = host(missing, policy);
+				return { ...made, detail: cells((await run(github())).stdout)![2]! };
+			};
+
+			it("names the hosts, which it hands the adapter", async () => {
+				const { detail, by, sandboxed, availability, sandbox } = await said(recipe);
+				expect(detail).toContain(`${ignored}, ${by}${reached}; an untrusted head opens none`);
+				expect(sandboxed.mock.calls[0]![1]).toMatchObject({ hosts: ["b.example", "a.example"] });
+				expect(availability.mock.calls).toEqual([[{ image, prepare: ["npm ci"] }, sandbox]]);
+			});
+
+			it("says nothing of hosts where nothing is prepared", async () => {
+				const { detail, by } = await said(", hosts: [a.example]");
+				expect(detail).toContain(`${ignored}, ${by}; an untrusted head opens none`);
+			});
+
+			it.each(proxies)("says that it cannot tell where a host leads behind the proxy of %s", async (name) => {
+				vi.stubEnv(name, "http://proxy.example:3128");
+				const { detail, by } = await said(recipe);
+				expect(detail).toContain(
+					`${by}${reached}; this machine names a proxy, and Melian cannot refuse a host reached through it that leads to this machine or to a cloud's metadata address; an untrusted head opens none`,
+				);
+				expect(detail).not.toContain("proxy.example");
+			});
 		});
 
 		it("says workspace.read means nothing under Docker", async () => {
@@ -1288,7 +1352,7 @@ describe("doctor workspace", () => {
 			"runsc-no-release": "runsc --version did not name a release",
 			"limits-unenforced": "Docker cannot enforce every bound a command gets here",
 			"memory-short": "the host has less than 8 GiB of memory: 4 GiB for a container and 4 GiB in reserve",
-			"prepare-unsupported": "a recipe with prepare commands opens no Docker workspace until issue #800",
+			"prepare-unsupported": "a recipe with prepare commands opens no Docker workspace until issue #1015",
 			"check-image-missing": `Melian's kernel-check image is not on this machine; pull it with \`docker pull ${pipeline.dockerSettings.checkImage}\``,
 			"image-missing":
 				"the recipe's image is not on this machine; pull it with `docker pull` and the recipe's image",
@@ -1369,5 +1433,274 @@ describe("doctor workspace", () => {
 			`opens under container 1.7.1 with ${image}, by policy origin/HEAD (${short})`,
 		]);
 		expect(find).not.toHaveBeenCalled();
+	});
+});
+
+describe("first review setup", () => {
+	it("names package projects and both ways to avoid an unexpected tsc skip", async () => {
+		mkdirSync(join(repo, "packages/app"), { recursive: true });
+		writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
+		gitIn(repo, "add", "packages/app/tsconfig.json");
+		const { stdout, status } = await run(github());
+		expect(status).toBe(0);
+		expect(stdout).toContain('static.tsc.project to "packages/app/tsconfig.json"');
+		expect(stdout).toMatch(/static\.tsc.*not reviewed.*allowSkip: \[static\.tsc\].*tiers/);
+	});
+	it.each([
+		"checks: { allowSkip: [static.tsc] }",
+		"tiers: { fast: [guardrails], audit: [static.tsc] }",
+		"tiers: { full: [guardrails] }",
+		"static: { tsc: { project: packages/app/ } }",
+		"static: { tsc: { project: ./ } }",
+		"static: { tsc: { project: ../other.json } }",
+		"static: { tsc: { project: packages/app/tsconfig.json } }",
+		"tiers: { fast: [guardrails] }",
+	])("needs no tsc warning with %s", async (policy) => {
+		mkdirSync(join(repo, "packages/app"), { recursive: true });
+		writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
+		writeFileSync(join(repo, "melian.yaml"), policy);
+		const { stdout } = await run(github());
+		expect(stdout).toContain("No model configured");
+		expect(stdout).not.toMatch(/static\.tsc.*not reviewed/);
+	});
+	it.each([
+		["app.test.ts", "static.mutation", true],
+		["app.test.ts", "guardrails", false],
+		["app.ts", "static.mutation", false],
+	] as const)("checks mutation coverage for %s under %s", async (file, check, warn) => {
+		writeFileSync(join(repo, file), "");
+		gitIn(repo, "add", "--all");
+		writeFileSync(
+			join(repo, "melian.yaml"),
+			`static: { mutation: { enabled: true } }\nchecks: { allowSkip: [static.mutation] }\ntiers: { fast: [${check}] }`,
+		);
+		const { stdout, status } = await run(github());
+		expect(status).toBe(0);
+		expect(stdout.includes("no production TypeScript")).toBe(warn);
+	});
+	it.each(["model: openai-codex/gpt-6.1-sol", "accept: [openai-codex/gpt-6.1-sol]"])(
+		"keeps a partial route with %s",
+		async (route) => {
+			writeFileSync(join(repo, "melian.yaml"), `models: { light: { thinking: high }, heavy: { ${route} } }`);
+			const { stdout } = await run(github());
+			expect(stdout).toContain("heavy:");
+			expect(stdout).not.toContain("No model configured");
+		},
+	);
+	it("prints a model example Melian accepts until routes are set", async () => {
+		const { stdout } = await run(github());
+		const example = stdout.match(/^models:\n(?: {2}[^\n]+\n)+/m)?.[0];
+		expect(example).toBeDefined();
+		writeFileSync(join(repo, "melian.yaml"), example!);
+		const { config } = await core.loadConfig(repo, { kind: "worktree" }, ".");
+		for (const tier of core.modelTiers) expect(config.models[tier]?.model).toBe("openai-codex/gpt-6.1-sol");
+		expect((await run(github())).stdout).not.toContain("No model configured");
+	});
+});
+
+it("keeps a provider failure when an unused tier cannot expand", async () => {
+	writeFileSync(join(repo, "melian.yaml"), "decisions: { provider: clef }\ntiers: { extra: [extra] }\n");
+	const { status, stdout } = await run(github());
+	expect(status).toBe(1);
+	expect(stdout).toContain("decisions.provider");
+	expect(stdout).toContain("No model configured");
+	expect(stdout).toContain("static.tsc will skip");
+});
+
+it("warns when the review tier names disabled tsc even with a project", async () => {
+	writeFileSync(join(repo, "tsconfig.json"), "{}");
+	writeFileSync(join(repo, "melian.yaml"), "static: { tsc: { enabled: false } }");
+	const { stdout } = await run(github());
+	expect(stdout).toMatch(/static\.tsc.*disabled.*not reviewed/);
+});
+
+it("counts a model set on a lens alone", async () => {
+	writeFileSync(join(repo, "melian.yaml"), "lenses: { correctness: { route: { model: openai-codex/gpt-6.1-sol } } }");
+	const { stdout } = await run(github());
+	expect(stdout).toContain("heavy:");
+	expect(stdout).not.toContain("No model configured");
+});
+
+describe("review setup evidence", () => {
+	it.each([
+		["static.tsc", "static.mutation"],
+		["static.mutation", "static.tsc"],
+	])("uses %s from the selected stage instead of %s from full", async (selected, other) => {
+		writeFileSync(
+			join(repo, "melian.yaml"),
+			`stages: { pull-request: audit }
+tiers: { full: [${other}], audit: [${selected}] }
+static: { mutation: { enabled: true } }
+`,
+		);
+		const { stdout } = await run(github());
+		const setup = stdout.split("\n").filter((line) => /^warn +setup +static\./.test(line));
+		expect(setup).toEqual([expect.stringContaining(selected)]);
+	});
+	it.each([true, false])(
+		"preserves the exit code on a failed project lookup with decision provider %s",
+		async (configured) => {
+			if (configured) writeFileSync(join(repo, "melian.yaml"), "decisions: { provider: clef }");
+			vi.spyOn(pipeline, "missingTscProject").mockImplementation((_, project) => {
+				expect(project).toBe("tsconfig.json");
+				throw new Error("project unreadable\n\u001b[31m");
+			});
+			const { status, stdout } = await run(github());
+			expect(status).toBe(configured ? 1 : 0);
+			expect(stdout.includes("decisions.provider")).toBe(configured);
+			expect(stdout).toMatch(/^warn +setup +project unreadable\\u000a\\u001b\[31m$/m);
+		},
+	);
+	it.each(["./packages/app/tsconfig.json", "packages/app/../app/tsconfig.json"])(
+		"recognises an existing project at %s",
+		async (project) => {
+			mkdirSync(join(repo, "packages/app"), { recursive: true });
+			writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
+			writeFileSync(join(repo, "melian.yaml"), `static: { tsc: { project: ${project} } }`);
+			const { stdout } = await run(github());
+			expect(stdout).toContain("No model configured");
+			expect(stdout).not.toContain("static.tsc will skip");
+		},
+	);
+});
+
+describe("project diagnostics", () => {
+	it("distinguishes missing project names from directories, files and invalid roots", async () => {
+		mkdirSync(join(repo, "packages/app"), { recursive: true });
+		writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
+		symlinkSync("packages/app", join(repo, "alias"), "dir");
+		symlinkSync("gone", join(repo, "broken"));
+		const upper = "packages/app/TSCONFIG.JSON";
+		for (const [project, missing] of [
+			["/", false],
+			["/outside/tsconfig.json", false],
+			["..", false],
+			["../other", false],
+			["packages/../..", false],
+			["packages/../../other", false],
+			[".", false],
+			["./", false],
+			["packages/..", false],
+			["packages/app", false],
+			["packages/app///", false],
+			["./packages/app/../app/tsconfig.json", false],
+			["..config/missing.json", true],
+			["./packages/none/", true],
+			["tsconfig.json", true],
+			["alias/tsconfig.json", false],
+			["packages/app/tsconfig.json/", false],
+			["broken", false],
+			[upper, !existsSync(join(repo, upper))],
+		] as const)
+			expect(await pipeline.missingTscProject(repo, project), project).toBe(missing);
+	});
+
+	it("escapes both a missing project and a package suggestion", async () => {
+		const project = "missing\n\u001b[31m.json";
+		writeFileSync(join(repo, "melian.yaml"), JSON.stringify({ static: { tsc: { project } } }));
+		const directory = join(repo, 'packages/app"\u202e');
+		mkdirSync(directory, { recursive: true });
+		writeFileSync(join(repo, "a-tsconfig.json"), "{}");
+		writeFileSync(join(directory, "tsconfig.json"), "{}");
+		gitIn(repo, "add", "--all");
+		const { stdout, status } = await run(github());
+		expect(status).toBe(0);
+		const line = stdout.split("\n").find((each) => each.includes("static.tsc will skip"));
+		expect(line).toContain("missing\\u000a\\u001b[31m.json is missing");
+		expect(line).toContain('static.tsc.project to "packages/app\\"\\u202e/tsconfig.json"');
+		expect(line).not.toMatch(/[\u001b\u202e]/);
+	});
+
+	it("keeps a disabled check distinct from a missing project when mutation also runs", async () => {
+		mkdirSync(join(repo, "app"));
+		writeFileSync(join(repo, "app/tsconfig.json"), "{}");
+		gitIn(repo, "add", "--all");
+		writeFileSync(
+			join(repo, "melian.yaml"),
+			"tiers: { full: [static.tsc, static.mutation] }\nstatic: { tsc: { enabled: false }, mutation: { enabled: true } }",
+		);
+		const lookup = vi.spyOn(pipeline, "missingTscProject");
+		const { stdout } = await run(github());
+		expect(lookup).not.toHaveBeenCalled();
+		expect(stdout).toContain("static.tsc will skip because it is disabled");
+		expect(stdout).not.toContain("set static.tsc.project");
+		expect(stdout).toContain("no production TypeScript");
+	});
+
+	it("gives no package hint for a lookalike and no mutation warning for a production file", async () => {
+		writeFileSync(
+			join(repo, "melian.yaml"),
+			"tiers: { full: [static.tsc, static.mutation] }\nstatic: { mutation: { enabled: true } }",
+		);
+		writeFileSync(join(repo, "other-tsconfig.json"), "{}");
+		writeFileSync(join(repo, "index.ts"), "");
+		gitIn(repo, "add", "--all");
+		const { stdout } = await run(github());
+		expect(stdout).toContain("static.tsc will skip because tsconfig.json is missing");
+		expect(stdout).not.toContain("set static.tsc.project");
+		expect(stdout).not.toContain("no production TypeScript");
+	});
+
+	it("keeps the model example for a route naming only effort and escapes a thrown string", async () => {
+		writeFileSync(join(repo, "melian.yaml"), "models: { heavy: { thinking: high } }");
+		expect((await run(github())).stdout).toContain("No model configured");
+		vi.spyOn(pipeline, "missingTscProject").mockImplementation(() => {
+			throw "unreadable\nproject";
+		});
+		const { stdout, status } = await run(github());
+		expect(status).toBe(0);
+		expect(stdout).toMatch(/^warn +setup +unreadable\\u000aproject$/m);
+	});
+});
+
+it("does not call a project under a linked directory missing", async () => {
+	mkdirSync(join(repo, "real"));
+	writeFileSync(join(repo, "real/tsconfig.json"), "{}");
+	symlinkSync("real", join(repo, "alias"), "dir");
+	writeFileSync(join(repo, "melian.yaml"), "static: { tsc: { project: alias/tsconfig.json } }");
+	const { stdout } = await run(github());
+	expect(stdout).toContain("No model configured");
+	expect(stdout).not.toContain("static.tsc will skip");
+});
+
+describe("tracked setup files", () => {
+	it.each(["deleted", "untracked", "dangling", "replaced", "links in the index"])(
+		"omits package and production paths that are %s",
+		async (state) => {
+			writeFileSync(
+				join(repo, "melian.yaml"),
+				"tiers: { full: [static.tsc, static.mutation] }\nstatic: { mutation: { enabled: true } }",
+			);
+			mkdirSync(join(repo, "pkg"));
+			const files = ["pkg/tsconfig.json", "app.ts"];
+			for (const file of files) {
+				if (state === "dangling" || state === "links in the index") symlinkSync("gone", join(repo, file));
+				else writeFileSync(join(repo, file), "{}");
+			}
+			if (state !== "untracked") {
+				gitIn(repo, "add", ...files);
+				gitIn(repo, "commit", "-qm", "track project");
+			}
+			if (state === "deleted" || state === "replaced" || state === "links in the index")
+				for (const file of files) {
+					rmSync(join(repo, file));
+					if (state === "replaced") mkdirSync(join(repo, file));
+					if (state === "links in the index") writeFileSync(join(repo, file), "{}");
+				}
+			const { stdout } = await run(github());
+			expect(stdout).toContain("static.tsc will skip");
+			expect(stdout).not.toContain("set static.tsc.project");
+			expect(stdout).toContain("no production TypeScript");
+		},
+	);
+	it("continues past a deleted project to the first live package", async () => {
+		for (const name of ["a", "b"]) {
+			mkdirSync(join(repo, name));
+			writeFileSync(join(repo, name, "tsconfig.json"), "{}");
+		}
+		gitIn(repo, "add", "a", "b");
+		rmSync(join(repo, "a/tsconfig.json"));
+		const { stdout } = await run(github());
+		expect(stdout).toContain('static.tsc.project to "b/tsconfig.json"');
 	});
 });

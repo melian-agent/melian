@@ -10,11 +10,19 @@ import { fileURLToPath } from "node:url";
 import NpmConfig from "@npmcli/config";
 import npmDefinitions from "@npmcli/config/lib/definitions/index.js";
 import { installedVersion } from "./installed-version.ts";
-import { convenienceWrites, type ProbePolicy, type ProbeSandbox, RuntimeSandbox, readRules } from "./probe.ts";
+import {
+	convenienceWrites,
+	type HostPass,
+	type HostPassSandbox,
+	type ProbePolicy,
+	RuntimeSandbox,
+	readRules,
+} from "./probe.ts";
 import {
 	type AdapterCommand,
 	type AdapterExit,
 	type AdapterRequest,
+	type CommandStarter,
 	type NetworkReach,
 	type PrepareScope,
 	type WorkspaceAdapter,
@@ -41,12 +49,18 @@ export const sandboxWorkspaceSettings = {
 	shared: "/tmp/claude",
 } as const;
 
+// Why no workspace with prepare commands opens on Linux for a base that names no host: prepare would reach nothing.
+export const noPrepareHosts =
+	"the base's workspace.hosts names no host for prepare to reach, so no workspace with prepare commands opens on Linux";
+
 /**
- * Why prepare cannot run in a Linux workspace yet: prepare needs the internet and nothing else, and no ruling yet says
- * which hosts its proxy may reach.
+ * Whether this machine names a proxy of its own. sandbox-runtime sends prepare's requests through it, but for a host that
+ * `NO_PROXY` names, and the proxy then finds the host. So sandbox-runtime refuses no name that leads to this machine or
+ * to a cloud's metadata address. It has no call that says whether it will, so the variables it reads are read here.
  */
-export const preparesUnruled =
-	"prepare needs a network that reaches the internet and neither the host nor another machine, and no ruling yet names the hosts a Linux workspace's prepare may reach, so no workspace with prepare commands opens here";
+export function namesProxy(env: NodeJS.ProcessEnv = process.env): boolean {
+	return ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"].some((name) => env[name]);
+}
 
 /** Why no Linux workspace opens for Melian run as root: each command would run as root, mapped into the sandbox. */
 export const asRoot =
@@ -58,6 +72,12 @@ export const asRoot =
  */
 export function deniedRegions(home: string): readonly string[] {
 	return [home];
+}
+
+// The host's temporary folder, where every workspace's copy and scratch lie, each probe's files and sandbox-runtime's
+// sockets. A command is shown its own two folders there, and what the base opens.
+function temporaryFolders(scratch: string): readonly string[] {
+	return [...new Set([tmpdir(), scratch].flatMap(spellings))];
 }
 
 // sandbox-runtime runs its seccomp helper from here inside the sandbox, so a denied home that holds the install needs it.
@@ -544,8 +564,10 @@ export const hostSeam: unique symbol = Symbol("the host and user ID a test stand
 
 export interface SandboxAdapterOptions {
 	readonly platform?: string;
-	readonly sandbox?: ProbeSandbox;
+	readonly sandbox?: HostPassSandbox;
 	readonly [hostSeam]?: { readonly host?: SandboxHost; readonly uid?: number };
+	/** The base policy's `workspace.hosts`, which prepare's commands alone reach. */
+	readonly hosts?: readonly string[];
 	/** Paths beside the list that no workspace may read, such as the checkout and its git directory. */
 	readonly listed: readonly string[];
 	/** The checkout a relative `MELIAN_STATE_DIR` is under, as the CLI resolves it. */
@@ -572,20 +594,30 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;
  */
 export class SandboxAdapter implements WorkspaceAdapter {
 	readonly kind: string;
-	// No prepare runs here, so its network reaches nothing.
-	readonly reach: NetworkReach = "none";
+	readonly reach: NetworkReach;
+	readonly unprepared: string | undefined;
+	// Prepare here runs the host's own programs, may read folders of the host's, and reaches what a proxy of its own may
+	// decide. No key of ours could follow all three, so each open prepares again.
+	readonly keeps = false;
 	// bubblewrap ends its command when the Melian that started it dies.
 	readonly outlives = false;
 	readonly #reason: string | undefined;
 	readonly #read: readonly string[];
-	readonly #sandbox: ProbeSandbox;
+	readonly #hosts: readonly string[];
+	readonly #sandbox: HostPassSandbox;
 	readonly #host: SandboxHost;
 	readonly #listed: readonly string[];
 	readonly #spawn: (argv: readonly string[], env: Record<string, string>) => SandboxProcess;
 	readonly #walk: number;
 	readonly #grace: number;
 	readonly #scratch: string;
-	#opened: { readonly directories: readonly string[]; readonly listed: readonly string[] } | undefined;
+	#opened:
+		| {
+				readonly directories: readonly string[];
+				readonly listed: readonly string[];
+				readonly folders: readonly string[];
+		  }
+		| undefined;
 	// Whether a check has started that no refusal ended; the opened directories it found belong to one workspace.
 	#claimed = false;
 
@@ -600,6 +632,9 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		this.kind = kind;
 		this.#reason = reason;
 		this.#read = read;
+		this.#hosts = options.hosts ?? [];
+		this.reach = this.#hosts.length === 0 ? "none" : `hosts ${this.#hosts.join(", ")}`;
+		this.unprepared = this.#hosts.length === 0 ? noPrepareHosts : undefined;
 		this.#sandbox = options.sandbox ?? new RuntimeSandbox();
 		this.#host = host;
 		this.#listed = [...listed, ...options.listed];
@@ -611,8 +646,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 
 	/**
 	 * The adapter for a base policy that opens `read`. Its kind names sandbox-runtime's installed release and the opened
-	 * directories as the policy writes them, sorted, so a kept prepare result is reused only under the same release and
-	 * reads, and never for what those directories hold.
+	 * directories as the policy writes them, sorted.
 	 */
 	static find(read: readonly string[], options: SandboxAdapterOptions): SandboxAdapter {
 		const sorted = [...read].sort();
@@ -639,7 +673,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {
 		if (this.#reason !== undefined) return this.#reason;
-		if (recipe.prepare.length > 0) return preparesUnruled;
+		if (recipe.prepare.length > 0 && this.unprepared !== undefined) return this.unprepared;
 		// No close reaches an adapter, so it cannot tell when its workspace is done with the directories it checked.
 		if (this.#claimed) return "this Linux workspace adapter already serves a workspace, and serves one alone";
 		this.#claimed = true;
@@ -652,23 +686,38 @@ export class SandboxAdapter implements WorkspaceAdapter {
 		} catch (error) {
 			found = { refused: `Melian cannot check this Linux workspace: ${(error as Error).message}` };
 		}
+		const folders = temporaryFolders(this.#scratch);
+		if ("opened" in found) {
+			const holds = folders.includes(sep)
+				? "the host's temporary folder is /, which holds every program a command runs"
+				: found.opened
+						.filter((path) => folders.some((folder) => within(folder, path)))
+						.map((path) => `the workspace reads ${path}, which holds the files of every other workspace`)[0];
+			if (holds !== undefined) found = { refused: holds };
+		}
 		if ("refused" in found) {
 			this.#claimed = false;
 			return found.refused;
 		}
-		this.#opened = { directories: found.opened, listed };
+		this.#opened = { directories: found.opened, listed, folders };
 		return undefined;
 	}
 
 	async prepare(): Promise<PrepareScope> {
-		throw new WorkspaceError("unavailable", preparesUnruled);
+		if (this.unprepared !== undefined) throw new WorkspaceError("unavailable", this.unprepared);
+		return new SandboxPrepare(this.reach, (request, output) => this.#launch(request, output, this.#hosts));
 	}
 
 	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand {
+		if (request.reach !== "none")
+			throw new WorkspaceError("unavailable", `a command after prepare has no network, not ${request.reach}`);
+		return this.#launch(request, output, []);
+	}
+
+	#launch(request: AdapterRequest, output: (chunk: Buffer) => void, hosts: readonly string[]): AdapterCommand {
 		const opened = this.#opened;
 		if (opened === undefined)
 			throw new WorkspaceError("unavailable", this.#reason ?? "the opened directories were not checked");
-		if (request.reach !== "none") throw new WorkspaceError("unavailable", preparesUnruled);
 		if (!isAbsolute(request.directory))
 			throw new WorkspaceError("invalid", `the workspace's path ${request.directory} is not absolute`);
 		const scratch = ownedFolder(workspaceFolders.sandbox, this.#scratch);
@@ -679,6 +728,8 @@ export class SandboxAdapter implements WorkspaceAdapter {
 				// sandbox-runtime leaves out a directory it would make writable when a read denial names it, whether or not it
 				// exists, and a denial of a missing path mounts nothing.
 				deny: [this.#host.home, ...(this.#host.otherHomes ?? [])].flatMap(deniedRegions).concat(
+					// The one this was checked with, which holds the copy, and the one of now, which holds the scratch.
+					[...new Set([...opened.folders, ...temporaryFolders(this.#scratch)])],
 					opened.listed,
 					// sandbox-runtime joins each to the home directory by its characters; the kernel may resolve `..` elsewhere.
 					convenienceWrites().flatMap((path) => spellings(`${homedir()}${sep}${relative(homedir(), path)}`)),
@@ -700,6 +751,7 @@ export class SandboxAdapter implements WorkspaceAdapter {
 			return new SandboxCommand(this.#sandbox, this.#spawn, {
 				command,
 				policy,
+				hosts,
 				env,
 				scratch,
 				output,
@@ -713,9 +765,37 @@ export class SandboxAdapter implements WorkspaceAdapter {
 	}
 }
 
+// One prepare's hosts. Each command gets a pass of its own, which ends with it, so a close ends the commands.
+class SandboxPrepare implements PrepareScope {
+	readonly #reach: NetworkReach;
+	readonly #launch: CommandStarter["start"];
+	readonly #started: AdapterCommand[] = [];
+	#open = true;
+
+	constructor(reach: NetworkReach, launch: CommandStarter["start"]) {
+		this.#reach = reach;
+		this.#launch = launch;
+	}
+
+	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand {
+		if (!this.#open)
+			throw new WorkspaceError("unavailable", "this prepare has ended, so no command reaches its hosts");
+		if (request.reach !== this.#reach)
+			throw new WorkspaceError("unavailable", `prepare here reaches ${this.#reach}, not ${request.reach}`);
+		const command = this.#launch(request, output);
+		this.#started.push(command);
+		return command;
+	}
+
+	async close(): Promise<void> {
+		this.#open = false;
+		await Promise.all(this.#started.map((command) => command.end()));
+	}
+}
+
 // One command's sandbox. It ends when its root process exits, never when its output pipes close.
 class SandboxCommand implements AdapterCommand {
-	readonly #sandbox: ProbeSandbox;
+	readonly #sandbox: HostPassSandbox;
 	readonly #scratch: string;
 	readonly #grace: number;
 	readonly #child: Promise<SandboxProcess>;
@@ -726,15 +806,17 @@ class SandboxCommand implements AdapterCommand {
 	#released: Promise<void> | undefined;
 	#ended = false;
 	#session = false;
+	#pass: HostPass | undefined;
 	#wrapped = false;
 	#abort: (error: Error) => void = () => {};
 
 	constructor(
-		sandbox: ProbeSandbox,
+		sandbox: HostPassSandbox,
 		start: (argv: readonly string[], env: Record<string, string>) => SandboxProcess,
 		options: {
 			command: string;
 			policy: ProbePolicy;
+			hosts: readonly string[];
 			env: Record<string, string>;
 			scratch: string;
 			output: (chunk: Buffer) => void;
@@ -751,7 +833,8 @@ class SandboxCommand implements AdapterCommand {
 			const writes = convenienceWrites(readRules(options.policy));
 			if (writes.length > 0)
 				throw new WorkspaceError("unavailable", `sandbox-runtime would make ${writes.join(" and ")} writable`);
-			const argv = await sandbox.wrap(options.command, options.policy);
+			if (options.hosts.length > 0) this.#pass = sandbox.pass(options.hosts);
+			const argv = await sandbox.wrap(options.command, options.policy, this.#pass);
 			this.#wrapped = true;
 			if (this.#ended) throw new Error("the command ended before its sandbox started");
 			this.#spawned = start(argv, options.env);
@@ -844,6 +927,9 @@ class SandboxCommand implements AdapterCommand {
 	// nothing the command started survives; Melian kills again until the sandbox exits.
 	// A command whose sandbox has not started yet ends without waiting for it, since its setup may never settle.
 	async #end(): Promise<void> {
+		// First, so a command that outlives every kill opens no new connection. One it holds stays open: sandbox-runtime asks
+		// for a pass only as a connection opens, and has no way to end one command's.
+		this.#pass?.end();
 		const child = this.#spawned;
 		if (child === undefined) {
 			this.#ended = true;
@@ -880,10 +966,12 @@ class SandboxCommand implements AdapterCommand {
 		if (!cleanup.removed) throw new Error(`Melian could not remove ${cleanup.leftover}: ${cleanup.reason}`);
 	}
 
-	// Releases what the setup took, each whatever the one before did: the wrap's mount points, then the session.
-	// sandbox-runtime says a wrap that threw owes no cleanup.
+	// Releases what the setup took, each whatever the one before did: the hosts, which a setup that settled after its
+	// command ended can have taken since, the wrap's mount points, then the session. sandbox-runtime says a wrap that
+	// threw owes no cleanup.
 	async #release(): Promise<void> {
 		try {
+			this.#pass?.end();
 			if (this.#wrapped) this.#sandbox.cleanup();
 		} finally {
 			if (this.#session) await this.#sandbox.close();

@@ -300,6 +300,7 @@ export {
 	type LensReads,
 	type LensRule,
 	type LensSelection,
+	type LensStandards,
 	type LensToolName,
 	lensCovers,
 	lensFrontMatterSchema,
@@ -324,8 +325,10 @@ export {
 	parseModelReference,
 	type ResolvedModelRoute,
 	type RoutedModel,
+	type RouteEntry,
 	resolveModelForTier,
 	resolveModelRoute,
+	routeEntries,
 	routeInOrder,
 	writtenRoute,
 } from "./models.ts";
@@ -417,13 +420,17 @@ export {
 export { openSource, type RepositorySource, SourceError, type SourceReader } from "./source.ts";
 export {
 	loadStandards,
+	type NamedStandard,
+	readNamedStandard,
 	Standards,
 	type StandardsEntry,
 	StandardsInventory,
 	StandardsReading,
 	type StandardsSection,
+	splitStandard,
 	standardsLimits,
 } from "./standards.ts";
+export { fitting, listedAs, lookupArgumentBytes, numbered, pageOf, shownLimits } from "./standards-lookup.ts";
 export {
 	normaliseBiomeSarif,
 	parseTscDiagnostics,
@@ -605,9 +612,11 @@ export {
 	type AccountPayload,
 	type AccountPayloadV2,
 	type AccountPayloadV4,
+	type AccountPayloadV5,
 	type AnyAccountPayload,
 	accountPayloadSchema,
 	accountPayloadV2Schema,
+	accountPayloadV5Schema,
 	blindCallers,
 	type CheckPayload,
 	checkPayloadSchema,

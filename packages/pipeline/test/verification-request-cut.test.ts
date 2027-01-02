@@ -1,9 +1,20 @@
 import { KeyedRequest, type RecordJson } from "@melian-agent/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Proof } from "../src/carried.ts";
 import { codeVersion, melianInstall } from "../src/code-version.ts";
 import type * as Probing from "../src/probing.ts";
-import { probeEvidenceBudget, probeEvidenceCutWording } from "../src/probing.ts";
+import {
+	evidenceWordingOf,
+	probeClaimKey,
+	probeEvidenceBudget,
+	probeEvidenceCutWording,
+	renderProbeEvidence,
+	renderProof,
+	rerunEvidenceBudget,
+	rerunKey,
+} from "../src/probing.ts";
 import { verificationRequest } from "../src/verification.ts";
+import { claimKey } from "../src/verification-waves.ts";
 import { cutCandidate, cutRequest, cutReruns } from "./fixtures/verification-cut.ts";
 
 // Stands in for a change to how evidence is cut: a budget no cut fits, or a cut marker worded another way, which only a
@@ -65,6 +76,77 @@ describe("verificationRequest's cut of probe evidence", () => {
 		expect(Buffer.byteLength(cuts[cut.key]!)).toBeLessThanOrEqual(probeEvidenceBudget);
 		// The key's fixed nonce stands in for the review's, which is drawn afresh on every review.
 		expect(cuts[cut.key]).not.toContain("n".repeat(24));
+	});
+
+	it("cuts a candidate's own probes to what the probes of its earlier reports leave of one budget", () => {
+		const nonce = "n".repeat(24);
+		const proof = (script: string) => ({
+			report: { record: "1", finding: "2" },
+			rerun: {
+				probes: [
+					{
+						attack: { target: "t", reason: "r", passing: "p", failing: "f" },
+						script,
+						files: [],
+						exit: 1,
+						passes: 0,
+					},
+				],
+			},
+			regions: [],
+			cited: [],
+		});
+		const own = cutCandidate("lens.trust-boundary@1@careful", "4123456789abcdef", "s".repeat(40 * 1024));
+		const carrying = (...proofs: Proof[]) => ({
+			...own,
+			carried: {
+				[claimKey(own.state.claims[0]!)]: {
+					alone: true,
+					ruleId: "trust-boundary",
+					severity: "P1" as const,
+					sightings: [],
+					texts: [],
+					answers: [],
+					proofs,
+				},
+			},
+		});
+		const cutsOf = (candidate: ReturnType<typeof cutCandidate>) =>
+			(keyOf(candidate).request as { cuts?: Record<string, string> }).cuts?.[own.key];
+		expect(cutsOf(own)).toBeUndefined();
+		const proofs = [proof("p".repeat(rerunEvidenceBudget / 2)), proof("q".repeat(rerunEvidenceBudget / 2 - 8192))];
+		const shown = proofs.map((each) => renderProof("c1", each, nonce)).join("\n\n");
+		const left = probeEvidenceBudget - Buffer.byteLength(shown);
+		expect(Buffer.byteLength(cutsOf(carrying(...proofs))!)).toBeLessThanOrEqual(left);
+		expect(Buffer.byteLength(cutsOf(carrying(...proofs))!)).toBeGreaterThan(left - 1024);
+		// Evidence of exactly what is left is whole, and one byte more is cut.
+		const sized = (bytes: number) => {
+			const each = cutCandidate(own.key, "4123456789abcdef", "s".repeat(bytes));
+			const [claim] = each.state.claims;
+			const { [probeClaimKey(claim!)]: probe } = each.probes!;
+			const again = cutReruns([each])[rerunKey(claim!, probe!)];
+			const whole = renderProbeEvidence(evidenceWordingOf("trust-boundary"), "c1", probe!, again, nonce);
+			return { bytes: Buffer.byteLength(whole), candidate: { ...each, carried: carrying(...proofs).carried } };
+		};
+		const room = left - sized(0).bytes;
+		expect(sized(room).bytes).toBe(left);
+		expect(cutsOf(sized(room).candidate)).toBeUndefined();
+		expect(cutsOf(sized(room + 1).candidate)).toBeDefined();
+		// A report with no probe to show takes its few words of it, and enough of them leave no room to ask anything.
+		const none = { ...proof(""), rerun: { none: "kept" } as const };
+		const words = Buffer.byteLength(`${renderProof("c1", none, nonce)}\n\n`);
+		const most = Math.floor((probeEvidenceBudget + 2) / words);
+		const asking = (count: number) => {
+			const { probes: _, ...bare } = carrying(...Array(count).fill(none));
+			return cutsOf(bare);
+		};
+		expect(asking(most)).toBeUndefined();
+		expect(asking(most + 1)).toMatch(/^Melian did not ask the verifier: .* 1 probing claim passes/);
+		// A claim of its own that no earlier round reported is not one of them.
+		const [other] = plain.state.claims;
+		const beside = carrying(...Array(most + 1).fill(none));
+		const two = { ...beside, state: { ...beside.state, claims: [...beside.state.claims, other!] } };
+		expect(cutsOf({ ...two, probes: {} })).toMatch(/ 1 probing claim passes/);
 	});
 
 	// Round 2's design finding on this pull request: a key that held a cut over fixed samples missed a change the samples

@@ -808,13 +808,17 @@ describe("a version 4 lens record's refusal", () => {
 	describe("the probes that proved a sighting", () => {
 		const attack = { target: "load()", reason: "it reads any path", passing: "held", failing: "LEAK" };
 		const kept = { attack, script: "process.exit(1);\n", files: [{ path: "note.txt", text: "a\n" }], exit: 1 };
-		const holding = (probe: unknown, version = `${lensVersion}@careful`, probes = true) =>
+		const holding = (probe: unknown, version = `${lensVersion}@careful`, probes = true, others: unknown[] = []) =>
 			refusal(
 				envelope("lens", {
 					...lensSample,
 					probe: probes,
 					sightings: [
-						{ ...lensSample.sightings[0]!, finding: finding("lens.security", version), probes: [probe] },
+						{
+							...lensSample.sightings[0]!,
+							finding: finding("lens.security", version),
+							probes: [probe, ...others],
+						},
 					],
 				} as RecordJson),
 			);
@@ -822,6 +826,7 @@ describe("a version 4 lens record's refusal", () => {
 		it("are taken from a run that probes", () => {
 			expect(holding(kept)).toBeUndefined();
 			expect(holding({ ...kept, files: [] })).toBeUndefined();
+			expect(holding({ ...kept, exit: 255 })).toBeUndefined();
 		});
 
 		it("are left out rather than listed empty", () => {
@@ -843,11 +848,20 @@ describe("a version 4 lens record's refusal", () => {
 			const room = keptProbesBytes - Buffer.byteLength(canonicalJson([{ ...kept, script: "" }]));
 			expect(holding({ ...kept, script: "x".repeat(room) })).toBeUndefined();
 			expect(holding({ ...kept, script: "x".repeat(room + 1) })).toBe(unkept);
+			// Together, and not each: fails once the bound is asked of every probe alone.
+			const half = { ...kept, script: "x".repeat(9000) };
+			const rest = keptProbesBytes - Buffer.byteLength(canonicalJson([half, { ...kept, script: "" }]));
+			const two = (bytes: number) => holding(half, undefined, undefined, [{ ...kept, script: "x".repeat(bytes) }]);
+			expect([two(rest), two(rest + 1)]).toEqual([undefined, unkept]);
 			// Bytes, not characters: each of these is three.
 			expect(holding({ ...kept, script: "\u2713".repeat(Math.floor(room / 3) + 1) })).toBe(unkept);
 			// Built here, so no literal in this repository has the shape.
 			const token = `ghp_${"a".repeat(36)}`;
 			expect(holding({ ...kept, script: token })).toBe(unkept);
+			for (const longer of ["aaaa", "_suffix"]) expect(holding({ ...kept, script: token + longer })).toBe(unkept);
+			// JSON writes each as a backslash and a letter or a digit, and a script can write one the same way.
+			for (const before of ["\n", "\t", "\u0001", "\\n"])
+				expect(holding({ ...kept, script: `x${before}${token}` }), JSON.stringify(before)).toBe(unkept);
 			expect(holding({ ...kept, files: [{ path: "a", text: token }] })).toBe(unkept);
 			expect(holding({ ...kept, attack: { ...attack, reason: token } })).toBe(unkept);
 		});
@@ -856,6 +870,7 @@ describe("a version 4 lens record's refusal", () => {
 			["what it printed", { ...kept, output: "LEAK" }],
 			["no script", { attack, files: [], exit: 1 }],
 			["an exit that shows no failure", { ...kept, exit: 0 }],
+			["an exit no process has", { ...kept, exit: 256 }],
 			["an attack that does not say what a pass shows", { ...kept, attack: { ...attack, passing: undefined } }],
 		])("are refused with %s", (_, probe) => {
 			expect(holding(JSON.parse(JSON.stringify(probe)))).toMatch(/does not match its schema at \/sightings\/0/);

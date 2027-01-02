@@ -1,7 +1,6 @@
 import {
-	type AccountPayload,
-	type AccountPayloadV2,
 	type AccountPayloadV4,
+	type AccountPayloadV5,
 	Adjudication,
 	type CheckPayload,
 	type CheckRecord,
@@ -35,13 +34,13 @@ import {
 } from "@melian-agent/core";
 import { AnsweredReports, names, type UnansweredDismissal } from "./answered-reports.ts";
 import { configsFor } from "./configurations.ts";
-import type { CoverageAnswer } from "./coverage-reader.ts";
+import type { CoverageAnswer, ReadRow } from "./coverage-reader.ts";
 import type { SharedDismissalRecord } from "./dismissed-code.ts";
 import { mergeSightings, selected, type VerificationClaim } from "./findings.ts";
 import { lensSources } from "./lens-tools.ts";
 import { roundFacts } from "./record-relay.ts";
 import { inManifestOrder } from "./review-records.ts";
-import { countedBy, ownAccount, producersOf } from "./round-account.ts";
+import { countedBy, ownAccount, producersOf, type RoundAccount } from "./round-account.ts";
 import {
 	asNew,
 	type CountedSighting,
@@ -137,8 +136,13 @@ export type RecordedRead = {
 	readonly unanswered: readonly UnansweredDismissal[];
 	/** How many dismissal records of the changeset an earlier Melian wrote, which copied their finding and close nothing. */
 	readonly legacyDismissals: number;
-	/** The files a lens still owes a read where that alone keeps a review from counting, in the answer's order; none for another cause. */
+	/**
+	 * The files a lens still owes a read where that alone keeps a review from counting, in the answer's order; none for
+	 * another cause, nor for a file that only an answer in `waits` settles.
+	 */
 	readonly owed: readonly string[];
+	/** The open findings that keep a file owed whatever is read, until a person answers each or its code changes. */
+	readonly waits?: readonly string[] | undefined;
 	/** What keeps every review of the changeset from counting, a further one included. */
 	readonly impasse?: "lostRecord" | "mergeBases" | undefined;
 };
@@ -155,7 +159,7 @@ export type RecordedRoundContents = {
 type Pieces =
 	| {
 			readonly revision: string | undefined;
-			readonly account: AccountPayloadV4 | AccountPayload | AccountPayloadV2;
+			readonly account: RoundAccount;
 			readonly facts: RoundFacts;
 			readonly checks: CheckRecord[];
 			readonly sightings: StoredFinding[];
@@ -177,7 +181,7 @@ type Decided = Exclude<Pieces, { readonly refused: string }>;
 // with every record it names, as the store held them.
 type BasisRound = {
 	readonly id: string;
-	readonly account: AccountPayloadV4 | undefined;
+	readonly account: AccountPayloadV5 | AccountPayloadV4 | undefined;
 	readonly named: readonly RecordEnvelope[];
 	// Whether the round's account counts a sighting.
 	readonly counts: (sighting: StoredFinding) => boolean;
@@ -198,6 +202,7 @@ type BasisRead =
 			// The merge base or file its answer still owes, `undefined` when it owes none.
 			readonly owing: string | undefined;
 			readonly owed: readonly string[];
+			readonly waits?: RecordedRead["waits"];
 			readonly impasse?: RecordedRead["impasse"];
 	  };
 
@@ -359,6 +364,7 @@ export class RecordedRound {
 			decidedOn,
 			owing,
 			owed,
+			waits,
 			impasse,
 		}: Exclude<BasisRead, { readonly refused: string }>,
 		context: RecordedRoundContext,
@@ -396,6 +402,7 @@ export class RecordedRound {
 			basis: commit,
 			dismissals: settled.dismissals,
 			owed,
+			waits,
 			impasse,
 			...this.#unapplied,
 		};
@@ -571,6 +578,14 @@ function piecesOf(set: RecordSet, id: string): Pieces {
 		return { refused: "names one finding twice from one producer" };
 	if (!once(claims)) return { refused: "judges one finding twice for one producer" };
 	checks.push(...account.filled.map((each) => present(each) as unknown as CheckRecord));
+	// A review verifies once a round, so neither of two results decides, and a change that lets one verify twice must say
+	// here which does. The round keeps its findings, since a status reads a static check's from its own round alone.
+	if (named.filter(({ kind }) => kind === "verification").length > 1)
+		checks.push({
+			name: "records",
+			status: "failed",
+			reason: `round ${id} names two verifier results, and a review verifies once a round`,
+		});
 	// The verifier's record follows every other check's, as the review appends it after the lenses.
 	const ordered = [...inManifestOrder(account.checks, checks), ...(verifier === undefined ? [] : [verifier])];
 	return {
@@ -640,7 +655,7 @@ async function readUnder(
 	state: StoredState,
 	policy: string,
 	held: readonly RecordEnvelope[],
-	account: AccountPayloadV4,
+	account: AccountPayloadV5 | AccountPayloadV4,
 	{ named, counts, store, pooled }: Pick<BasisRound, "named" | "counts" | "store"> & { readonly pooled: boolean },
 ): Promise<BasisRead> {
 	// Read alone, a round is decided by the policy its basis names, and not by the one that applies as it is read, by the
@@ -703,12 +718,26 @@ async function readPooled(
 }
 
 // The files `answer` owes a read. A lost record and several merge bases owe every file for good, whatever is read, and so
-// does a report of planted text until a person answers it, so then no file is named.
-function owedBy(answer: CoverageAnswer): Pick<RecordedRead, "owed" | "impasse"> {
+// does a report of planted text until a person answers it, so then no file is named. A file is owed for good as well
+// while a finding that no reader can close keeps it so.
+function owedBy(answer: CoverageAnswer): Pick<RecordedRead, "owed" | "waits" | "impasse"> {
 	if (answer.missing.length > 0) return { owed: [], impasse: "lostRecord" };
 	if (answer.mergeBases === "several") return { owed: [], impasse: "mergeBases" };
 	if (answer.stopped() !== undefined) return { owed: [] };
-	return { owed: [...new Set(answer.rows.filter(({ owed }) => owed).map(({ key }) => key))] };
+	const waiting = answer.findings.filter(
+		({ awaits }) => awaits === "person" || awaits === "undo" || awaits === "change",
+	);
+	const holding = ({ key, records }: ReadRow) =>
+		waiting.filter(
+			({ owes, open }) =>
+				owes.includes(key) && open.some(({ record }) => records.changedFinding?.includes(record) === true),
+		);
+	const rows = answer.rows.filter(({ owed }) => owed);
+	const waits = [...new Set(rows.flatMap(holding).map(({ id }) => id))];
+	return {
+		owed: [...new Set(rows.filter((row) => holding(row).length === 0).map(({ key }) => key))],
+		...(waits.length === 0 ? {} : { waits }),
+	};
 }
 
 // The reports of the checks that are not lenses among a round's `named` records.
@@ -751,7 +780,7 @@ function basisRound(set: RecordSet, round: SharedRecord): BasisRound | undefined
 	const ids = new Set([...read, ...(walkthrough === null ? [] : [walkthrough])].map((entry) => entry.id));
 	const named = set.records().filter((record) => ids.has(record.id));
 	if (!named.some(({ payload }) => (payload as Partial<AccountPayloadV4>).basis)) return undefined;
-	const account = ownAccount(set, round) as AccountPayloadV4 | undefined;
+	const account = ownAccount(set, round) as AccountPayloadV5 | AccountPayloadV4 | undefined;
 	return {
 		id: round.id,
 		account,

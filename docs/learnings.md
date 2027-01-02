@@ -334,7 +334,7 @@ Rounds come back clean on a trust surface, and the review of record finds a P1. 
 
 ## 83
 
-A round finds a new defect in code no fix pass touched, after an earlier round passed it. Cause: lenses sample what they read, so each round reads a different part of unchanged code. On [pull request #116](https://github.com/melian-agent/melian/pull/116), the late rounds found untested paths one at a time in code that had not changed for several rounds. On [pull request #117](https://github.com/melian-agent/melian/pull/117), round three raised nothing on the superseding decision and round four raised it again. One clean round is not convergence. One more full round at the end was the net for that until 2026-12-24, when the maintainer gave it up for the cost, as Three reviews before ready says.
+A round finds a new defect in code no fix pass touched, after an earlier round passed it. Cause: lenses sample what they read, so each round reads a different part of unchanged code. On [pull request #116](https://github.com/melian-agent/melian/pull/116), the late rounds found untested paths one at a time in code that had not changed for several rounds. On [pull request #117](https://github.com/melian-agent/melian/pull/117), round three raised nothing on the superseding decision and round four raised it again. One clean round is not convergence. One more full round at the end was the net for that until 2026-12-24, when the maintainer gave it up for the cost, as [the decision of that day](decisions/2026-12-24-a-pull-request-merges-on-one-full-review-and-its-fixes.md) says.
 
 ## 84
 
@@ -670,7 +670,7 @@ A test that compares a large `Buffer` times out at five seconds in a loaded gate
 
 ## 167
 
-`check (macos, 26)` fails in seconds with `Unable to download artifact(s): Artifact not found for name: linux-vitest-report`, after a rerun of only the macOS jobs. Cause: `check (26)` uploads that report with `retention-days: 1`, and a rerun reuses the earlier attempt's Linux job, so a rerun a day or more after it ran finds the report gone. Rerun `check (26)` as well, with `gh api -X POST repos/melian-agent/melian/actions/jobs/<its job ID>/rerun`, which reruns `check (macos, 26)` after it. Seen on [pull request #894](https://github.com/melian-agent/melian/pull/894), whose macOS rerun came three days after its Linux job.
+`check (macos, 26)` fails in seconds with `Unable to download artifact(s): Artifact not found for name: linux-vitest-report`, after a rerun of only the macOS jobs. Cause: `check (26)` kept that report for one day, and a rerun reuses the earlier attempt's Linux job, so a rerun three days later found it gone, as on [pull request #894](https://github.com/melian-agent/melian/pull/894). It now keeps the report for 30 days, which is as long as GitHub reruns a job. A rerun had a second fault. It uploaded a second artefact of the same name, and of two with one name GitHub's download keeps the one with the higher ID. IDs do not follow time, so on [pull request #1008](https://github.com/melian-agent/melian/pull/1008) it took the failed attempt's report after the macOS job had passed. Asking by ID does not help: `download-artifact` drops the lower ID first, and then says `None of the provided artifact IDs were found`. So never upload two artefacts of one name in a run. Put `github.run_attempt` in the name, and pass the name on as a job output, which a rerun of other jobs keeps, as `check.yml` and `melian-round.yml` do. A rerun that passes proves little here, since the newer ID can happen to be the higher one.
 
 ## 168
 

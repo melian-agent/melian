@@ -175,10 +175,12 @@ import {
 	lensPolicyHook,
 	lensReadToolsFor,
 	lensSources,
+	type NamedStandards,
 	noChangedLines,
 	provingHunk,
 	type ReviewState,
 	readDiff,
+	readStandards,
 	recordPlan,
 	reportFinding,
 	reportsOversized,
@@ -284,6 +286,8 @@ interface LensRun {
 	readonly request?: string;
 	readonly standardsOmitted?: boolean;
 	readonly standards?: readonly string[];
+	// The standards the run looks up with `read_standards`; absent from a lens that names none and from an older task's.
+	readonly named?: NamedStandards;
 	readonly tools: readonly LensToolName[];
 	readonly severities: readonly Severity[];
 	readonly rules: readonly LensRule[];
@@ -421,6 +425,8 @@ type LensOutcome =
 			// The dependencies it asked to read and could not, for a reason of the host's, such as no network; a run with
 			// any is asked again rather than reused.
 			readonly unread?: readonly string[];
+			// The named standards it asked for and could not read, so its check is not complete.
+			readonly missed?: readonly string[];
 			// Set when the lens was told what it had not read and its model did not finish answering.
 			readonly unheard?: StoredUnheard;
 			readonly escalation?: {
@@ -582,6 +588,7 @@ async function spawnLens(tx: Tx, taskId: TaskId, input: StoredLensTaskInput, len
 	const tools = [
 		...lens.tools.map((tool) => lensListedTools[tool]),
 		...(lens.tools.length === 0 ? [] : [readDiff]),
+		...(lens.named === undefined ? [] : [readStandards]),
 		reportFinding,
 		...(lens.probe === undefined ? [] : [recordPlan]),
 	];
@@ -637,6 +644,7 @@ function lensPolicy(
 			: { graph: { root: input.callers.coverage.root, parts: structuredClone(input.callers.coverage.parts) } }),
 		// The prober reads the plan alone, never the change's prompt.
 		...(role === "prober" || lens.shown === undefined ? {} : { shown: [...lens.shown] }),
+		...(lens.named === undefined ? {} : { named: structuredClone(lens.named) }),
 	};
 }
 
@@ -1025,7 +1033,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				let { told } = document;
 				if (told === undefined) {
 					const plan = (await runtime.snapshot(ProbingDocument, id, context))?.plan;
-					// A planner with no plan fails its level whatever it reads; a lens at its findings budget could report nothing.
+					// A planner with no plan fails its level whatever it reads; a lens at its findings budget could report no defect.
 					if (planner && plan === undefined) return { answered };
 					if ((await sighted(lens)).length >= lens.budget.findings) return { answered };
 					const files = await unreadDiffs(runtime, id, lens.given ?? [], context);
@@ -1099,6 +1107,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 				let ended: StoredBudgetEnd | undefined;
 				let refused: number | undefined;
 				const unread = new Set<string>();
+				const missed = new Set<string>();
 				let oversized = 0;
 				const lowered: { id: string; from: Severity; to: Severity }[] = [];
 				const spends: (readonly [string, { totalTokens: number; cost: { total: number } }])[] = [];
@@ -1117,6 +1126,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					ended ??= await budgetEnded(runtime, conversation, context);
 					refused ??= await findingsCapped(runtime, conversation, context);
 					for (const key of await dependenciesUnread(runtime, conversation, context)) unread.add(key);
+					for (const name of await dependenciesUnread(runtime, conversation, context, "missed")) missed.add(name);
 					spends.push(...Object.entries((await runtime.snapshot(UsageDoc, conversation, context))?.models ?? {}));
 				}
 				// A refused report is the evidence a lens wanted more, and a lens told its budget stops at it without
@@ -1139,6 +1149,7 @@ const LensTask = defineTask<StoredLensTaskInput, LensCheckpoint, LensResult>({
 					...(lowered.length === 0 ? {} : { lowered }),
 					...(probed === undefined ? {} : { probing: unprobed === 0 ? probed : { ...probed, unprobed } }),
 					...(unread.size === 0 ? {} : { unread: [...unread].sort() }),
+					...(missed.size === 0 ? {} : { missed: [...missed].sort() }),
 					...(unheard === undefined ? {} : { unheard }),
 				};
 			};
@@ -1291,6 +1302,7 @@ export function createLensExtension(
 		tools: [
 			...Object.values(listed),
 			readDiff,
+			readStandards,
 			reportFinding,
 			reportVerdict,
 			recordPlan,
@@ -1935,8 +1947,8 @@ interface ReviewSettings {
 	readonly writer?: WriterTrust;
 	/** Run `static.mutation` from nothing in the automatic checks, as a review that may pass must; see `RunChecksInput`. */
 	readonly cold?: boolean;
-	/** The store a review exports its records to as its tasks finish. */
-	readonly records?: RecordStore;
+	/** The store a review exports its records to as its tasks finish. The caller closes it. */
+	readonly records?: Pick<RecordStore, "add" | "list">;
 	/**
 	 * The answer of what the review owes, from the host's store: each lens variant runs on only the files a row owes it,
 	 * and a lens owed nothing is skipped as `covered`, which the tier lets pass. Static checks run whatever it says. Its
@@ -2171,7 +2183,8 @@ async function headProbes(
 	};
 	// The review has read each pinned tool once already, so none needs a download here.
 	const source = request.harness instanceof ReviewHarness ? request.harness.probeTools : undefined;
-	return (probe, head) => runHeadProbe(probe, { repoRoot, head }, environment, sandbox, undefined, source);
+	return ({ script, files }, head) =>
+		runHeadProbe({ script, files }, { repoRoot, head }, environment, sandbox, undefined, source);
 }
 
 type ProbeRerunInput = {
@@ -2584,7 +2597,9 @@ async function anyLensFailed(
 // A run that finished without a dependency it asked for, or without answering for the files it had not read: a later
 // review may fare better.
 function leftUnread(outcome: LensOutcome | undefined): boolean {
-	return outcome?.status === "done" && ((outcome.unread?.length ?? 0) > 0 || outcome.unheard !== undefined);
+	return (
+		outcome?.status === "done" && [outcome.unread, outcome.missed, outcome.unheard].some((left) => left !== undefined)
+	);
 }
 
 async function lensFailed(
@@ -2853,12 +2868,15 @@ function lensRecord(
 						];
 		const left = open.length === 0 ? [] : [unansweredNote(open, probing?.left ?? [])];
 		const ended = budgetEnded === undefined ? {} : { budgetEnded };
-		const said = [...lost, ...left, ...notes];
+		const { missed = [] } = outcome;
+		const unheld =
+			missed.length === 0 ? [] : [`it could not read ${missed.join(", ")}, which it was to hold the change to`];
+		const said = [...lost, ...left, ...unheld, ...notes];
 		const reason = said.length === 0 ? {} : { reason: said.join("; ") };
 		// A budget is a cost control: its end says the lens stopped short, never that the change went unreviewed, so the
 		// lens counts with what it found, and its record says what it did not reach.
 		const stopped = budgetEnded !== undefined || capped !== undefined;
-		if (lens.standardsOmitted || openAttacks(probing) === "ends")
+		if (lens.standardsOmitted || missed.length > 0 || openAttacks(probing) === "ends")
 			return { name, status: "ended", level, ...ended, ...reason };
 		if (!stopped) return { name, status: "ran", level, ...noted };
 		return {
@@ -3501,7 +3519,7 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 		];
 		const reading = lens.standards
 			? standards instanceof Standards
-				? standards.forFiles(standardsFiles)
+				? standards.forFiles(standardsFiles, lens.standardNames())
 				: StandardsReading.from(standards)
 			: StandardsReading.from([]);
 		// The standards as their source gave them, for the lens's key. A preference file's path names the host, and its
@@ -3511,6 +3529,18 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			source: standards instanceof Standards ? { ...standards.source, preferences: undefined } : null,
 			trusted: standardsSource,
 		};
+		// Standards given as bare sections have no source to read one from again, so a lens carries them all.
+		const named: NamedStandards | undefined =
+			reading.named.length === 0 || !(standards instanceof Standards)
+				? undefined
+				: {
+						source:
+							standards.source.kind === "revision"
+								? { kind: "revision", commit: standards.source.commit }
+								: { kind: "worktree" },
+						trusted: standardsSource === "revision",
+						files: reading.named.map(({ name, path, title, digest }) => ({ name, path, title, digest })),
+					};
 
 		const noted: string[] = [...(unrunnable.get(lens) ?? [])];
 		if (config.static.enola.enabled)
@@ -3646,10 +3676,12 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 							standardsSource,
 							callers ? options.callers?.render(covers, boundary) : undefined,
 							skipped === undefined,
+							reading.named,
 						) +
 						baseline(boundary) +
 						planning(boundary),
 					standards: reading.paths(),
+					...(named === undefined ? {} : { named }),
 					standardsOmitted: reading.omitted.length > 0,
 					tools: lens.tools,
 					severities: lens.severities,
@@ -3770,18 +3802,11 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 	// `dismissed` is what the review read before its reopen commit; an earlier wave reads its own.
 	const carriedReports = CarriedFindings.from(options.owed?.carried, changeset.id);
 	const earlier = carriedReports.with(
-		await rerunReports(
-			harness,
-			root,
-			{ repoRoot, base, head },
-			carriedReports.proved(),
-			async () => {
-				const found = await probeRefused();
-				if ("tools" in found) return await headProbes(options, repoRoot, await baseConfig(), found);
-				return found.cause === "head-refuses" ? "refused" : "allowed";
-			},
-			context,
-		),
+		await rerunReports({ repoRoot, head }, carriedReports.proved(), async () => {
+			const found = await probeRefused();
+			if ("tools" in found) return await headProbes(options, repoRoot, await baseConfig(), found);
+			return found.cause === "head-refuses" ? "refused" : "allowed";
+		}),
 	);
 	const basisReader = options.owed?.basis == null ? undefined : options.owed.reader;
 	if (options.owed?.basis != null && basisReader === undefined)
@@ -4337,6 +4362,10 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 				producers,
 				resolutionPolicy,
 				basis: options.owed?.basis ?? null,
+				policy:
+					standardsSource === "revision" && standards instanceof Standards && standards.source.kind === "revision"
+						? standards.source.commit
+						: null,
 			});
 		// Only `melian dismiss --records` shares a dismissal, since it alone reads which reports the store holds. One with no
 		// frozen sighting, which every reopen drops, dismisses nothing.
@@ -5175,6 +5204,8 @@ export async function reviewChangeset(request: ReviewOptions): Promise<Review> {
 			]));
 		// The round waits for the walkthrough for what is left of the wait, and a walkthrough that has not settled by then,
 		// or that failed or is not the one publication posts, leaves it with none.
+		// That wait is no part of the review's own work.
+		if (walkthrough !== undefined) spans.end();
 		const written =
 			walkthrough === undefined
 				? undefined

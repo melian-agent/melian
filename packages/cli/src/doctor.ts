@@ -1,17 +1,23 @@
 import { execFile } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
-import { dirname, join, sep } from "node:path";
+import { dirname, join, posix, sep } from "node:path";
 import {
 	checksOfTier,
 	Lens,
 	type LoadedSecrets,
+	lensCovers,
 	loadConfig,
 	loadSecrets,
 	type MelianConfig,
 	melianPaths,
+	modelTiers,
 	nodeSupported,
+	openSource,
+	RecordError,
 	resolutionOverrides,
+	routeEntries,
+	Standards,
 	StandardsInventory,
 	type StaticTool,
 	standardsLimits,
@@ -28,8 +34,11 @@ import {
 	createReviewModels,
 	DockerAdapter,
 	type DockerRefusal,
+	isMutationProduction,
 	type LinuxRoute,
 	melianInstall,
+	missingTscProject,
+	namesProxy,
 	Probe,
 	piAuthPath,
 	providersWithCredentials,
@@ -133,6 +142,51 @@ async function secretsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<{ chec
 	}
 }
 
+async function setupChecks(root: string, config: MelianConfig): Promise<Check[]> {
+	const warnings: Check[] = [];
+	const warn = (detail: string) => warnings.push({ name: "setup", state: "warn", detail });
+	const routesSet = [...Object.values(config.models), ...Object.values(config.lenses).map((lens) => lens.route)];
+	if (!routesSet.some((route) => routeEntries(route).length > 0)) {
+		const routes = modelTiers.map((tier) => `  ${tier}: { model: openai-codex/gpt-6.1-sol }`);
+		warn(
+			[
+				"No model configured. For a Codex login, add these lines to melian.yaml, or choose another provider/model:",
+				"models:",
+				...routes,
+			].join("\n"),
+		);
+	}
+	const checks = checksOfTier(config, config.stages["pull-request"] ?? "full");
+
+	const { project, enabled } = config.static.tsc;
+	const tsc = checks.includes("static.tsc") && !config.checks.allowSkip.includes("static.tsc");
+	const missing = tsc && enabled && (await missingTscProject(root, project));
+	const mutation = checks.includes("static.mutation");
+	// A tracked name can outlive its file. Check the few candidates on disk before suggesting them.
+	const paths =
+		missing || mutation
+			? (await git(root, ["ls-files", "-z", "--format=%(objectmode) %(path)"]))
+					.split("\0")
+					.filter((entry) => entry.startsWith("100"))
+					.map((entry) => entry.slice(7))
+			: [];
+	const live = (path: string) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true;
+	if (tsc && (!enabled || missing)) {
+		const why = enabled ? `${visibleText(project)} is missing` : "it is disabled";
+		const nested = missing ? paths.find((path) => path.endsWith("/tsconfig.json") && live(path)) : undefined;
+		const hint =
+			nested === undefined
+				? ""
+				: ` To check that package, set static.tsc.project to ${visibleText(JSON.stringify(nested))}.`;
+		warn(
+			`static.tsc will skip because ${why}. The review will read not reviewed.${hint} To permit a skip, add static.tsc to checks.allowSkip (for example, checks: { allowSkip: [static.tsc] }) or remove static.tsc from the review tiers (replace static with static.biome).`,
+		);
+	}
+	if (mutation && !paths.some((path) => isMutationProduction(path) && live(path)))
+		warn("static.mutation has no production TypeScript to check. A review can pass without mutation evidence.");
+	return warnings;
+}
+
 // The review plan doctor would resolve now: each tier's model, credential, and file, each lens's levels, and every
 // warning, such as a tier a stage's lenses run on that no file routes, which would stop a review before that lens ran.
 // The plan reads the preference files, and a pull request's review never does, so each one doctor read is named.
@@ -160,6 +214,13 @@ async function planChecks(cwd: string, env: NodeJS.ProcessEnv, secrets: LoadedSe
 				),
 			},
 			...(refusal === undefined ? [] : [{ name: "decisions", state: "fail", detail: refusal } satisfies Check]),
+			...(await setupChecks(root, loaded.config).catch((error): Check[] => [
+				{
+					name: "setup",
+					state: "warn",
+					detail: visibleText(error instanceof Error ? error.message : String(error)),
+				},
+			])),
 			...plan.lines().map(({ state, text }): Check => ({ name: "plan", state, detail: text })),
 			...loaded.preferences.flatMap(({ file, keys }): Check[] => {
 				// Every review renders with `output` from the preference files, through `terminalEmoji` in commands.ts.
@@ -331,6 +392,52 @@ async function standardsCheck(cwd: string): Promise<Check | undefined> {
 	} catch (error) {
 		return {
 			name: "standards",
+			state: "warn",
+			detail: visibleText(error instanceof Error ? error.message : String(error)),
+		};
+	}
+}
+
+// The names a lens lists in `standards` that name nothing the repository has. A name can go stale as a heading is
+// reworded, and its text is then carried again, which costs more and hides nothing, so this warns.
+async function namedStandardsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<Check | undefined> {
+	const root = await git(cwd, ["rev-parse", "--show-toplevel"]).catch(() => undefined);
+	if (root === undefined) return undefined;
+	try {
+		const source = { kind: "worktree" } as const;
+		const lenses = (await Lens.everywhere(root, source)).filter((lens) => lens.standardNames().length > 0);
+		if (lenses.length === 0) return undefined;
+		const { config } = await loadConfig(root, { ...source, preferences: userFiles(env).config }, ".");
+		const paths = await (await openSource(root, source)).findPaths(/./s);
+		const scopes = lenses.map((lens) => {
+			const settings = Object.hasOwn(config.lenses, lens.name) ? config.lenses[lens.name] : undefined;
+			const coverage = { scope: lens.scope, nearer: lens.nearer ?? [], paths: lens.configured(settings).paths };
+			// Each folder has one standards chain, regardless of how many source files select it.
+			const folders = paths.filter((path) => lensCovers(coverage, path)).map((path) => posix.dirname(path));
+			return { lens, files: folders.length === 0 ? [lens.scope || "."] : [...new Set(folders)] };
+		});
+		const loaded = await Standards.load(root, source, [...new Set(scopes.flatMap(({ files }) => files))]);
+		const stale = scopes.flatMap(({ lens, files }) => {
+			const names = lens.standardNames();
+			const reading = loaded.forFiles(files, names);
+			return names.flatMap((name) => {
+				const gaps = reading.lookupGaps(name);
+				const label = `lens.${lens.name} names ${visibleText(name)}`;
+				if (gaps === undefined) return [`${label}, which gives it nothing to look up`];
+				return gaps.map((path) => `${label}, which gives it no unique lookup in ${visibleText(path)}`);
+			});
+		});
+		return {
+			name: "lookups",
+			state: stale.length === 0 ? "ok" : "warn",
+			detail:
+				stale.length === 0
+					? lenses.map((lens) => `lens.${lens.name} looks up ${lens.standardNames().length}`).join("; ")
+					: `${stale.join("; ")}; unlisted text is carried only if it fits`,
+		};
+	} catch (error) {
+		return {
+			name: "lookups",
 			state: "warn",
 			detail: visibleText(error instanceof Error ? error.message : String(error)),
 		};
@@ -614,14 +721,28 @@ async function branchContents(
 			remote: fromCheckout(root, remote),
 			deadlineMs: 20_000,
 		});
-		const strays = await store.strays();
+		const size = await store.size();
+		const past = size?.pastHalf() ?? ["files"];
+		// A branch past a whole limit refuses to be read, which is when its size most needs saying.
+		const strays = await store.strays().catch((error: unknown) => {
+			if (past.length === 0 || !(error instanceof RecordError)) throw error;
+			return visibleText(error.message);
+		});
 		const notes = [
-			strays.length === 0
-				? "melian/state holds only records and cells Melian wrote, or is not there yet"
-				: `melian/state holds ${strays.length === 1 ? "a file" : `${strays.length} files`} Melian did not write, which a writer must remove: ${listed(strays)}`,
+			typeof strays === "string"
+				? strays
+				: strays.length === 0
+					? "melian/state holds only records and cells Melian wrote, or is not there yet"
+					: `melian/state holds ${strays.length === 1 ? "a file" : `${strays.length} files`} Melian did not write, which a writer must remove: ${listed(strays)}`,
+			...(past.length === 0
+				? []
+				: [
+						`melian/state is past half of what it may hold, in ${past.join(" and ")}, and a full one stops every merge; melian records prune --apply removes those of pull requests that merged long ago`,
+					]),
 			...sweepNotes(store.sweep),
 		];
-		return { state: strays.length === 0 && notes.length === 1 ? "ok" : "warn", detail: notes.join("; ") };
+		const state = strays.length === 0 && notes.length === 1 ? "ok" : "warn";
+		return { state, detail: [...notes, `it holds ${size?.render() ?? "more files than Melian counts"}`].join("; ") };
 	} catch (error) {
 		// The sweep ran when the store opened, so what it left still needs naming when the branch cannot be read.
 		const failure = visibleText(error instanceof Error ? error.message : String(error));
@@ -696,7 +817,7 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 	if (root === undefined) return { name, state: "warn", detail: "not inside a git repository; its policy is unknown" };
 	const policy = await committedPolicy(root);
 	if ("unknown" in policy) return { name, state: "warn", detail: policy.unknown };
-	const { image, prepare, read } = policy.config.workspace;
+	const { image, prepare, read, hosts } = policy.config.workspace;
 	// A recipe from local main or the branch's own HEAD is not settled base policy, so the line warns and says so.
 	const caveat = policy.caveat === undefined ? "" : `; ${policy.caveat}`;
 	const settled = policy.caveat === undefined ? "ok" : "warn";
@@ -705,7 +826,7 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
 	const recipe = { image, prepare };
 	if (process.platform === "linux") {
-		const { state, detail } = await linuxWorkspace(root, recipe, read, source, named);
+		const { state, detail } = await linuxWorkspace(root, recipe, { read, hosts }, source, named);
 		return { name, state: state === "ok" ? settled : state, detail: `${detail}${caveat}` };
 	}
 	const availability = await Workspace.availability(recipe, container);
@@ -714,7 +835,7 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 	// By the maintainer's ruling of 2026-12-13, prepare may reach the host on macOS; the reviewer is told.
 	const reach =
 		prepare.length > 0 && container.reach === "internet-and-host"
-			? "; its prepare commands run with a network that can reach this Mac and its local network"
+			? `; its prepare commands run with a network that can reach this Mac and its local network${hosts.length === 0 ? "" : ", whatever workspace.hosts names, which holds on Linux alone"}`
 			: "";
 	return {
 		name,
@@ -739,12 +860,18 @@ function dockerUnavailable({ cause, reason, detail }: DockerRefusal, image: stri
 	return `${reason}${detail === undefined ? "" : ` (${detail})`}${next}`;
 }
 
+// What prepare reaches under sandbox-runtime, whose proxy refuses a name that leads to this machine or a cloud's metadata
+// address. Through a proxy of the host's own it never learns where a name leads, so it refuses none.
+function prepareReach(hosts: readonly string[]): string {
+	return `; its prepare commands alone reach ${hosts.join(", ")}${namesProxy() ? "; this machine names a proxy, and Melian cannot refuse a host reached through it that leads to this machine or to a cloud's metadata address" : ""}`;
+}
+
 // Which adapter a trusted head would open under, by the rule a workspace's own open will follow, and what an untrusted
 // head gets beside it.
 async function linuxWorkspace(
 	root: string,
 	recipe: WorkspaceRecipe,
-	read: readonly string[],
+	{ read, hosts }: Pick<MelianConfig["workspace"], "read" | "hosts">,
 	source: string,
 	named: LinuxRoute | undefined,
 ): Promise<Pick<Check, "state" | "detail">> {
@@ -763,7 +890,7 @@ async function linuxWorkspace(
 					},
 				);
 				// No workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
-				return SandboxAdapter.find(read, { listed: [root, common], checkout: root });
+				return SandboxAdapter.find(read, { hosts, listed: [root, common], checkout: root });
 			},
 			...(named === undefined ? {} : { named }),
 		});
@@ -796,13 +923,13 @@ async function linuxWorkspace(
 	}
 	return {
 		state: "warn",
-		detail: `a trusted head opens under ${kind}${why === undefined ? "" : `, since ${why}`}, and its commands run this machine's programs, not ${image}, by ${source}; an untrusted head opens none`,
+		detail: `a trusted head opens under ${kind}${why === undefined ? "" : `, since ${why}`}, and its commands run this machine's programs, not ${image}, by ${source}${recipe.prepare.length === 0 ? "" : prepareReach(hosts)}; an untrusted head opens none`,
 	};
 }
 
-// What a prepare left, whatever repository doctor runs in, since the tool's machines belong to the Mac. By the
-// maintainer's ruling of 2026-12-13, a crash mid-prepare may leave a machine running with
-// the host in reach until someone removes it, so doctor shows them and says how. It creates and deletes nothing.
+// What a prepare left, whatever repository doctor runs in, since the tool's machines belong to the Mac. A crash
+// mid-prepare leaves a machine running with the host in reach until the next workspace opens, so doctor shows them and
+// says how to remove them sooner. It creates and deletes nothing.
 async function leftoverCheck(adapter: ContainerAdapter): Promise<Check[]> {
 	// Short enough that the name column keeps its width on a Mac with the tool, where the line always prints.
 	const name = "leftovers";
@@ -896,6 +1023,7 @@ export async function doctor(
 			await workspaceCheck(io.cwd, container, options.workspace),
 			...(await leftoverCheck(container)),
 			await standardsCheck(io.cwd),
+			await namedStandardsCheck(io.cwd, io.env),
 			await decisionIndexCheck(io.cwd),
 		].filter((check) => check !== undefined),
 		...(await resolutionChecks(io.cwd, io.env)),

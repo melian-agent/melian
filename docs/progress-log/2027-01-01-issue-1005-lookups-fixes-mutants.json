@@ -1,0 +1,759 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "c8e779fc98303192a98426fd3143a0d4d656b41d",
+		"head": "c092ddda1b3d0e350ead96f7eb26617672f631c0"
+	},
+	"claimsIn": [
+		"packages/core/src/standards.ts",
+		"packages/pipeline/src/lens-tools.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "9c4252f39f4447ce4fd4d48edaddf4fb5bc6a1d479cf639e8c63c47f82b88bb8",
+	"mutants": [
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 353,
+			"column": 52,
+			"endLine": 353,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "31421e4c926ce38e78308d6efb9a106d708eef2ce18acdfbcfa0eed998054e39"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 355,
+			"column": 38,
+			"endLine": 361,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ef128ce10041aec6449738a04f75ed8f1139b31f76d4bed1426ede4fd9d2ecee"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 357,
+			"column": 20,
+			"endLine": 357,
+			"endColumn": 108,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c1517f3a7c653fabecfecb01ccfa27835a6124e6615b074cf6f73717cb17f2a4"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 357,
+			"column": 49,
+			"endLine": 357,
+			"endColumn": 66,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lens.nearer && []",
+			"status": "generated",
+			"id": "cdbcb3d513ddabd5cdbf1373b547cdf9a7811bcd229053619628ba1025b7d2f5"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 357,
+			"column": 64,
+			"endLine": 357,
+			"endColumn": 66,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "9221b4de534e6a81b4eb27fcbfe12971a793fb65a12a083f63ac1f5b842698da"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 359,
+			"column": 19,
+			"endLine": 359,
+			"endColumn": 69,
+			"mutatorName": "MethodExpression",
+			"replacement": "paths",
+			"status": "generated",
+			"id": "2f4d502d40b5785bc5800f0913fe5d490d87157314789708a21906ad18e2ce0c"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 359,
+			"column": 32,
+			"endLine": 359,
+			"endColumn": 68,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "711c44eb7b93712f34cbefde36749edc33ab12d5d1a82b7bc6abf7b230ae7bd7"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 359,
+			"column": 74,
+			"endLine": 359,
+			"endColumn": 103,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "53dccdbdc0643e1a0508cc69038d4d80a30102281d888ae0f77aee8155c3dbda"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 360,
+			"column": 10,
+			"endLine": 360,
+			"endColumn": 72,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "35094fe95b619a30d3fcf98706212a079a71232bb467e57d349217ae0b98d9ee"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 360,
+			"column": 25,
+			"endLine": 360,
+			"endColumn": 70,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2464ac40d4199d2da0a99aa5c32a63ebdb63178221b92dc43a89d846b181ec81"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 360,
+			"column": 37,
+			"endLine": 360,
+			"endColumn": 68,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "fcdddd028005045f73dee17f4e4482f52c5b6c51f6883aa56f9ab5204d3e471e"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 360,
+			"column": 38,
+			"endLine": 360,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "fddc6ceef2f5c605db4b356ddaa5e02af084c07551e03a985867895c8ee90d88"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 360,
+			"column": 38,
+			"endLine": 360,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "80721b888c19f2883c3c4cf545e8380c7f8d39a18507a9cb8830057273216431"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 360,
+			"column": 38,
+			"endLine": 360,
+			"endColumn": 55,
+			"mutatorName": "LogicalOperator",
+			"replacement": "lens.scope && \".\"",
+			"status": "generated",
+			"id": "b7aa9725976570eae2f5ff0460d6994470506d50d0080bd07cade4ca1694e836"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 360,
+			"column": 52,
+			"endLine": 360,
+			"endColumn": 55,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6e6b780301f8e274fec72a5b290d9eec3bb8e59d835a2bff9468a0cd76a3f397"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 362,
+			"column": 52,
+			"endLine": 362,
+			"endColumn": 102,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "e5f1f24624b59c89b9990ca4e3b03b7081168b2db77a80ac2da8c242672467dd"
+		},
+		{
+			"file": "packages/cli/src/doctor.ts",
+			"line": 362,
+			"column": 79,
+			"endLine": 362,
+			"endColumn": 99,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "257876d3adb298309127c368b779945c91550a6f978c42485ecbbec41dc1d3f2"
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 663,
+			"column": 3,
+			"endLine": 665,
+			"endColumn": 83,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d6479371d903e12d27b13677a38a244cdf4555694dc03314633133c42a621d9a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 664,
+			"column": 4,
+			"endLine": 665,
+			"endColumn": 83,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4025a3698956bc606b73f40efe93278f6d0b8d1f68032e5df44b5ba35b1fe773",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 664,
+			"column": 4,
+			"endLine": 665,
+			"endColumn": 83,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "07d68bbcdd9af76e8bfab4d3b405f2293348569eb9667b709bbf815bfbd00fbc",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 664,
+			"column": 4,
+			"endLine": 665,
+			"endColumn": 83,
+			"mutatorName": "LogicalOperator",
+			"replacement": "matchesGlobs([glob], path) || !listed.has(path) || headings(content).some(({\n  title\n}) => title === heading)",
+			"status": "generated",
+			"id": "af940c6866c7993c67cac06adb944b2884695ce509774fa06491009d08941e96",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 664,
+			"column": 17,
+			"endLine": 664,
+			"endColumn": 23,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "4bceee9c4ab08de62d320e27aa95c3eecc5c05f02e747b616354f5a08f1e8e44",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 665,
+			"column": 5,
+			"endLine": 665,
+			"endColumn": 82,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d0ae3705f69180300fb0fde428ce5ca89cc8b646430a6ec66b0d96ec2b5e11f8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 665,
+			"column": 5,
+			"endLine": 665,
+			"endColumn": 82,
+			"mutatorName": "LogicalOperator",
+			"replacement": "!listed.has(path) && headings(content).some(({\n  title\n}) => title === heading)",
+			"status": "generated",
+			"id": "1e6f3ee3035bf361b2c6f8ab5964e22c7cb10d4f7276d94e76097b230de3d5f1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 665,
+			"column": 5,
+			"endLine": 665,
+			"endColumn": 22,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "listed.has(path)",
+			"status": "generated",
+			"id": "6e619c56222543f3ecd8686f0363028e91c3c8acc39e1ca2a7e99c61a1c757f5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 665,
+			"column": 26,
+			"endLine": 665,
+			"endColumn": 82,
+			"mutatorName": "MethodExpression",
+			"replacement": "headings(content).every(({\n  title\n}) => title === heading)",
+			"status": "generated",
+			"id": "b1832a54377bc77847e53d0177cf0006f0a285c4ef7da71449798f585a9e045a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 665,
+			"column": 49,
+			"endLine": 665,
+			"endColumn": 81,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b8c511c7312caf416a99abe3189765354078844f61120aabefbac8e9c066a6b1",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 665,
+			"column": 64,
+			"endLine": 665,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bfd88ba74e49f22c6081c9faaeb2c760c2dba5b999ac176483a6b63fce53b306",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 665,
+			"column": 64,
+			"endLine": 665,
+			"endColumn": 81,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a01aaca5a17794b584e79392ec02e0428d4b47d062a171beb8ec9d3d511bea58",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 665,
+			"column": 64,
+			"endLine": 665,
+			"endColumn": 81,
+			"mutatorName": "EqualityOperator",
+			"replacement": "title !== heading",
+			"status": "generated",
+			"id": "305af2ff2fe8bcd381f1adfa96610e8e7cc024d7c30a0577b5c5920e072848f5",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 667,
+			"column": 9,
+			"endLine": 670,
+			"endColumn": 3,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "acc42db6082c963c43996e9af4c6e6711d712a07d333347e6da03502abe6c037",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 668,
+			"column": 15,
+			"endLine": 668,
+			"endColumn": 33,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "54d55eef49a8da2e59f2e6b70cf6ef203403840912c70d87ff614c3621f952bf",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"reports only the files missing a unique, readable lookup under a glob"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 669,
+			"column": 6,
+			"endLine": 669,
+			"endColumn": 87,
+			"mutatorName": "MethodExpression",
+			"replacement": "reading.omitted",
+			"status": "generated",
+			"id": "bc0bb6eb670da847ce89d2b61b30957fc1a161155bae69586584a4b9e9c6fd61",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"checks only matching unlisted paths when the carried text exceeds its budget"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 669,
+			"column": 29,
+			"endLine": 669,
+			"endColumn": 86,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4fffd0924de9b7c884b39bb38bda62faf1d684120e9a075666ab507aeac02945",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"checks only matching unlisted paths when the carried text exceeds its budget"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 669,
+			"column": 39,
+			"endLine": 669,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "addb8b0d5c293390eac95526d20fe54c4e5df4a480a9ee5cad841b1863b512ea",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"checks only matching unlisted paths when the carried text exceeds its budget"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 669,
+			"column": 39,
+			"endLine": 669,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b5baed07f85b8aec582a9cc485baf1adec33c796c6d4ab084e3fd2b5f5836f6a",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"checks only matching unlisted paths when the carried text exceeds its budget"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 669,
+			"column": 39,
+			"endLine": 669,
+			"endColumn": 86,
+			"mutatorName": "LogicalOperator",
+			"replacement": "matchesGlobs([glob], path) || !listed.has(path)",
+			"status": "generated",
+			"id": "534c1c421f2d356537c7e4b891f0321a9407a0995b6b6057cd9f1576c0290bc4",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"checks only matching unlisted paths when the carried text exceeds its budget"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 669,
+			"column": 52,
+			"endLine": 669,
+			"endColumn": 58,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "163e581b08bef51b6f8dcf84a6c716aea76f12cfebbf35b8e19fd8fd5b3fb9a8",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"checks only matching unlisted paths when the carried text exceeds its budget"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/standards.ts",
+			"line": 669,
+			"column": 69,
+			"endLine": 669,
+			"endColumn": 86,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "listed.has(path)",
+			"status": "generated",
+			"id": "65a406110ba66c091c8dd259cc80f6b224177c08d4d975e225a9f853df3597fd",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/core/test/named-standards.test.ts",
+					"path": [
+						"a lens that names standards, from the worktree",
+						"checks only matching unlisted paths when the carried text exceeds its budget"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 123,
+			"column": 35,
+			"endLine": 123,
+			"endColumn": 101,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e4fb82b63c9f5230e62d85d33bbcb37d0fd454502f1704bd6c9c114576e1a3ce"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 231,
+			"column": 40,
+			"endLine": 231,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9902cfbf397336fbde4faf6f8c3986c4b538eabc9750f24c7c89cd6152aaa8b8"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1541,
+			"column": 7,
+			"endLine": 1541,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "080913d73af8013c433094cb1f76681f047132593e1a824692334425fe1ac1a4"
+		}
+	],
+	"total": 42,
+	"omitted": 0,
+	"unmutated": []
+}

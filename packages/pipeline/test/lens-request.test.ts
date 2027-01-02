@@ -15,6 +15,7 @@ import {
 	injectionPolicySection,
 	lensListedTools,
 	readDiff,
+	readStandards,
 	recordPlan,
 	reportFinding,
 	runProbe,
@@ -286,6 +287,24 @@ describe("lensRequest", () => {
 			const { mutants: _, ...missing } = asking;
 			expect(() => build(missing)).toThrow("list_mutants");
 		});
+	});
+
+	it("offers read_standards to a run that looks standards up, and keys each by name and text", () => {
+		const { probe: _, ...run } = sample.run;
+		const { callers: _c, ...rest } = sample;
+		const named = (digest: string, name = "docs/a.md") => ({
+			source: { kind: "revision", commit: "b".repeat(40) },
+			trusted: true,
+			files: [{ name, path: name, title: "A", digest }],
+		});
+		const of = (given?: object) =>
+			lensRequest({ ...rest, run: () => ({ ...run, ...(given === undefined ? {} : { named: given }) }) });
+		expect(of(named("1")).request.tools).toEqual(
+			[lensListedTools.read_file, lensListedTools.search, readDiff, readStandards, reportFinding].map(specOf),
+		);
+		expect(
+			new Set([of(), of(named("1")), of(named("2")), of(named("1", "docs/b.md"))].map(({ key }) => key)).size,
+		).toBe(4);
 	});
 
 	it("offers a run that does not probe no planner tool, and keys no probing text", () => {

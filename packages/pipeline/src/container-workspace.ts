@@ -1,8 +1,8 @@
 import { execFile, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { platform as hostPlatform } from "node:os";
-import { isAbsolute } from "node:path";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import { ContainerCommand, type ToolProcess, type ToolResult } from "./container-command.ts";
 import {
 	type AdapterCommand,
@@ -13,6 +13,7 @@ import {
 	WorkspaceError,
 	type WorkspaceRecipe,
 } from "./workspace.ts";
+import { type LeftCommand, ownedName, ownerLabel, workspaceFolders } from "./workspace-sweep.ts";
 
 export type { ToolProcess, ToolResult } from "./container-command.ts";
 
@@ -21,8 +22,11 @@ export type { ToolProcess, ToolResult } from "./container-command.ts";
  * which Melian kills by name when the command ends, so nothing a command started outlives it.
  */
 export const containerSettings = {
-	/** Where Apple's installer puts the tool. A fixed list, never PATH, which the host's environment decides. */
-	paths: ["/usr/local/bin/container"],
+	/**
+	 * Where Apple's installer puts the tool, then where Homebrew links it. A fixed list, never PATH, which the host's
+	 * environment decides.
+	 */
+	paths: ["/usr/local/bin/container", "/opt/homebrew/bin/container"],
 	/** The unprivileged user a command runs as, so the process limit binds: the kernel exempts root from it. */
 	user: "1000",
 	processes: 512,
@@ -44,19 +48,60 @@ export const containerSettings = {
 	made: { machine: /^melian-ws-[0-9a-f]{16}$/, network: /^melian-prepare-[0-9a-f]{16}$/ },
 } as const;
 
+// Every name the adapter gives what it makes, a caller's own included. The tool takes a machine's and a network's name
+// as its ID, and no name of this form can read as one of the tool's options.
+const given = { machine: /^melian-ws-[a-z0-9-]{1,64}$/, network: /^melian-prepare-[a-z0-9-]{1,64}$/ };
+
 /** A prepare network the tool still lists, and the machines on it. */
 export interface PrepareLeftover {
 	readonly network: string;
 	readonly machines: readonly string[];
 }
 
+type ListedEntry = { readonly id: string; readonly configuration?: unknown };
+
 // Each entry's ID from one of the tool's JSON listings; anything else is no listing.
-function listedEntries(result: ToolResult, what: string): Record<string, unknown>[] {
+function listedEntries(result: ToolResult, what: string): ListedEntry[] {
 	if (result.code !== 0) throw new Error(`the tool could not list ${what}: ${result.stderr.trim()}`);
 	const entries: unknown = JSON.parse(result.stdout);
 	if (!Array.isArray(entries) || !entries.every((entry) => typeof entry?.id === "string"))
 		throw new Error(`the tool's list of ${what} is not a list of entries with IDs`);
 	return entries;
+}
+
+// The paths a machine mounts from this Mac, with an empty one, which resolves to nothing, for what the tool does not say.
+function mountedBy(entry: ListedEntry): string[] {
+	const mounts = (entry.configuration as { mounts?: unknown } | null | undefined)?.mounts;
+	if (!Array.isArray(mounts)) return [""];
+	return mounts
+		.map((each) => (typeof each?.source === "string" ? each.source : ""))
+		.filter((source) => source !== "tmpfs");
+}
+
+// `path` with its links followed and what no longer exists taken as written, since nothing live is there. Throws for a
+// link to nowhere.
+function resolved(path: string): string {
+	if (lstatSync(path, { throwIfNoEntry: false }) !== undefined) return realpathSync.native(path);
+	return join(resolved(dirname(path)), basename(path));
+}
+
+// The owner of a machine with a name of Melian's, by the workspace folder that holds the copy it mounts, and mounts
+// alone, as Melian's own do. Empty, which is no owner, for any other.
+function ownerOf([source = "", ...others]: readonly string[]): string {
+	if (!isAbsolute(source) || others.length > 0) return "";
+	try {
+		const folder = basename(dirname(resolved(source)));
+		return folder.startsWith(workspaceFolders.workspace) ? folder.slice(workspaceFolders.workspace.length) : "";
+	} catch {
+		return "";
+	}
+}
+
+// The owner that a network's label names, or empty when it names none.
+function labelled(entry: ListedEntry): string {
+	const configuration = entry.configuration as { labels?: Record<string, unknown> | null } | null | undefined;
+	const owner = configuration?.labels?.[ownerLabel];
+	return typeof owner === "string" ? owner : "";
 }
 
 export interface ContainerAdapterOptions {
@@ -67,21 +112,26 @@ export interface ContainerAdapterOptions {
 	readonly call?: (tool: string, args: readonly string[], timeout: number) => Promise<ToolResult>;
 	/** Starts the tool with `args`, its output on pipes. */
 	readonly spawn?: (tool: string, args: readonly string[]) => ToolProcess;
-	/** Names each command's machine; every name starts `melian-ws-`. */
+	/** Names each command's machine; every name starts `melian-ws-`, and none may come twice. */
 	readonly name?: () => string;
-	/** Names each prepare's network; every name starts `melian-prepare-`. */
+	/** Names each prepare's network; every name starts `melian-prepare-`, and none may come twice. */
 	readonly network?: () => string;
 	readonly grace?: number;
 }
 
 // The tool runs with no variable of the reviewer's, so none can reach a machine: `--env NAME` without a value would
 // copy the host's, and Melian never passes one.
-function called(tool: string, args: readonly string[], timeout: number): Promise<ToolResult> {
+export function called(tool: string, args: readonly string[], timeout: number): Promise<ToolResult> {
 	return new Promise((resolve) => {
-		execFile(tool, args, { env: {}, timeout, maxBuffer: 1_048_576 }, (error, stdout, stderr) => {
-			const code = error === null ? 0 : typeof error.code === "number" ? error.code : 1;
-			resolve({ code, stdout, stderr });
-		});
+		execFile(
+			tool,
+			args,
+			{ env: {}, timeout, killSignal: "SIGKILL", maxBuffer: 1_048_576 },
+			(error, stdout, stderr) => {
+				const code = error === null ? 0 : typeof error.code === "number" ? error.code : 1;
+				resolve({ code, stdout, stderr });
+			},
+		);
 	});
 }
 
@@ -104,6 +154,8 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	 * 2026-12-12. The maintainer accepted that for prepare on 2026-12-13.
 	 */
 	readonly reach: NetworkReach = "internet-and-host";
+	readonly unprepared = undefined;
+	readonly keeps = true;
 	readonly outlives = true;
 	readonly #tool: string | undefined;
 	readonly #reason: string | undefined;
@@ -170,29 +222,65 @@ export class ContainerAdapter implements WorkspaceAdapter {
 	async leftovers(): Promise<readonly PrepareLeftover[] | undefined> {
 		const tool = this.#tool;
 		if (tool === undefined) return undefined;
-		const networks = listedEntries(
-			await this.#call(tool, ["network", "list", "--format", "json"], containerSettings.callTimeout),
-			"its networks",
-		);
-		const machines = listedEntries(
-			await this.#call(tool, ["ls", "-a", "--format", "json"], containerSettings.callTimeout),
-			"its machines",
-		);
+		const networks = await this.#networks(tool);
+		const machines = await this.#machines(tool);
 		// The tool lists a machine with no network as `networks: []`, so a machine whose networks cannot be read could be on
 		// any of them, and reading it as on none would call a network in use empty.
 		const attached = machines.map((machine) => {
 			const names = (machine.configuration as { networks?: unknown } | null | undefined)?.networks;
 			if (!Array.isArray(names) || !names.every((each) => typeof each?.network === "string"))
 				throw new Error("the tool's list of its machines names a machine whose networks Melian cannot read");
-			return { id: machine.id as string, networks: names.map((each) => each.network as string) };
+			return { id: machine.id, networks: names.map((each) => each.network as string) };
 		});
 		return networks
-			.map((entry) => entry.id as string)
+			.map((entry) => entry.id)
 			.filter((id) => id.startsWith("melian-prepare-"))
 			.map((network) => ({
 				network,
 				machines: attached.filter((machine) => machine.networks.includes(network)).map((machine) => machine.id),
 			}));
+	}
+
+	/**
+	 * Every machine with what it mounts, then every prepare network, since the tool deletes no network a machine is on.
+	 * Only a machine with a name of Melian's has an owner, so no other is ended. A network the tool still lists may have a
+	 * machine on it that the tool is still making and does not list yet, so the networks are read first. Networks that
+	 * cannot be listed leave an entry that names no owner. Rejects when the tool cannot say which machines there are.
+	 */
+	async left(): Promise<readonly LeftCommand[]> {
+		const tool = this.#tool;
+		if (tool === undefined) throw new Error("there is no container tool to ask");
+		const networks = await this.#networks(tool).catch(() => undefined);
+		const machines = await this.#machines(tool);
+		const removal = (args: readonly string[]) => async () => {
+			await this.#call(tool, args, containerSettings.callTimeout);
+		};
+		return [
+			...machines.map((entry) => {
+				const mounts = mountedBy(entry);
+				const owner = given.machine.test(entry.id) ? ownerOf(mounts) : "";
+				return { owner, mounts, end: removal(["delete", "--force", entry.id]) };
+			}),
+			...(networks?.filter((entry) => given.network.test(entry.id)) ?? []).map((entry) => ({
+				owner: labelled(entry),
+				end: removal(["network", "delete", entry.id]),
+			})),
+			...(networks === undefined ? [{ owner: "", end: async () => {} }] : []),
+		];
+	}
+
+	async #machines(tool: string): Promise<ListedEntry[]> {
+		return listedEntries(
+			await this.#call(tool, ["ls", "-a", "--format", "json"], containerSettings.callTimeout),
+			"its machines",
+		);
+	}
+
+	async #networks(tool: string): Promise<ListedEntry[]> {
+		return listedEntries(
+			await this.#call(tool, ["network", "list", "--format", "json"], containerSettings.callTimeout),
+			"its networks",
+		);
 	}
 
 	/**
@@ -203,12 +291,11 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		const tool = this.#tool;
 		if (tool === undefined) throw new WorkspaceError("unavailable", this.#reason ?? "no container tool");
 		const network = this.#network();
-		if (!/^melian-prepare-[a-z0-9-]{1,64}$/.test(network))
+		if (!given.network.test(network))
 			throw new WorkspaceError("invalid", `${network} is not a name Melian gives a network`);
-		const owner = `melian.owner=${process.pid}@${Math.trunc(performance.timeOrigin)}`;
 		const created = await this.#call(
 			tool,
-			["network", "create", "--label", owner, network],
+			["network", "create", "--label", `${ownerLabel}=${ownedName() ?? "unknown"}`, network],
 			containerSettings.callTimeout,
 		);
 		if (created.code !== 0)
@@ -229,19 +316,8 @@ export class ContainerAdapter implements WorkspaceAdapter {
 				const deleted = await this.#call(tool, ["network", "delete", network], containerSettings.callTimeout);
 				if (deleted.code === 0) return;
 				// The tool prints the same failure for a network already gone as for one in use, so the listing decides.
-				const listing = await this.#call(
-					tool,
-					["network", "list", "--format", "json"],
-					containerSettings.callTimeout,
-				);
-				const listed = (() => {
-					try {
-						return listedEntries(listing, "its networks").some((entry) => entry.id === network);
-					} catch {
-						return true;
-					}
-				})();
-				if (listed)
+				const networks = await this.#networks(tool).catch(() => undefined);
+				if (networks?.some((entry) => entry.id === network) !== false)
 					throw new Error(
 						`the prepare network ${network} could not be deleted: ${deleted.stderr.trim()}; delete it with \`container network delete ${network}\``,
 					);
@@ -258,7 +334,7 @@ export class ContainerAdapter implements WorkspaceAdapter {
 		if (!isAbsolute(request.directory) || /[,=\n]/.test(request.directory))
 			throw new WorkspaceError("invalid", `the workspace's path ${request.directory} cannot be mounted`);
 		const name = this.#name();
-		if (!/^melian-ws-[a-z0-9-]{1,64}$/.test(name))
+		if (!given.machine.test(name))
 			throw new WorkspaceError("invalid", `${name} is not a name Melian gives a machine`);
 		const marker = randomBytes(16).toString("hex");
 		const { user, processes, memory, cpus, mount, home } = containerSettings;

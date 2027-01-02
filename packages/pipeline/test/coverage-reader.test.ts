@@ -556,13 +556,15 @@ const present = (now: Now) => {
 			);
 		},
 		newSince: (revision, regions) => {
-			const then = answeredIn.get(revision);
+			// As git does, it finds no new line since a commit no record names, or one the clone lacks.
+			const then = revision === undefined || now.lacks?.includes(revision) ? undefined : answeredIn.get(revision);
 			return (
 				now.blind !== true &&
+				then !== undefined &&
 				regions.some(
 					({ path, startLine, endLine }) =>
 						now.world[path]?.[1] != null &&
-						then?.[path]?.[1] !== now.world[path]?.[1] &&
+						then[path]?.[1] !== now.world[path]?.[1] &&
 						startLine <= 1 &&
 						endLine >= 1,
 				)
@@ -600,6 +602,14 @@ const read = (records: readonly (SharedRecord | RecordEnvelope)[], now: Now, nam
 		changeset,
 		storeOf(records),
 	).read(present(now), lenses(names, digests));
+
+// The reports of planted text nobody answered, as a caller with no policy to read asks for them.
+const waiting = (records: readonly SharedRecord[], now: Now) =>
+	CoverageReader.of(
+		RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads }),
+		changeset,
+		storeOf(records),
+	).waiting(present(now));
 
 // Each row and finding of an answer as one line, findings by the order of the IDs given.
 function summary(answer: CoverageAnswer, ids: Record<string, StoredFinding> = {}): string[] {
@@ -2487,6 +2497,8 @@ describe("rule 7: while a report of planted text is unanswered, no run of the ch
 		for (const record of [lensV3(flagged), SharedRecord.parse(bare, reviewPayloads)]) {
 			expect(answer(record).rows[0]!.reasons).toEqual(["injection"]);
 			expect(answer(record).planted).toEqual([{ record: record.id, finding: met.properties.id }]);
+			// No such record says where it was in a form a caller could rest on.
+			expect(waiting([record], { world: W1 })).toEqual([{ record: record.id, finding: met.properties.id }]);
 		}
 		expect(answer(silent).rows[0]!.owed).toBe(false);
 	});
@@ -2509,6 +2521,11 @@ describe("rule 7: while a report of planted text is unanswered, no run of the ch
 		expect(read([...records].reverse(), { world }).planted).toEqual(forward);
 		const texts = forward.map((each) => canonicalJson(each));
 		expect(texts).toEqual([...texts].sort());
+		const waits = waiting(records, { world });
+		expect(waiting([...records].reverse(), { world })).toEqual(waits);
+		const places = new Map([I, J].map(({ properties: { id, path } }) => [id, path]));
+		expect(waits.map(({ at }) => at)).toEqual(waits.map(({ finding }) => ({ path: places.get(finding), line: 1 })));
+		expect(new Set(waits.map(({ record, finding }) => canonicalJson({ record, finding })))).toEqual(new Set(texts));
 	});
 
 	it("is not answered by a dismissal of a report that cites less", () => {
@@ -5330,6 +5347,35 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 
 			it.each(["passed", "unrun", "none"] as const)("on the verifier's word when its probe reads %s", (proof) => {
 				expect(of(closing(proof).records, at)).toMatchObject({ open: [], candidate: false });
+				const said = { passed: "passes now", unrun: "could not be run again", none: "no probe kept to run again" };
+				const line = read(closing(proof).records, at)
+					.render((text) => text)
+					.split("\n")
+					.find((each) => each.includes(": refuted by "));
+				expect(line).toContain(said[proof]);
+			});
+
+			it("saying what the probes of each of its own reports did, and nothing of another finding's", () => {
+				const again = finding("a.ts", { why: "Another way in." });
+				const other = finding("a.ts", { rule: "other" });
+				const said = (first: "passed" | "none", second: "passed" | "none") => {
+					const made = [[F()], [again], [other]].map((sightings) => proved({ sightings }));
+					answeredIn.set(Revision.key(R1), then!);
+					const claims = [first, second, "unrun" as const].map((proof, index) =>
+						answered(made[index]!, now!, R2, gone, { proof, named: "x.ts" }),
+					);
+					return read([...reviewed(...made), ...reviewed(...claims)], at)
+						.render((text) => text)
+						.split("\n")
+						.filter((each) => each.includes(": refuted by "))
+						.map((each) => each.slice(each.indexOf(";")))
+						.sort();
+				};
+				const both = "; closed with no probe kept to run again; its probe passes now";
+				const unrun = "; closed though its probe could not be run again, or shows nothing where it ran";
+				expect(said("passed", "none")).toEqual([unrun, both].sort());
+				expect(said("none", "passed")).toEqual([unrun, both].sort());
+				expect(said("passed", "passed")).toEqual([unrun, "; its probe passes now"].sort());
 			});
 
 			// By the maintainer's answer of 2026-12-31: no lens reads that code again to notice a verifier's error.
@@ -5373,7 +5419,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 		it.each([
 			["passed", "; its probe passes now"],
 			["failed", "; closed though its probe did not pass there, for the reason that verification gives"],
-			["unrun", "; closed though its probe could not be run again"],
+			["unrun", "; closed though its probe could not be run again, or shows nothing where it ran"],
 			["none", "; closed with no probe kept to run again"],
 			[undefined, "read its file again and did not report it\n"],
 		] as const)("and says so of a finding that closed with its probe %s", (proof, said) => {

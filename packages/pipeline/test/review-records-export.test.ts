@@ -49,6 +49,7 @@ import { dismissFinding, FindingsDocument } from "../src/findings.ts";
 import { type ConversationId, StorageRejected, type Tx } from "../src/harness.ts";
 import { RelayBatch } from "../src/record-relay.ts";
 import { ReviewRecords } from "../src/review-records.ts";
+import { PrepareSpans } from "../src/spans.ts";
 import { publishedWalkthrough, publishedWalkthroughNote } from "../src/summarize.ts";
 import { sharing } from "./fixtures/dismissal-records.ts";
 import { provenRun } from "./fixtures/proven-run.ts";
@@ -117,6 +118,7 @@ async function review(
 		readonly policy?: RepositorySource;
 		// The walkthrough finds its light model with no credentials.
 		readonly lightLocked?: true;
+		readonly spans?: PrepareSpans;
 	} = {},
 ) {
 	const fake = createFakeModels({ models: [{ id: "orchestrator" }, { id: "heavy" }, { id: "light" }] });
@@ -190,6 +192,7 @@ async function review(
 				}),
 		...(store === undefined ? {} : { records: store }),
 		...(run.policy === undefined ? {} : { policy: run.policy }),
+		...(run.spans === undefined ? {} : { spans: run.spans }),
 		...(walkthrough === undefined
 			? {}
 			: {
@@ -997,6 +1000,43 @@ describe("a review that names a record store and writes a walkthrough", () => {
 			expect(stored.filter(({ kind }) => kind === "round")).toEqual([]);
 		},
 	);
+
+	it("counts none of its wait for the walkthrough as its own work", async () => {
+		let now = 0;
+		let settle = () => {};
+		const wait = 54_321_000;
+		const timer = setTimeout;
+		vi.spyOn(globalThis, "setTimeout").mockImplementation(((work: () => void, delay?: number, ...rest: []) => {
+			// The review's own timer for what is left of the wait, so it is waiting now.
+			if (delay !== undefined && delay > wait - 600_000 && delay <= wait) {
+				now += 1000;
+				settle();
+			}
+			return timer(work, delay, ...rest);
+		}) as typeof setTimeout);
+		const spans = PrepareSpans.start("review", 0, () => now);
+		try {
+			await review(
+				new MemoryRecordStore({ payloads: reviewPayloads }),
+				checks,
+				{
+					started: () =>
+						new Promise<void>((resolve) => {
+							settle = resolve;
+						}),
+					wait,
+				},
+				undefined,
+				{ spans },
+			);
+		} finally {
+			vi.mocked(setTimeout).mockRestore();
+		}
+
+		const { spans: recorded } = await spans.record(harness!, "base..head", context);
+		expect(now).toBe(1000);
+		expect(recorded.map(({ name, durationMs }) => [name, durationMs])).toContainEqual(["verdict.read", 0]);
+	});
 
 	it("waits for no walkthrough when no store is named", async () => {
 		const began = Date.now();

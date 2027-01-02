@@ -1,0 +1,2439 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "58f38bb69487a60afdb61fc1f4788a7d2aa360fc",
+		"head": "334da84e3cc9ccb33707494d62cf458f7070d7bc"
+	},
+	"claimsIn": [
+		"scripts/carry-sandbox-runtime.mjs",
+		"scripts/pack.mjs"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "4359bf69545e40f66589a5cfa3e7e13e901f8c558c8a11dace301fe9d598ce70",
+	"mutants": [
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 11,
+			"column": 16,
+			"endLine": 11,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3c3c26385dc839d8058bb6602f25e0c8b0ff868be80252bd9e5c3a45c1ba22b8"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 12,
+			"column": 17,
+			"endLine": 12,
+			"endColumn": 65,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "48e2031a4281c84166c016f953b5c7239c1afa9ca3deaca8d3ca3945eb64112d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 12,
+			"column": 57,
+			"endLine": 12,
+			"endColumn": 63,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cefd0c50e06bed79be02627f064f8ee39302fdb5bfe79471a51992484d84d8dd"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 16,
+			"column": 34,
+			"endLine": 29,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c04a591953f3282fb5b89ab6da2195577994c13c9b4ab19d0b61c5b965ce3392",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 17,
+			"column": 20,
+			"endLine": 22,
+			"endColumn": 2,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "c22255d4a018a9d55d9667d34767071132b967f3c1ca1f3ebd4a50ce587490fb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 18,
+			"column": 2,
+			"endLine": 18,
+			"endColumn": 16,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "47f99cf9907f38a5aa09f12fd10e3c3dfac34605d10490dc34042790279d0e61"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 19,
+			"column": 2,
+			"endLine": 19,
+			"endColumn": 21,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3374e69ea0eb9107bdd5dfbe5074bdf237793316fb97607d40bd36bc98d16dc8"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 20,
+			"column": 2,
+			"endLine": 20,
+			"endColumn": 10,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "01b92b4906266e1f54fbe0bcdb0ea0ea189995550b85bf90eae2bf607e84c47d"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 21,
+			"column": 14,
+			"endLine": 21,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "53d531c59b38b2701ac7a642d62990b5f219b37b2b6f1914a3908300be80e8f8"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 21,
+			"column": 41,
+			"endLine": 21,
+			"endColumn": 54,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "908ec5deb83d5fafe31ddef77fa08f96cecd800f99fd65257d8e982eec0f9226",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 23,
+			"column": 2,
+			"endLine": 23,
+			"endColumn": 50,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "cb648f227d142c64f09eba9985b7137824e4d2862cbd252e5b4a969289912175",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 24,
+			"column": 13,
+			"endLine": 24,
+			"endColumn": 89,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "ba55dfea01ae70b267c3bf3c209a1db027fc69cf9fe2e59a4bf3be94a7540186",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 24,
+			"column": 39,
+			"endLine": 24,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bb1e3a1b5fbb7fd23bde848406a33999ffe9b6e8362bf0c4d049e6148b065613"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 24,
+			"column": 52,
+			"endLine": 24,
+			"endColumn": 88,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5c33e7ac79667ddc30eeadd1bc35bbd9fcdf6eb01a78fdbb0f2303fdc83940e7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 24,
+			"column": 80,
+			"endLine": 24,
+			"endColumn": 86,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "adae7fa623add533154e6da5a66300513dbfdbfcf11c21526fb2f1712fcd522d"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 25,
+			"column": 1,
+			"endLine": 25,
+			"endColumn": 110,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "f4b1e91471bb6b66a31e55de40a14c9f17c29865c3dad67607dfa3d301c67e07",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 25,
+			"column": 5,
+			"endLine": 25,
+			"endColumn": 9,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "76f25f477b5b284fed7086179f4f3cb4bd929ca779517f3c70b06bedae4ddbae"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 25,
+			"column": 11,
+			"endLine": 25,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b9793fa082aa617c6f7603330f692caae32ddbec9479b5e70dcc4a2c1618819d"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 25,
+			"column": 31,
+			"endLine": 25,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0aa622f68595bf3695921b935835da460e56049b5e9baec8527b670fd53dc928"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 25,
+			"column": 45,
+			"endLine": 25,
+			"endColumn": 57,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a56019b6c3944b55a1d3ad8cd6f97de64a3fd3ed355e9f9b746342df79f29953"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 25,
+			"column": 59,
+			"endLine": 25,
+			"endColumn": 75,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cc0b9e8183bd273eef0460bc295461f07b5e2ee73fa82cb648871b1b2a7b667e"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 25,
+			"column": 77,
+			"endLine": 25,
+			"endColumn": 108,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fa627240e58f7e89bd0e2a950f5ccfc5121cd476a64ab5e5bfd28d3e195f3bab"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 26,
+			"column": 15,
+			"endLine": 26,
+			"endColumn": 63,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d81009b9fff9e5f7030547eb3472506aa3dfbaa1bd303f9b792e63c570d91aec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 26,
+			"column": 44,
+			"endLine": 26,
+			"endColumn": 51,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0fcf0e07765c3b63b05ed6af38ff6ebeda6f1f2da6514f7eb4b60d1687c0aa87"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 27,
+			"column": 14,
+			"endLine": 27,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d4299bb4a1616ee550f89137324d268999fa53eb1c65e171a8126522dc5361b1"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 28,
+			"column": 8,
+			"endLine": 28,
+			"endColumn": 98,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4d8e541a1cd6ef98e31f27aee08f333774467a591360b67063ea9d67c407800d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 28,
+			"column": 26,
+			"endLine": 28,
+			"endColumn": 46,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "390e3f18053bc62f64e1bda45326870bf50c9af126df8b6d4e3d4b89cd0d8cd6"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 28,
+			"column": 60,
+			"endLine": 28,
+			"endColumn": 84,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0e62d788dfe047d1d0a9818c293444ed187a181a268dcc783cd9bc3677c5cbce"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 33,
+			"column": 55,
+			"endLine": 90,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "59501d1ebc170bf7ecab2573033b896e83c2bf74658550020469912f538619e9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 34,
+			"column": 44,
+			"endLine": 34,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "558be27109bb450af5d0b0b45e22496553856458aaa8a7455af84c71a3766881"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 35,
+			"column": 35,
+			"endLine": 39,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "cc4ce5bde4a2e73272d11eae00e0edf0194891ff1a8a139765e6e5e72c07be38",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 36,
+			"column": 2,
+			"endLine": 36,
+			"endColumn": 33,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "2d8c453a09e1085bdd1a73c2326aa2d5c5f1372c066939fb0689c0050ec99268",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 37,
+			"column": 15,
+			"endLine": 37,
+			"endColumn": 20,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a4f8370d58ff64526ff09dd48b089193ea690580d2701c260203c700970fbe2e"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 37,
+			"column": 22,
+			"endLine": 37,
+			"endColumn": 65,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "51b112c88d6de1d9fbb12af340abc58c69733f79afdb51e37f844363fd8732d4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 37,
+			"column": 23,
+			"endLine": 37,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a1c541631abbcd7d5385b6b31433af10003206770f77387799994950989b5c09"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 37,
+			"column": 39,
+			"endLine": 37,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cee1d9b5acf00f3db52e72a65961aab951f822e664dfe47360b97bccc3d6bcb7"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 38,
+			"column": 29,
+			"endLine": 38,
+			"endColumn": 38,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c7164a2ce89ece47231c4e1d3720b2b80ca69897879afe504a8e08dc2b0be9fc"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 40,
+			"column": 5,
+			"endLine": 87,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c2709e73a79b1a14fdfe26a1bee87781337eae317b89adcb6e2698860cf6b257",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 41,
+			"column": 56,
+			"endLine": 41,
+			"endColumn": 65,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "21eb68222d0b8af1e5fcd8563bb79d6ae8aa86a38e75172687da48b22e42675b"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 42,
+			"column": 32,
+			"endLine": 42,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "37f2d52ad2f4f2d64022d617d578b40069f272c0f1bf2b1d1aaa0b3893e08406"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 44,
+			"column": 24,
+			"endLine": 44,
+			"endColumn": 33,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b383e98547e3cba13aed944fa49c7c330445b716df940491cf98cb168bbbcc2c"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 44,
+			"column": 69,
+			"endLine": 44,
+			"endColumn": 88,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3531632fbe4ffa798e8edeb9b162add0af0553c5f2c5f0a5fb7a193796aafc23",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 44,
+			"column": 82,
+			"endLine": 44,
+			"endColumn": 86,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "25b3f1615f146aa3f27ada807df65bb9a71e400ab1de037247a4a8ea81ef5a7f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 46,
+			"column": 20,
+			"endLine": 46,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "aea58cbea05b2c60cf5040dcb040ea4f752b437255165cfbb4e5b7e3f2cab1d4"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 46,
+			"column": 45,
+			"endLine": 46,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8307a6fc51432b78d523e0a5c6aea7100119fe8209ee59c43f1edf5fb6060e7d"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 48,
+			"column": 16,
+			"endLine": 48,
+			"endColumn": 42,
+			"mutatorName": "OptionalChaining",
+			"replacement": "manifest.dependencies.zod",
+			"status": "generated",
+			"id": "ff63833ebf8f22558e3de593b5db917a5e01188c298ae36d7f0c29de58d9efe0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"refuses a manifest that asks for zod with no dependencies"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 49,
+			"column": 6,
+			"endLine": 49,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bea1b159936bbaea9ce730cc289a546be7567931e7640da09efcce35bef42b33",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 49,
+			"column": 6,
+			"endLine": 49,
+			"endColumn": 32,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0f6240c8d3c99ad3a6f0b5cbc79bb5663035401b9289c635b5a022e98f71c423",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"refuses a manifest that asks for zod as a peer alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 49,
+			"column": 6,
+			"endLine": 49,
+			"endColumn": 32,
+			"mutatorName": "EqualityOperator",
+			"replacement": "validRange(range) !== null",
+			"status": "generated",
+			"id": "a86767f9bb77a2ccbf3f9389361ff7e7acebd26b337a2f76fff30f9a5926e6f1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 49,
+			"column": 34,
+			"endLine": 49,
+			"endColumn": 107,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "8d633ffc2b7261d40ba8422419b01ffa980f638a8509e7310d490316b30f357f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"refuses a manifest that asks for zod as a peer alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 49,
+			"column": 50,
+			"endLine": 49,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "60e73a58fd707da55ac03e40745ecba763d4c3974bf74f0a3bea90d67ec49a23"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 50,
+			"column": 6,
+			"endLine": 50,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "0b62fb0cc4d03cf3bd2098b2d6f42b7ceb28c4de9803ae10f8c7055b44ba5f90",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 50,
+			"column": 6,
+			"endLine": 50,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "259a8496d8db3597118f397351c1c652bb095602abad354afc3088c5c95bdcf6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"asks for the copy's removal once sandbox-runtime accepts the locked zod"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 51,
+			"column": 3,
+			"endLine": 51,
+			"endColumn": 102,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "887d1bb067f6a52295ffdf34d4b8a97e4e2d72c0b84c1ee36f0eedd934af56d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"asks for the copy's removal once sandbox-runtime accepts the locked zod"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 51,
+			"column": 19,
+			"endLine": 51,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3a081dce4bdbf2df36474f4259dd3328cc52efeedffd36a2ba0e180132f04dbc"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 54,
+			"column": 31,
+			"endLine": 54,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "857dc2526b6b8ab5033d34f1f81ec50d57a4bd8b9ded2ba560ee7aeed8ea3974"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 55,
+			"column": 24,
+			"endLine": 55,
+			"endColumn": 43,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0c6c3f7ba479bc17783a67eae60766f20ed80bbf0e90a06686997a20237316f3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 55,
+			"column": 37,
+			"endLine": 55,
+			"endColumn": 41,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7cb5f1e8b4180dfee71c20d53775af2407b4bebc38853440cf8946c97b8a0fa2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 56,
+			"column": 2,
+			"endLine": 56,
+			"endColumn": 78,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "9196d008caeea3acf50f2f35f68a16ee30185ee2b5cf5508806b8a7b55dffc78",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 56,
+			"column": 36,
+			"endLine": 56,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bf418ff0fd3f8913bae6639f4621d0ab146d50a3337ead31c6d8496a367ab564"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 58,
+			"column": 29,
+			"endLine": 58,
+			"endColumn": 74,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "88e79a493f7856b9421c874633b880887e8a749e26ef3d77421ba8b12b0d635f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 58,
+			"column": 52,
+			"endLine": 58,
+			"endColumn": 74,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5168a7d51fc5d730603111c045933c5c5b867ac098ab753d47d31d4fe1a12dcb"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 59,
+			"column": 2,
+			"endLine": 62,
+			"endColumn": 4,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "cf90eff6b2712f95bc566199d449ea98df36b276a2fc2aeb9166d87aad8c88ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 60,
+			"column": 16,
+			"endLine": 60,
+			"endColumn": 24,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6874f8808792acfadeccd39358e7c6720a9dd5290e802eea497f8f102683c7f1"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 61,
+			"column": 3,
+			"endLine": 61,
+			"endColumn": 212,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "41b27f3046a50e9ca7ab8e25a4c3fe5f9df121967a73d2995ad8648f14279772"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 61,
+			"column": 114,
+			"endLine": 61,
+			"endColumn": 118,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "712cc371959f1193ff9556b7b888100a3cf39f89f071fe62e9905eea45124ac5"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 63,
+			"column": 36,
+			"endLine": 63,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ae4cfcc85afce8a835edc315e46cc58e7374a9256f02cda10ee5ea1abe22796f"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 64,
+			"column": 2,
+			"endLine": 64,
+			"endColumn": 27,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "2aa7c078960217801ba5982834d6ae5eede8790d88b01295ff0e11973dff47e1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 64,
+			"column": 17,
+			"endLine": 64,
+			"endColumn": 25,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "857d92af03c60a9460daa6c1f08f4903e85495fa9d28405957e31cf591e95fa2"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 65,
+			"column": 27,
+			"endLine": 65,
+			"endColumn": 36,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "2dda4d4783b1421acd487133ed2f39b3b51e8d9d9d45aab074ccd96d1a8c1d2a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 66,
+			"column": 2,
+			"endLine": 66,
+			"endColumn": 86,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "2b69c2f4e97feb3d00c4c4b6b941ef977b2ac019f0197f849911152a33a0cd5f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 66,
+			"column": 29,
+			"endLine": 66,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fd92eb10fdfd5e96899162b150df6ea65b0c698bd0f14f1c41ff69953107e859"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 66,
+			"column": 46,
+			"endLine": 66,
+			"endColumn": 84,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d35525a5fa261466eba050e86015ad7e610fdd1d9ee3698f45fcc4400a0ceadf"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 66,
+			"column": 75,
+			"endLine": 66,
+			"endColumn": 79,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a95ccdedc1e0dca25b0dade2204940f027ff4baae2b07727ae457b28fa8eb74d"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 68,
+			"column": 30,
+			"endLine": 68,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c0b88c39bb8bd5223f295a2df10e8bc8dfca4812bfe232170485bb2e79d70c49"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 68,
+			"column": 37,
+			"endLine": 68,
+			"endColumn": 106,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "cdf88db52abbef8f34cf628bbb561c18fed52ec6ccc0ff3da47fb84b9b5e3126",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 68,
+			"column": 38,
+			"endLine": 68,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0a188467521b359abec4903ee4101c707a15871ef5751be5da79516fdf7389a1"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 68,
+			"column": 46,
+			"endLine": 68,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1159fb6fdbb5088702b37d85942cc01c2a5d6338c5f261452f62b0c7372fb056"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 68,
+			"column": 66,
+			"endLine": 68,
+			"endColumn": 74,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ea03b27d3d504670f0d38b6cf35b7eb044d798fa6da614f161585aab140ff2a6"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 68,
+			"column": 76,
+			"endLine": 68,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8ee1c5c4f31d15f9cee5034d918f5f2fbe2b92f26fc15a43b6702b0c444963b7"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 68,
+			"column": 108,
+			"endLine": 71,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "881e26dc367174dbae098ed88e5d770b62a3096992dc22a1c97375f104907418",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 70,
+			"column": 13,
+			"endLine": 70,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "258b5a76debe2a734eb15854cb9db75641fd6e00af3390471e75b539515cd836"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 73,
+			"column": 33,
+			"endLine": 73,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "dca6c1dccb0194c1fd2f17f300f57d043af813f735fbb977f1a68d20974c9398"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 76,
+			"column": 29,
+			"endLine": 76,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "08535e6d31662e989c9f9e5274ca514844b24cb308c7aa0dc7e48a7f5aca2b54"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 76,
+			"column": 36,
+			"endLine": 76,
+			"endColumn": 95,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "86d3d827e03752a523c4234e1e7103a62980d4c6355188ab2938f5b0de5b38bd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 76,
+			"column": 37,
+			"endLine": 76,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "42b8d56891c0df856bf3ec6b444826e164a9e78f37c785fcdeec275ec2edc1cc"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 76,
+			"column": 45,
+			"endLine": 76,
+			"endColumn": 57,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "21d256d7658842df17c684ab3ba7ae6a33925945c869fe48dea87323dfd5f3af"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 76,
+			"column": 59,
+			"endLine": 76,
+			"endColumn": 74,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7e694f458033e372abc389b57b929a9d9b85dbc2b25aeb885d55e56f563644b5"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 76,
+			"column": 76,
+			"endLine": 76,
+			"endColumn": 83,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5f8c41c87303d987f4c4384b7c5c49adeba153541893a1309a0e015cf6cf3563"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 76,
+			"column": 85,
+			"endLine": 76,
+			"endColumn": 94,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "72a55f1830d226c26aa8999c1c961a6f19d2ea72b59ee64d1f8fca1b53aa99b7"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 76,
+			"column": 97,
+			"endLine": 80,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "46615be57007635e491860b85db5cadf24e93247c890dc8137d1caa3da0c6018",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 78,
+			"column": 13,
+			"endLine": 78,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fab1bee45e4b80bc119e7f5ce531de04d9b8eb02f0ca290f5859dcce169e818b"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 79,
+			"column": 8,
+			"endLine": 79,
+			"endColumn": 103,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fa010f735c37f6bc59cb507a3c7270be47231759cf8984024eac69de69c30f29",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"sees a changed line ending whatever git reads in a repository around the temporary folder"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 79,
+			"column": 55,
+			"endLine": 79,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e38af470a46df2f769dbd0b10fd3d04e44b3b702e36fd9d63c8449b5537889c2"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 81,
+			"column": 18,
+			"endLine": 81,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7e3f3b77f08bb2e93baf8b140f41bb427e4cd13a48d7905c6a0e1670ada360d9"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 82,
+			"column": 6,
+			"endLine": 82,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6b4d27385274a08db06fb65b8e20c7abcd4efb5d276bb35c091ae11bfa9c708e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 82,
+			"column": 6,
+			"endLine": 82,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "65147fc0d93e385917bc674493a86a2d2c1da34aed8574daa0709e0c0ca354ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"refuses when npm leaves out a file of the copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 82,
+			"column": 6,
+			"endLine": 82,
+			"endColumn": 58,
+			"mutatorName": "LogicalOperator",
+			"replacement": "compared.status !== 1 && compared.stdout !== allowed",
+			"status": "generated",
+			"id": "7348d3c7831609333e4ad48144153ab3a34b8b20e50d838fc2e939296bc2352c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"refuses when npm leaves out a file of the copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 82,
+			"column": 6,
+			"endLine": 82,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "dd30b95ed4a70fab82c87ca80a464fe71ded873739ac2aab8ecbe7ae1d4674fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"refuses when git fails after printing what was expected"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 82,
+			"column": 6,
+			"endLine": 82,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "compared.status === 1",
+			"status": "generated",
+			"id": "ac15134ab9820e347ac669489f9a9310372d93e97092433ef8ad63947d1b8256",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 82,
+			"column": 31,
+			"endLine": 82,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2c8066b082e16e4f6d242380039b2eeca24cb8864cc3df7f4061c0253d82285b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"refuses when npm leaves out a file of the copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 82,
+			"column": 31,
+			"endLine": 82,
+			"endColumn": 58,
+			"mutatorName": "EqualityOperator",
+			"replacement": "compared.stdout === allowed",
+			"status": "generated",
+			"id": "00d005eda170a9e47ed3973a077ff52b0b45d0e224975221d6ef4c63a5396c02",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 83,
+			"column": 3,
+			"endLine": 83,
+			"endColumn": 105,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "6a8d0797334cae5ae5c05d82d40a4ffb691a3ca63c36099282dc892f66bc36ec",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"refuses when npm leaves out a file of the copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 83,
+			"column": 19,
+			"endLine": 83,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6cb107bf3ccfeb1449baa73348903332f162106b339a826dc3f91189b13a6909"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 84,
+			"column": 6,
+			"endLine": 84,
+			"endColumn": 65,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "isDeepStrictEqual(readJson(join(shipped, path)), manifest)",
+			"status": "generated",
+			"id": "a035f34cbf0c283ac9bfc5edd840b48a26e252d8d2bda391ac1fff9db9498857",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 84,
+			"column": 6,
+			"endLine": 84,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5ce0a19cfda8fc0f4e50864723d24e76e490d27de07e620f9ec735f842bbb349",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 84,
+			"column": 6,
+			"endLine": 84,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f4b2c0753a0df5f24fd76e9c239524303726e140a1a4f723534a328c9c6cf585",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"refuses a packed manifest that differs in more than zod's range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 85,
+			"column": 3,
+			"endLine": 85,
+			"endColumn": 105,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "958e4034444f8763d4168e3c0702f881e015e3e7ea07bf59f21e07d970fd857e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"refuses a packed manifest that differs in more than zod's range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 85,
+			"column": 19,
+			"endLine": 85,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "46dcef2545465bea53a18de2e3017f47e57b39a6048dfd471c4c37faf851568a"
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 86,
+			"column": 2,
+			"endLine": 86,
+			"endColumn": 32,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "7ab8acd0a826943f6d1375f98e0329464ec48d6c1b7a2e46a84e15f7ae96d94b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 87,
+			"column": 11,
+			"endLine": 89,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a8ef1e9835745dcd9ba4569bc5f01f648b170eb91476c089776d2fca2974ee90",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 88,
+			"column": 18,
+			"endLine": 88,
+			"endColumn": 37,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c023c156eae8bf3fde8b02bc4df3020f0afd5b8831bbd0ff9fc02f3e66d6671a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/carry-sandbox-runtime.mjs",
+			"line": 88,
+			"column": 31,
+			"endLine": 88,
+			"endColumn": 35,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "02917edcdc83cba7dc2945666fc80316aa627356e814666f9db36aa6dc827ff0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"carrySandboxRuntime",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 15,
+			"column": 30,
+			"endLine": 15,
+			"endColumn": 49,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9bf3ffbc894d69c11a0a0790afd9368bccbba31bec99cefff381aed59ccd9752",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"leaves an older release as it was, and adds nothing to it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 15,
+			"column": 43,
+			"endLine": 15,
+			"endColumn": 47,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "aac709f3df29a5d7148c938b092ee05e58607f4be9a0128f18db7d9068f440a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"leaves an older release as it was, and adds nothing to it"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 18,
+			"column": 26,
+			"endLine": 18,
+			"endColumn": 41,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8776e18df7b13eef805340d810cc1e16722f4f747da37248f5a6563f1336a6cb"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 20,
+			"column": 4,
+			"endLine": 34,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ab875bd52feb2f054db7d6843331d344ccf09a6b9160904a8fa2390009c83b17",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes every tarball, the pipeline's with its copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 21,
+			"column": 1,
+			"endLine": 21,
+			"endColumn": 21,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "b4ca7d271bbaeac67573e799534f05e830544d4090f10d015eb428dedfe956c2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes every tarball, the pipeline's with its copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 21,
+			"column": 5,
+			"endLine": 21,
+			"endColumn": 10,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c3345deb9721c25b813d85b6b8f1602f2e3f981c5aed6ec7b10f2fdc208509cc"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 21,
+			"column": 12,
+			"endLine": 21,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5e920713a0a165517260dc5b0a6bb244e1ae7cc21bd820a288000e7a0c3fadd2"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 22,
+			"column": 1,
+			"endLine": 22,
+			"endColumn": 118,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "11f4132a2c8e4df9636236b63f0bb6bdad1502250145f54e9f8ed579e65e5fbc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes every tarball, the pipeline's with its copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 22,
+			"column": 22,
+			"endLine": 22,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9d7e5c47d1e5129a264545488bab5106a92ed4d0371628a3b00165b35e575cb3"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 22,
+			"column": 65,
+			"endLine": 22,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "41b0341a14fb82fab51c2056ab038ba3a40be4c054cbdac4ca318231a398b813"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 23,
+			"column": 1,
+			"endLine": 26,
+			"endColumn": 3,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "fd8d0a689bf5b21031286b75048b973b2dea26289afeaa0f80d9de17ffd2669d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes every tarball, the pipeline's with its copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 24,
+			"column": 10,
+			"endLine": 24,
+			"endColumn": 21,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c4273860e07c3ed4377f8f524fd16be08be32aefea9bde9d527addd08d061122"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 25,
+			"column": 10,
+			"endLine": 25,
+			"endColumn": 53,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7c0c8f37d2b72520266a42f9919266549d956e8b67642cbdd232f15adfcb5a96"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 27,
+			"column": 1,
+			"endLine": 27,
+			"endColumn": 78,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "4ce6a9e79855b12e8f301f5ffa232c16fb944b647a0194a4f2af418a01bcd350",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes every tarball, the pipeline's with its copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 27,
+			"column": 5,
+			"endLine": 27,
+			"endColumn": 11,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2edead2ff0d27777d24e3edcc0b22cb92296df10cbf5b9254b19d64ea9f4534c"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 27,
+			"column": 13,
+			"endLine": 27,
+			"endColumn": 27,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ce01867a0b39428aa7f398e94e29b5113d92d7658f8642bccac5d813cde59345"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 27,
+			"column": 29,
+			"endLine": 27,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c4a215c92921adca3a9f2da2c84b1baa84de966115911b7457fd960e3fe0d58f"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 27,
+			"column": 49,
+			"endLine": 27,
+			"endColumn": 69,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7e5766fff2ed8e201bba1b64c735c39e17831999b7aa4c2fba29236d1b9a82a8"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 28,
+			"column": 53,
+			"endLine": 28,
+			"endColumn": 88,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2b7ff8e717e1bb3ba18fe20d09b33cf09485181e481a5117b67995d3f0282af3"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 28,
+			"column": 108,
+			"endLine": 28,
+			"endColumn": 114,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5cbcf560e0e4bf7825e537fb27b589b6b7761bd5b6ae79490bcc6fd13f15f4a2"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 29,
+			"column": 21,
+			"endLine": 32,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "39a29101c6631ae25a4ebb649e3c364522a292faa1e64433493b0b6ba2b03a18",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes every tarball, the pipeline's with its copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 30,
+			"column": 30,
+			"endLine": 30,
+			"endColumn": 34,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "59756e13613fca848a87ad81e4a301407a3c22e749ddcb291a7df805f4eda47f"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 31,
+			"column": 23,
+			"endLine": 31,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "16f28d5649c0e1295e7af6d446d70354860dd5a92627d6dc0b12fd50f0089b57"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 33,
+			"column": 1,
+			"endLine": 33,
+			"endColumn": 30,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "7b07e1996af81f13f4b73dd7b693689229980eac36f92ca395bbfe3cd2207411",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes every tarball, the pipeline's with its copy"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 34,
+			"column": 16,
+			"endLine": 37,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "312a56d64b56a11a8385422800a4396dd1f48221d5332549eb883cc7e3d908d6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes no tarball when the copy is refused"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 15,
+			"endLine": 35,
+			"endColumn": 34,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "414b5fba285c8ca147c9536e0e5349406165a8d3ec417a2c8707d5b4f03110d5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes no tarball when the copy is refused"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 28,
+			"endLine": 35,
+			"endColumn": 32,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2afc39e9788aca2d4d2a7b11522a84fbdfbfec741629ba5fea644b68892d0a76",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/carry-sandbox-runtime.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes no tarball when the copy is refused"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 140,
+	"omitted": 0,
+	"unmutated": []
+}

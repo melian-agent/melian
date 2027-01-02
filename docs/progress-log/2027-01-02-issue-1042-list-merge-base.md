@@ -1,0 +1,1 @@
+The TSDoc and unreadable inventory checks now compare each list with its copy where the branch left main. The inventory check reads the listed files at that same commit. A removal on main no longer breaks an untouched branch. A merge that restores the entry still fails. [Issue #1042](https://github.com/melian-agent/melian/issues/1042).

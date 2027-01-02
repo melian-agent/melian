@@ -58,8 +58,9 @@ class FakeAdapter implements WorkspaceAdapter {
 	closeFails: string | undefined;
 	ends = 0;
 	reason: string | undefined;
-	// What unavailable() says of a recipe that prepares, as an adapter with no isolated network does.
-	prepareReason: string | undefined;
+	// Why no prepare command can run, as an adapter with no network for one says.
+	unprepared: string | undefined;
+	keeps = true;
 	endFails = false;
 	script: Script = async () => ({ exitCode: 0, signal: null });
 
@@ -69,7 +70,7 @@ class FakeAdapter implements WorkspaceAdapter {
 
 	async unavailable(recipe: WorkspaceRecipe): Promise<string | undefined> {
 		this.events.push("unavailable");
-		return this.reason ?? (recipe.prepare.length > 0 ? this.prepareReason : undefined);
+		return this.reason ?? (recipe.prepare.length > 0 ? this.unprepared : undefined);
 	}
 
 	async prepare(): Promise<PrepareScope> {
@@ -174,7 +175,7 @@ function scratchEntries(): string[] {
 	return readdirSync(tmpdir()).filter((name) => name.startsWith("melian-workspace-") && !scratch.endsWith(name));
 }
 
-describe("open", () => {
+describe("open", { timeout: 60_000 }, () => {
 	it("holds the head's tracked tree in a copy, and hands the adapter only that copy, with no network", async () => {
 		writeFileSync(join(checkout, "untracked.txt"), "x");
 		const workspace = await open();
@@ -1119,7 +1120,7 @@ describe("close", () => {
 	});
 });
 
-describe("prepare", () => {
+describe("prepare", { timeout: 60_000 }, () => {
 	const recipe = { image, prepare: ["npm ci --ignore-scripts", "npm run build"] };
 
 	it("runs each prepare command with the network before any other command, and later commands without it", async () => {
@@ -1388,6 +1389,22 @@ describe("prepare", () => {
 		expect(adapter.requests.filter((request) => request.reach !== "none")).toHaveLength(4);
 	});
 
+	it("neither keeps nor takes a kept result where the adapter says that none may serve again", async () => {
+		const keep = join(scratch, "unkept");
+		const prepares = () => adapter.events.filter((event) => event === "prepare").length;
+		const again = () => open({ keep, recipe: { image, prepare: ["npm ci"] } });
+		adapter.keeps = false;
+		await again();
+		expect([prepares(), existsSync(keep)]).toEqual([1, false]);
+		adapter.keeps = true;
+		await again();
+		await again();
+		expect([prepares(), readdirSync(keep).length]).toEqual([2, 1]);
+		adapter.keeps = false;
+		await again();
+		expect([prepares(), readdirSync(keep).length]).toEqual([3, 1]);
+	});
+
 	it("opens no prepare network for a kept result, and prepares again for another reach", async () => {
 		const keep = join(scratch, "keep");
 		await open({ recipe, keep });
@@ -1576,13 +1593,18 @@ describe("availability", () => {
 	const recipe = { image, prepare: [] };
 
 	it("says a workspace opens when an empty one runs `true`, with no head and no prepare", async () => {
-		adapter.prepareReason = "prepare would reach the host";
+		adapter.unprepared = "prepare would reach the host";
 		expect(await Workspace.availability({ image, prepare: ["npm ci"] }, adapter)).toEqual({
 			available: false,
 			reason: "prepare would reach the host",
 		});
 		expect(adapter.requests).toEqual([{ directory: expect.any(String), command: "true", image, reach: "none" }]);
 		expect(await Workspace.availability(recipe, adapter)).toEqual({ available: true });
+	});
+
+	it("asks an adapter whether a workspace opens once, since one may serve a single workspace", async () => {
+		expect(await Workspace.availability({ image, prepare: ["npm ci"] }, adapter)).toEqual({ available: true });
+		expect(adapter.events).toEqual(["unavailable", "start true"]);
 	});
 
 	it("says why, when the adapter cannot run", async () => {

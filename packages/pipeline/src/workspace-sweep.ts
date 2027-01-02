@@ -1,7 +1,7 @@
 import { lstatSync, mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { Owner, type Processes, ProcessTable } from "@melian-agent/core";
 import type { WorkspaceAdapter } from "./workspace.ts";
 import { purge } from "./workspace-files.ts";
@@ -16,12 +16,19 @@ export const workspaceFolders = {
 	npm: "melian-npm-",
 	staging: ".staging-",
 } as const;
+
+// The label that names the owner of what an adapter's tool makes.
+export const ownerLabel = "melian.owner";
+
 const mounted: readonly string[] = [workspaceFolders.workspace, workspaceFolders.check];
 
-// One command an adapter's tool still lists: the owner its label records, and the way to end it for good, which rejects
-// when it may still run.
+// One thing an adapter's tool still lists that a command runs in or may yet join. It is ended only when its owner parses
+// and is gone.
 export interface LeftCommand {
 	readonly owner: string;
+	// The paths of this host's that it mounts. Where the tool does not give them, it may write its owner's folders, or any
+	// folder when its owner does not parse.
+	readonly mounts?: readonly string[];
 	readonly end: () => Promise<void>;
 }
 
@@ -51,9 +58,20 @@ export function ownedFolder(prefix: string, parent: string = tmpdir()): string {
 	return realpathSync(path);
 }
 
+// Whether what is mounted from `mount` can write `folder`: one holds the other, or one cannot be resolved. The native
+// resolver also gives a name the case the disk has.
+function reaches(mount: string, folder: string): boolean {
+	try {
+		const [from, to] = [realpathSync.native(mount), realpathSync.native(folder)];
+		return [relative(from, to), relative(to, from)].some((path) => path.split(sep)[0] !== "..");
+	} catch {
+		return true;
+	}
+}
+
 // Ends what a Melian that is gone left behind: each of its commands `adapter` still lists, then its folders. A folder a
-// command may still write stays, so one goes only when its owner's commands were listed and all ended, or could not
-// outlive it. Whatever Melian cannot tell is a dead run's own stays too. It never throws, so it fails no open.
+// command may still write stays: it goes only when nothing in a listing read after the endings can write it. Whatever
+// Melian cannot tell is a dead run's own stays too. It never throws, so it fails no open.
 export async function sweepWorkspaces(
 	adapter: Pick<WorkspaceAdapter, "left">,
 	processes: Processes = new ProcessTable(),
@@ -73,19 +91,20 @@ export async function sweepWorkspaces(
 		const owner = Owner.parse(name);
 		return owner?.isHere() && owner.isGone(table) ? owner.pid : undefined;
 	};
-	const running = new Set<number>();
-	for (const { owner, end } of commands ?? []) {
-		const pid = gone(owner);
-		if (pid !== undefined) await end().catch(() => running.add(pid));
-	}
-	for (const name of names)
-		for (const prefix of Object.values(workspaceFolders)) {
+	for (const { owner, end } of commands ?? []) if (gone(owner) !== undefined) await end().catch(() => {});
+	const left = names.flatMap((name) =>
+		Object.values(workspaceFolders).flatMap((prefix) => {
 			// A removal an earlier run began left the folder under its name with `.trash` added.
 			const pid = name.startsWith(prefix) ? gone(name.slice(prefix.length).replace(/\.trash$/, "")) : undefined;
-			if (pid === undefined || (mounted.includes(prefix) && (commands === undefined || running.has(pid)))) continue;
-			const path = join(parent, name);
-			if (ours(path)) await purge(path).catch(() => {});
-		}
+			return pid === undefined ? [] : [{ path: join(parent, name), pid, waits: mounted.includes(prefix) }];
+		}),
+	);
+	const still = left.some(({ waits }) => waits) ? await adapter.left?.().catch(() => undefined) : undefined;
+	const writes = (path: string, pid: number) => (entry: LeftCommand) =>
+		entry.mounts?.some((mount) => reaches(mount, path)) ??
+		(Owner.parse(entry.owner) === undefined || gone(entry.owner) === pid);
+	for (const { path, pid, waits } of left)
+		if (!(waits && still?.some(writes(path, pid)) !== false) && ours(path)) await purge(path).catch(() => {});
 }
 
 // Any user can make a folder of this name in a shared temporary directory.

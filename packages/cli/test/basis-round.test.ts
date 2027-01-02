@@ -19,6 +19,7 @@ import {
 } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
 import type { ReasonedDismissal } from "@melian-agent/pipeline";
+import * as pipeline from "@melian-agent/pipeline";
 import {
 	backgroundContext as context,
 	createMemoryStorage,
@@ -165,6 +166,8 @@ type Round = {
 	readonly beside?: readonly Report[];
 	// Whether the policy is main's as it is now, as a pull request's is, and not the merge base's.
 	readonly now?: true;
+	// Whether the review shares nothing, as one run without --records.
+	readonly unshared?: true;
 };
 
 // One review of the branch as it stands, its records then relayed to the remote's melian/state.
@@ -180,6 +183,7 @@ async function review({
 	marker = "You are the correctness reviewer",
 	beside,
 	now,
+	unshared,
 }: Round = {}) {
 	const machine = on ?? (await host());
 	const { fake } = machine;
@@ -250,7 +254,7 @@ async function review({
 							context,
 						)
 					).records,
-		records: store,
+		...(unshared ? {} : { records: store }),
 		...(pull === undefined
 			? {}
 			: {
@@ -379,6 +383,16 @@ const second: Report = {
 };
 
 describe("a review that acts on the answer of melian/state", { timeout: 60_000 }, () => {
+	it("shares a review that finished without --records once it is run again with it, asking no model", async () => {
+		const machine = await host();
+		const alone = await review({ reports: [report], owedFrom: null, on: machine, unshared: true });
+		expect(alone.written).toEqual([]);
+		// A model asked now would report nothing, and no verifier would answer.
+		const again = await review({ verifier: false, owedFrom: null, on: machine });
+		expect([again.asked, shown(again.verdict)]).toEqual([0, shown(alone.verdict)]);
+		expect(await agreed(again)).toBe("failure");
+	});
+
 	it("carries an earlier round's confirmed finding, asking no verifier, and decides what a later reader does", async () => {
 		await (await review({ reports: [report], owedFrom: null })).relay();
 
@@ -804,8 +818,8 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		const refs = pullRequestRefs(7);
 		gitIn(repo, "update-ref", refs.base, "main");
 		gitIn(repo, "update-ref", refs.head, "feature");
-		const { id: changeset } = await pullRequestChangeset(repo, 7);
-		const machine = await host(await openStorage(await storagePath(repo, changeset, state, false)));
+		const changeset = await pullRequestChangeset(repo, 7);
+		const machine = await host(await openStorage(await storagePath(repo, changeset.id, state, false)));
 		const { verdict } = await review({ on: machine, reports: [report], ...(owedFrom === null ? { owedFrom } : {}) });
 		await machine.harness.close(context);
 		open.splice(open.indexOf(machine.harness), 1);
@@ -817,9 +831,17 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 			stderr: vi.fn<(text: string) => void>(),
 		} satisfies Io;
 		const [id] = shown(verdict) as [string];
+		const lost = {
+			id: "0123456789abcdef",
+			revision: Revision.key(changeset.revision),
+			hash: "gone",
+			record: undefined,
+		};
+		vi.spyOn(pipeline, "plantedReports").mockResolvedValue([lost]);
 
 		expect(await main(["dismiss", "#7", id, "--kind", "false-positive", "--reason", "Constant."], io)).toBe(0);
 
+		expect(io.stderr.mock.calls.flat().join("")).toContain(`finding ${lost.id}, and its record never landed`);
 		const printed = io.stdout.mock.calls.map(([text]) => text).join("");
 		if (owedFrom === null) {
 			expect(printed).toContain("Verdict now: passed.");
