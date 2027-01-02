@@ -42,7 +42,7 @@ describe("the bound on a stored snippet", () => {
 			at("gone()", "cause", "base"),
 			at("kept()", "cause", "head"),
 			at("near()", "context", "base"),
-			at(long, "cause", "base"),
+			at(capSnippet(long), "cause", "base"),
 		];
 		const given = (more: object) => Finding.create({ ...evalInput, discriminator: "one", ...more }).deletedTexts();
 		expect(given({ evidence })).toEqual(["gone()", "a".repeat(maxSnippetBytes - marker.length)]);
