@@ -136,7 +136,8 @@ const parkedRead = defineTool({
 	...lensReadTools.read_file,
 	execute: async (args, api, context) => {
 		const result = await lensReadTools.read_file.execute(args, api, context);
-		if (scenario !== "read" && !("control" in result)) return result;
+		if (scenario !== "read" && !(result.details as { endsConversation?: true } | undefined)?.endsConversation)
+			return result;
 		record(log, { event: "read-counted" });
 		await park();
 		return result;

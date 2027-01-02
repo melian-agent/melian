@@ -186,6 +186,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/container-workspace.ts": "f7566a0bbae1045500457849ca936e3220fd8ec03e6b2973ca661a82ff81e6b4",
 
+	"packages/pipeline/src/conversation-end.ts": "b6e84db50e73eb75d687c349fd746b1b72e5aa58fd4a56cd33928d7249899964",
+
 	"packages/pipeline/src/coverage-cache.ts": "51e98d40c06cb5eeaaad094d67f3d696686ad90fd498efc818e8a91fdb051fa3",
 
 	"packages/pipeline/src/coverage-identity.ts": "13d999595ef1a1bf347835503f324d899ff1a12a882fe4598d341b697d20fa6c",
@@ -220,7 +222,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "3a54104283ef672d17fb55a7974ad10d8371f7c5e2254a621b350871a1883b29",
+	"packages/pipeline/src/harness.ts": "663f1572be6312d5facdb623841c57c6bbfdc8681666923070ea3df4b41dc70e",
 
 	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 
@@ -234,7 +236,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/lens-reuse.ts": "4625c50dc5ba027de2ec36b8062cc190125913cd6464685d3888dd5e7b2ca926",
 
-	"packages/pipeline/src/lens-tools.ts": "777da6cb9ba38e0c6409f7e05dece8674a0ae090c58d6be9250932c46d78a72c",
+	"packages/pipeline/src/lens-tools.ts": "caf090b77801268faf41d68cb59a90dfb60c910266d0fc488f7c8dab6f47c4ac",
 
 	"packages/pipeline/src/link-dependencies.ts": "81e454dfff8c83528569ad7da7da8172c0f5c64db3ed8f45d77121c2fcff39b2",
 
@@ -284,7 +286,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "413d0f243e07c9d39b52ed22f1e2ab3cd915ef6e4c39f1b68001d5472c3f1319",
 
-	"packages/pipeline/src/review.ts": "925dd4337b5751de9cfb488be1dc354569829a0859048923009839b04997d657",
+	"packages/pipeline/src/review.ts": "0bc72ebb04768fa90c4ad24aeefa21180ea4a07f8f091706c9e681a4d38f593d",
 
 	"packages/pipeline/src/round-account.ts": "e67f96a01e6810496934e4e28d11243b64a57d81f18716fe997808bf9035e3aa",
 
@@ -302,7 +304,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static.ts": "d26a1edf123b4631eeba72eaf19354f9ec0734380fbe2d07c851864bbbcf8c68",
 
-	"packages/pipeline/src/summarize.ts": "7dbb2abb22b7b12c23c6c15fa7ceed31521d7733c8f3b949760752baee892468",
+	"packages/pipeline/src/summarize.ts": "6d9d28bd5150475781216abdb58dbdf15f98fb8c9dd8214a0f0e06f2d5bff0bf",
 
 	"packages/pipeline/src/supersession.ts": "5bc57a9f8c1d31f62eac8bf85d80eac78f47c885062de6255c052a346e4db321",
 
@@ -511,6 +513,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/compare.ts",
 
 		"packages/pipeline/src/configurations.ts",
+
+		"packages/pipeline/src/conversation-end.ts",
 
 		"packages/pipeline/src/coverage-cache.ts",
 
@@ -798,6 +802,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/code-version.ts",
 
+		"packages/pipeline/src/conversation-end.ts",
+
 		"packages/pipeline/src/coverage-cache.ts",
 
 		"packages/pipeline/src/coverage-identity.ts",
@@ -1071,6 +1077,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/compiler-graph.ts",
 
 		"packages/pipeline/src/configurations.ts",
+
+		"packages/pipeline/src/conversation-end.ts",
 
 		"packages/pipeline/src/coverage-cache.ts",
 
@@ -1384,6 +1392,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/configurations.ts",
 
+		"packages/pipeline/src/conversation-end.ts",
+
 		"packages/pipeline/src/coverage-cache.ts",
 
 		"packages/pipeline/src/coverage-identity.ts",
@@ -1679,6 +1689,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/compiler-graph.ts",
 
 		"packages/pipeline/src/configurations.ts",
+
+		"packages/pipeline/src/conversation-end.ts",
 
 		"packages/pipeline/src/coverage-cache.ts",
 
@@ -1992,6 +2004,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/configurations.ts",
 
+		"packages/pipeline/src/conversation-end.ts",
+
 		"packages/pipeline/src/coverage-cache.ts",
 
 		"packages/pipeline/src/coverage-identity.ts",
@@ -2281,6 +2295,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/container-command.ts",
 
 		"packages/pipeline/src/container-workspace.ts",
+
+		"packages/pipeline/src/conversation-end.ts",
 
 		"packages/pipeline/src/coverage-cache.ts",
 

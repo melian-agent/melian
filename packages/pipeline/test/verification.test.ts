@@ -5356,6 +5356,33 @@ describe("verification ownership and budgets", () => {
 			await firstFinished;
 		}
 	});
+	it("ends a verifier whose budget is spent beside a malformed call, asking it nothing more", async () => {
+		const stored = await input();
+		const requests = scriptConversations(fake, [
+			{
+				match: verifierMarker,
+				replies: [
+					(messages) => scriptVerifier(messages),
+					fauxAssistantMessage(
+						[fauxToolCall("read_file", {}), fauxToolCall("read_file", { path: "src/user.ts" })],
+						{
+							stopReason: "toolUse",
+						},
+					),
+					fauxAssistantMessage("Never asked."),
+				],
+			},
+		]);
+		const root = await harness.root(context);
+		const revision = Revision.key(changeset.revision);
+		const selection = (await harness.snapshot(ReviewIndex, root.id, context))!.reviews[revision]!.lenses;
+		const id = (await startVerification(harness, stored, selection, false, context))!;
+		await harness.waitForTask(id, context);
+		expect(requests[verifierMarker]).toHaveLength(2);
+		expect((await readFindings(harness, root.id, revision, context))[0]!.properties.verification?.verdict).toBe(
+			"confirmed",
+		);
+	});
 	it("counts report_verdict before a read against the tools budget", async () => {
 		const stored = await input();
 		const read = vi.spyOn(lensReadTools.read_file, "execute");
@@ -5391,7 +5418,7 @@ describe("verification ownership and budgets", () => {
 				expect.objectContaining({ text: "[not run]" }),
 				expect.objectContaining({ text: expect.stringContaining("The review ends after this round") }),
 			],
-			control: { terminate: true },
+			details: { endsConversation: true },
 		});
 		expect((await readFindings(harness, root.id, revision, context))[0]!.properties.verification?.verdict).toBe(
 			"confirmed",

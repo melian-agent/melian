@@ -6,7 +6,7 @@ The maintainer answered on 1 January 2027 (his time), in the coordinator's sessi
 
 ## Problem
 
-Pi 1.1.0 does not know GPT-6.3 Astra, GPT-6.2 or GPT-6.1 Terra, so no route can name them. Version 1.12.0 does, and it changes three things Melian relies on.
+Pi 1.1.0 does not know GPT-6.3 Astra, GPT-6.2 or GPT-6.1 Terra, so no route can name them. Version 1.12.0 does, and it changes these things Melian relies on.
 
 - **The store's format.** Pi rewrites a SQLite store when it first opens it, and 1.1.0 cannot read the result. Example: one run of the new build in any worktree of a clone upgrades the store that every other worktree's build reads.
 - **What ends a run.** In 1.1.0 a tool that handed off ended the run. In 1.12.0 a handoff starts another generation. A walkthrough and a lens with a spent budget would each be asked again.
@@ -16,7 +16,13 @@ Pi 1.1.0 does not know GPT-6.3 Astra, GPT-6.2 or GPT-6.1 Terra, so no route can 
 
 **A person copies the store before the new build first opens it.** Melian makes no copy and says so. [The CLI guideline](../guidelines/cli.md) gives the steps, and how to go back.
 
-**A walkthrough and a spent lens end their own run.** Each tool asks Pi to terminate. Pi does so only when every call of the round asks, and a call it refuses itself asks for nothing. So Melian adds a task after such a round that ends the run. Without it, a valid report beside a malformed read cost a second request.
+**When any tool asks for the end, the conversation ends, whatever else was in that turn.** Pi ends a run only when every call of the round asks, and a call it refuses itself asks for nothing. So Melian reads what each call asked once the round has settled, and adds a task that ends the run when one did. Without it, a valid walkthrough beside a malformed call cost a second request, and was lost if that request failed.
+
+The walkthrough asks as soon as it is recorded. A lens, a planner, a prober and a verifier ask when their budget is spent. None of them asks at its first record: a planner may replace its plan and then report findings, a verifier may state a severity in a second report, and a prober answers many attacks.
+
+**A provider's limit is what pi-ai says it is.** pi-ai 1.12 will not retry more kinds of limit, such as a Z.AI plan limit, and exports no list of them. Melian kept a copy of the list, so a lens on such a limit failed where it used to move to its fallback. It now asks pi-ai whether it would retry the error with a 429 in front, which it does for every error but a limit.
+
+**A name a model gave a property stays out of an error.** The new validator prints it. A name that is not a plain word of at most 64 characters is replaced.
 
 **An interrupted request uses an attempt.** Melian's retry policy is unchanged. With retries on, the lens is asked again. With retries off, it reports the interruption.
 

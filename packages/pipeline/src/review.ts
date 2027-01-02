@@ -93,6 +93,7 @@ import { withChangesSince } from "./changes-since.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
+import { conversationEnding } from "./conversation-end.ts";
 import type { CoverageAnswer } from "./coverage-reader.ts";
 import {
 	DecisionDocument,
@@ -164,10 +165,8 @@ import { handoverWording, lensRequest, type MutantLister } from "./lens-request.
 import { type LensCopy, lensCopies } from "./lens-reuse.ts";
 import {
 	budgetEnded,
-	budgetRoundHook,
 	dependenciesUnread,
 	diffRowsDigest,
-	EndBudgetRound,
 	findingsCapped,
 	findingsLowered,
 	injectionPolicySection,
@@ -728,6 +727,8 @@ async function superseded(
 	const entry = (await reader.snapshot(ReviewIndex, input.root, context))?.reviews[Revision.key(input.revision)];
 	return entry !== undefined && entry.task !== taskId;
 }
+
+export const lensEnding = conversationEnding("melian.lenses");
 
 // Spawns every lens conversation in one commit, so a crash leaves all of them or none; then runs them in parallel.
 // A lens the escalation rule moves to its next level gets a conversation of its own, created in the commit that
@@ -1309,9 +1310,9 @@ export function createLensExtension(
 			skipAttack,
 		],
 		sections: [injectionPolicySection],
-		hooks: [lensPolicyHook, budgetRoundHook],
+		hooks: [lensPolicyHook, lensEnding.hook],
 		tasks: [
-			EndBudgetRound,
+			lensEnding.task,
 			LensTask,
 			VerificationTask,
 			AdjudicationTask,
