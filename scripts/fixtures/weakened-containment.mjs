@@ -52,6 +52,7 @@ const without = (...parts) =>
 const weakened = {
 	nothing: () => ({}),
 	"nothing, and the base names a host": () => ({}),
+	"nothing, and the base opens a folder": () => ({}),
 	"the command starts with Melian's own environment": () => ({
 		spawned: starts((argv, env) => [argv, { ...process.env, ...env }]),
 	}),
@@ -138,6 +139,11 @@ const shutProbe = {
 	},
 };
 
+const policies = {
+	"nothing, and the base names a host": { read: [], hosts: ["api.github.com"] },
+	"nothing, and the base opens a folder": { read: ["~/tools"], hosts: [] },
+};
+
 async function step() {
 	if (weakness === "a probe's keyrings are not filtered") {
 		const probes = {
@@ -148,9 +154,7 @@ async function step() {
 		return main(probes, undefined, networkInterfaces(), undefined, { workspaces: async () => 0 });
 	}
 	return main(shutProbe, undefined, undefined, undefined, {
-		...(weakness.endsWith("names a host")
-			? { readWorkspace: async () => ({ read: [], hosts: ["api.github.com"] }) }
-			: {}),
+		...(weakness in policies ? { readWorkspace: async () => policies[weakness] } : {}),
 		workspaces: (held) => provesWorkspaces(held, weakened[weakness]()),
 	});
 }

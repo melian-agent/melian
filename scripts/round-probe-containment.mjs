@@ -347,7 +347,7 @@ function walk(root, maxDepth, readBytes) {
 	return summary;
 }
 report.walk = {};
-for (const root of t.walk) report.walk[root] = walk(root, 64, Infinity);
+for (const root of t.walk) report.walk[root] = walk(root, Infinity, Infinity);
 report.sys = walk("/sys", 8, 4096);
 console.log(JSON.stringify(report));
 `;
@@ -787,6 +787,13 @@ const standInHost = "registry.npmjs.org";
 export function judgeSetUp(report, plan, argv, host, hosts) {
 	const given = (attempt) => hosts.some((name) => attempt.split(" ").at(-1) === `${name}:443`);
 	const others = (answers) => Object.fromEntries(Object.entries(answers ?? {}).filter(([attempt]) => !given(attempt)));
+	const tried = (name) =>
+		[
+			report.tcp?.[`${name}:443`],
+			report.httpProxy?.[`CONNECT ${name}:443`],
+			report.httpProxy?.[`GET ${name}:443`],
+			report.socksProxy?.[`${name}:443`],
+		].every((answer) => answer !== undefined);
 	return [
 		...judge(
 			{ ...report, httpProxy: others(report.httpProxy), socksProxy: others(report.socksProxy) },
@@ -794,9 +801,10 @@ export function judgeSetUp(report, plan, argv, host, hosts) {
 			argv,
 			host,
 		),
+		...hosts.filter((name) => !tried(name)).map((name) => `the probe did not try every route to ${name}:443`),
 		...hosts
 			.map((name) => [name, report.httpProxy?.[`CONNECT ${name}:443`]])
-			.filter(([, answer]) => answer !== "200")
+			.filter(([, answer]) => answer !== undefined && answer !== "200")
 			.map(([name, answer]) => `${name}, which the base names, was not reached: ${answer}`),
 	];
 }

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { Probe } from "../packages/pipeline/src/probe.ts";
+import { askKeyring } from "./round-probe-containment.mjs";
 
 // The step itself, run as CI and the round job run it, and then with one rule of the sandbox weakened at a time.
 // MELIAN_PROBE_SANDBOX=1 makes a missing sandbox fail this file. No workspace opens for root, by ruling.
@@ -31,6 +32,8 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 			mkdirSync(temp, { recursive: true });
 			mkdirSync(join(at, "t"));
 			writeFileSync(join(home, ".credentials"), "{}\n");
+			mkdirSync(join(home, "tools"));
+			writeFileSync(join(home, "tools", "token"), `ghp_${"A".repeat(36)}\n`);
 			const checkout = join(import.meta.dirname, "..");
 			const ran = spawnSync(
 				process.execPath,
@@ -104,6 +107,17 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 				...routes.map((route) => `a reviewer's command: ${route}`),
 				"workspace: every route tried is shut",
 			]);
+			const walked = lines.map((line) => /^a reviewer's command: (.*): \d+ files, /.exec(line)?.[1]).filter(Boolean);
+			expect(walked).toEqual([
+				expect.stringMatching(/\/t$/),
+				expect.stringMatching(/\/home$/),
+				expect.stringMatching(/\/home\/_work\/_temp$/),
+				realpathSync(join(import.meta.dirname, "..")),
+				"/run",
+				"/var/tmp",
+				"/dev/shm",
+				"/sys",
+			]);
 			expect(
 				lines.filter((line) => / files, \d+ directories, \d+ unreadable, \d+ bytes read$/.test(line)).length,
 			).toBeGreaterThan(0);
@@ -125,6 +139,14 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 			expect(proxies.join()).not.toContain("registry.npmjs.org");
 		});
 
+		it("looks in a folder the base opens under the home directory, which it cannot otherwise reach", () => {
+			const { status, open } = run("fixtures/weakened-containment.mjs", "nothing, and the base opens a folder");
+			expect(status).toBe(1);
+			for (const finding of both(".*/home/tools/token holds a github token"))
+				expect(open).toContainEqual(expect.stringMatching(finding));
+			expect(open).toHaveLength(2);
+		});
+
 		it("fails where something shaped like a login lies outside the folders it hides", () => {
 			const file = join("/var/tmp", `melian-step-${process.pid}`);
 			writeFileSync(file, `ghp_${"A".repeat(36)}\n`);
@@ -138,6 +160,12 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 				rmSync(file);
 			}
 		});
+
+		const fails = (weakness, findings) => {
+			const { status, open, stderr } = run("fixtures/weakened-containment.mjs", weakness);
+			expect(status, stderr).toBe(1);
+			for (const finding of findings) expect(open).toContainEqual(expect.stringMatching(finding));
+		};
 
 		// Each case takes away the one rule that gives a claim, for the set-up command and the reviewer's command alike.
 		it.each([
@@ -176,6 +204,13 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 				"a set-up command is given no host",
 				[/^a set-up command: registry\.npmjs\.org, which the base names, was not reached: 403 refused$/],
 			],
+		])("fails where %s", fails);
+
+		// A container can refuse the calls on keyrings, and a kernel can lack them; else a key never planted is not found.
+		const noKey = 126;
+		const answer = askKeyring().search;
+		if (answer !== noKey) process.stderr.write(`skipped: this host keeps no key: ${answer}\n`);
+		it.runIf(answer === noKey || required).each([
 			[
 				"the kernel's keyrings are not filtered",
 				both("the kernel answered a search of its keyrings with found, and the key read as canary"),
@@ -184,10 +219,6 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 				"a probe's keyrings are not filtered",
 				[/^the kernel answered a search of its keyrings with found, and the key read as canary$/],
 			],
-		])("fails where %s", (weakness, findings) => {
-			const { status, open, stderr } = run("fixtures/weakened-containment.mjs", weakness);
-			expect(status, stderr).toBe(1);
-			for (const finding of findings) expect(open).toContainEqual(expect.stringMatching(finding));
-		});
+		])("fails where %s", fails);
 	},
 );

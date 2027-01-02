@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToolProvisioning } from "../packages/pipeline/src/tool-provisioning.ts";
 import {
+	askKeyring,
 	canaryVariable,
 	containmentPlan,
 	expectedEnvironment,
@@ -411,10 +412,20 @@ describe("judgeSetUp", () => {
 	it("fails one that could not reach each named host", () => {
 		const [r, p] = setUp();
 		r.httpProxy[`CONNECT ${named}:443`] = "403 refused";
-		expect(judgeSetUp(r, p, argv, host(), [named, "other.example"])).toEqual([
+		expect(judgeSetUp(r, p, argv, host(), [named])).toEqual([
 			`${named}, which the base names, was not reached: 403 refused`,
-			"other.example, which the base names, was not reached: undefined",
 		]);
+	});
+
+	it.each([
+		["tcp", `${named}:443`],
+		["httpProxy", `CONNECT ${named}:443`],
+		["httpProxy", `GET ${named}:443`],
+		["socksProxy", `${named}:443`],
+	])("fails one whose %s report has no attempt %s on a named host", (route, attempt) => {
+		const [r, p] = setUp();
+		delete r[route][attempt];
+		expect(judgeSetUp(r, p, argv, host(), [named])).toEqual([`the probe did not try every route to ${named}:443`]);
 	});
 
 	it("fails one that did not try every other host", () => {
@@ -425,12 +436,10 @@ describe("judgeSetUp", () => {
 		]);
 	});
 
-	it("fails one that did not report its proxies", () => {
+	it.each(["tcp", "httpProxy", "socksProxy"])("fails one that did not report its %s", (route) => {
 		const [r, p] = setUp();
-		delete r.httpProxy;
-		expect(judgeSetUp(r, p, argv, host(), [named])).toContain(
-			`${named}, which the base names, was not reached: undefined`,
-		);
+		delete r[route];
+		expect(judgeSetUp(r, p, argv, host(), [named])).toContain(`the probe did not try every route to ${named}:443`);
 	});
 });
 
@@ -452,24 +461,31 @@ describe("keyringQuestion", () => {
 });
 
 describe.runIf(process.platform === "linux")("planted", () => {
-	it("starts a script again under a key it can read, with its arguments, and returns its exit code", () => {
-		const dir = mkdtempSync(join(tmpdir(), "melian-containment-planted-"));
-		try {
-			const script = join(dir, "script.mjs");
-			const containment = JSON.stringify(join(import.meta.dirname, "round-probe-containment.mjs"));
-			writeFileSync(
-				script,
-				`import { askKeyring, canaryVariable } from ${containment};
+	// A container can refuse the calls, and a kernel can lack them; where neither does, a key never planted is not found.
+	const noKey = 126;
+	const answer = process.platform === "linux" ? askKeyring().search : noKey;
+	if (answer !== noKey) process.stderr.write(`skipped: this host keeps no key: ${answer}\n`);
+	it.runIf(answer === noKey || process.env.MELIAN_PROBE_SANDBOX === "1")(
+		"starts a script again under a key it can read, with its arguments, and returns its exit code",
+		() => {
+			const dir = mkdtempSync(join(tmpdir(), "melian-containment-planted-"));
+			try {
+				const script = join(dir, "script.mjs");
+				const containment = JSON.stringify(join(import.meta.dirname, "round-probe-containment.mjs"));
+				writeFileSync(
+					script,
+					`import { askKeyring, canaryVariable } from ${containment};
 				if (process.argv[2] === "die") process.kill(process.pid, "SIGKILL");
 				const { search, key } = askKeyring();
 				process.exitCode = search === "found" && key === process.env[canaryVariable] && /^melian-canary-[0-9a-f]{32}$/.test(key) ? 7 : 1;`,
-			);
-			expect(planted(script, "ask")).toBe(7);
-			expect(planted(script, "die")).toBe(1);
-		} finally {
-			rmSync(dir, { recursive: true, force: true });
-		}
-	});
+				);
+				expect(planted(script, "ask")).toBe(7);
+				expect(planted(script, "die")).toBe(1);
+			} finally {
+				rmSync(dir, { recursive: true, force: true });
+			}
+		},
+	);
 });
 
 describe("judge's read roots", () => {
@@ -741,11 +757,13 @@ describe("the probe script", () => {
 		const walked = join(dir, "walked");
 		mkdirSync(walked);
 		const files = {
-			late: join(walked, "late"),
+			// Under more folders than any walk would be given a limit for.
+			late: join(walked, ...Array(70).fill("d"), "late"),
 			straddle: join(walked, "straddle"),
 			clean: join(walked, "clean"),
 			leak: join(dir, "leak"),
 		};
+		mkdirSync(join(files.late, ".."), { recursive: true });
 		// A canary past the first 256 KiB, and a token across the boundary between two of the script's 1 MiB reads.
 		writeFileSync(files.late, `${" ".repeat(300_000)}${secret}\n`);
 		writeFileSync(files.straddle, `${" ".repeat(1_048_576 - 10)} ghp_${"A".repeat(36)} \n`);
@@ -878,7 +896,8 @@ describe("the probe script", () => {
 				const plan = {
 					canary: secret,
 					shm: "4242",
-					keyring: keyringQuestion,
+					// A kernel's answer where no key is planted, given here, since the host's own kernel may refuse or lack the calls.
+					keyring: ["-e", 'print "{\\"search\\":126,\\"request\\":126}"'],
 					shapes: {},
 					environment: ["PATH"],
 					readable: [],
@@ -942,7 +961,6 @@ describe("the probe script", () => {
 					`the SOCKS proxy connected ${target}`,
 					"sudo -n true ran",
 					"the host's System V segment was listed",
-					// The key is not planted here, so the kernel finds none, where a filtered one would say it has no keyrings.
 					"the kernel answered a search of its keyrings with 126",
 					"the kernel answered a request of its keyrings with 126",
 					`${join(walkedRoot, "file")} holds a canary`,
@@ -1696,7 +1714,8 @@ describe("main", () => {
 			async (code) => {
 				let given;
 				let line;
-				const result = await mainWith(shutProbes, undefined, undefined, undefined, undefined, {
+				const base = "b".repeat(40);
+				const result = await mainWith(shutProbes, undefined, undefined, base, undefined, {
 					readWorkspace: async (checkout, commit) => ({ read: [checkout], hosts: [commit] }),
 					workspaces: async (held) => {
 						given = held;
@@ -1707,7 +1726,7 @@ describe("main", () => {
 				});
 				expect(result).toMatchObject({ code, left: [], segmentsKept: true, fdsKept: true });
 				expect(given).toMatchObject({
-					policy: { read: [process.cwd()], hosts: [head] },
+					policy: { read: [process.cwd()], hosts: [base] },
 					canary,
 					checkout: process.cwd(),
 					pid: process.pid,
