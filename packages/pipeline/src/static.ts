@@ -338,8 +338,8 @@ async function linkInstall(run: Run, root: string, scratch: string, notes: strin
 // The first lockfile at the root that the change alters and the checkout has otherwise, or has with nothing installed. A
 // package manager installs from the root's, which is the install linked here, so no other folder's says anything of it.
 async function otherPackages(run: Run, root: string, installed: string | undefined): Promise<string | undefined> {
-	const { repoRoot, commit, revision } = run.input;
-	if (revision === undefined || commit !== revision.head) return undefined;
+	const { repoRoot, revision } = run.input;
+	if (revision === undefined) return undefined;
 	const altered = new Set(revision.paths());
 	for (const name of lockfileNames.filter((each) => altered.has(each))) {
 		const [asked, held] = [posix.join(root, name), posix.join(repoRoot, name)];

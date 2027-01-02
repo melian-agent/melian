@@ -47,6 +47,16 @@ it("recognises mixed-case .melian contents without claiming lookalike directorie
 	}
 });
 
+it("takes each name of a static tool's configuration whole, and no name that only holds one", () => {
+	for (const name of analyserConfigNames.filter((each) => !each.includes("/"))) {
+		const path = name.replace("*", ".long");
+		expect(isAnalyserConfig(path), path).toBe(true);
+		expect(isAnalyserConfig(`my-${path}`), `my-${path}`).toBe(false);
+	}
+	for (const path of ["biome.json.bak", "package.json5", "tsconfig.json.md"])
+		expect(isAnalyserConfig(path), path).toBe(false);
+});
+
 it("names each lockfile as analyser configuration, and no file that only looks like one", () => {
 	expect(lockfileNames.filter((name) => !analyserConfigNames.includes(name) || !isAnalyserConfig(name))).toEqual([]);
 	for (const path of ["yarn.lock.md", "my-yarn.lock", "pnpm-lock.yml", "bun.lockc", "yarn-lock", "bunXlock"])

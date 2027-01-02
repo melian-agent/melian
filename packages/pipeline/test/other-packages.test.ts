@@ -34,7 +34,13 @@ const wrong = {
 };
 
 // What a review of `base..head` says of the type check, with `installed` at each path of the checkout's own files.
-async function found(base: string, head: string, installed: Record<string, string | undefined> = {}) {
+async function found(
+	base: string,
+	head: string,
+	installed: Record<string, string | undefined> = {},
+	{ bare = false, check = "static.tsc" } = {},
+) {
+	if (!bare) writeFiles(repo, { "node_modules/.package-lock.json": "{}" });
 	for (const [path, text] of Object.entries(installed))
 		if (text === undefined) rmSync(join(repo, path));
 		else writeFileSync(join(repo, path), text);
@@ -56,7 +62,7 @@ async function found(base: string, head: string, installed: Record<string, strin
 			{ rootConversationId: id, changeset, config, source, tier: "fast" },
 			context,
 		);
-		expect(records).toMatchObject([{ name: "static.tsc", status: "ran" }]);
+		expect(records).toMatchObject([{ name: check, status: "ran" }]);
 		const findings = await readFindings(
 			harness,
 			id,
@@ -96,14 +102,13 @@ describe("a type check on other packages than the change asks for", { timeout: 6
 	it("blocks where the checkout has the lockfile the change asks for", async () => {
 		const base = commit(repo, start);
 		const head = commit(repo, { ...wrong, "package-lock.json": "new\n" });
-		writeFiles(repo, { "node_modules/.package-lock.json": "{}" });
 		expect(await found(base, head)).toEqual(blocking);
 	});
 
 	it("does not block where the checkout has that lockfile and nothing installed", async () => {
 		const base = commit(repo, start);
 		const head = commit(repo, { ...wrong, "package-lock.json": "new\n" });
-		expect(await found(base, head)).toEqual(shown("package-lock.json"));
+		expect(await found(base, head, {}, { bare: true })).toEqual(shown("package-lock.json"));
 	});
 
 	it("blocks where the checkout has another lockfile and the change alters none", async () => {
@@ -119,7 +124,6 @@ describe("a type check on other packages than the change asks for", { timeout: 6
 
 	it("takes a lockfile the change deletes as altered, and blocks where the checkout lacks it too", async () => {
 		const base = commit(repo, { ...start, "yarn.lock": "old\n" });
-		writeFiles(repo, { "node_modules/.package-lock.json": "{}" });
 		rmSync(join(repo, "yarn.lock"));
 		const head = commit(repo, wrong);
 		expect(await found(base, head)).toEqual(blocking);
@@ -129,10 +133,17 @@ describe("a type check on other packages than the change asks for", { timeout: 6
 	it("blocks where the checkout's lockfile cannot be read, since nothing says what is installed", async () => {
 		const base = commit(repo, start);
 		const head = commit(repo, { ...wrong, "package-lock.json": "new\n" });
-		writeFiles(repo, { "node_modules/.package-lock.json": "{}" });
 		rmSync(join(repo, "package-lock.json"));
 		mkdirSync(join(repo, "package-lock.json"));
 		expect(await found(base, head)).toEqual(blocking);
+	});
+
+	it("leaves Biome's findings as they are, since it reads no package for them", async () => {
+		const base = commit(repo, { ...start, "melian.yaml": lines("tiers:", "  fast: [static.biome]") });
+		const head = commit(repo, { "a.ts": lines("debugger;"), "package-lock.json": "new\n" });
+		expect(await found(base, head, { "package-lock.json": "{}\n" }, { check: "static.biome" })).toEqual([
+			"P2 biome/suspicious/noDebugger a.ts:1",
+		]);
 	});
 
 	it("shows an error the base has too the same way", async () => {
