@@ -52,21 +52,26 @@ const entriesOf = (list) =>
 		(list?.[section] ?? []).map((entry) => `${section} ${entry?.file} ${entry?.pullRequest}`),
 	);
 
-// The gate compares with origin/main, which CI fetches; without it the list cannot be judged, so the check fails.
-export function onMain(file) {
-	const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+
+function mergeBase() {
 	try {
-		git("rev-parse", "--verify", "--quiet", "origin/main^{commit}");
+		return git("merge-base", "origin/main", "HEAD").trim();
 	} catch {
-		throw new Error("cannot read origin/main to compare the list with; run `git fetch origin main`");
+		throw new Error(
+			"cannot read origin/main or find its merge base with HEAD; fetch main and the branch's full history",
+		);
 	}
-	if (!git("ls-tree", "--name-only", "origin/main", "--", file).trim()) return undefined;
-	return JSON.parse(git("show", `origin/main:${file}`));
 }
 
-function mainFile(name) {
+export function onMain(file, base = mergeBase()) {
+	if (!git("ls-tree", "--name-only", base, "--", file).trim()) return undefined;
+	return JSON.parse(git("show", `${base}:${file}`));
+}
+
+function mainFile(base, name) {
 	try {
-		return execFileSync("git", ["show", `origin/main:${directory}/${name}`], {
+		return execFileSync("git", ["show", `${base}:${directory}/${name}`], {
 			encoding: "utf8",
 			maxBuffer: 64 << 20,
 			stdio: ["ignore", "pipe", "ignore"],
@@ -122,10 +127,11 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 				.filter((name) => name.endsWith(".json"))
 				.map((name) => [name, readFileSync(join(directory, name), "utf8")]),
 		);
+		const base = mergeBase();
 		const problems = checkInventories({
 			files,
-			unreadable: readUnreadable(JSON.parse(readFileSync(listFile, "utf8")), onMain(listFile)),
-			onMain: mainFile,
+			unreadable: readUnreadable(JSON.parse(readFileSync(listFile, "utf8")), onMain(listFile, base)),
+			onMain: (name) => mainFile(base, name),
 		});
 		for (const problem of problems) console.error(visibleText(problem));
 		if (problems.length > 0) {

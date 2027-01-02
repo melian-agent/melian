@@ -255,6 +255,46 @@ describe("the gate's command", () => {
 		expect(result.status).toBe(0);
 	});
 
+	it("accepts a removal on either branch but refuses a merge that restores the entry", () => {
+		const file = "2026-11-01-old-mutants.json";
+		const list = join(scratch, ".unreadable-inventories.json");
+		const empty = readFileSync(list);
+		writeFileSync(join(scratch, "docs/progress-log/README.md"), "Progress");
+		writeFileSync(join(scratch, "docs/progress-log", file), malformed());
+		writeFileSync(list, JSON.stringify({ version2: [{ file, pullRequest: 1 }], legacy: [] }));
+		commitMain();
+
+		git("branch", "topic");
+		writeFileSync(list, empty);
+		git("rm", `docs/progress-log/${file}`);
+		git("commit", "-am", "remove the inventory");
+		expect(run().status).toBe(0);
+		git("update-ref", "refs/remotes/origin/main", "HEAD");
+		git("switch", "topic");
+		git("commit", "--allow-empty", "-m", "unrelated change");
+
+		// Reading either the list or its files at the tip of main blames the untouched branch.
+		const branch = run();
+		expect(branch.stderr).toBe("");
+		expect(branch.status).toBe(0);
+
+		// Reading HEAD instead of the common ancestor lets the merge restore the entry.
+		expect(git("merge", "-s", "ours", "-m", "restore the inventory", "origin/main").status).toBe(0);
+		const merged = run();
+		expect(merged.stderr).toContain(`${file} is not on main's list`);
+		expect(merged.status).toBe(1);
+	});
+
+	it("fails when shallow history hides the common ancestor", () => {
+		commitMain();
+		git("commit", "--allow-empty", "-m", "topic");
+		writeFileSync(join(scratch, ".git/shallow"), git("rev-parse", "HEAD").stdout);
+		// Checking only that origin/main exists misses the gap in history.
+		const result = run();
+		expect(result.stderr).toContain("merge base");
+		expect(result.status).toBe(1);
+	});
+
 	it("exits 1 for an entry added to main's list", () => {
 		writeFileSync(join(scratch, "docs/progress-log/2026-11-01-old-mutants.json"), malformed());
 		commitMain();
