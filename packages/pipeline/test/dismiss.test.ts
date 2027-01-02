@@ -1059,6 +1059,33 @@ describe("recording a dismissal", () => {
 			await expect(dismissAll(harness, ids)).rejects.toMatchObject({ code: "adjudicationFailed" });
 		});
 
+		it("leaves live planted text merged into another finding, where one of two sightings calls it that", async () => {
+			const harness = await reviewHarness(createMemoryStorage());
+			const planted = { ...nullDeref, rule: "melian/injection-attempt", severity: "P1" };
+			scriptConversations(fake, [
+				{ match: correctness, replies: [report({ ...nullDeref, severity: "P0" }), fauxAssistantMessage("Done.")] },
+				{ match: contracts, replies: [report(planted), fauxAssistantMessage("Done.")] },
+			]);
+			const { verdict } = await reviewed(harness);
+			const [shown] = verdict.attention();
+			const [member] = shown!.properties.alsoReportedAs!;
+			expect(member!.ruleId).toBe(planted.rule);
+			const root = await harness.root(context);
+			const at = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const { items } = await tx.doc(FindingsDocument, root.id);
+				const [by] = Object.keys(items[shown!.properties.id]!.sightings[at]!);
+				const seen = items[member!.id]!.sightings[at]!;
+				const [only] = Object.values(seen);
+				seen[by!] = { ...JSON.parse(JSON.stringify(only)), ruleId: nullDeref.rule };
+			}, context);
+
+			const { dismissed } = await dismissAll(harness, [shown!.properties.id]);
+
+			const { also, live } = dismissed.get(shown!.properties.id)!;
+			expect([also, live.map(({ id }) => id)]).toEqual([[], [member!.id]]);
+		});
+
 		it("refuses every one of several a verifier refuted, and writes nothing", async () => {
 			const { harness, ids } = await two();
 			const root = await harness.root(context);

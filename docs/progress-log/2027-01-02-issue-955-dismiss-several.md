@@ -49,6 +49,14 @@ The round at ce1093e7b passed, with five findings to acknowledge. Two were the s
 - **No test had a verdict that shows one finding dismissed and the other still live.** One does now, in both orders.
 - **The command a round's comment prints named no commit**, so it could answer for a version nobody had read. It now carries `--head`.
 
+## What the fourth round found
+
+The round at 6956f71c7 passed, with seven findings to acknowledge. Two were answered before, and two were one defect.
+
+- **Planted text was dismissed on this machine with an ordinary finding it had merged into**, though nobody had answered it. The fix before this round caused it, by asking the store for less. Every dismissal now leaves such text live, whether or not a store answers. The store's own rule already did.
+- **A very long list of what waits pushed the verdict out of a round's comment.** The list now gets half the comment at most. Past that, the comment names the command that lists it.
+- **Two refusals had tests with one finding alone.** Each now has one with two: both refuted, and one this machine's round made beside one it took from the store.
+
 ## Proof
 
 [The inventory](2027-01-02-issue-955-dismiss-several-mutants.json) claims 406 mutants in the four files that guard trust or durability: `commands.ts`, `shared-dismissal.ts` and `main.ts` in the CLI, and `dismiss.ts` in the pipeline. Each ran against one named test, which passed first on the unchanged code. 404 were killed and 2 are equivalent. Most ran at 2d715c59c, and each line changed since ran again after its change. Merging `main` changed none of the four files.
