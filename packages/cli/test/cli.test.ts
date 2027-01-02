@@ -300,7 +300,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		for (const command of ["review", "findings"]) {
 			const { result, stdout } = await run(command, "main");
 			expect(result).toBe(command === "review" ? 1 : 0);
-			expect(stdout).toContain(line);
+			expect(stdout.startsWith(`Verdict: findings, blocking\n${line}`)).toBe(true);
 			expect(stdout).not.toContain("private");
 		}
 		const open = await run("findings", "main", "--open");
