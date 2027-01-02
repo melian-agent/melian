@@ -454,6 +454,8 @@ Solution: a Biome or tsc finding keeps its rule, place and severity, and its mes
 
 tsc's projects come from tsc. Problem: Melian read each `tsconfig.json`'s own `files`, `include` and `references`, so a project whose base supplied its `include` read as empty, and one whose base supplied only `references` read as clean. Solution: the runner asks `tsc --showConfig` for each project's effective files and references, refuses a project whose effective files resolve outside the worktree, and fails closed when tsc cannot answer. [The decision](decisions/2026-11-08-tsc-projects-from-effective-configuration.md) gives the rule.
 
+A type check on the wrong packages blocks nothing. Problem: a review runs on packages already installed, so where a change alters a lockfile, tsc's errors can be about those and not the change. Solution: where the change alters a lockfile and the checkout has another, each type error is an advisory, and a finding on the lockfile says that the repository's own CI decides. A change to any package manager's lockfile draws the blocking policy notice, so no change turns its own type check off unseen. [The decision](decisions/2027-01-02-a-type-check-on-other-packages-blocks-nothing.md) gives the rule.
+
 ### Tool provisioning
 
 The manifest and its quarantine are built. The verified tool cache is built; Enola's static check is built; the graph cache and caller input are built in milestone 2 (review of record). The container environment, Opengrep, and gitleaks are planned for milestone 3 (Actions host).

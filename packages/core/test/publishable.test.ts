@@ -132,6 +132,24 @@ describe("Finding.publishable", () => {
 		expect(Finding.from(before).publishable().toJSON()).toEqual(expected);
 	});
 
+	it("says what a type check on other packages is worth, whatever its cause", () => {
+		for (const cause of ["introduced", "pre-existing"] as const) {
+			const other = { ...stored(), ruleId: "tsc/other-packages" };
+			other.properties.cause = cause;
+			const result = Finding.from(other).publishable().toJSON();
+			const what =
+				"tsc checked this change against the wrong packages. The change alters this lockfile, and the packages installed where the review ran are not the ones it asks for.";
+			expect(result.message.text).toBe(what);
+			expect(result.properties.explanation).toEqual({
+				what,
+				whyHere:
+					"A type error here can come from a package the change does not ask for, so by default none blocks. One that the right packages would show can be missing.",
+				whatToDo:
+					"Read the type check of the repository's own CI, which installs what this change asks for. That one decides.",
+			});
+		}
+	});
+
 	it("writes Biome's own sentence for a Biome finding", () => {
 		const biome = { check: "static.biome", version: "2.5.15" };
 		const sentence = withheldToolText("static.biome", "tsc/TS2322");

@@ -39,6 +39,16 @@ const policyNames = new Set<string>([
 	melianPaths.secrets,
 ]);
 
+/** The names of the files a package manager installs from: npm's, Yarn's, pnpm's and Bun's. */
+export const lockfileNames: readonly string[] = [
+	"package-lock.json",
+	"npm-shrinkwrap.json",
+	"yarn.lock",
+	"pnpm-lock.yaml",
+	"bun.lock",
+	"bun.lockb",
+];
+
 /**
  * The names of the files that configure a static tool, in any directory. The head's copy drives the tool's run on the
  * head, so a change to one is a change to what judges the head.
@@ -48,7 +58,7 @@ export const analyserConfigNames = [
 	"biome.jsonc",
 	"tsconfig*.json",
 	"package.json",
-	"package-lock.json",
+	...lockfileNames,
 	".eslintrc*",
 	"eslint.config.*",
 	"stryker.config.*",
@@ -63,12 +73,13 @@ export const analyserConfigNames = [
 ];
 
 const analyserConfig =
-	/^(?:biome\.jsonc?|tsconfig.*\.json|package(?:-lock)?\.json|\.eslintrc.*|eslint\.config\..*|stryker\.config\..*|vitest\.stryker\.config\..*|vitest\.stryker\.setup.*|vitest\.config\..*|vitest\.setup.*|stryker\.setup.*|stryker-test-names\..*)$/;
+	/^(?:biome\.jsonc?|tsconfig.*\.json|package\.json|\.eslintrc.*|eslint\.config\..*|stryker\.config\..*|vitest\.stryker\.config\..*|vitest\.stryker\.setup.*|vitest\.config\..*|vitest\.setup.*|stryker\.setup.*|stryker-test-names\..*)$/;
 
 // Whether a repository-relative path configures a static tool, by its name alone.
 export function isAnalyserConfig(path: string): boolean {
 	const lower = path.toLowerCase();
-	return analyserConfig.test(lower.split("/").at(-1)!) || enolaPolicyPattern.test(lower);
+	const name = lower.split("/").at(-1)!;
+	return analyserConfig.test(name) || lockfileNames.includes(name) || enolaPolicyPattern.test(lower);
 }
 
 /** Whether `path` is a lens's own file: `<scope>/.melian/lenses/<name>/LENS.md`, or the same under `.agents/`. */

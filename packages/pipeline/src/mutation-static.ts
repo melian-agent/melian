@@ -122,7 +122,7 @@ export function strykerVersion(repoRoot: string): string {
 // changes without touching the lockfile. Real installs by npm 11, pnpm 9, Yarn 1 and Yarn 4 established each record.
 // Bun writes none, so its lockfiles alone are keyed.
 const managers = [
-	{ lockfiles: ["package-lock.json"], records: ["node_modules/.package-lock.json"] },
+	{ lockfiles: ["package-lock.json", "npm-shrinkwrap.json"], records: ["node_modules/.package-lock.json"] },
 	{ lockfiles: ["pnpm-lock.yaml"], records: ["node_modules/.pnpm/lock.yaml"] },
 	{
 		lockfiles: ["yarn.lock"],

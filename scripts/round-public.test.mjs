@@ -95,6 +95,46 @@ describe("what of a round leaves the job", () => {
 		});
 	});
 
+	it("says where the type check ran against the wrong packages, and of other advisories nothing", () => {
+		const advisory = (check, ruleId) => ({
+			...staticFinding,
+			ruleId,
+			properties: { ...staticFinding.properties, severity: "P3", resolution: "advisory", source: { check } },
+		});
+		const rule = "tsc/other-packages";
+		const said = (given) => {
+			const value = {
+				...verdict,
+				findings: { block: [], acknowledge: [], advisory: given },
+				status: "passed",
+				blocking: false,
+			};
+			const published = run("--public", file("verdict.json", JSON.stringify(value))).stdout;
+			expect(published).not.toContain(token);
+			const body = RoundComment.read({
+				verdict: file("public.json", published),
+				rounds: file("rounds.json", JSON.stringify([{ base, head }])),
+				exitCode: "0",
+				runUrl: "https://github.com/o/r/actions/runs/1",
+				runId: "1",
+				nonce: "0".repeat(32),
+				base,
+				head,
+				mergeBase: base,
+				current: { base, head },
+			}).body();
+			return [
+				JSON.parse(published).findings.advisory?.length,
+				body.split("\n").filter((row) => row.startsWith("The type check")),
+			];
+		};
+		const line =
+			"The type check ran against the wrong packages: this change alters a lockfile, and the round has the packages of another. So its type errors block nothing by default, and the repository's own CI decides. A local run lists them.";
+		const others = [advisory("static.tsc", "tsc/TS2307"), advisory("lens.tests", rule)];
+		for (const given of [undefined, [], others]) expect(said(given)).toEqual([undefined, []]);
+		expect(said([...others, advisory("static.tsc", rule)])).toEqual([1, [line]]);
+	});
+
 	it("keeps the commit to merge from a round that stopped for it, and nothing else such a round says", () => {
 		const stop = (merge) =>
 			run("--public", file("verdict.json", JSON.stringify({ error: { message: token, merge } })));

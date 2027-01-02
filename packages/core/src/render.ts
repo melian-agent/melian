@@ -3,6 +3,9 @@ import type { Severity } from "./config.ts";
 import { Mark } from "./emoji.ts";
 import type { DecidedBy, EvidenceLocation } from "./findings.ts";
 
+/** The Melian rule of the one finding that says tsc checked a change against other packages than it asks for. */
+export const otherPackagesRule = "tsc/other-packages";
+
 /** How a {@link Rendering} renders for a terminal. */
 export interface TerminalRenderOptions {
 	/** Colour severities and file names with ANSI escape codes. Off by default. */

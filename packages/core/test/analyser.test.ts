@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyserOf, switchOffs as found } from "../src/analyser.ts";
 import { CheckError } from "../src/errors.ts";
-import { analyserConfigNames, isAnalyserConfig, isPolicyFile } from "../src/paths.ts";
+import { analyserConfigNames, isAnalyserConfig, isPolicyFile, lockfileNames } from "../src/paths.ts";
 import { maxProgram } from "../src/pattern.ts";
 
 const switchOffs = (...args: Parameters<typeof found>) => found(...args).map(({ sentence }) => sentence);
@@ -11,6 +11,11 @@ it.each([
 	["web/TsConfig.app.Json", "tsc"],
 	["web/Package.Json", "the packages Biome and tsc load"],
 	["web/Package-Lock.Json", "the packages Biome and tsc load"],
+	["web/NPM-Shrinkwrap.Json", "the packages Biome and tsc load"],
+	["web/Yarn.Lock", "the packages Biome and tsc load"],
+	["web/PNPM-Lock.Yaml", "the packages Biome and tsc load"],
+	["web/Bun.Lock", "the packages Biome and tsc load"],
+	["web/Bun.LockB", "the packages Biome and tsc load"],
 	["web/.ESLINTRC.json", "ESLint"],
 	["web/ESLint.Config.js", "ESLint"],
 	["web/Stryker.Config.json", "Stryker"],
@@ -40,6 +45,22 @@ it("recognises mixed-case .melian contents without claiming lookalike directorie
 		expect(isAnalyserConfig(path), path).toBe(false);
 		expect(analyserOf(path), path).toBeUndefined();
 	}
+});
+
+it("takes each name of a static tool's configuration whole, and no name that only holds one", () => {
+	for (const name of analyserConfigNames.filter((each) => !each.includes("/"))) {
+		const path = name.replace("*", ".long");
+		expect(isAnalyserConfig(path), path).toBe(true);
+		expect(isAnalyserConfig(`my-${path}`), `my-${path}`).toBe(false);
+	}
+	for (const path of ["biome.json.bak", "package.json5", "tsconfig.json.md"])
+		expect(isAnalyserConfig(path), path).toBe(false);
+});
+
+it("names each lockfile as analyser configuration, and no file that only looks like one", () => {
+	expect(lockfileNames.filter((name) => !analyserConfigNames.includes(name) || !isAnalyserConfig(name))).toEqual([]);
+	for (const path of ["yarn.lock.md", "my-yarn.lock", "pnpm-lock.yml", "bun.lockc", "yarn-lock", "bunXlock"])
+		expect(isAnalyserConfig(path), path).toBe(false);
 });
 
 it("names every path Enola reads policy from among the analyser configuration names", () => {

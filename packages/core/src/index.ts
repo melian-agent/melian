@@ -334,7 +334,15 @@ export {
 } from "./models.ts";
 export { resolutionOverrides } from "./overrides.ts";
 export { Owner, type Processes } from "./owner.ts";
-export { analyserConfigNames, isPolicyFile, maxPathBytes, melianPaths, pathBytes, userFiles } from "./paths.ts";
+export {
+	analyserConfigNames,
+	isPolicyFile,
+	lockfileNames,
+	maxPathBytes,
+	melianPaths,
+	pathBytes,
+	userFiles,
+} from "./paths.ts";
 export { matchesGlobs } from "./pattern.ts";
 export {
 	type CatalogModel,
@@ -383,6 +391,7 @@ export {
 	describeKind,
 	describeLineage,
 	describeStoppedShort,
+	otherPackagesRule,
 	Rendering,
 	type TerminalRenderOptions,
 	visibleText,

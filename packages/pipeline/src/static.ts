@@ -7,6 +7,7 @@ import {
 	type EnolaSnapshot,
 	gitEnvironment,
 	isCommitId,
+	lockfileNames,
 	type MutationSettings,
 	type MutationSkipCause,
 	mutationSkips,
@@ -46,7 +47,10 @@ export interface StaticRunInput {
 	readonly environment?: NodeJS.ProcessEnv;
 	readonly tool: StaticTool;
 	readonly settings: StaticToolSettings | TscSettings | MutationSettings;
-	/** The change under review. Mutation testing mutates the lines it adds or edits, so `mutation` needs it. */
+	/**
+	 * The change under review. Mutation testing mutates the lines it adds or edits, so `mutation` needs it. tsc's run at the
+	 * head says by it whether the install holds what the change asks for.
+	 */
 	readonly revision?: Revision;
 	/**
 	 * The host's leave to run the head's own code, which mutation testing does through the head's tests: a writer pushed
@@ -86,6 +90,8 @@ export type StaticRun =
 			readonly notes: readonly string[];
 			readonly baseLog?: ToolLog;
 			readonly snapshots?: EnolaSnapshot[];
+			/** The lockfile the change alters, where tsc ran at the head on other packages than it asks for. */
+			readonly otherPackages?: string | undefined;
 			/** The Packwerk files Enola read at the base or the head, whose change draws a policy notice. */
 			readonly packwerk?: readonly string[];
 	  }
@@ -327,6 +333,23 @@ async function linkInstall(run: Run, root: string, scratch: string, notes: strin
 			`${tool} resolved dependencies from the checkout's install, whose ${lockfile} differs from ${commit.slice(0, 12)}'s.`,
 		);
 	}
+}
+
+// The first lockfile at the root that the change alters and the checkout has otherwise, or has with nothing installed. A
+// package manager installs from the root's, which is the install linked here, so no other folder's says anything of it.
+async function otherPackages(run: Run, root: string, installed: string | undefined): Promise<string | undefined> {
+	const { repoRoot, revision } = run.input;
+	if (revision === undefined) return undefined;
+	const altered = new Set(revision.paths());
+	for (const name of lockfileNames.filter((each) => altered.has(each))) {
+		const [asked, held] = [posix.join(root, name), posix.join(repoRoot, name)];
+		// 1 says that they differ, or that one is missing. Any other failure is no answer, so type errors go on blocking.
+		const { code } = await run.shell(
+			`if test -e ${quote(held)} && test -e ${quote(asked)}; then cmp -s ${quote(held)} ${quote(asked)}; else test ! -e ${quote(held)} && test ! -e ${quote(asked)}; fi`,
+		);
+		if (installed === undefined || code === 1) return name;
+	}
+	return undefined;
 }
 
 // Each directory named node_modules that the revision tracks, outermost only.
@@ -620,7 +643,12 @@ export async function runStaticTool(input: StaticRunInput, context: Context): Pr
 			tool === "biome"
 				? await runBiome(run, root, scratch, binary, version)
 				: await runTsc(run, root, scratch, binary, version, new Set(files), notes);
-		return { status: "ran", log, notes };
+		return {
+			status: "ran",
+			log,
+			notes,
+			otherPackages: tool === "tsc" ? await otherPackages(run, root, installed) : undefined,
+		};
 	});
 }
 

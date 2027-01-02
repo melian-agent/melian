@@ -3,7 +3,7 @@
 // round-codex-token.mjs, round-comment.mjs, round-own-comment.mjs and round-record.mjs are its commands.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { describeLineage, describeStoppedShort, visibleText } from "../packages/core/src/render.ts";
+import { describeLineage, describeStoppedShort, otherPackagesRule, visibleText } from "../packages/core/src/render.ts";
 
 // The access token of a Codex login, `~/.codex/auth.json` base64-encoded as this repository's `CODEX_AUTH_B64` holds
 // it. Only the access token leaves: a refresh would rotate the refresh token and break the login's other copies. Each
@@ -97,6 +97,11 @@ export function ownComment(comments, { runId, nonce, author }) {
 // GitHub refuses a comment over 65,536 characters.
 export const maxLength = 60_000;
 const aboveAdvisory = ["block", "acknowledge"];
+// The one advisory a comment tells of, since it says what the round's type check is worth.
+const wrongPackages = ({ advisory }) =>
+	(Array.isArray(advisory) ? advisory : []).filter(
+		({ ruleId, properties }) => ruleId === otherPackagesRule && properties.source.check === "static.tsc",
+	);
 
 const statuses = { passed: "passed", findings: "findings", "not-reviewed": "not reviewed" };
 
@@ -333,15 +338,19 @@ export function publicVerdict(text) {
 			};
 		};
 		const { findings } = verdict;
+		const wrong = wrongPackages(findings).map(finding);
 		return {
 			status: Object.hasOwn(statuses, verdict.status) ? verdict.status : undefined,
 			blocking: typeof verdict.blocking === "boolean" ? verdict.blocking : undefined,
-			findings: Object.fromEntries(
-				aboveAdvisory.map((resolution) => [
-					resolution,
-					Array.isArray(findings[resolution]) ? findings[resolution].map(finding) : undefined,
-				]),
-			),
+			findings: {
+				...Object.fromEntries(
+					aboveAdvisory.map((resolution) => [
+						resolution,
+						Array.isArray(findings[resolution]) ? findings[resolution].map(finding) : undefined,
+					]),
+				),
+				...(wrong.length === 0 ? {} : { advisory: wrong }),
+			},
 			notRun: Array.isArray(verdict.notRun) ? verdict.notRun.map(check) : undefined,
 			...(Array.isArray(verdict.ran) ? { ran: verdict.ran.map(check) } : {}),
 			...(spend === undefined ? {} : { spend }),
@@ -577,6 +586,11 @@ export class RoundComment {
 				quoted.push(oneLine(`    ${label}: ${text}`));
 			}
 		}
+		if (wrongPackages(verdict.findings).length > 0)
+			quoted.push(
+				"",
+				"The type check ran against the wrong packages: this change alters a lockfile, and the round has the packages of another. So its type errors block nothing by default, and the repository's own CI decides. A local run lists them.",
+			);
 		// Past the limit, the longest detail goes first, and its line says so; fenced cuts whole lines only after that.
 		const budget = maxLength - header.length - 2;
 		for (const { at, label } of cuttable.sort((a, b) => quoted[b.at].length - quoted[a.at].length)) {
