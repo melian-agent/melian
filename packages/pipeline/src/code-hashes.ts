@@ -62,7 +62,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
 
-	"packages/core/src/index.ts": "476a3513d892e4f2325b59b802dca50549b92e3881e3138691e090f5d1319e03",
+	"packages/core/src/index.ts": "820e0c950ca3823d03664e94b098c5e0b01fcb5cfc6902e5929e12c8758e1e68",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -86,7 +86,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pattern.ts": "71f8a503d7ee9b25beed602d7c832a0fc26dcc0ca4159d1173a2008422d6f122",
 
-	"packages/core/src/plan.ts": "37105642089221ac4768e9fdd3b49abd23010a9cba10786ba9430575cdc2781f",
+	"packages/core/src/plan.ts": "35720c984bc89243506c0a6ce34d16c45ac3e81269089d518e335a75e311e26c",
 
 	"packages/core/src/probing-wording.ts": "ed03a72a3b16b0952b5d6aa4da436630d15be75be2b188fd17fcaa7ad63f7eb8",
 
@@ -102,7 +102,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/record.ts": "87c4d0d05a250c6c315f7a8d67bec1473e18128bfad02859122964990bb1c26b",
 
-	"packages/core/src/render.ts": "aac006a2a845e44d9fe67bf86d908a6b8aafeec46a9390239802911222fbf006",
+	"packages/core/src/render.ts": "04abb1102c6598f5526f091a3c93828d7c5c1785b6fdf89ff0323ff64bef49bd",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
@@ -220,7 +220,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "9bb8d907c19d3ca61b8c4a597057ddb1e0758217e6c303ae500676ff44d40711",
+	"packages/pipeline/src/harness.ts": "5f2e1cc02e9a54186d1c78a159d37a9d942f47f68dfa75cf08a61ef28a86e7aa",
 
 	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 

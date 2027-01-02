@@ -267,7 +267,7 @@ export class Rendering {
 	}
 }
 
-/** The causes a fallback can disclose without quoting a provider. */
+// The causes a fallback can disclose without quoting a provider.
 export const fallbackCauses = [
 	"no login",
 	"not in the catalogue",
