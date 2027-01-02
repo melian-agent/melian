@@ -23,7 +23,9 @@ function install(root, directory) {
 		cpSync(join(root, path), join(directory, path));
 	const npm = (...args) => execFileSync("npm", args, { cwd: directory, encoding: "utf8" });
 	npm("ci", "--ignore-scripts", "--omit=dev", "--no-audit", "--no-bin-links", "--workspace=packages/pipeline");
-	return JSON.parse(npm("query", `[name="${runtime}"], [name="${runtime}"] *`));
+	const query = (selector) => JSON.parse(npm("query", selector));
+	const self = `[name="${runtime}"]`;
+	return { packages: query(`${self}, ${self} *`), zod: query(`${self} > [name="zod"]`)[0].version };
 }
 
 // Puts the copy inside `tarball`, the pipeline package's. It throws unless the new tarball holds just what the old one and
@@ -36,19 +38,18 @@ export function carrySandboxRuntime({ root, tarball }) {
 		return join(scratch, name, "package");
 	};
 	try {
-		const packages = install(root, join(scratch, "install"));
+		const { packages, zod } = install(root, join(scratch, "install"));
 		const given = unpack(tarball, "given");
 		for (const { location } of packages)
 			cpSync(join(scratch, "install", location), join(given, location), { recursive: true });
 
-		const { version } = packages.find(({ name }) => name === "zod");
 		const path = join("node_modules", runtime, "package.json");
 		const manifest = readJson(join(given, path));
 		const range = manifest.dependencies?.zod;
 		if (validRange(range) === null) throw new Error(`${runtime} names no range for zod in its dependencies`);
-		if (satisfies(version, range))
-			throw new Error(`${runtime} now accepts zod ${version}, so Melian need not carry it: remove the copy`);
-		manifest.dependencies.zod = version;
+		if (satisfies(zod, range))
+			throw new Error(`${runtime} now accepts zod ${zod}, so Melian need not carry it: remove the copy`);
+		manifest.dependencies.zod = zod;
 
 		const edited = join(scratch, "edited");
 		cpSync(given, edited, { recursive: true });
@@ -78,7 +79,7 @@ export function carrySandboxRuntime({ root, tarball }) {
 			env: { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: "1", GIT_CEILING_DIRECTORIES: dirname(scratch) },
 		});
 		const allowed = `A\tshipped/package/NOTICE\nM\tgiven/package/${path}\nM\tgiven/package/package.json\n`;
-		if (compared.stdout !== allowed)
+		if (compared.status !== 1 || compared.stdout !== allowed)
 			throw new Error(`the package differs from what npm installed:\n${compared.stdout}${compared.stderr}`);
 		if (!isDeepStrictEqual(readJson(join(shipped, path)), manifest))
 			throw new Error(`${runtime}'s package.json differs from what npm installed in more than zod's range`);

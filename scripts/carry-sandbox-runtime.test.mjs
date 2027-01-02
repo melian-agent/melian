@@ -64,11 +64,14 @@ const lock = (manifest, files = {}, text = (written) => written) => {
 };
 
 // A root whose lockfile gives sandbox-runtime a zod that its own range refuses, as our override does.
-const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {}, fields = {}, manifest } = {}) => {
+const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {}, fields = {}, other, manifest } = {}) => {
 	const dependencies = { "@anthropic-ai/sandbox-runtime": "0.0.81", commander: "15.0.0" };
 	const pipeline = { name: "@melian-agent/pipeline", version: "1.2.3", dependencies };
 	const project = { name: "root", version: "1.0.0", workspaces: ["packages/*"] };
-	put(join(root, "package.json"), { ...project, overrides: { "@anthropic-ai/sandbox-runtime": { zod } } });
+	put(join(root, "package.json"), {
+		...project,
+		overrides: { "@anthropic-ai/sandbox-runtime": other ? { zod, commander: { zod: other } } : { zod } },
+	});
 	put(join(root, "packages/pipeline/package.json"), pipeline);
 	put(join(root, ".npmrc"), "");
 	const carried = {
@@ -80,7 +83,13 @@ const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {}, fiel
 		devDependencies: { zod: "^3.25.0" },
 		...fields,
 	};
-	const commander = { name: "commander", version: "12.1.0", license: "MIT", bin: { com: "com.js" } };
+	const commander = {
+		name: "commander",
+		version: "12.1.0",
+		license: "MIT",
+		bin: { com: "com.js" },
+		...(other && { dependencies: { zod: "^3.0.0" } }),
+	};
 	put(join(root, "package-lock.json"), {
 		name: "root",
 		version: "1.0.0",
@@ -92,6 +101,13 @@ const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {}, fiel
 			"packages/pipeline": pipeline,
 			[runtime]: lock(carried, { "vendor/apply-seccomp": 0o755, "dist/cli.js": 0o644, ...files }, manifest),
 			[`${runtime}/node_modules/commander`]: lock(commander, { "com.js": 0o644 }),
+			...(other && {
+				[`${runtime}/node_modules/commander/node_modules/zod`]: lock({
+					name: "zod",
+					version: other,
+					license: "MIT",
+				}),
+			}),
 			"node_modules/commander": lock({ name: "commander", version: "15.0.0", license: "MIT" }),
 			"node_modules/zod": lock({ name: "zod", version: zod, license: "MIT", ...extra }),
 		},
@@ -290,6 +306,28 @@ Melian changed one thing: the version of zod that @anthropic-ai/sandbox-runtime'
 	it("refuses a packed manifest that differs in more than zod's range", () => {
 		packsChanged(`sed -i.bak 's/Apache-2.0/MIT/' ${runtime}/package.json && rm ${runtime}/package.json.bak`);
 		refuses("@anthropic-ai/sandbox-runtime's package.json differs from what npm installed in more than zod's range");
+	});
+
+	it("sees a changed line ending whatever git reads in the system's settings", () => {
+		put(join(directory, "system"), "[core]\n\tautocrlf = true\n");
+		program("git", (real) => `GIT_CONFIG_SYSTEM='${directory}/system' exec '${real}' "$@"`);
+		packsChanged(`printf '#!/bin/sh\\r\\n' > ${helper}`);
+		refuses(differs(`M\tgiven/package/${helper}`));
+	});
+
+	it("refuses when git fails after printing what was expected", () => {
+		program("git", (real) => `'${real}' "$@"; echo broken >&2; exit 2`);
+		refuses("broken");
+	});
+
+	it("reads the zod that sandbox-runtime resolves, and not one another package brings", () => {
+		create({ other: "3.25.76" });
+		carry();
+		const shipped = unpacked();
+		expect(json(join(shipped, runtime, "package.json")).dependencies.zod).toBe("4.6.7");
+		expect(json(join(shipped, runtime, "node_modules/commander/node_modules/zod/package.json")).version).toBe(
+			"3.25.76",
+		);
 	});
 
 	it("refuses when the git on the PATH cannot compare", () => {
