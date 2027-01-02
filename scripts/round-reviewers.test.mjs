@@ -66,3 +66,11 @@ it("keeps incomplete other work on the second read and ignores work with no spen
 	for (const telemetry of [undefined, {}, { run: { stages: "secret" } }])
 		expect(read({ ...verdict, telemetry }).reviewers).toBeUndefined();
 });
+
+it("keeps other work even when it reports only one figure", () => {
+	for (const part of [{ tokens: 1 }, { cost: 0.5 }]) {
+		const value = report(row, { name: "triage", ...part });
+		expect(value.reviewers.at(-1)).toStrictEqual({ name: "Other work", levels: [], ...part });
+		expect(read(value)).toStrictEqual(value);
+	}
+});
