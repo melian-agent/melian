@@ -515,21 +515,22 @@ async function sidesOf(
 			: [{ path, ...pair }];
 	});
 	const oids = [...new Set(pairs.flatMap(({ base, head }) => [base, head].flatMap((entry) => entry?.oid ?? [])))];
-	if (deadlineMs <= 0) return undefined;
 	const input = oids.map((oid) => `${oid}\n`).join("");
-	const read = await git(repoRoot, ["cat-file", "--batch"], { input, maxBytes, deadlineMs });
-	if (read.code !== 0 || read.truncated || read.timedOut) return undefined;
+	if (deadlineMs <= 0) return undefined;
+	const { stdoutBytes } = await git(repoRoot, ["cat-file", "--batch"], { input, maxBytes, deadlineMs });
 	const texts = new Map<string, string>();
 	let at = 0;
 	for (const oid of oids) {
-		const end = read.stdoutBytes.indexOf(0x0a, at);
-		const size = /^[0-9a-f]+ blob (\d+)$/.exec(read.stdoutBytes.toString("latin1", at, end))?.[1];
-		if (size === undefined) return undefined;
-		const start = end + 1;
-		at = start + Number(size);
-		texts.set(oid, plain(read.stdoutBytes.toString("utf8", start, at)));
+		// Git prints "<id> blob <size>", the file and a line end, or "<id> missing" of one the clone lacks.
+		const end = stdoutBytes.indexOf("\n", at);
+		const [, type, size] = stdoutBytes.toString("latin1", at, end).split(" ");
+		if (type !== "blob") return undefined;
+		at = end + 1 + Number(size);
+		texts.set(oid, plain(stdoutBytes.toString("utf8", end + 1, at)));
 		at++;
 	}
+	// A git that was stopped printed less than it said it would.
+	if (at !== stdoutBytes.length) return undefined;
 	const text = (entry: { readonly oid: string } | null) => (entry === null ? "" : texts.get(entry.oid)!);
 	return pairs.map(({ path, base, head }) => ({ path, base: text(base), head: text(head) }));
 }
@@ -545,7 +546,7 @@ function holdingCode(
 		const { parts, whole } = finding.blamedText();
 		const lines = parts.flatMap((part) => part.split("\n").map(plain)).filter((line) => /[\p{L}\p{N}]/u.test(line));
 		// Code that takes the place of other code with the same line leaves the count as it was, so all of it standing is enough.
-		const all = lines.length > 0 && lines.every((line) => sides?.some(({ head }) => head.includes(line)));
+		const all = lines.every((line) => sides?.some(({ head }) => head.includes(line)));
 		const files = (sides ?? []).flatMap(({ path, base, head }) =>
 			lines.some((line) => times(head, line) > (all ? 0 : times(base, line))) ? [path] : [],
 		);
@@ -666,6 +667,8 @@ export class PresentChange {
 		const paths = new Set<string>();
 		const heads = new Set<string>();
 		const readAt = new Set<string>();
+		// The files each lens report cites.
+		const reported: (readonly FileEntries[])[] = [];
 		const seen = new Map<string, readonly [string, readonly CitedRegion[]]>();
 		const locate = (at: string, finding: Finding) => {
 			const regions = finding.regions();
@@ -689,6 +692,7 @@ export class PresentChange {
 				const lens = payload as LensPayload;
 				for (const { finding, cited } of lens.sightings) {
 					add(cited);
+					reported.push(cited);
 					// A lift of an injection attempt holds past the change that moved its lines, so they are followed too.
 					const sighted = Finding.parse(finding);
 					if (record.revision !== undefined && sighted.injectionAttempt()) locate(record.revision, sighted);
@@ -814,25 +818,15 @@ export class PresentChange {
 				if (said.code === 0) following.add(`${from} ${to}`);
 			}
 		// Only a report whose every file is as the base has it again asks where its code went.
-		const restored = records
-			.records()
-			.some(
-				(record) =>
-					record.changeset === changeset.id &&
-					record.kind === "lens" &&
-					citesEntries(record.payload as { v?: unknown }) &&
-					(record.payload as unknown as LensPayload).sightings.some((sighting) =>
-						sighting.cited.every(({ path }) => !held(cited.entries(path))),
-					),
-			);
+		const restored = reported.some((files) => files.every(({ path }) => !held(cited.entries(path))));
 		const sides = restored
 			? await sidesOf(repoRoot, changed, revision.paths(), { deadlineMs: left(), maxBytes })
 			: undefined;
-		const submodules = revision.files.filter(
-			({ status, newKind }) => status !== "deleted" && newKind === "submodule",
-		);
 		const opaque = (made: string) =>
-			submodules.some(({ path }) => then.get(made)?.entries(path).head?.oid !== changed.get(path)?.head?.oid);
+			revision.paths().some((path) => {
+				const now = changed.get(path)?.head;
+				return now?.mode === submoduleMode && now.oid !== then.get(made)?.entries(path).head?.oid;
+			});
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),

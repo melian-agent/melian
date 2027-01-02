@@ -68,6 +68,26 @@ describe("Finding.worseThan", () => {
 	});
 });
 
+describe("Finding.reportedText", () => {
+	it("gives the text of its own lines, without the note of a cut, and none where it stores none", () => {
+		const long = "x".repeat(maxSnippetBytes + 1);
+		const cut = capSnippet(long);
+		const stored = Finding.create(evalInput).toJSON();
+		const { snippet: _, ...region } = stored.locations[0]!.physicalLocation.region;
+		const on = (text?: string) => {
+			const [location] = structuredClone(stored.locations);
+			const own = text === undefined ? region : { ...region, snippet: { text } };
+			return Finding.from({
+				...stored,
+				locations: [{ ...location!, physicalLocation: { ...location!.physicalLocation, region: own } }],
+			});
+		};
+		expect(on("eval(x)").reportedText()).toBe("eval(x)");
+		expect(on(cut).reportedText()).toBe(long.slice(0, cut.length - " [cut at 2 KiB]".length));
+		expect(on().reportedText()).toBe("");
+	});
+});
+
 describe("Finding.blamedText", () => {
 	const at = (role: "cause" | "context", revision: "head" | "base", snippet: string) => ({
 		...{ file: "src/a.ts", startLine: 1, role, revision, snippet },

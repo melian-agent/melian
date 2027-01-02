@@ -3915,6 +3915,7 @@ describe("on real git", () => {
 							finding("src/cart.ts", { text: fault, why }),
 						])
 					).records();
+				const first = await reviewedAt("First");
 				entered(repo, "1");
 				const early = await reviewedAt("Early");
 				entered(repo, "2");
@@ -3922,13 +3923,15 @@ describe("on real git", () => {
 				gitIn(repo, "rm", "--quiet", "--cached", "src/cart.ts");
 				gitIn(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "gone");
 				const changeset = await Changeset.resolve(repo, "main...feature");
-				const lens = early.find(({ kind }) => kind === "lens")!;
+				const changed = [first, early].map((records) => records.find(({ kind }) => kind === "lens")!.id).sort();
 				for (const records of [
-					[...early, ...late],
-					[...late, ...early],
+					[...first, ...early, ...late],
+					[...late, ...early, ...first],
 				]) {
 					const set = RecordSet.of(records, { counts: everyRecordCounts, payloads: reviewPayloads });
-					expect((await answer(changeset, set)).findings[0]!.open.map(({ record }) => record)).toEqual([lens.id]);
+					expect((await answer(changeset, set)).findings[0]!.open.map(({ record }) => record).sort()).toEqual(
+						changed,
+					);
 				}
 			});
 
@@ -3958,6 +3961,93 @@ describe("on real git", () => {
 					).findings[0]!.open.length === 0;
 				const all = sizes[0]! + sizes[1]!;
 				expect([await within(all - 1), await within(all), await within(all + 1)]).toEqual([false, true, true]);
+			});
+
+			it("asks when git says that a file it gives as context moved, though its own did not", async () => {
+				const before = { ...start, "src/cart.ts": "use(mean);\n" };
+				const first = { ...held, "src/cart.ts": "use(mean); // now\n", "src/mean.ts": faulty };
+				const next = { ...before, "src/mean.ts": null, "src/average.ts": faulty };
+				const on = { text: "use(mean); // now", evidence: ["src/mean.ts"], evidenceText: fault };
+				expect(await waits(before, first, next, on)).toBe(true);
+			});
+
+			it("asks when the clone lacks a file the change touches", async () => {
+				const repo = baseAndHead(start, held);
+				repos.push(repo);
+				const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [
+					finding("src/cart.ts", { text: fault }),
+				]);
+				gitIn(repo, "rm", "--quiet", "src/cart.ts");
+				commit(repo, {});
+				const changeset = await Changeset.resolve(repo, "main...feature");
+				const open = async () => (await answer(changeset, set)).findings[0]!.open.length;
+				expect(await open()).toBe(0);
+				// The rename lookup compares two later commits, so only the read of whole files misses it.
+				const lost = gitIn(repo, "rev-parse", "main:src/price.ts");
+				rmSync(join(repo, ".git", "objects", lost.slice(0, 2), lost.slice(2)));
+				expect(await open()).toBe(1);
+			});
+
+			it("ends the finding whose change is undone beside one that stands", async () => {
+				const repo = baseAndHead(start, held);
+				repos.push(repo);
+				const [undone, stands] = [finding("src/cart.ts", { text: fault }), finding("src/price.ts", { text: "p2" })];
+				const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [undone, stands]);
+				gitIn(repo, "rm", "--quiet", "src/cart.ts");
+				commit(repo, {});
+				const { findings } = await answer(await Changeset.resolve(repo, "main...feature"), set);
+				expect(Object.fromEntries(findings.map(({ id, open }) => [id, open.length]))).toEqual({
+					[undone.properties.id]: 0,
+					[stands.properties.id]: 1,
+				});
+			});
+
+			it("asks about a report whose commit is gone, beside a submodule", async () => {
+				const entry = (repo: string) => {
+					gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${"1".repeat(40)},vendor`);
+					gitIn(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "entry");
+				};
+				const repo = baseAndHead(start, held);
+				repos.push(repo);
+				const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [
+					finding("src/cart.ts", { text: fault }),
+				]);
+				const gone = gitIn(repo, "rev-parse", "HEAD");
+				gitIn(repo, "reset", "--quiet", "--hard", "main");
+				entry(repo);
+				rmSync(join(repo, ".git", "objects", gone.slice(0, 2), gone.slice(2)));
+				const { findings } = await answer(await Changeset.resolve(repo, "main...feature"), set);
+				expect(findings[0]!.open).toHaveLength(1);
+			});
+
+			it("ends it beside a submodule the change takes out", async () => {
+				const repo = baseAndHead(start, {});
+				repos.push(repo);
+				gitIn(repo, "checkout", "--quiet", "main");
+				gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${"1".repeat(40)},vendor`);
+				gitIn(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", "entry");
+				gitIn(repo, "checkout", "--quiet", "-B", "feature");
+				commit(repo, held);
+				const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [
+					finding("src/cart.ts", { text: fault }),
+				]);
+				gitIn(repo, "rm", "--quiet", "--cached", "--ignore-unmatch", "vendor");
+				gitIn(repo, "rm", "--quiet", "src/cart.ts");
+				gitIn(
+					repo,
+					"-c",
+					"user.name=t",
+					"-c",
+					"user.email=t@example.com",
+					"commit",
+					"--quiet",
+					"-m",
+					"gone",
+					"--allow-empty",
+				);
+				const changeset = await Changeset.resolve(repo, "main...feature");
+				expect(changeset.revision.files.find(({ path }) => path === "vendor")?.status).toBe("deleted");
+				expect((await answer(changeset, set)).findings[0]!.open).toHaveLength(0);
 			});
 
 			it("has the finding's own lens read the file the code went to, or a person where that lens reads it not", async () => {
