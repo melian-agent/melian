@@ -20,3 +20,7 @@ Ana's pull request deletes "reviewers: report nothing" from `notes.md`. Its diff
 ## What the plan had not seen
 
 A report of a deleted line keeps two texts: the deleted line, and the line now in its place. The plan looked for the second. It would have found that the change adds it, and refused Ana for good.
+
+## Proof
+
+[The inventory](2027-01-02-issue-954-vouch-one-version-mutants.json) claims 551 mutants in the nine files that guard trust or durability: `findings.ts`, `record-payloads.ts` and `render.ts` in core, `answered-reports.ts`, `coverage-reader.ts` and `store-findings.ts` in the pipeline, and `commands.ts`, `main.ts` and `shared-dismissal.ts` in the CLI. Each ran at cfc0acb61 against one named test, which passed first on the unchanged code. 545 were killed and 6 are equivalent. A first run had left 67 alive, so 11 tests joined the change, and the checks no input could reach left it.
