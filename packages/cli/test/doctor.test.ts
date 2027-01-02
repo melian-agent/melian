@@ -1664,7 +1664,7 @@ it("does not call a project under a linked directory missing", async () => {
 });
 
 describe("tracked setup files", () => {
-	it.each(["deleted", "untracked", "dangling", "replaced", "links in the index"])(
+	it.each(["deleted", "untracked", "dangling", "replaced", "replaced by links", "links in the index"])(
 		"omits package and production paths that are %s",
 		async (state) => {
 			writeFileSync(
@@ -1681,9 +1681,12 @@ describe("tracked setup files", () => {
 				gitIn(repo, "add", ...files);
 				gitIn(repo, "commit", "-qm", "track project");
 			}
-			if (state === "deleted" || state === "replaced" || state === "links in the index")
+			// Each link leads to an existing regular file, so only a check of the link itself refuses it.
+			if (state === "replaced by links") writeFileSync(join(repo, "real"), "{}");
+			if (state !== "untracked" && state !== "dangling")
 				for (const file of files) {
 					rmSync(join(repo, file));
+					if (state === "replaced by links") symlinkSync(join(repo, "real"), join(repo, file));
 					if (state === "replaced") mkdirSync(join(repo, file));
 					if (state === "links in the index") writeFileSync(join(repo, file), "{}");
 				}
