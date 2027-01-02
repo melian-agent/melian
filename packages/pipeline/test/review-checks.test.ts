@@ -302,6 +302,7 @@ describe("review drives checks", { timeout: 60_000 }, () => {
 				tiers: { full: ["guardrails"], standard: ["guardrails"], fast: [] },
 			};
 			const invocation: Context = {
+				telemetry: context.telemetry,
 				abortSignal: new AbortController().signal,
 				value: (key) => context.value(key),
 				toString: () => "automatic-checks-test",
@@ -439,7 +440,6 @@ describe("review drives checks", { timeout: 60_000 }, () => {
 		]);
 		const harness = await openReviewHarness(await openSqliteStorage(database), fake.review, {
 			checkout: repo,
-			retry: false,
 		});
 		opened.push(harness);
 		const ref = fake.ref();

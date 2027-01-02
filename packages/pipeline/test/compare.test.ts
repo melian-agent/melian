@@ -160,6 +160,7 @@ describe("CompareHarness", () => {
 		const harness = await memoryHarness();
 		const close = vi.spyOn(harness.harness, "close");
 		const supplied = {
+			telemetry: context.telemetry,
 			abortSignal: new AbortController().signal,
 			value: () => undefined,
 			toString: () => "supplied",
@@ -297,7 +298,12 @@ describe("CompareHarness", () => {
 		const storage = createMemoryStorage();
 		const controller = new AbortController();
 		controller.abort();
-		const cancelled = { abortSignal: controller.signal, value: () => undefined, toString: () => "cancelled" };
+		const cancelled = {
+			telemetry: context.telemetry,
+			abortSignal: controller.signal,
+			value: () => undefined,
+			toString: () => "cancelled",
+		};
 		await expect(CompareHarness.open(storage, createFakeModels().review, "change", cancelled)).rejects.toThrow();
 		await expect(storage.mintId()).rejects.toThrow("MemoryStorage is closed");
 	});
@@ -306,7 +312,12 @@ describe("CompareHarness", () => {
 		const storage = createMemoryStorage();
 		const controller = new AbortController();
 		controller.abort();
-		const cancelled = { abortSignal: controller.signal, value: () => undefined, toString: () => "cancelled" };
+		const cancelled = {
+			telemetry: context.telemetry,
+			abortSignal: controller.signal,
+			value: () => undefined,
+			toString: () => "cancelled",
+		};
 		const closeFailure = new Error("close failed");
 		const close = vi.spyOn(storage, "close").mockRejectedValueOnce(closeFailure);
 		try {

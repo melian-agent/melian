@@ -6,8 +6,10 @@
  *
  * @module
  */
-import type { Context } from "@earendil-works/chord";
+
+import type { Context } from "@earendil-works/chord/context";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import type { JsonValue } from "@earendil-works/chord/json";
 import {
 	type AssistantMessage,
 	type AuthContext,
@@ -15,18 +17,25 @@ import {
 	defaultProviderAuthContext,
 	isRetryableAssistantError,
 	type MutableModels,
-	type TSchema,
 } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import {
+	type CommonDocDefinition,
 	CompactionEntry,
 	type ContextView,
+	type ConversationDocToken,
 	type ConversationId,
 	type EntryId,
 	type Harness,
 	type HarnessOptions,
+	type JsonObject,
+	type LatestConversationSemantics,
 	MemoryStorage,
 	Harness as PiHarness,
+	defineDoc as piDoc,
+	defineDocFamily as piFamily,
+	type RewindableConversationDocToken,
+	type RewindableConversationSemantics,
 	type Storage,
 	type ToolRegistration,
 } from "@earendil-works/pi-durable";
@@ -34,9 +43,10 @@ import type { ExecutionEnv } from "@earendil-works/pi-durable/env";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { openNodeJsonlStorage } from "@earendil-works/pi-durable/storage/jsonl/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
+import type { TSchema } from "typebox";
 
-export type { Context } from "@earendil-works/chord";
-export { copyJson } from "@earendil-works/chord";
+export type { Context } from "@earendil-works/chord/context";
+export { copyJson } from "@earendil-works/chord/json";
 // pi-ai's reading of a failure as a request too long for the model's context window.
 export {
 	type Api,
@@ -57,7 +67,7 @@ export {
 	type MutableModels,
 	type ProviderRequestOptions,
 	type ToolCall,
-	Type,
+	type ToolResultMessage,
 } from "@earendil-works/pi-ai";
 // The validator Pi Durable's tool task applies to a call's arguments before any hook.
 export { validateToolArguments } from "@earendil-works/pi-ai/utils/validation";
@@ -69,15 +79,15 @@ export {
 	createRegistry,
 	type DocumentReader,
 	type DocumentRecord,
-	defineDoc,
-	defineDocFamily,
 	defineExtension,
 	defineTask,
 	type EntryId,
 	type EntryRecord,
+	GenerationTask,
 	type Harness,
 	type HarnessOptions,
 	hook,
+	hookTask,
 	type JsonObject,
 	LiveDoc,
 	type ModelRef,
@@ -85,7 +95,6 @@ export {
 	type Registry,
 	ROOT_CONVERSATION_ID,
 	type Storage,
-	StorageRejected,
 	type SubmissionId,
 	SystemEntry,
 	section,
@@ -101,19 +110,43 @@ export {
 	type UsageState,
 } from "@earendil-works/pi-durable";
 export type { ExecutionEnv } from "@earendil-works/pi-durable/env";
+export { Type } from "typebox";
+
+// Pi 1.1 kept ordinary changes as deltas when no checkpoint policy was given.
+// Keep that storage behaviour for all of Melian's conversation documents.
+type Definition<T extends JsonObject> = Omit<CommonDocDefinition<T>, "checkpointWhen">;
+
+/** Define a conversation document with the history its caller needs. */
+export function defineDoc<T extends JsonObject>(
+	definition: Definition<T> & RewindableConversationSemantics,
+): RewindableConversationDocToken<T>;
+export function defineDoc<T extends JsonObject>(
+	definition: Definition<T> & LatestConversationSemantics,
+): ConversationDocToken<T>;
+export function defineDoc<T extends JsonObject>(
+	definition: Definition<T> & (LatestConversationSemantics | RewindableConversationSemantics),
+): ConversationDocToken<T> {
+	const configured = { ...definition, checkpointWhen: () => false };
+	// Narrow to each Pi overload so rewindable documents retain their as-of token.
+	return configured.history === "latest" ? piDoc<T>(configured) : piDoc<T>(configured);
+}
+
+/** Define a keyed conversation document with the same delta policy. */
+export function defineDocFamily<T extends JsonObject, I extends JsonValue>(
+	definition: Omit<Definition<T>, "initial"> & LatestConversationSemantics & { family: true; initial(seed: I): T },
+) {
+	return piFamily<T, I>({ ...definition, checkpointWhen: () => false });
+}
 
 // pi-ai has no classifier for authentication failures, so match what its providers and credential resolution report:
 // a missing key, a failed OAuth refresh, Melian's read-only store refusing one, or a provider's 401 or 403.
 const authenticationFailure =
 	/no api key|api key auth failed|oauth|credential|run pi to refresh|authenticat|unauthori[sz]ed|forbidden|\b40[13]\b|invalid[ _-]?(x-)?(api[ _-]?key|token)/i;
 
-// pi-ai exports no classifier for provider limits, only `isRetryableAssistantError`, which refuses them because
-// retrying the same provider cannot help. Another provider is unaffected, so a lens moves on. The strings mirror
-// NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN in pi-ai's dist/utils/retry.js, with two differences: a bare "billing"
-// would also match a malformed request that names a billing field, so it is narrowed to limit wording; and the
-// "usage limit" and "usage_limit_reached" forms are added, which pi's Codex adapter emits (api/openai-codex-responses.js).
-const providerLimit =
-	/GoUsageLimitError|FreeUsageLimitError|usage[ _]limit|available balance|insufficient_quota|out of budget|quota exceeded|billing[ _](hard[ _])?(limit|quota)|billing[ _]not[ _]active|check your billing|subscription_sharing_usage_limit_exceeded/i;
+// What pi-ai does not count as a provider's limit: the "usage limit" forms its Codex adapter emits
+// (api/openai-codex-responses.js), and billing worded as a limit, since a bare "billing" would also match a malformed
+// request that names a billing field.
+const providerLimit = /usage[ _]limit|billing[ _](hard[ _])?(limit|quota)|billing[ _]not[ _]active|check your billing/i;
 
 // A provider's content filter stopping the reply, by the whole message each of pi-ai's adapters builds for one, so a
 // message that only mentions a filter does not match. Codex's text after its prefix is the provider's own. Anthropic's
@@ -135,7 +168,13 @@ export function isContentRefusal(message: string): boolean {
 
 /** Whether a model failure, by its message, is a provider's usage limit, quota or billing limit. */
 export function isProviderLimit(message: string): boolean {
-	return providerLimit.test(message);
+	// pi-ai exports no classifier for one. It would retry any other error that holds a 429, so an error it will not retry
+	// even with a 429 in front is a limit by its own list, which grows with each release.
+	const limited = `429 ${message.replaceAll(/billing/gi, "")}`;
+	return (
+		providerLimit.test(message) ||
+		!isRetryableAssistantError({ role: "assistant", stopReason: "error", errorMessage: limited } as AssistantMessage)
+	);
 }
 
 /**

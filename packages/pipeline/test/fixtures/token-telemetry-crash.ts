@@ -48,19 +48,21 @@ const registry = createRegistry();
 registry.install(decisionExtension(decider));
 const storage = await openSqliteStorage(database);
 const commit = storage.commit.bind(storage);
-storage.commit = async (writes, commitContext) => {
-	const terminal = writes.some(
-		(write) =>
-			write.type === "task" &&
-			write.value.kind === "melian.decision" &&
-			(write.value.state.status === "completing" || write.value.state.status === "terminal") &&
-			write.value.state.outcome.status === "completed",
-	);
+storage.commit = async (batches, receive, commitContext) => {
+	const terminal = batches
+		.flat()
+		.some(
+			(write) =>
+				write.type === "task" &&
+				write.value.kind === "melian.decision" &&
+				(write.value.state.status === "completing" || write.value.state.status === "terminal") &&
+				write.value.state.outcome.status === "completed",
+		);
 	if (terminal && mode === "before") {
 		writeFileSync(ready, "before");
 		await new Promise(() => {});
 	}
-	const sequence = await commit(writes, commitContext);
+	const sequence = await commit(batches, receive, commitContext);
 	if (terminal && mode === "after") {
 		writeFileSync(ready, "after");
 		await new Promise(() => {});

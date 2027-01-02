@@ -139,6 +139,8 @@ A failed review with no decided spans still records its own spans, but stores no
 
 A dismissal lives in the changeset's SQLite file under the git common directory, so every worktree of the clone sees it, and nothing outside the clone does unless `--records` shared it. Losing the clone loses one it did not share. It reaches a pull request only when `melian publish` posts the verdict it changed: the thread of a finding posted earlier gets a reply with the reason, and the status counts the finding out.
 
+**Copy the store before a build with a newer Pi first opens it.** From Pi 1.12.0 the store's own format changes on first open, and an older build can no longer read it. Melian makes no copy. Stop everything that writes to the store. Copy the whole of `.git/melian/`, or the directory `MELIAN_STATE_DIR` names, with any `-wal` and `-shm` files, to a private place, since it holds review findings. Keep the old checkout and its lockfile. To go back, stop the writers, set the upgraded store aside, put the copy in its place and run the old build. What was written after the copy stays in the upgraded store alone. Reverting the code does not bring an upgraded store back. Every worktree of a clone shares the store, so one run of the newer build in any of them upgrades it for all. [The decision](../decisions/2027-01-01-melian-runs-on-pi-1-12.md) says why.
+
 A range's changeset ID hashes the names its refs resolve to, so `melian review main` on a branch and `melian dismiss main` in a worktree with a detached HEAD name different changesets: `HEAD` resolves to the branch in one and to nothing in the other. Name the branch, `main...feature`, to reach the same storage from every worktree. A pull request's ID does not depend on the checkout.
 
 ## Comparisons

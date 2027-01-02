@@ -74,6 +74,7 @@ describe("a level that probes across a crash", { timeout: 60_000 }, () => {
 		const log = join(dir, "events.jsonl");
 		await crashInProber(database, log, reportCrashScript, "prober-report-committed");
 		const { harness, requests } = await probingReview(repo, database, {
+			resume: true,
 			first: { planner: [], prober: [fauxAssistantMessage("Reported 1 finding.")] },
 			second: { planner: [], prober: [] },
 		});
@@ -112,6 +113,7 @@ describe("a level that probes across a crash", { timeout: 60_000 }, () => {
 			};
 		const refused = fauxAssistantMessage("", { stopReason: "error", errorMessage: "usage_limit_reached" });
 		const { harness, review } = await probingReview(repo, database, {
+			resume: true,
 			first: { planner: [on("planner", refused)], prober: [on("prober", refused)] },
 			second: {
 				planner: [on("planner", fauxAssistantMessage("Planned 1 attack."))],
@@ -144,6 +146,7 @@ describe("a level that probes across a crash", { timeout: 60_000 }, () => {
 		const log = join(dir, "events.jsonl");
 		await crashInProber(database, log, reminderFailoverCrashScript, "prober-reminded");
 		const { harness } = await probingReview(repo, database, {
+			resume: true,
 			first: { planner: [], prober: [] },
 			second: { planner: [], prober: [] },
 		});
@@ -162,6 +165,7 @@ describe("a level that probes across a crash", { timeout: 60_000 }, () => {
 		const asked: string[] = [];
 		let reportedAt = 0;
 		const { harness, review } = await probingReview(repo, database, {
+			resume: true,
 			first: {
 				planner: [],
 				prober: [
@@ -220,6 +224,7 @@ describe("a level that probes across a crash", { timeout: 60_000 }, () => {
 			await crashInProber(database, log, script, event);
 			const failed = fauxAssistantMessage("", { stopReason: "error", errorMessage: "the connection reset" });
 			const { harness, review } = await probingReview(repo, database, {
+				resume: true,
 				first: {
 					planner: role === "planner" ? [failed] : [],
 					prober:
@@ -256,6 +261,7 @@ describe("a level that probes across a crash", { timeout: 60_000 }, () => {
 		await crashInProber(database, log, planReminderCrashScript, "planner-reminded");
 		const attack = { target: "src/user.ts", reason: "r", passing: "p", failing: "f" };
 		const { harness, review } = await probingReview(repo, database, {
+			resume: true,
 			first: {
 				planner: [
 					async () => {
@@ -311,6 +317,7 @@ describe("a level that probes across a crash", { timeout: 60_000 }, () => {
 		await crashInProber(database, log, planReminderCrashScript, "planner-reminded", ["empty"]);
 		const attack = { target: "src/user.ts", reason: "r", passing: "p", failing: "f" };
 		const { harness, review } = await probingReview(repo, database, {
+			resume: true,
 			first: {
 				planner: [
 					async () => {

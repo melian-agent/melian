@@ -885,7 +885,12 @@ describe("runStaticTool after a cancellation", () => {
 			`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\n${answerShowConfig}\nsleep 30`,
 		);
 		const controller = new AbortController();
-		const cancellable = { abortSignal: controller.signal, value: () => undefined, toString: () => "cancellable" };
+		const cancellable = {
+			telemetry: context.telemetry,
+			abortSignal: controller.signal,
+			value: () => undefined,
+			toString: () => "cancellable",
+		};
 		setTimeout(() => controller.abort(), 2_000);
 		await expect(runStaticTool(input("tsc", head), cancellable)).rejects.toMatchObject({
 			name: "CheckError",
@@ -952,7 +957,12 @@ it("uses the runner's project lookup and cancellation context for the skip decis
 	expect(lookup).not.toHaveBeenCalled();
 	expect(await missingTscProject(repo, project, env, context)).toBe(false);
 	expect(lookup).toHaveBeenCalledWith(join(repo, project), context);
-	const cancelled = { abortSignal: AbortSignal.abort(), value: () => undefined, toString: () => "cancelled" };
+	const cancelled = {
+		telemetry: context.telemetry,
+		abortSignal: AbortSignal.abort(),
+		value: () => undefined,
+		toString: () => "cancelled",
+	};
 	expect(await missingTscProject(repo, project, env, cancelled)).toBe(true);
 	expect(lookup).toHaveBeenLastCalledWith(join(repo, project), cancelled);
 });
@@ -963,7 +973,12 @@ it("skips tsc on what its execution environment answers, whatever the host holds
 	const exists = env.exists.bind(env);
 	const asked: unknown[][] = [];
 	// Not the lookup's own default, so a call that passed none would show.
-	const own = { abortSignal: new AbortController().signal, value: () => undefined, toString: () => "own" };
+	const own = {
+		telemetry: context.telemetry,
+		abortSignal: new AbortController().signal,
+		value: () => undefined,
+		toString: () => "own",
+	};
 	vi.spyOn(env, "exists").mockImplementation(async (path, given) => {
 		if (!path.endsWith("/tsconfig.json")) return exists(path, given);
 		asked.push([path.startsWith(`${repo}/`), await exists(path, given), given]);

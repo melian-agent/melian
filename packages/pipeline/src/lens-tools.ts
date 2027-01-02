@@ -62,6 +62,7 @@ import {
 import type { TSchema } from "typebox";
 import Value from "typebox/value";
 import { CarriedVerdicts } from "./carried.ts";
+import { endsConversation } from "./conversation-end.ts";
 import {
 	DependencyReads,
 	DependencyRefusal,
@@ -343,15 +344,25 @@ const outputLimits = { maxBytes: 64 * 1024, maxLines: maxReadLines + 50 } as con
 /** The bounds every lens tool cuts what it shows to, below Pi's output limits, which a lens run's key holds. */
 export const lensToolLimits = Object.freeze({ shownBytes: maxShownBytes, readLines: maxReadLines });
 
+// A validation error's path holds the names the model gave its properties, which are its own text: each that is no plain
+// identifier is replaced. Every name a schema declares is one, so arguments that pass are unchanged.
+function plainlyNamed(value: unknown): unknown {
+	if (Array.isArray(value)) return value.map(plainlyNamed);
+	if (typeof value !== "object" || value === null) return value;
+	return Object.fromEntries(
+		Object.entries(value).map(([name, held]) => [/^\w{1,64}$/.test(name) ? name : "[odd name]", plainlyNamed(held)]),
+	);
+}
+
 // `argumentBytes` rides on the registration as data, beside `outputLimits`, so a lens run's key can hold it.
 function defineLensTool<T extends TSchema>(tool: ToolRegistration<T>, limit = lookupArgumentBytes) {
 	return Object.assign(
 		defineTool({
 			...tool,
 			prepareArguments: (args: unknown) => {
-				// 8 KiB caps input work. Pi's validation error names the first failing path, then echoes the arguments, which
-				// carry model text outside the untrusted boundary and can grow past outputLimits, so the echo goes. What remains
-				// is one line bounded by the input limit: https://github.com/melian-agent/melian/issues/248.
+				// 8 KiB caps input work. Pi's validation error names each failing path, then echoes the arguments, which carry
+				// model text outside the untrusted boundary and can grow past outputLimits, so the echo goes. What remains is
+				// bounded by the input limit: https://github.com/melian-agent/melian/issues/248.
 				if (Buffer.byteLength(JSON.stringify(args)) > limit)
 					throw new Error(`Tool arguments are too large: keep them under ${limit / 1024} KiB.`);
 				try {
@@ -359,7 +370,7 @@ function defineLensTool<T extends TSchema>(tool: ToolRegistration<T>, limit = lo
 						type: "toolCall",
 						id: "",
 						name: tool.name,
-						arguments: args as ToolCall["arguments"],
+						arguments: plainlyNamed(args) as ToolCall["arguments"],
 					});
 				} catch (error) {
 					throw new Error(
@@ -385,7 +396,7 @@ function text(content: string | readonly string[], render: (body: string, count:
 		? `\n[tool output truncated: ${rows.length - count} more lines not shown; a line too long to fit is cut]`
 		: "";
 	return {
-		content: [{ type: "text" as const, text: `${render(body, count)}${note}` }],
+		output: [{ type: "text" as const, text: `${render(body, count)}${note}` }],
 		...(lineCut ? { details: { lineCut: true } satisfies LensToolDetails } : {}),
 	};
 }
@@ -438,7 +449,8 @@ type Round = ReturnType<typeof roundOf>;
 // which never changes, so every call of the round and every replay admits the same calls.
 async function reachingCalls(tx: Tx, taskId: TaskId, lens: LensPolicy): Promise<Set<string>> {
 	const input = (await tx.task(taskId))?.input as ToolTaskInput | undefined;
-	const entry = input === undefined ? undefined : await tx.entry(AssistantEntry, input.assistant);
+	const entry =
+		input === undefined || input.kind === "nested" ? undefined : await tx.entry(AssistantEntry, input.assistant);
 	const message = entry?.model?.[0];
 	const calls = message?.role === "assistant" ? message.content.filter((each) => each.type === "toolCall") : [];
 	return new Set(calls.filter((call) => reaches(lens, call)).map((call) => call.id));
@@ -515,7 +527,7 @@ async function meter(
 export type LensToolDetails = { lineCut: true };
 
 type ToolResult = {
-	content?: { type: "text"; text: string }[];
+	output?: { type: "text"; text: string }[];
 	details?: JsonObject;
 	isError?: boolean;
 	diagnostics?: { severity: "error"; code: string; message: string }[];
@@ -532,7 +544,7 @@ function failed(error: unknown, context: Context, nonce: string): ToolResult {
 			{
 				severity: "error",
 				code: "tool_error",
-				message: text(visibleText(message), (body) => quoteUntrusted("findings", body, nonce)).content[0]!.text,
+				message: text(visibleText(message), (body) => quoteUntrusted("findings", body, nonce)).output[0]!.text,
 			},
 		],
 	};
@@ -544,8 +556,7 @@ function toolCalls(count: number | undefined): string {
 
 const budgetEnds = "The review ends after this round with the findings reported so far.";
 
-// A spent budget ends the conversation after this round. Pi ends a run when every call of a round asks to `terminate`,
-// or when any one hands off, so a handoff ends it whatever the round's other calls returned.
+// Every call that reaches a tool in a spent round asks for the conversation to end.
 function ending(result: ToolResult, lens: LensPolicy, spent: Spent | undefined) {
 	if (spent === undefined) return result;
 	const why =
@@ -553,11 +564,7 @@ function ending(result: ToolResult, lens: LensPolicy, spent: Spent | undefined) 
 			? `this lens has used its budget of ${lens.limits?.tokens?.toLocaleString("en-AU")} tokens`
 			: `this lens has used its budget of ${toolCalls(lens.limits?.tools)}`;
 	const note = `[${why}. ${budgetEnds}]`;
-	return {
-		...result,
-		content: [...(result.content ?? []), { type: "text" as const, text: note }],
-		control: { handoff: note },
-	};
+	return endsConversation({ ...result, output: [...(result.output ?? []), { type: "text" as const, text: note }] });
 }
 
 // What the lens's policy refuses in `call`, or undefined: a tool it does not list, and for `report_finding`, a severity
@@ -631,7 +638,7 @@ async function budgeted(
 	);
 	if (tools === undefined || position < tools) return result;
 	const last = `[that was the last of this lens's ${toolCalls(tools)}. Report what you have confirmed; another read ends the review.]`;
-	return { ...result, content: [...(result.content ?? []), { type: "text" as const, text: last }] };
+	return { ...result, output: [...(result.output ?? []), { type: "text" as const, text: last }] };
 }
 
 // The budget that ended a lens's conversation, from what its tools recorded and Pi's usage: which budget, its limit, and
@@ -1492,7 +1499,7 @@ export const readDiff = defineLensTool(
 						quoteUntrusted("listing", listed.join("\n"), review.nonce),
 					);
 				}
-				return { content: [{ type: "text" as const, text: [...blocks, ...notes].join("\n") }] };
+				return { output: [{ type: "text" as const, text: [...blocks, ...notes].join("\n") }] };
 			}),
 	},
 	diffArgumentBytes,
@@ -1850,7 +1857,7 @@ const reportVerdictTool = defineTool({
 	parameters: reportVerdictSchema,
 	outputLimits,
 	prepareArguments: (args) => {
-		const error = [...Value.Errors(reportVerdictSchema, args)][0];
+		const error = [...Value.Errors(reportVerdictSchema, plainlyNamed(args))][0];
 		if (error !== undefined)
 			throw new Error(
 				`report_verdict needs claim c1 (or another supplied label), answers { code, guard, base } each yes, no or unknown, verdict confirmed, plausible or refuted, reason (1–2000 characters), optional correction (1–2000 characters), and evidence locations { file, line, endLine?, role, revision? }, and matches { <dismissed finding ID>: same or different } for each dismissed finding listed. It takes an optional lower, { severity, reason } to lower one step or "none" to keep the severity: ${error.instancePath} ${error.message}`,

@@ -3091,35 +3091,38 @@ describe("reviewChangeset", () => {
 		});
 	});
 
-	it("ends a lens in a round that starts with its token budget spent, keeping what it reported and giving no reason it has not", async () => {
-		const tight = lenses.map((lens) => (lens.name === "correctness" ? withBudget(lens, { tokens: 1 }) : lens));
-		const requests = scriptConversations(fake, [
-			{
-				match: correctness,
-				replies: [
-					calls(["report_finding", nullDeref], ["read_file", { path: "src/user.ts" }]),
-					fauxAssistantMessage("Never asked."),
-				],
-			},
-			{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
-		]);
+	it.each([false, true])(
+		"ends a spent round keeping its report even alongside a malformed call (malformed=%s)",
+		async (malformed) => {
+			const tight = lenses.map((lens) => (lens.name === "correctness" ? withBudget(lens, { tokens: 1 }) : lens));
+			const requests = scriptConversations(fake, [
+				{
+					match: correctness,
+					replies: [
+						calls(["report_finding", nullDeref], ["read_file", malformed ? {} : { path: "src/user.ts" }]),
+						fauxAssistantMessage("Never asked."),
+					],
+				},
+				{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			]);
 
-		const { findings, verdict } = await reviewed({ lenses: tight });
+			const { findings, verdict } = await reviewed({ lenses: tight });
 
-		expect(requests[correctness]).toHaveLength(1);
-		expect(findings).toHaveLength(1);
-		const ended = verdict.ran?.find((check) => check.name === "lens.correctness");
-		expect(ended).toMatchObject({ status: "ran", budgetEnded: { budget: "tokens", limit: 1, tools: 0 } });
-		expect(ended?.budgetEnded?.tokens).toBeGreaterThan(1);
-		expect(ended).not.toHaveProperty("reason");
-		expect(verdict.ran?.find((check) => check.name === "lens.contracts")).toEqual({
-			name: "lens.contracts",
-			version: lenses.find(({ name }) => name === "contracts")!.version,
-			status: "ran",
-			level: "careful",
-		});
-		expect(verdict.status).toBe("findings");
-	});
+			expect(requests[correctness]).toHaveLength(1);
+			expect(findings).toHaveLength(1);
+			const ended = verdict.ran?.find((check) => check.name === "lens.correctness");
+			expect(ended).toMatchObject({ status: "ran", budgetEnded: { budget: "tokens", limit: 1, tools: 0 } });
+			expect(ended?.budgetEnded?.tokens).toBeGreaterThan(1);
+			expect(ended).not.toHaveProperty("reason");
+			expect(verdict.ran?.find((check) => check.name === "lens.contracts")).toEqual({
+				name: "lens.contracts",
+				version: lenses.find(({ name }) => name === "contracts")!.version,
+				status: "ran",
+				level: "careful",
+			});
+			expect(verdict.status).toBe("findings");
+		},
+	);
 
 	describe("ends, and counts as run, a lens whose spent round", () => {
 		const spent = () => lenses.map((lens) => (lens.name === "correctness" ? withBudget(lens, { tokens: 1 }) : lens));

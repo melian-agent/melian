@@ -254,7 +254,8 @@ describe("graph tools", { timeout: 60_000 }, () => {
 			const output = [];
 			for (const name of ["graph_callees", "graph_references", "graph_impact"] as const) {
 				const result = await lensListedTools[name].execute({ symbol: source.name }, api, context);
-				output.push(result.content!.map((item) => (item.type === "text" ? item.text : "")).join("\n"));
+				if (!("output" in result)) throw new Error("Missing graph output");
+				output.push(result.output!.map((item) => (item.type === "text" ? item.text : "")).join("\n"));
 			}
 			answers.push(output);
 		}

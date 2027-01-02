@@ -17,17 +17,19 @@ scriptConversations(fake, [
 ]);
 const storage = await openSqliteStorage(database);
 const commit = storage.commit.bind(storage);
-storage.commit = async (writes, commitContext) => {
+storage.commit = async (batches, receive, commitContext) => {
 	if (
-		writes.some(
-			(write) =>
-				write.type === "task" && write.value.kind === "melian.lenses" && write.value.state.status === "terminal",
-		)
+		batches
+			.flat()
+			.some(
+				(write) =>
+					write.type === "task" && write.value.kind === "melian.lenses" && write.value.state.status === "terminal",
+			)
 	) {
 		record(log, { event: "run-settled" });
 		await new Promise<never>(() => setInterval(() => {}, 1000));
 	}
-	return commit(writes, commitContext);
+	return commit(batches, receive, commitContext);
 };
 const handle = await openReviewHarness(storage, fake.review, { retry: false });
 const changeset = await Changeset.resolve(repo, "main...feature");

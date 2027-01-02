@@ -29,6 +29,7 @@ import {
 	type Harness,
 	type Message,
 	openHarness,
+	openSqliteStorage,
 	type ReviewOptions,
 	readVerdict,
 	recordDismissal,
@@ -46,7 +47,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "v
 import { VerdictDocument } from "../src/adjudication.ts";
 import { type CheckRunRecord, headCodeChecks } from "../src/checks.ts";
 import { dismissFinding, FindingsDocument } from "../src/findings.ts";
-import { type ConversationId, StorageRejected, type Tx } from "../src/harness.ts";
+import type { ConversationId, Storage, Tx } from "../src/harness.ts";
 import { RelayBatch } from "../src/record-relay.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { PrepareSpans } from "../src/spans.ts";
@@ -118,6 +119,7 @@ async function review(
 		readonly policy?: RepositorySource;
 		// The walkthrough finds its light model with no credentials.
 		readonly lightLocked?: true;
+		readonly storage?: Storage;
 		readonly spans?: PrepareSpans;
 	} = {},
 ) {
@@ -132,7 +134,7 @@ async function review(
 			light: { model: `${light.provider}/${light.modelId}` },
 		},
 	};
-	harness ??= await openHarness(createMemoryStorage(), {
+	harness ??= await openHarness(run.storage ?? createMemoryStorage(), {
 		models: fake.models,
 		registry: createReviewRegistry(),
 		settings: { retry: { enabled: false } },
@@ -726,20 +728,27 @@ describe("a dismissal made with a store that fails", () => {
 
 	it("leaves the record shared and the host undismissed when the host's commit fails after the write, and dismiss again writes the same record", async () => {
 		const store = new MemoryRecordStore({ payloads: reviewPayloads });
-		const first = await review(store);
+		const database = join(repo, ".git", "dismiss.sqlite");
+		const storage = await openSqliteStorage(database);
+		const first = await review(store, checks, undefined, undefined, { storage });
 		const id = first.verdict.all().find(({ ruleId }) => ruleId === "changed-return")!.id;
 		const add = vi.spyOn(store, "add");
-		const storage = Object.getPrototypeOf(createMemoryStorage());
-		const commit = storage.commit;
+		const commit = storage.commit.bind(storage);
 		let refused = false;
 		// The host's first commit after the store's write fails, as a full disk would fail it.
-		vi.spyOn(storage, "commit").mockImplementation(function (this: unknown, ...args: unknown[]) {
-			if (add.mock.calls.length === 0 || refused) return commit.apply(this, args);
+		vi.spyOn(storage, "commit").mockImplementation((...args) => {
+			if (add.mock.calls.length === 0 || refused) return commit(...args);
 			refused = true;
-			return Promise.reject(new StorageRejected("the disk is full"));
+			return Promise.reject(new Error("the disk is full"));
 		});
 
 		await expect(dismiss(store, first, id)).rejects.toThrow("the disk is full");
+		// A storage failure ends this session. Check the persisted state through a new session before retrying.
+		await harness!.close(context);
+		harness = await openHarness(await openSqliteStorage(database), {
+			models: createFakeModels().models,
+			registry: createReviewRegistry(),
+		});
 		const shared = dismissalsOf(await store.list(first.changeset.id));
 		expect([await statusOf(id), shared.length]).toEqual(["new", 1]);
 

@@ -37,6 +37,7 @@ export async function unreadReview(
 	replies: { readonly first: readonly ScriptedReply[]; readonly second?: readonly ScriptedReply[] },
 	options: {
 		readonly budget?: Partial<LensBudget>;
+		readonly resume?: true;
 		readonly tools?: readonly [];
 		readonly owed?: (version: string) => OwedRow[];
 		// Whether the base's own policy decides, as in a review whose records say what is still owed.
@@ -52,7 +53,7 @@ export async function unreadReview(
 	];
 	const requests = scriptConversations(first, script(replies.first))[correctness]!;
 	const later = scriptConversations(second, script(replies.second ?? []))[correctness]!;
-	const harness = await ReviewHarness.open(storage, first.review, { retry: false });
+	const harness = await ReviewHarness.open(storage, first.review, { retry: options.resume === true });
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const lenses = (await Lens.builtins())
 		.filter(({ name }) => name === "correctness")

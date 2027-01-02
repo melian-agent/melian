@@ -277,6 +277,7 @@ async function publisher(path: string) {
 async function dismissCutShort(harness: Harness, id: string, with_ = dismissal): Promise<void> {
 	const controller = new AbortController();
 	const killed: Context = {
+		telemetry: context.telemetry,
 		abortSignal: controller.signal,
 		value: (key) => context.value(key),
 		toString: () => "a dismiss killed after its commit",

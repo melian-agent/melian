@@ -223,11 +223,11 @@ describe("reviewModels triage", () => {
 
 		const { models: collection, plan } = await reviewModels({}, loadedOf({}), [], {
 			...setup,
-			model: "anthropic/claude-sonnet-4-5",
+			model: "anthropic/claude-sonnet-4-6",
 		});
 		const triage = await fallbackDecider({ ...defaultConfig, models: plan.routes() }, collection);
 
-		expect(triage).toMatchObject({ model: "anthropic/claude-sonnet-4-5" });
+		expect(triage).toMatchObject({ model: "anthropic/claude-sonnet-4-6" });
 	});
 });
 

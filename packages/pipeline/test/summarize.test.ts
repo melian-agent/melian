@@ -1571,6 +1571,33 @@ describe("walkthrough summaries", () => {
 		expect(prompt).not.toContain("src/file09.ts");
 	});
 
+	// Pi answers the malformed call itself, so nothing of ours runs for it.
+	it.each(["before", "after"])(
+		"keeps a walkthrough recorded %s a malformed call in one turn, and asks the model nothing more",
+		async (place) => {
+			const { content } = success("Changes one value.");
+			const malformed = fauxToolCall("record_walkthrough", {});
+			const captured = scriptConversations(models, [
+				{
+					match: "You write Melian's walkthrough",
+					replies: [
+						fauxAssistantMessage(
+							(place === "before" ? [...content, malformed] : [malformed, ...content]) as never,
+							{ stopReason: "toolUse" },
+						),
+						fauxAssistantMessage("", { stopReason: "error", errorMessage: "the request is malformed" }),
+					],
+				},
+			]);
+			const doc = await summarize();
+			expect(written(doc, Revision.key(changeset.revision))).toEqual({
+				summary: "Changes one value.",
+				files: [{ path: "src/a.ts", summary: "Changes a." }],
+			});
+			expect(captured["You write Melian's walkthrough"]).toHaveLength(1);
+		},
+	);
+
 	it("rejects extra properties and validates paths against the changed files", async () => {
 		const captured = scriptConversations(models, [
 			{

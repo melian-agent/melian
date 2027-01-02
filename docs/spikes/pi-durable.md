@@ -105,3 +105,16 @@ The wrapper sentence under the mapping table changed too: the wrapper quarantine
 The stage telemetry pass upgrades Chord, pi-ai and Pi Durable from 1.0.0 to 1.1.0. Pi Durable now stamps task records with the first running time and terminal time through its harness clock, including faults. `task-timing.test.ts` failed on 1.0.0 because both fields were absent and passes on 1.1.0. Model transcript timestamps remain the authority for lens and candidate intervals.
 
 The changelog adds scan order and widens `ExecutionEnv.exec` to string or argv. Static-tool fakes narrow strings before matching shell text. Melian uses no affected `TaskRuntime.context` cutoff call. No telemetry context reaches Pi Durable. The spike and package gate must run against the upgrade.
+
+## Pi 1.12.0
+
+[Issue #991](https://github.com/melian-agent/melian/issues/991) upgrades the three packages from 1.1.0 to 1.12.0. What moved for Melian:
+
+- **The end of a run.** A handoff starts another generation. A run ends after a round when every call asks, or when a task an `afterTools` hook added completes with `{ terminate: true }`.
+- **An interrupted request.** The host's death while a model answers counts as one failed attempt. With retries off, the run ends and says so.
+- **Storage.** `commit` takes a list of batches and a callback, and returns what it stored. A failed commit ends the session, so a caller reopens it. The SQLite schema goes from 2 to 3 at the first open, and 1.1.0 cannot read the result.
+- **Documents.** Each names when to store a whole copy. Melian answers never, as 1.1.0 did unasked.
+- **Tool results.** `content` is now `output`, and arguments are checked by Pi's own schema package, whose errors print the names a model gave its properties.
+- **Contexts.** One made by hand needs a `telemetry` field.
+
+`durable-spike.test.ts` and `pi-contract.test.ts` pass on 1.12.0.

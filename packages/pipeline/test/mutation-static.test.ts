@@ -2102,7 +2102,12 @@ exit 0`,
 			fakeTool(repo, "stryker", `if [ "$1" = "--version" ]; then echo 10.0.0; exit 0; fi\nsleep 30`);
 			const revision = await revisionOf(base, head);
 			const controller = new AbortController();
-			const cancellable = { abortSignal: controller.signal, value: () => undefined, toString: () => "cancellable" };
+			const cancellable = {
+				telemetry: context.telemetry,
+				abortSignal: controller.signal,
+				value: () => undefined,
+				toString: () => "cancellable",
+			};
 			setTimeout(() => controller.abort(), 2_000);
 			await expect(
 				runStaticTool(

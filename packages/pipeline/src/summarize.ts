@@ -18,6 +18,7 @@ import {
 import { type ReviewOrigin, type StoredVerdictState, VerdictDocument } from "./adjudication.ts";
 import { builtBy, builtHere } from "./built-by.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
+import { conversationEnding, endsConversation } from "./conversation-end.ts";
 import {
 	backgroundContext,
 	type Context,
@@ -101,10 +102,7 @@ const recordWalkthrough = defineTool({
 				...(args.diagram === undefined ? {} : { diagram: cut(args.diagram, 4000) }),
 			};
 		}, context);
-		return {
-			content: [{ type: "text", text: "Walkthrough recorded." }],
-			control: { handoff: "Walkthrough recorded." },
-		};
+		return endsConversation({ output: [{ type: "text" as const, text: "Walkthrough recorded." }] });
 	},
 });
 
@@ -300,10 +298,13 @@ export const SummaryTask = defineTask<SummaryInput, SummaryCheckpoint, string>({
 	},
 });
 
+const summaryEnding = conversationEnding("melian.summarize");
+
 export const summarizeExtension = defineExtension({
 	name: "melian.summarize",
-	tasks: [SummaryTask],
+	tasks: [SummaryTask, summaryEnding.task],
 	tools: [recordWalkthrough],
+	hooks: [summaryEnding.hook],
 });
 
 type StoredSummaryIndex = { tasks: Record<string, number>; counted: Record<string, number> };

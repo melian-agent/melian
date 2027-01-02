@@ -83,7 +83,7 @@ export function replayTools(mode: Mode, log: string) {
 				record(log, { event: `${name}-start` });
 				if (mode === "crash") await park();
 				record(log, { event: `${name}-done` });
-				return { content: [{ type: "text", text: `${name} finished` }] };
+				return { output: [{ type: "text", text: `${name} finished` }] };
 			},
 		});
 	return [probe("safe_probe", "safe"), probe("unsafe_probe", "unsafe")];
@@ -104,7 +104,7 @@ export function memoTool(mode: Mode, log: string) {
 			if (mode === "crash") await park();
 			const again = await api.memo<string>(memoKey, `${mode}-again`, context);
 			record(log, { event: "memo", candidate: `${mode}-again`, winner: again, taskId: api.taskId });
-			return { content: [{ type: "text", text: `published as ${winner}` }] };
+			return { output: [{ type: "text", text: `published as ${winner}` }] };
 		},
 	});
 }
@@ -152,7 +152,7 @@ export function reportFinding(mode: Mode, log: string) {
 			}, context);
 			record(log, { event: "finding-committed", id });
 			if (mode === "crash") await park();
-			return { content: [{ type: "text", text: `recorded finding ${id}` }] };
+			return { output: [{ type: "text", text: `recorded finding ${id}` }] };
 		},
 	});
 }

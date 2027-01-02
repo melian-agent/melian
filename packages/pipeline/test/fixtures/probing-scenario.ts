@@ -24,7 +24,7 @@ export type ProbingReplies = Record<
 export async function probingReview(
 	repo: string,
 	database: string,
-	replies: ProbingReplies,
+	replies: ProbingReplies & { readonly resume?: true },
 	sandbox: ProbeSandbox = unconfinedSandbox(),
 	// A lens that does not probe, which answers once; `extra` is added to its instructions, which changes its request.
 	plain?: { readonly lens: string; readonly match: string; readonly extra?: string },
@@ -45,7 +45,8 @@ export async function probingReview(
 		]),
 	);
 	const harness = await ReviewHarness.open(await openSqliteStorage(database), first.review, {
-		retry: false,
+		// On a hard restart Pi consumes a retry before asking the model again.
+		retry: replies.resume === true,
 		probeSandbox: sandbox,
 		...(dependencySources === undefined ? {} : { dependencySources }),
 	});

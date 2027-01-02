@@ -390,9 +390,11 @@ it("commits the decision and reported usage in the same storage transaction", as
 	const storage = createMemoryStorage();
 	const { commits, harness, id } = await decide(storage);
 	try {
-		const usageCommit = commits.mock.calls.find(([writes]) =>
-			writes.some((write) => write.type === "document.create" && write.record.kind === "melian.model-usage"),
-		)![0];
+		const usageCommit = commits.mock.calls
+			.flatMap(([batches]) => batches)
+			.find((writes) =>
+				writes.some((write) => write.type === "document.create" && write.record.kind === "melian.model-usage"),
+			)!;
 		const decision = await storage.findDocument(
 			{
 				kind: "melian.decisions",

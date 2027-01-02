@@ -892,7 +892,7 @@ describe("stage telemetry contract", { timeout: 60_000 }, () => {
 			triage: { version: "1", answers: { correctness: { distribution: { quick: 1 } } } },
 		});
 		const reopened = await openSqliteStorage(database);
-		const handle = await openReviewHarness(reopened, fake.review, { retry: false, decider });
+		const handle = await openReviewHarness(reopened, fake.review, { decider });
 		opened.push(handle);
 		const resumedAt = Date.now();
 		await reviewChangeset({

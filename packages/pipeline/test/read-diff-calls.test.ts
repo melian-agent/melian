@@ -59,11 +59,11 @@ function hunkless(path: string, status: string, oldPath?: string) {
 
 async function call(api: ToolExecutionApi, args: { paths: string[]; startLine?: number }): Promise<string> {
 	const result = (await readDiff.execute(args, api, context)) as {
-		content?: { text: string }[];
+		output?: { text: string }[];
 		diagnostics?: { message: string }[];
 	};
 	return [
-		...(result.content ?? []).map((part) => part.text),
+		...(result.output ?? []).map((part) => part.text),
 		...(result.diagnostics ?? []).map((each) => each.message),
 	].join("\n");
 }

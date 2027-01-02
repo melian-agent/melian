@@ -136,7 +136,8 @@ const parkedRead = defineTool({
 	...lensReadTools.read_file,
 	execute: async (args, api, context) => {
 		const result = await lensReadTools.read_file.execute(args, api, context);
-		if (scenario !== "read" && !("control" in result)) return result;
+		if (scenario !== "read" && !(result.details as { endsConversation?: true } | undefined)?.endsConversation)
+			return result;
 		record(log, { event: "read-counted" });
 		await park();
 		return result;
@@ -144,9 +145,10 @@ const parkedRead = defineTool({
 });
 // The report_finding an older Melian offered: evidence one optional location, no failure scenario, and no
 // prepareArguments, so a call in that shape is accepted and its intent committed.
-const { prepareArguments: _, ...current } = reportFinding;
 const legacyReport = defineTool({
-	...current,
+	name: reportFinding.name,
+	description: reportFinding.description,
+	replay: reportFinding.replay,
 	parameters: Type.Object({
 		file: Type.String(),
 		line: Type.Integer(),

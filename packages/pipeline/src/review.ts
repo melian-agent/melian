@@ -93,6 +93,7 @@ import { withChangesSince } from "./changes-since.ts";
 import { type CheckRun, type CheckRunRecord, checksExtensionFor, runChecks, type WriterTrust } from "./checks.ts";
 import { melianInstall } from "./code-version.ts";
 import { configsFor } from "./configurations.ts";
+import { conversationEnding } from "./conversation-end.ts";
 import type { CoverageAnswer } from "./coverage-reader.ts";
 import {
 	DecisionDocument,
@@ -727,6 +728,8 @@ async function superseded(
 	return entry !== undefined && entry.task !== taskId;
 }
 
+export const lensEnding = conversationEnding("melian.lenses");
+
 // Spawns every lens conversation in one commit, so a crash leaves all of them or none; then runs them in parallel.
 // A lens the escalation rule moves to its next level gets a conversation of its own, created in the commit that
 // records why, and runs there. The orchestrating conversation's model is never asked which lenses to run.
@@ -1307,8 +1310,14 @@ export function createLensExtension(
 			skipAttack,
 		],
 		sections: [injectionPolicySection],
-		hooks: [lensPolicyHook],
-		tasks: [LensTask, VerificationTask, AdjudicationTask, probeRerunTask(sandbox, tools, toolEnvironment)],
+		hooks: [lensPolicyHook, lensEnding.hook],
+		tasks: [
+			lensEnding.task,
+			LensTask,
+			VerificationTask,
+			AdjudicationTask,
+			probeRerunTask(sandbox, tools, toolEnvironment),
+		],
 	});
 }
 

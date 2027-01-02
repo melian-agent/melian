@@ -733,6 +733,27 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expectSharedVerdict(read.toJSON(), verdict.toJSON());
 	});
 
+	// The planner and the prober share their level's budget, and a token budget of one is spent after the first reply.
+	it("ends a planner and a prober whose budget is spent beside a malformed call, keeping what each recorded", async () => {
+		const beside = (...good: Parameters<typeof fauxToolCall>) =>
+			fauxAssistantMessage([fauxToolCall("read_file", {}), fauxToolCall(...good)], { stopReason: "toolUse" });
+		const { run, requests } = await review(
+			{
+				planner: [beside("record_plan", { attacks: [attack] }), fauxAssistantMessage("Never asked.")],
+				prober: [
+					beside("skip_attack", { attack: 1, reason: "it needs a network" }),
+					fauxAssistantMessage("Never asked."),
+				],
+			},
+			{ lens: probingWith({}, { tokens: 1 }) },
+		);
+		await run;
+		expect({ planner: requests[planner]!.length, prober: requests[prober]?.length }).toEqual({
+			planner: 1,
+			prober: 1,
+		});
+	});
+
 	it("reads back from its records the attacks a prober its budget stopped never reached", async () => {
 		withBasePolicy("lenses:\n  trust-boundary:\n    level:\n      floor: deep\n");
 		const records = new MemoryRecordStore({ payloads: reviewPayloads });

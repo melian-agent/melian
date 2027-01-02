@@ -240,7 +240,7 @@ describe("Pi Durable spike", { timeout: 20_000 }, () => {
 				if (settled.status !== "done" || settled.type !== "input")
 					throw new Error(`lens did not answer: ${settled.reason}`);
 				const answer = await api.commit((tx) => tx.entry(AssistantEntry, settled.answer), toolContext);
-				return { content: [{ type: "text", text: textOf(answer?.model?.[0]) }] };
+				return { output: [{ type: "text", text: textOf(answer?.model?.[0]) }] };
 			},
 		});
 		const registry = createRegistry();
@@ -361,7 +361,7 @@ describe("Pi Durable spike", { timeout: 20_000 }, () => {
 			execute: async (args) => {
 				const line: number = args.line;
 				executed.push({ path: args.path, line });
-				return { content: [{ type: "text", text: `${args.path}:${line}` }] };
+				return { output: [{ type: "text", text: `${args.path}:${line}` }] };
 			},
 		});
 		const registry = createRegistry();
@@ -384,7 +384,7 @@ describe("Pi Durable spike", { timeout: 20_000 }, () => {
 		expect(settled.status).toBe("done");
 		const results = (index: number) => toolResult(requests[index]!.slice(requests[index - 1]?.length ?? 0), "locate");
 		expect(results(0)?.isError).toBe(true);
-		expect(textOf(results(0))).toContain("line: must be >= 1");
+		expect(textOf(results(0))).toContain("line: expected >= 1");
 		expect(results(1)?.isError).toBe(true);
 		expect(textOf(results(1))).toMatch(/path/);
 		expect(executed).toEqual([{ path: "42", line: 12 }]);
@@ -540,7 +540,7 @@ describe("Pi Durable spike", { timeout: 20_000 }, () => {
 			parameters: Type.Object({ path: Type.String() }),
 			execute: async () => {
 				writes++;
-				return { content: [{ type: "text", text: "written" }] };
+				return { output: [{ type: "text", text: "written" }] };
 			},
 		});
 		const registry = createRegistry();

@@ -752,8 +752,8 @@ describe("the npm source's store", () => {
 				api,
 				backgroundContext,
 			);
-			const { content, diagnostics } = found as {
-				content?: { text: string }[];
+			const { output: content, diagnostics } = found as {
+				output?: { text: string }[];
 				diagnostics?: { message: string }[];
 			};
 			expect({ content: content?.map((part) => part.text).join("\n"), diagnostics }).toEqual({
