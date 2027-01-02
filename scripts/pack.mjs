@@ -1,7 +1,8 @@
 // Builds every workspace package and packs each into the directory given, with lifecycle scripts off, so a release
 // tarball depends neither on prepack running nor on the user's ignore-scripts setting. Usage: npm run pack -- <dir>
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { carrySandboxRuntime } from "./carry-sandbox-runtime.mjs";
@@ -20,9 +21,18 @@ copyFileSync(
 	new URL("../.npmrc", import.meta.url),
 	new URL("../packages/pipeline/release-policy.npmrc", import.meta.url),
 );
-npm("pack", "--workspaces", "--ignore-scripts", "--pack-destination", directory);
-const { version } = JSON.parse(readFileSync(new URL("../packages/pipeline/package.json", import.meta.url), "utf8"));
-carrySandboxRuntime({
-	root: fileURLToPath(new URL("..", import.meta.url)),
-	tarball: join(directory, `melian-agent-pipeline-${version}.tgz`),
-});
+// Packed aside, so that a failure leaves no pipeline tarball without its copy of sandbox-runtime among the others.
+const aside = mkdtempSync(join(tmpdir(), "melian-pack-aside-"));
+try {
+	npm("pack", "--workspaces", "--ignore-scripts", "--pack-destination", aside);
+	const { version } = JSON.parse(readFileSync(new URL("../packages/pipeline/package.json", import.meta.url), "utf8"));
+	const pipeline = `melian-agent-pipeline-${version}.tgz`;
+	carrySandboxRuntime({
+		root: fileURLToPath(new URL("..", import.meta.url)),
+		tarball: join(aside, pipeline),
+		destination: directory,
+	});
+	for (const name of readdirSync(aside)) if (name !== pipeline) copyFileSync(join(aside, name), join(directory, name));
+} finally {
+	rmSync(aside, { recursive: true });
+}

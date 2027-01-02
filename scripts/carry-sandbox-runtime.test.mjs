@@ -25,22 +25,24 @@ const helper = `${runtime}/vendor/apply-seccomp`;
 let directory;
 let root;
 let tarball;
+let destination;
 
 const put = (path, content) => {
 	mkdirSync(dirname(path), { recursive: true });
 	writeFileSync(path, typeof content === "string" ? content : JSON.stringify(content, null, 2));
 };
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
+const packed = () => join(destination, "melian-agent-pipeline-0.0.0.tgz");
 const unpacked = () => {
 	const to = mkdtempSync(join(directory, "unpacked-"));
-	execFileSync("tar", ["xzf", tarball, "-C", to]);
+	execFileSync("tar", ["xzf", packed(), "-C", to]);
 	return join(to, "package");
 };
 const carry = () => {
 	const scratch = mkdtempSync(join(directory, "scratch-"));
 	vi.stubEnv("TMPDIR", scratch);
 	try {
-		carrySandboxRuntime({ root, tarball });
+		carrySandboxRuntime({ root, tarball, destination });
 	} finally {
 		expect(readdirSync(scratch).filter((name) => name.startsWith("melian-pack-"))).toEqual([]);
 	}
@@ -90,11 +92,13 @@ const edit = (path, change) => {
 beforeEach(() => {
 	directory = mkdtempSync(join(tmpdir(), "melian-carry-"));
 	root = join(directory, "root");
+	destination = join(directory, "release");
+	mkdirSync(destination);
 	const source = join(directory, "pipeline");
 	put(join(source, "package.json"), {
 		name: "@melian-agent/pipeline",
 		version: "0.0.0",
-		files: ["dist", "NOTICE"],
+		files: ["dist"],
 		dependencies: { "@anthropic-ai/sandbox-runtime": "0.0.81" },
 	});
 	put(join(source, "dist/index.js"), "export {};\n");
@@ -140,7 +144,7 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 
 	const refuses = (reason) => {
 		expect(carry).toThrow(reason);
-		expect(existsSync(tarball)).toBe(false);
+		expect(readdirSync(destination)).toEqual([]);
 	};
 
 	it("refuses a package npm did not install from the lockfile", () => {
@@ -150,18 +154,30 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 		refuses("node_modules/zod is not what package-lock.json names; run npm ci");
 	});
 
+	it.each(["version", "resolved"])("refuses a package whose recorded %s alone is not the lockfile's", (field) => {
+		edit("node_modules/.package-lock.json", ({ packages }) => {
+			packages["node_modules/zod"][field] = "4.6.6";
+		});
+		refuses("node_modules/zod is not what package-lock.json names; run npm ci");
+	});
+
+	it("refuses a package that is gone from node_modules", () => {
+		rmSync(join(root, runtime, "node_modules"), { recursive: true });
+		refuses(`${runtime}/node_modules/commander is not what package-lock.json names; run npm ci`);
+	});
+
+	it("refuses a package replaced by another version", () => {
+		edit("node_modules/zod/package.json", (manifest) => {
+			manifest.version = "4.6.6";
+		});
+		refuses("node_modules/zod is not what package-lock.json names; run npm ci");
+	});
+
 	it("refuses a package the lockfile gives no integrity", () => {
 		for (const path of ["package-lock.json", "node_modules/.package-lock.json"])
 			edit(path, ({ packages }) => {
 				delete packages["node_modules/zod"].integrity;
 			});
-		refuses("node_modules/zod is not what package-lock.json names; run npm ci");
-	});
-
-	it("refuses a package the lockfile does not name", () => {
-		edit("package-lock.json", ({ packages }) => {
-			delete packages["node_modules/zod"];
-		});
 		refuses("node_modules/zod is not what package-lock.json names; run npm ci");
 	});
 
@@ -218,18 +234,32 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 		refuses("@anthropic-ai/sandbox-runtime now accepts zod 4.6.7, so Melian need not carry it: remove the copy");
 	});
 
-	it("refuses a manifest that names zod's range twice", () => {
+	it("changes the range its dependencies name, and not a later one", () => {
 		edit(`${runtime}/package.json`, (manifest) => {
 			manifest.devDependencies = { zod: "^3.25.0" };
 		});
-		refuses("@anthropic-ai/sandbox-runtime's package.json does not name zod's range on one line");
+		carry();
+		const { dependencies, devDependencies } = json(join(unpacked(), runtime, "package.json"));
+		expect([dependencies.zod, devDependencies.zod]).toEqual(["4.6.7", "^3.25.0"]);
+	});
+
+	it.each([
+		["another range comes first", (text) => text.replace("{", '{ "devDependencies": { "zod": "^3.25.0" },')],
+		[
+			"only another range is spaced as npm spaces it",
+			(text) => text.replace('"zod": ', '"zod":').replace(/\}$/, ', "devDependencies": { "zod": "^3.25.0" } }'),
+		],
+	])("refuses a manifest where %s", (_, change) => {
+		const path = join(root, runtime, "package.json");
+		put(path, change(readFileSync(path, "utf8")));
+		refuses(
+			"the first zod range in @anthropic-ai/sandbox-runtime's package.json is not the one its dependencies name",
+		);
 	});
 
 	it("refuses when sandbox-runtime needs no zod, or two", () => {
 		install({ zods: ["node_modules/zod", `${runtime}/node_modules/commander/node_modules/zod`] });
-		const kept = readFileSync(tarball);
 		refuses("@anthropic-ai/sandbox-runtime needs one zod, and 2 are installed");
-		writeFileSync(tarball, kept);
 		rmSync(root, { recursive: true });
 		install({ zods: [] });
 		refuses("@anthropic-ai/sandbox-runtime needs one zod, and 0 are installed");
@@ -280,7 +310,7 @@ describe("the published audit", { timeout: 60_000 }, () => {
 		put(join(project, ".npmrc"), `registry=${registry}\nnoproxy=127.0.0.1\n`);
 		const env = { ...process.env, npm_config_registry: registry, NO_PROXY: "127.0.0.1", no_proxy: "127.0.0.1" };
 		const exec = promisify(execFile);
-		await exec("npm", ["install", "--ignore-scripts", "--no-audit", tarball], { cwd: project, env });
+		await exec("npm", ["install", "--ignore-scripts", "--no-audit", packed()], { cwd: project, env });
 		return exec("bash", ["-eo", "pipefail", "-c", lines[audit]], { cwd: project, env }).then(
 			() => ({ code: 0 }),
 			({ code, stdout }) => ({ code, stdout }),

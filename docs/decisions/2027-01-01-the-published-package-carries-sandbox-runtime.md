@@ -10,9 +10,9 @@ Melian's probes run under `@anthropic-ai/sandbox-runtime`, which asks for zod `^
 
 `npm run pack` puts a copy of sandbox-runtime, and of the four packages it needs, inside the pipeline package's tarball, as npm's `bundleDependencies` does. The copy is what `npm ci` installed here, zod 4.6.7 included. One line of it changes: the version of zod that sandbox-runtime's `package.json` asks for. A NOTICE in the package names the five packages and the change.
 
-Packing fails, and leaves no pipeline tarball, when:
+Packing fails, and writes no tarball, when:
 
-- npm's record of an installed package differs from `package-lock.json`;
+- a package that `package-lock.json` gives sandbox-runtime is not installed, is another version, or differs in npm's own record of the install;
 - a file in the finished tarball differs from the installed one, in its bytes or in whether it can be run, or is missing or extra, but for that line;
 - sandbox-runtime accepts the installed zod, since the copy then has no purpose.
 
@@ -22,7 +22,7 @@ CI installs the tarballs into an empty project and runs `npm audit --audit-level
 
 **It clears the audit. It does not change the code that runs.** The flaw is that zod reads every item of a list that is already too long. Release 4.6.6 fixed that in zod's new code alone. sandbox-runtime imports `zod/v3`, the old code, which zod 4 still ships. Given 100,000 items and a limit of 10, `zod/v3` read all 100,000 in 3.25.76 and in 4.6.7.
 
-**Melian does not reach the flaw.** sandbox-runtime 0.0.81 has zod check data in two places: its own command line, and a helper that asks another program to approve requests. Melian uses neither. None of its schemas limits a list's length either. With zod changed to record each check, our ten sandbox test files, 335 tests with real sandboxes on Linux, loaded it and never had it check anything.
+**Melian does not reach the flaw.** sandbox-runtime 0.0.81 has zod check data in two places: its own command line, and a helper that asks another program to approve requests. Melian uses neither. One of its settings does limit a list's length, a range of ports given as two numbers, so Melian must not have sandbox-runtime check settings that someone else wrote. With zod changed to record each check, our ten sandbox test files, 335 tests with real sandboxes on Linux, loaded it and never had it check anything.
 
 **zod 4 works there.** sandbox-runtime's source says it imports `zod/v3` so that zod 4 may be installed. Those tests passed on both versions, and its settings check gave the same answer on both for 2,101 inputs.
 

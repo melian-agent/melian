@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import {
 	copyFileSync,
 	cpSync,
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
@@ -43,29 +44,35 @@ function contents(directory, skip) {
 	return found;
 }
 
-// sandbox-runtime and every package it needs, as npm installed them under `root` from its lockfile.
+// sandbox-runtime and every package the lockfile gives it, each as npm installed it under `root`.
 function installed(root) {
 	const packages = JSON.parse(
-		execFileSync("npm", ["query", `[name="${runtime}"], [name="${runtime}"] *`], { cwd: root, encoding: "utf8" }),
+		execFileSync("npm", ["query", "--package-lock-only", `[name="${runtime}"], [name="${runtime}"] *`], {
+			cwd: root,
+			encoding: "utf8",
+		}),
 	);
 	const locked = readJson(join(root, "package-lock.json")).packages;
 	const present = readJson(join(root, "node_modules/.package-lock.json")).packages;
-	for (const { location } of packages) {
+	return packages.map(({ location }) => {
 		if (!location.startsWith("node_modules/")) throw new Error(`${location} is not in the root's node_modules`);
-		if (locked[location]?.integrity === undefined || !isDeepStrictEqual(present[location], locked[location]))
+		const path = join(root, location, "package.json");
+		const manifest = existsSync(path) ? readJson(path) : undefined;
+		if (
+			locked[location].integrity === undefined ||
+			!isDeepStrictEqual(present[location], locked[location]) ||
+			manifest?.version !== locked[location].version
+		)
 			throw new Error(`${location} is not what package-lock.json names; run npm ci`);
-	}
-	return packages;
+		return { location, name: manifest.name, version: manifest.version, license: manifest.license };
+	});
 }
 
-// Puts the copy inside `tarball`, the pipeline package's. When it throws, no tarball is left, so a release cannot pick up
-// one without the copy. It throws unless the new tarball holds just what the old one and npm's install under `root` hold,
-// but for zod's range in sandbox-runtime's manifest, `bundleDependencies` in ours, and the NOTICE that says so.
-export function carrySandboxRuntime({ root, tarball }) {
+// Writes `tarball`, the pipeline package's, into `destination` with the copy inside. It throws, and writes nothing there,
+// unless the new tarball holds just what the old one and npm's install under `root` hold, but for zod's range in
+// sandbox-runtime's manifest, two fields of ours, and the NOTICE that says so.
+export function carrySandboxRuntime({ root, tarball, destination }) {
 	const scratch = mkdtempSync(join(tmpdir(), "melian-pack-"));
-	const original = join(scratch, "original.tgz");
-	copyFileSync(tarball, original);
-	rmSync(tarball);
 	const unpack = (archive, name) => {
 		mkdirSync(join(scratch, name));
 		execFileSync("tar", ["xzf", archive, "-C", join(scratch, name)]);
@@ -76,7 +83,7 @@ export function carrySandboxRuntime({ root, tarball }) {
 		const zods = packages.filter(({ name }) => name === "zod");
 		if (zods.length !== 1) throw new Error(`${runtime} needs one zod, and ${zods.length} are installed`);
 		const [{ version }] = zods;
-		const stage = unpack(original, "stage");
+		const stage = unpack(tarball, "stage");
 		const expected = contents(stage);
 		const write = (path, text) => {
 			writeFileSync(join(stage, path), text);
@@ -91,35 +98,38 @@ export function carrySandboxRuntime({ root, tarball }) {
 
 		const manifest = join("node_modules", runtime, "package.json");
 		const text = readFileSync(join(stage, manifest), "utf8");
-		const range = JSON.parse(text).dependencies.zod;
+		const wanted = JSON.parse(text);
+		const range = wanted.dependencies.zod;
 		if (satisfies(version, range))
 			throw new Error(`${runtime} now accepts zod ${version}, so Melian need not carry it: remove the copy`);
-		const parts = text.split(`"zod": "${range}"`);
-		if (parts.length !== 2) throw new Error(`${runtime}'s package.json does not name zod's range on one line`);
-		write(manifest, parts.join(`"zod": "${version}"`));
+		wanted.dependencies.zod = version;
+		const edited = text.replace(`"zod": "${range}"`, `"zod": "${version}"`);
+		if (!isDeepStrictEqual(JSON.parse(edited), wanted))
+			throw new Error(`the first zod range in ${runtime}'s package.json is not the one its dependencies name`);
+		write(manifest, edited);
 		// The licences ask that a copy keep its notices, which lie in each package's folder, and that a change be named.
-		const names = packages.map(({ location }) => {
-			const { name, version, license } = readJson(join(root, location, "package.json"));
-			return `- ${name} ${version}, ${license}`;
-		});
+		const names = packages.map(({ name, version, license }) => `- ${name} ${version}, ${license}`);
 		write(
 			"NOTICE",
 			`This package carries a copy of these, each with its licence in its folder under node_modules:\n\n${names.join("\n")}\n\nMelian changed one line: the version of zod that ${runtime}'s package.json asks for.\n`,
 		);
-		const own = { ...readJson(join(stage, "package.json")), bundleDependencies: [runtime] };
+		const own = readJson(join(stage, "package.json"));
+		own.files.push("NOTICE");
+		own.bundleDependencies = [runtime];
 		write("package.json", `${JSON.stringify(own, null, "\t")}\n`);
 
 		const packed = execFileSync("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", scratch], {
 			cwd: stage,
 			encoding: "utf8",
 		});
-		const result = join(scratch, JSON.parse(packed)[0].filename);
+		const { filename } = JSON.parse(packed)[0];
+		const result = join(scratch, filename);
 		const shipped = contents(unpack(result, "shipped"));
 		const differs = [...new Set([...expected.keys(), ...shipped.keys()])].filter(
 			(path) => expected.get(path) !== shipped.get(path),
 		);
 		if (differs.length > 0) throw new Error(`the packed copy differs from what npm installed: ${differs.join(", ")}`);
-		copyFileSync(result, tarball);
+		copyFileSync(result, join(destination, filename));
 	} finally {
 		rmSync(scratch, { recursive: true });
 	}
