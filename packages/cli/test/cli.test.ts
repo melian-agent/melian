@@ -34,6 +34,7 @@ import {
 	type PrepareRecord,
 	ReviewHarness,
 	type Stage,
+	StageTelemetry,
 	TelemetryReader,
 	type Untimed,
 	withheld,
@@ -254,6 +255,63 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 			expect(stderr).not.toContain("\u001b");
 		},
 	);
+
+	it("keeps the fallback above file headings and prints findings even without telemetry", async () => {
+		const { repo, env } = goldenCheckout(goldens["correctness-null-deref"]!);
+		const stage = {
+			id: "one",
+			subject: "tests",
+			task: 1,
+			timing: "unavailable",
+			reused: false,
+			resumed: false,
+		} as const;
+		const fallback = {
+			check: "lens.tests",
+			role: "lens",
+			wanted: "faux/one",
+			finished: "faux/two",
+			cause: "limit reached",
+		} as const;
+		const read = vi.spyOn(TelemetryReader.prototype, "read").mockResolvedValue(
+			new StageTelemetry("main", [
+				{ ...stage, name: "melian.lens", outcome: "completed", fallback },
+				{ ...stage, name: "melian.triage", outcome: "failed", error: "private" },
+				{ ...stage, name: "melian.walkthrough", outcome: "failed", error: "private" },
+			]),
+		);
+		const line = "Fallback for tests. faux/one (limit reached), finished on faux/two.\n";
+		const run = async (...args: string[]) => {
+			let stdout = "";
+			let stderr = "";
+			const result = await main(args, {
+				cwd: repo,
+				env: { ...process.env, ...gitEnv, XDG_CONFIG_HOME: noUserFiles, ...env },
+				color: false,
+				stdout: (text) => {
+					stdout += text;
+				},
+				stderr: (text) => {
+					stderr += text;
+				},
+			});
+			return { result, stdout, stderr };
+		};
+		for (const command of ["review", "findings"]) {
+			const { result, stdout } = await run(command, "main");
+			expect(result).toBe(command === "review" ? 1 : 0);
+			expect(stdout.startsWith(`Verdict: findings, blocking\n${line}`)).toBe(true);
+			expect(stdout).not.toContain("private");
+		}
+		const open = await run("findings", "main", "--open");
+		expect(open.stdout.startsWith(line)).toBe(true);
+		expect(open.stdout).toContain("null-dereference");
+		read.mockRejectedValue(new Error("broken\u001b[2J"));
+		const saved = await run("findings", "main");
+		expect(saved.result).toBe(0);
+		expect(saved.stdout).toContain("null-dereference");
+		expect(saved.stderr).toContain("broken\\u001b[2J");
+	});
 
 	it("reports missing stage telemetry and rejects invalid telemetry arguments", () => {
 		const { repo, env } = goldenCheckout(goldens["clean-rename"]!);

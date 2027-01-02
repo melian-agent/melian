@@ -383,6 +383,8 @@ export {
 	describeKind,
 	describeLineage,
 	describeStoppedShort,
+	type ModelFallback,
+	modelLines,
 	Rendering,
 	type TerminalRenderOptions,
 	visibleText,

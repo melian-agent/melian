@@ -454,7 +454,7 @@ A head's `biome.json` extends a file outside the checkout, or its source has a `
 
 ## 113
 
-An Actions round from the `melian round` workflow runs its lenses on Claude, and its comment lists checks that left the committed routes. Cause: the access token in the `CODEX_AUTH_B64` secret has expired, ten days after the login last refreshed. The job never refreshes the login: a refresh rotates the refresh token, and the copy the secret came from would stop working. Update the secret from a login of its own, in a throwaway Codex home, so your own login is never refreshed or rotated: `( export CODEX_HOME="$(mktemp -d)" && codex login && base64 < "$CODEX_HOME/auth.json" | tr -d '\n' | gh secret set CODEX_AUTH_B64 --env melian-round --repo melian-agent/melian; rm -rf "$CODEX_HOME" )`.
+An Actions round runs its lenses on Claude after a Codex login expires, showing `Fallback for` and `(no login)` beside the verdict, even when the round passed. Cause: the access token in the `CODEX_AUTH_B64` secret has expired, ten days after the login last refreshed. The job never refreshes the login: a refresh rotates the refresh token, and the copy the secret came from would stop working. Update the secret from a login of its own, in a throwaway Codex home, so your own login is never refreshed or rotated: `( export CODEX_HOME="$(mktemp -d)" && codex login && base64 < "$CODEX_HOME/auth.json" | tr -d '\n' | gh secret set CODEX_AUTH_B64 --env melian-round --repo melian-agent/melian; rm -rf "$CODEX_HOME" )`.
 
 ## 114
 

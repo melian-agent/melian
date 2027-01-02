@@ -3,11 +3,14 @@ import {
 	type CheckRecord,
 	deterministicChecks,
 	type LensCoverage,
+	type ModelFallback,
+	modelLines,
 	type ReasoningValue,
 	type RequestReasoning,
 	Revision,
 	RunDetails,
 	type RunStage,
+	type StoredPlan,
 	type StoredRunDetails,
 	type telemetryOutcomes,
 	thinkingLevelSchema,
@@ -33,6 +36,7 @@ import {
 	UsageDoc,
 } from "./harness.ts";
 import { LensDocument, type LensPolicy } from "./lens-tools.ts";
+import { fallback } from "./model-fallback.ts";
 import { probeLimits } from "./probe.ts";
 import { type Attack, type ProbeRecord, ProbingDocument, probeConclusive, probeFailed } from "./probing.ts";
 import { ReviewTranscript } from "./review-coverage.ts";
@@ -109,6 +113,8 @@ function checkOutcome(record: CheckRecord): { outcome: Outcome; error?: string }
 
 /** One durable stage, projected without changing its source records. */
 export type Stage = {
+	/** The change of model, only when the stage finished on a fallback. */
+	fallback?: ModelFallback;
 	id: string;
 	name: string;
 	subject: string;
@@ -362,6 +368,11 @@ export class StageTelemetry {
 	 */
 	report(): ReturnType<StageTelemetry["toJSON"]> & { run: StoredRunDetails } {
 		return { ...this.toJSON(), run: this.runDetails() };
+	}
+
+	/** Model changes for a local review. */
+	modelLines(): string[] {
+		return modelLines(this.stages.flatMap((stage) => stage.fallback ?? []));
 	}
 
 	/**
@@ -631,6 +642,11 @@ export class TelemetryReader {
 		const scope = { kind: "conversation", conversationId: ROOT_CONVERSATION_ID } as const;
 		const index = await this.document(ReviewIndex, scope, context);
 		const selected = index?.reviews[revision];
+		const adjudication =
+			selected?.adjudication === undefined
+				? undefined
+				: await this.storage.task(selected.adjudication.task as TaskId, context);
+		const plan = (adjudication?.input as { provenance?: { plan?: StoredPlan } } | null)?.provenance?.plan;
 		const decisions = await this.document(DecisionDocument, scope, context);
 		const summaries = await this.document(SummaryIndex, scope, context);
 		const checks = await this.document(ChecksDocument, scope, context);
@@ -644,17 +660,18 @@ export class TelemetryReader {
 		const checkRows: Stage[] = [];
 		for (const entry of Object.values(decisions?.decisions[revision] ?? {})) {
 			const task = (await this.storage.task(entry.task as TaskId, context))!;
-			rows.push(
-				await this.deterministic(
-					task,
-					"melian.triage",
-					"triage",
-					before,
-					false,
-					context,
-					entry.failure === undefined ? undefined : { outcome: "failed", error: entry.failure },
-				),
+			const stage = await this.deterministic(
+				task,
+				"melian.triage",
+				"triage",
+				before,
+				false,
+				context,
+				entry.failure === undefined ? undefined : { outcome: "failed", error: entry.failure },
 			);
+			const change = fallback(stage, plan, { decision: entry.decision });
+			if (change) stage.fallback = change;
+			rows.push(stage);
 		}
 		const authority = checks?.owners?.[revision];
 		const { base, head } = Revision.parseKey(revision) ?? { base: revision, head: "" };
@@ -726,7 +743,7 @@ export class TelemetryReader {
 							: name === "melian.lens"
 								? `${policy!.name}@${policy!.version}@${policy!.level ?? "legacy"}`
 								: policy!.claims!.map(({ id }) => id).join(",");
-					rows.push(await this.conversation(task, child.id, name, subject, before, context));
+					rows.push(await this.conversation(task, child.id, name, subject, before, context, plan));
 				}
 				if (page.next === undefined) break;
 				page = await this.storage.scanConversations({ ownerTaskId: task.id }, 200, page.next, context);
@@ -742,12 +759,12 @@ export class TelemetryReader {
 					await this.document(LensDocument, { kind: "conversation", conversationId: run.conversation }, context)
 				)?.lens;
 				const subject = `${policy!.name}@${policy!.version}@${policy!.level ?? "legacy"}`;
-				const stage = await this.conversation(owner, run.conversation, name, subject, before, context);
+				const stage = await this.conversation(owner, run.conversation, name, subject, before, context, plan);
 				rows.push({ ...stage, reused: true, resumed: false });
 			}
 		}
-		if (selected?.adjudication !== undefined) {
-			const task = (await this.storage.task(selected.adjudication.task as TaskId, context))!;
+		if (adjudication !== undefined) {
+			const task = adjudication;
 			rows.push(await this.deterministic(task, "melian.adjudication", "adjudication", before, false, context));
 			for (const check of (task.input as { checks?: CheckRecord[] } | null)?.checks ?? []) {
 				const name = check.name.startsWith("lens.")
@@ -882,6 +899,7 @@ export class TelemetryReader {
 		subject: string,
 		before: number | undefined,
 		context: Context,
+		plan: StoredPlan | undefined,
 	): Promise<Stage> {
 		const submissions = [];
 		let page = await this.storage.scanSubmissions({ conversationId: id }, 200, undefined, context);
@@ -952,7 +970,7 @@ export class TelemetryReader {
 		const read =
 			name !== "melian.lens" || policy?.lens?.revision === undefined ? [] : delivered(records, policy.lens);
 		const diffRead = DiffReads.of(policy?.diffRead ?? []).whole();
-		return {
+		const stage: Stage = {
 			id: `conversation:${id}`,
 			name,
 			subject,
@@ -988,6 +1006,20 @@ export class TelemetryReader {
 						},
 					}),
 		};
+		// A budget end can hide a later unanswered submission in the timing outcome.
+		if (last?.status !== "done") return stage;
+		// A background compaction can append usage after the answer, even on a model that failed earlier.
+		const answer = records.find((entry) => entry.id === last.answer)?.model?.[0];
+		if (answer?.role !== "assistant") return stage;
+		const failed = submissions.find(
+			(item) => item.status === "unanswered" && (item.reason === "model_error" || item.reason === "no_model"),
+		);
+		const change = fallback(stage, plan, {
+			answered: `${answer.provider}/${answer.model}`,
+			failure: failed === undefined ? undefined : typeof failed.detail === "string" ? failed.detail : "",
+		});
+		if (change) stage.fallback = change;
+		return stage;
 	}
 
 	private async ending(id: EntryId, context: Context): Promise<Pick<Stage, "endedAt" | "note">> {
