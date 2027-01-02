@@ -1,0 +1,2151 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "95dd6c83c6fd7a77ad5086116cc8a8a39e6d1024",
+		"head": "63e01278c0706d182764682f8eb991367d3f52b6"
+	},
+	"claimsIn": [
+		"packages/core/src/paths.ts",
+		"packages/core/src/analyser.ts",
+		"packages/core/src/static.ts",
+		"packages/core/src/findings.ts",
+		"scripts/round.mjs"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "a862019aace4685dfef586ec2477d0a9b21155510644bec2f5dd37fcdb1a683b",
+	"mutants": [
+		{
+			"file": "packages/core/src/analyser.ts",
+			"line": 14,
+			"column": 5,
+			"endLine": 14,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "bd53c325aafc82b9e46363c0a0108b5cfc88de8c551fda547c7152cd5be90f0c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/.ESLINTRC.json in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/analyser.ts",
+			"line": 14,
+			"column": 5,
+			"endLine": 14,
+			"endColumn": 60,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "bbd1d026afef0aaadd124303393994afcdfec96d4d5195b292c23550a168399c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/Package.Json in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/analyser.ts",
+			"line": 14,
+			"column": 5,
+			"endLine": 14,
+			"endColumn": 60,
+			"mutatorName": "LogicalOperator",
+			"replacement": "name === \"package.json\" && lockfileNames.includes(name)",
+			"status": "generated",
+			"id": "9f5476bd173b0ce79b0106f1c33cf995c2a7ce19ed0d6ea2bad63e8b53c241ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/Package.Json in any case"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/analyser.ts",
+			"line": 14,
+			"column": 5,
+			"endLine": 14,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ca489276bc4c93c565433e64f9f2c1eb4f4afe883515e1f0b56c618903ce091c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/Package.Json in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/analyser.ts",
+			"line": 14,
+			"column": 5,
+			"endLine": 14,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "name !== \"package.json\"",
+			"status": "generated",
+			"id": "db1163f0832ade38860a2cc3eab335307ddc4b96c528a4d5c47a1cad788d8bb2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/Package.Json in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/analyser.ts",
+			"line": 14,
+			"column": 14,
+			"endLine": 14,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fb03484d0066f1dba09d006347ae48a9102850be5823189bca286b501c04ea5e"
+		},
+		{
+			"file": "packages/core/src/analyser.ts",
+			"line": 14,
+			"column": 69,
+			"endLine": 14,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c34ce31871c8eb59eb91f51595d3952e6eec4f4978688f4615bb65dac61c44b5"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 949,
+			"column": 110,
+			"endLine": 964,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5abb467b61bcf26d3a16db6dca7d6d9320e251d91f7ee3d8463aa5e15042e366",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 950,
+			"column": 5,
+			"endLine": 950,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "136d6545470c7b37abf0dd45701752d866ca74864ad782097838bed576070e8a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 950,
+			"column": 5,
+			"endLine": 950,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0fe9868dd65d3e6bc909b2876db9894cb8f07187ed8d5d03299490842963e67f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"says what a type check on other packages is worth, whatever its cause"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 950,
+			"column": 5,
+			"endLine": 950,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "rule !== otherPackagesRule",
+			"status": "generated",
+			"id": "e792cf8298453e796c8c609f58fca8f811fe6e864a83b90cd4f161799ba6860a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 951,
+			"column": 9,
+			"endLine": 956,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "21461d506bb1445c8d39f32128270c778b2fcfa448004878ffe118d66851e378",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"says what a type check on other packages is worth, whatever its cause"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 953,
+			"column": 4,
+			"endLine": 953,
+			"endColumn": 158,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f4eb86e5a6fb34b0a541a1d81b6e2114cf9d7b42047ea817c07e7a87fb2dfe42"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 955,
+			"column": 4,
+			"endLine": 955,
+			"endColumn": 113,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "467938d155e2e763b6dc49221a7399bf7a35aa2e96c6daf1ef76ebc0b967658f"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 957,
+			"column": 8,
+			"endLine": 963,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "89be540b4174eae37ef85db78aefa56aa44b573d53d0fde7852695345d8c96c4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 959,
+			"column": 3,
+			"endLine": 959,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "5e0a0e590c5b1bf11092416fa10f454f47d56e0a86cea6cbf5e900f8768aa09d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"words a pre-existing result as one the base has too"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 959,
+			"column": 3,
+			"endLine": 959,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "408744d04376f91ac70e7cdfc394e01ea22dfd0a26df3123b83cc12753b01284",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 959,
+			"column": 3,
+			"endLine": 959,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "cause !== \"introduced\"",
+			"status": "generated",
+			"id": "14c731581417cf1ed15c44dc2e155be9fad4d731e50a9fa76ed8be68883cb797",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"keeps only a tsc finding's rule, place, severity, resolution and identity, with Melian's sentence"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 959,
+			"column": 13,
+			"endLine": 959,
+			"endColumn": 25,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6086b9740a9c9e14f47446bb769f90d7077871e46657e879ad69b076aaa79701"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 960,
+			"column": 6,
+			"endLine": 960,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "53bf579cbc61259bf44853830adcb7366c1e3f4922ba41652c02db8d419a9d5f"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 961,
+			"column": 6,
+			"endLine": 961,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c097422e5fa4c8919914b3e27ac6aa33dd9937e7ffb301cb01998a9af6f28e58"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 962,
+			"column": 12,
+			"endLine": 962,
+			"endColumn": 67,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "29868b1ec854cab12c9cbd4b123e3aaf9408358f33ca292695bc65094c75be4b"
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 971,
+			"column": 5,
+			"endLine": 971,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "65684879a53bf7608af809b6b22df4ec2ee7b46d81a5c87411566eddfe75eb13",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"explains a pre-existing result as one the base has too, and keeps a result's own advice for Enola alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 971,
+			"column": 5,
+			"endLine": 971,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7b9036393b50d34dc4e15444bcbc31ed7cd831c03bfc84118bc57444453f3820",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"says what a type check on other packages is worth, whatever its cause"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 971,
+			"column": 5,
+			"endLine": 971,
+			"endColumn": 31,
+			"mutatorName": "EqualityOperator",
+			"replacement": "rule !== otherPackagesRule",
+			"status": "generated",
+			"id": "4aaf747dd9a042c39ed2b9f66d250595b68075495b8ecdef8c583e56f5372f17",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/publishable.test.ts",
+					"path": [
+						"Finding.publishable",
+						"says what a type check on other packages is worth, whatever its cause"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/findings.ts",
+			"line": 972,
+			"column": 9,
+			"endLine": 972,
+			"endColumn": 173,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "03cc05ab250537a3da2fa7ac430b3e527016876cbb8d3688f3c7ec83badcf985"
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 43,
+			"column": 48,
+			"endLine": 50,
+			"endColumn": 1,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "de91729240464250e813e6d8c90d02996778a01e532bae2557e563b6e90d1108",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/Package-Lock.Json in any case"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 44,
+			"column": 1,
+			"endLine": 44,
+			"endColumn": 20,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "27c7e5f62240d4d5355048a3341a7efaa50a8439df344adf2401f618803a64ad"
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 45,
+			"column": 1,
+			"endLine": 45,
+			"endColumn": 22,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4f7ade777e38520a94af417d212ec7220ea891b7de739decfe3b194470c7dbf8"
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 46,
+			"column": 1,
+			"endLine": 46,
+			"endColumn": 12,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "78643bca685167bad6f3630457ac795ff751593c7b1a00df678463b7b51ee9d9"
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 47,
+			"column": 1,
+			"endLine": 47,
+			"endColumn": 17,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5809823090955557a5218f61fbba035fcedfcf56fc6ac6d63c840808372253d9"
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 48,
+			"column": 1,
+			"endLine": 48,
+			"endColumn": 11,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6b4c87fb675db6ca74a430f97b8ed34c7bb01f4b82933b1549345934ed9c28fa"
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 49,
+			"column": 1,
+			"endLine": 49,
+			"endColumn": 12,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4ed7dc6b85a058858f53cfd61d0f7b40dbae65f630c055178780381fb5eea437"
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "b29427296ef8ea6515078b29e3fa5c5f613e868681df001b81eb01da24b233fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/analyser.test.ts",
+					"path": [
+						"takes each name of a static tool's configuration whole, and no name that only holds one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..*)/",
+			"status": "generated",
+			"id": "49ab0189f30cf0e0b1219412d72aa8c3eb34cea25137bfecaf4545da3d5ba09c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/analyser.test.ts",
+					"path": [
+						"takes each name of a static tool's configuration whole, and no name that only holds one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "661f087c6cef023e6219c50d82612c023701988eb1c228c48520924a341186d4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/analyser.test.ts",
+					"path": [
+						"takes each name of a static tool's configuration whole, and no name that only holds one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "97869fbbbe9b748c94ca16f031f18175116410502f93926fd72ec533c6d6a163",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/TsConfig.app.Json in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "77ed9e4aa1c714715f9f56ce3f85d50d182ec77df23828c874e1b9557b598a47",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/.ESLINTRC.json in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "2da613ef1489761edcab02022bc0f2f22f4b269905c06f13efdda0f66a57f43d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/ESLint.Config.js in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "3a2f3d98201c4c6a418fc29bb60abb379cb6d4dacc38bf637c2da29560daa1b4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/Stryker.Config.json in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "92085af216f2ddec4a63259aa7a37c2ab82860c94df49b5a38fd5ff97b695d6c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/analyser.test.ts",
+					"path": [
+						"takes each name of a static tool's configuration whole, and no name that only holds one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "21697fa4723c3b529f11b40a2a083ffde27eae7e5650aef878104cf5ab1a5c8c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/analyser.test.ts",
+					"path": [
+						"takes each name of a static tool's configuration whole, and no name that only holds one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "cba0657f2cf2a363866d0b4f6725860452e241bbff622ed16213852cb7bfafe2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/Vitest.Config.ts in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.|stryker\\.setup.*|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "d20a48e360cdd68ca78b49a85ec9207308394730641f1609d8f83d41f4a5565d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/analyser.test.ts",
+					"path": [
+						"takes each name of a static tool's configuration whole, and no name that only holds one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.|stryker-test-names\\..*)$/",
+			"status": "generated",
+			"id": "8912ee3f7099a35d00090fc8c6c1fc0dbd2a71a5cadc8ae20718f2078b35b16a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/analyser.test.ts",
+					"path": [
+						"takes each name of a static tool's configuration whole, and no name that only holds one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 76,
+			"column": 1,
+			"endLine": 76,
+			"endColumn": 233,
+			"mutatorName": "Regex",
+			"replacement": "/^(?:biome\\.jsonc?|tsconfig.*\\.json|package\\.json|\\.eslintrc.*|eslint\\.config\\..*|stryker\\.config\\..*|vitest\\.stryker\\.config\\..*|vitest\\.stryker\\.setup.*|vitest\\.config\\..*|vitest\\.setup.*|stryker\\.setup.*|stryker-test-names\\..)$/",
+			"status": "generated",
+			"id": "23f6fd660861eea06e519872a74e9fae7c3dbcb54033ac91c4c479522c32419e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/analyser.test.ts",
+					"path": [
+						"takes each name of a static tool's configuration whole, and no name that only holds one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 81,
+			"column": 26,
+			"endLine": 81,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7ff1e0eec3f2345fbd9d48854633c36ca521e1081f097fbc33e896a7d4893eea"
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 81,
+			"column": 34,
+			"endLine": 81,
+			"endColumn": 36,
+			"mutatorName": "UnaryOperator",
+			"replacement": "+1",
+			"status": "generated",
+			"id": "b4a09fb44d5235f69cbba0c4f1a7306c48d55076ec6b8b7ec1bbca34036422b3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/analyser.test.ts",
+					"path": [
+						"takes each name of a static tool's configuration whole, and no name that only holds one"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 82,
+			"column": 8,
+			"endLine": 82,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cac1fc80292d130a150f43b0f9696865c9890cab27f6d943dd4038c17366adf6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises mixed-case .melian contents without claiming lookalike directories or Enola baselines"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 82,
+			"column": 8,
+			"endLine": 82,
+			"endColumn": 99,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "157140fd814304017b8c6a214704d5c31f0236454b03ec7776c3ae7fb25ff504",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/BIOME.JSONC in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 82,
+			"column": 8,
+			"endLine": 82,
+			"endColumn": 99,
+			"mutatorName": "LogicalOperator",
+			"replacement": "(analyserConfig.test(name) || lockfileNames.includes(name)) && enolaPolicyPattern.test(lower)",
+			"status": "generated",
+			"id": "dc9fa766b287d1e2789d8ca4f58f94b671adf0301a4e809a63d1d6dc331ff292",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/BIOME.JSONC in any case"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 82,
+			"column": 8,
+			"endLine": 82,
+			"endColumn": 65,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "d2175c49b1d913925995b8ffec31939788f09999f70a694a5f1da73bd2a40817",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/BIOME.JSONC in any case"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/paths.ts",
+			"line": 82,
+			"column": 8,
+			"endLine": 82,
+			"endColumn": 65,
+			"mutatorName": "LogicalOperator",
+			"replacement": "analyserConfig.test(name) && lockfileNames.includes(name)",
+			"status": "generated",
+			"id": "2d0ab23566742e7e7ef0afe68fcca4c2005c6bd191216322ddb27442e0ca6b70",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/analyser.test.ts",
+					"path": [
+						"recognises the analyser policy path web/BIOME.JSONC in any case"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/render.ts",
+			"line": 7,
+			"column": 33,
+			"endLine": 7,
+			"endColumn": 53,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0fac1f6feee34b9cc6f757ab99ae4e311a7cb65f40efb08f77984d95e16403f1"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 472,
+			"column": 19,
+			"endLine": 472,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "349852b98ca94bbb1618fccc232b6ec44c99379132b23bcf79bfe427b3698740",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"matches results across revisions by identity, so a moved result stays pre-existing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 472,
+			"column": 19,
+			"endLine": 472,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "f37a96766898353df9b46ded2da319de53ac36cb6f4faee315036085d4878e20",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"puts no result above P3 where tsc ran on other packages, keeps a milder one, and says so on the lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 472,
+			"column": 19,
+			"endLine": 472,
+			"endColumn": 86,
+			"mutatorName": "LogicalOperator",
+			"replacement": "input.otherPackages !== undefined || stricter(given, \"P3\") !== \"P3\"",
+			"status": "generated",
+			"id": "5586140f9b888124c925a8a768b62395311cccd85a39e6b3b0fcc21e6b6dd7ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"matches results across revisions by identity, so a moved result stays pre-existing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 472,
+			"column": 19,
+			"endLine": 472,
+			"endColumn": 52,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3c499276e21696e2e3777f3deff7d516a416923e62c6dc9eb45a78781d66c110",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"matches results across revisions by identity, so a moved result stays pre-existing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 472,
+			"column": 19,
+			"endLine": 472,
+			"endColumn": 52,
+			"mutatorName": "EqualityOperator",
+			"replacement": "input.otherPackages === undefined",
+			"status": "generated",
+			"id": "304d0398ec630deb86df818d51a14b6b6833f2cc7033398279c277925d77e41c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"matches results across revisions by identity, so a moved result stays pre-existing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 472,
+			"column": 56,
+			"endLine": 472,
+			"endColumn": 86,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "1720794037caa6e43e710dde22799d0802373c61f61d9f565d79fae593808efc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"puts no result above P3 where tsc ran on other packages, keeps a milder one, and says so on the lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 472,
+			"column": 56,
+			"endLine": 472,
+			"endColumn": 86,
+			"mutatorName": "EqualityOperator",
+			"replacement": "stricter(given, \"P3\") === \"P3\"",
+			"status": "generated",
+			"id": "a62990050941280efaa8a13a2ded6dbb893142c2fa6bb64a4d88f4c4e8d72bbb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"puts no result above P3 where tsc ran on other packages, keeps a milder one, and says so on the lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 472,
+			"column": 72,
+			"endLine": 472,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "23f0a20dc0482f20bb9c33bd3f64d343f0de380bc9515e1e5653ce7accc25406"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 472,
+			"column": 82,
+			"endLine": 472,
+			"endColumn": 86,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6887283dd25cb7631bbe796b0537a3250278f0f350ccaa2d5529e58049c4623c"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 472,
+			"column": 89,
+			"endLine": 472,
+			"endColumn": 93,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "cc9efabd8abff1d51ec87b2416a699face607264ecfb7278b4e6e59f85238bd1"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 499,
+			"column": 9,
+			"endLine": 499,
+			"endColumn": 67,
+			"mutatorName": "LogicalOperator",
+			"replacement": "each.result.advice && staticAdvice(tool, each.rule, cause)",
+			"status": "generated",
+			"id": "a6bbc17aeace2dea5f720fd045c6a6519805e8ceda0d4cf3cdb294a5cc359a03",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"matches results across revisions by identity, so a moved result stays pre-existing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"nullish-logical"
+			]
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 508,
+			"column": 5,
+			"endLine": 508,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4cdc292f62ec3a47c336322f6ca5e06f83a7c7967fab50fcec93253a4756f10c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"matches results across revisions by identity, so a moved result stays pre-existing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 508,
+			"column": 5,
+			"endLine": 508,
+			"endColumn": 38,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "54ae59d04012f17f2a19ed8491336b7d909da5edcd0b6378eb27b692defa995e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"puts no result above P3 where tsc ran on other packages, keeps a milder one, and says so on the lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 508,
+			"column": 5,
+			"endLine": 508,
+			"endColumn": 38,
+			"mutatorName": "EqualityOperator",
+			"replacement": "input.otherPackages === undefined",
+			"status": "generated",
+			"id": "f8a8fcb509ae58d3d22d80b88883e05b190ee56530f70f1bec82749833acc0ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"matches results across revisions by identity, so a moved result stays pre-existing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 508,
+			"column": 40,
+			"endLine": 523,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "135c754b3b94edf94e7daaa1177765cf885b1ae4592802be4fc0f7374e5e3268",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"puts no result above P3 where tsc ran on other packages, keeps a milder one, and says so on the lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 509,
+			"column": 32,
+			"endLine": 509,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "56aaf40fb43b37b1a168a403b1e8d9217773035ac1ff49843dd51be655a154c2"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 511,
+			"column": 18,
+			"endLine": 521,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "be7fc0d010d2c272d5a9b0b604c9104bc0568f76807ff3f5a01d1d1fe470084b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"puts no result above P3 where tsc ran on other packages, keeps a milder one, and says so on the lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 516,
+			"column": 19,
+			"endLine": 516,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a5be1e345b52f64238241426362da43bbec3760affbafc3b08947f084f7253b3"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 517,
+			"column": 11,
+			"endLine": 517,
+			"endColumn": 23,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4a8e4d60f468ad534d3e9f114478915c3ea642268c5b8ae32869fafe42141867"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 518,
+			"column": 14,
+			"endLine": 518,
+			"endColumn": 18,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9527b30dac50b159981a28e4e55b33d14c61704e959e1b6cf0bc9897a957b6ea"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 519,
+			"column": 17,
+			"endLine": 519,
+			"endColumn": 81,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b374bc68358c2eadf13f6fbb56df88cb11b549ab3ae8d41f59f64380347c4826",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"puts no result above P3 where tsc ran on other packages, keeps a milder one, and says so on the lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 519,
+			"column": 66,
+			"endLine": 519,
+			"endColumn": 78,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0910d62757d3cbc5b4f0d5d23cd21488522bc7f765986bbe4ca5a71a3c4a6985"
+		},
+		{
+			"file": "packages/core/src/static.ts",
+			"line": 520,
+			"column": 12,
+			"endLine": 520,
+			"endColumn": 45,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "8376f738f1267d629668a1b0eb4a23a0f80a4a32cf55ff70e8cbd08686e8ea1d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/packages/core/test/static.test.ts",
+					"path": [
+						"staticFindings",
+						"puts no result above P3 where tsc ran on other packages, keeps a milder one, and says so on the lockfile"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 7,
+			"column": 34,
+			"endLine": 7,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ad3eceda49c413dfb6393a38148716bc73d4e14bd51a20c553f7f3001bb03639"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 53,
+			"column": 34,
+			"endLine": 53,
+			"endColumn": 100,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "36ea4042ec664c3a635d2e19aeb296c55dbded62843f829b2a055d2892be6783"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 65,
+			"column": 31,
+			"endLine": 65,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8778476b729363c99f09bcd352db895b4c0261f87627c1f33bb01c636e42f3d2"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 85,
+			"column": 31,
+			"endLine": 85,
+			"endColumn": 97,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8443aab185edf5c05c4697a47d0b0a0f1d8c36a169bbeb26e614472ebba30af5"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 105,
+			"column": 32,
+			"endLine": 105,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "184f5908290de9f75bb8c673e1e729e73087ac80d6204e221fb13707a880218a"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 125,
+			"column": 32,
+			"endLine": 125,
+			"endColumn": 98,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "15bd6bd41288480b1e3c2651eb628bc1aab1224a8e25ed71c327c90767b08347"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 173,
+			"column": 36,
+			"endLine": 173,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f3f15db30fc7bff88a023dad077dad35be7b3246415cf92e01b4e72f6a624523"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 249,
+			"column": 45,
+			"endLine": 249,
+			"endColumn": 111,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "08528647e8fc256ad7389b3e0188e228caea9c99a112e381edb6d058ea57b28e"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 297,
+			"column": 36,
+			"endLine": 297,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0962e0c01c7d2c4507b6dd77423a9d6d9c35f04898fcf1a9c5badf54159bc8cd"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 101,
+			"column": 22,
+			"endLine": 104,
+			"endColumn": 2,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "58a891bf85a249665e0990c2bb53cf162ec18b5b316e3402bb8b792262a7ba2b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 102,
+			"column": 1,
+			"endLine": 104,
+			"endColumn": 2,
+			"mutatorName": "MethodExpression",
+			"replacement": "Array.isArray(advisory) ? advisory : []",
+			"status": "generated",
+			"id": "006248852b23ff574d8900749542e93044403cc6ce2bd06cb5eed1de15d603d5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 102,
+			"column": 39,
+			"endLine": 102,
+			"endColumn": 41,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "93498dbd7e345af9965f020f5709a53bd3df953503c0f7bffa15c87a73c86b70",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "The list gains a string, whose ruleId is undefined, so the filter drops it."
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 103,
+			"column": 2,
+			"endLine": 103,
+			"endColumn": 102,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "50eabda5e903a9df14c22b6506bd21cbf7428ab737fedaba27106fed499c3b3e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 103,
+			"column": 30,
+			"endLine": 103,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "654192b172d1f8da5c565387bf0f99959ecc3649db9ce2bc7ac54bb336d892bb",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 103,
+			"column": 30,
+			"endLine": 103,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ec330af240552bc266687d7f9c26f7c36b564dfd9eb4aa2f3eafbb5fc719868d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 103,
+			"column": 30,
+			"endLine": 103,
+			"endColumn": 102,
+			"mutatorName": "LogicalOperator",
+			"replacement": "ruleId === otherPackagesRule || properties.source.check === \"static.tsc\"",
+			"status": "generated",
+			"id": "56d7b182907018b1e5f1fac86cb3223e391d388aee54014f025631bb1da0b270",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 103,
+			"column": 30,
+			"endLine": 103,
+			"endColumn": 58,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d6fddfae06c37e7734e500251071eb9345a9a5fefb26552e4944df5bba50c7ba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 103,
+			"column": 30,
+			"endLine": 103,
+			"endColumn": 58,
+			"mutatorName": "EqualityOperator",
+			"replacement": "ruleId !== otherPackagesRule",
+			"status": "generated",
+			"id": "19158efd38076c3896f9817790d4b571bb9e6c000ae0c33a531172725f68f577",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 103,
+			"column": 62,
+			"endLine": 103,
+			"endColumn": 102,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "11076f25907ce83e9ad9ea0c509644644df3f1c8e225c353b9bc59387d0ce09e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 103,
+			"column": 62,
+			"endLine": 103,
+			"endColumn": 102,
+			"mutatorName": "EqualityOperator",
+			"replacement": "properties.source.check !== \"static.tsc\"",
+			"status": "generated",
+			"id": "cd7f077a2a6d758b315655a21f3fa941e6caa5e56b9fb6c124d9638ff52fdd62",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 103,
+			"column": 90,
+			"endLine": 103,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8dfee9076e21ba14eb4fd843ec78f6a7f44a5643fc394bf3a2846cd5dcee4e7d"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 345,
+			"column": 13,
+			"endLine": 353,
+			"endColumn": 4,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "3099510fe6c7207b509affc96b2f8b24ec9ee2567cdf68234edf3105ec60bc35",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 347,
+			"column": 23,
+			"endLine": 350,
+			"endColumn": 6,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "42772f3c9b8c380805b4428cb1daaa8acb9591cf8f12b1b7f716cd59bd098f6b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 347,
+			"column": 39,
+			"endLine": 350,
+			"endColumn": 6,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "938c90eecb4e8c44a14e93ebe0802df038837311e71da81917c859c6815e22ee",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+					]
+				}
+			},
+			"survivorClasses": [
+				"seeded-default"
+			]
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 352,
+			"column": 8,
+			"endLine": 352,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c85c756e4265b708556a53e327e02872a4acf631f8d711d48ec5d306bd885afd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 352,
+			"column": 8,
+			"endLine": 352,
+			"endColumn": 26,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9d6f7480f800318748358393f9dcb2a53df974dc09d9309b9b66413baf58fe05",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the text a static tool printed out of the public verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 352,
+			"column": 8,
+			"endLine": 352,
+			"endColumn": 26,
+			"mutatorName": "EqualityOperator",
+			"replacement": "wrong.length !== 0",
+			"status": "generated",
+			"id": "dc06d232759581dbe12dc803ac85c32e0d91e59a9e284b133099dc4186336ec8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"keeps the text a static tool printed out of the public verdict"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 352,
+			"column": 34,
+			"endLine": 352,
+			"endColumn": 53,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fca46c9815497d3413f74dfc1c5e1fadba30504400a20640aa6b773097627add",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 589,
+			"column": 6,
+			"endLine": 589,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "92c4936084c9bc7aa207aa1981bc28d43e2095e633e67aeef01dc9e6dbce5906",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 589,
+			"column": 6,
+			"endLine": 589,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "bea8a6a83c256d6bbe41e191614f86ab1a41a43983b494414658336020adf41a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 589,
+			"column": 6,
+			"endLine": 589,
+			"endColumn": 48,
+			"mutatorName": "EqualityOperator",
+			"replacement": "wrongPackages(verdict.findings).length >= 0",
+			"status": "generated",
+			"id": "d45fbc321d91ffc072baa24165cc67f0c430676076f0f4948b77d393dc6a18b1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-1/scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 589,
+			"column": 6,
+			"endLine": 589,
+			"endColumn": 48,
+			"mutatorName": "EqualityOperator",
+			"replacement": "wrongPackages(verdict.findings).length <= 0",
+			"status": "generated",
+			"id": "6741e6c0dda8cb48aef969a337187b0e7fc58b5c607b1c370bee82d63b5bc237",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-2/scripts/round-comment.test.mjs",
+					"path": [
+						"RoundComment",
+						"renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 590,
+			"column": 3,
+			"endLine": 593,
+			"endColumn": 5,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "4e99d7c2a5fca333bb5cb61c49f686e115bd6da61e9ee3b2bd460e84cf0df84b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "/home/user/melian-worktrees/m680-3/scripts/round-public.test.mjs",
+					"path": [
+						"what of a round leaves the job",
+						"says where the type check ran against the wrong packages, and of other advisories nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 591,
+			"column": 4,
+			"endLine": 591,
+			"endColumn": 6,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9921bf24cdbbfd7b35ed93d40216bbc12e6e364b2b2b54e087f8382aeb684796"
+		},
+		{
+			"file": "scripts/round.mjs",
+			"line": 592,
+			"column": 4,
+			"endLine": 592,
+			"endColumn": 232,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9c277b3ce7d9229538103d7dc1d73de3b664429b42a3261702d30c23fdf32338"
+		}
+	],
+	"total": 112,
+	"omitted": 0,
+	"unmutated": [
+		{
+			"file": "packages/pipeline/src/static.ts",
+			"reason": "it sends process signals, and a mutant there could signal a process outside the run"
+		}
+	]
+}
