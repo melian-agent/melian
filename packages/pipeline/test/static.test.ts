@@ -322,13 +322,15 @@ describe("runStaticTool with Melian's own tools", () => {
 			},
 		);
 
-		const fakeTsc = (version: string, ...lines: string[]) =>
+		const fakeTsc = (version: string, config: object, ...lines: string[]) =>
 			fakeTool(
 				repo,
 				"tsc",
-				[`if [ "$1" = "--version" ]; then echo "Version ${version}"; exit 0; fi`, answerShowConfig, ...lines].join(
-					"\n",
-				),
+				[
+					`if [ "$1" = "--version" ]; then echo "Version ${version}"; exit 0; fi`,
+					`if [ "$1" = "--showConfig" ]; then echo '${JSON.stringify({ files: ["./a.ts"], ...config })}'; exit 0; fi`,
+					...lines,
+				].join("\n"),
 			);
 		const told = async (more: Record<string, string> = {}) => {
 			const ignored = lines("node_modules", "tsc.tsbuildinfo");
@@ -339,31 +341,57 @@ describe("runStaticTool with Melian's own tools", () => {
 			return result.status === "ran" ? results(result.log) : result;
 		};
 
-		// A real file there would meet the limit on what a tool may write, in a project large enough. tsc before 5.6 refuses
-		// --tsBuildInfoFile without --incremental, and then checks no types.
-		it("gives tsc a link to /dev/null in its scratch folder for build information, and says it is wanted", {
-			timeout: 60_000,
-		}, async () => {
-			writeFileSync(join(repo, "tsc.tsbuildinfo"), "the reviewer's own");
-			fakeTsc(
-				"5.5.4",
-				'case " $* " in *" --noEmit --incremental --tsBuildInfoFile "*" --generateTrace null "*) ;; *) echo "error TS5069: x"; exit 2;; esac',
-				'while [ "$1" != "--tsBuildInfoFile" ]; do shift; done',
-				'case "$2" in */melian-static-*/tsc.tsbuildinfo) [ "$(readlink "$2")" = /dev/null ] && exit 0;; esac',
-				'echo "a.ts(1,1): error TS1: $2"; exit 2',
-			);
-			expect(await told()).toEqual([]);
-			expect(readFileSync(join(repo, "tsc.tsbuildinfo"), "utf8")).toBe("the reviewer's own");
-		});
+		// A real file there would meet the limit on what a tool may write, in a project large enough.
+		it.each([
+			["incremental", { incremental: true }],
+			["composite", { composite: true }],
+			["composite with incremental off", { composite: true, incremental: false }],
+		])(
+			"gives tsc a link to /dev/null in its scratch folder for build information where a project is %s",
+			{
+				timeout: 60_000,
+			},
+			async (_, compilerOptions) => {
+				writeFileSync(join(repo, "tsc.tsbuildinfo"), "the reviewer's own");
+				fakeTsc(
+					"7.0.1",
+					{ compilerOptions },
+					'case " $* " in *" --noEmit --generateTrace null --tsBuildInfoFile "*) ;; *) echo "a.ts(1,1): error TS2: $*"; exit 2;; esac',
+					'while [ "$1" != "--tsBuildInfoFile" ]; do shift; done',
+					'case "$2" in */melian-static-*/tsc.tsbuildinfo) [ "$(readlink "$2")" = /dev/null ] && exit 0;; esac',
+					'echo "a.ts(1,1): error TS1: $2"; exit 2',
+				);
+				expect(await told()).toEqual([]);
+				expect(readFileSync(join(repo, "tsc.tsbuildinfo"), "utf8")).toBe("the reviewer's own");
+			},
+		);
+
+		// tsc before 5.6 refuses --tsBuildInfoFile there and then checks no types, and --incremental would hide an error in
+		// the project's own settings.
+		it.each([
+			["says nothing of it", {}],
+			["turns it off", { composite: false, incremental: false }],
+		])(
+			"gives tsc no setting for build information where a project %s",
+			{ timeout: 60_000 },
+			async (_, compilerOptions) => {
+				fakeTsc(
+					"5.5.4",
+					{ compilerOptions },
+					'case "$*" in "--noEmit --generateTrace null --pretty false -p tsconfig.json") echo "a.ts(1,1): error TS2322: x";; esac; exit 2',
+				);
+				expect(await told()).toEqual([["TS2322", "a.ts", 1]]);
+			},
+		);
 
 		it.each(["4.1.0", "5.0.0-dev.20221108", "7.0.2"])("runs tsc %s", { timeout: 60_000 }, async (version) => {
-			fakeTsc(version, 'echo "a.ts(1,1): error TS2322: x"; exit 2');
+			fakeTsc(version, {}, 'echo "a.ts(1,1): error TS2322: x"; exit 2');
 			expect(await told()).toEqual([["TS2322", "a.ts", 1]]);
 		});
 
 		// It knows no --generateTrace, and a tsc that refuses an option reports that alone, at the base as at the head.
 		it.each(["4.0.8", "3.9.10", "of some kind"])("fails for tsc %s, which would check no types", async (version) => {
-			fakeTsc(version, "exit 0");
+			fakeTsc(version, {}, "exit 0");
 			await expect(told()).rejects.toMatchObject({
 				code: "toolFailed",
 				message: expect.stringContaining("4.1.0 or later"),
@@ -377,7 +405,7 @@ describe("runStaticTool with Melian's own tools", () => {
 				"a.ts": "export {};\n",
 			});
 			const ran = join(repo, ".git", "ran");
-			fakeTsc("7.0.1", `touch '${ran}'`);
+			fakeTsc("7.0.1", {}, `touch '${ran}'`);
 			const given = input("tsc", head);
 			const exec = given.env.exec.bind(given.env);
 			vi.spyOn(given.env, "exec").mockImplementation((command, ...rest) =>
@@ -400,7 +428,7 @@ describe("runStaticTool with Melian's own tools", () => {
 					gitIn(repo, "config", "core.fileMode", "false");
 					gitIn(repo, "add", "--chmod=+x", path);
 				}
-				fakeTsc("7.0.1", "exit 0");
+				fakeTsc("7.0.1", {}, "exit 0");
 				vi.stubEnv("PATH", `${entry}:${process.env.PATH}`);
 				try {
 					expect(await told({ ln: own, "bin/ln": own })).toEqual([]);
