@@ -153,7 +153,7 @@ export function failoverCause(message: string) {
 	if (isProviderLimit(message)) return "limit reached" as const;
 	if (authenticationFailure.test(message)) return "login refused" as const;
 	const failed = { role: "assistant", stopReason: "error", errorMessage: message } as AssistantMessage;
-	return isRetryableAssistantError(failed) ? "temporary" as const : undefined;
+	return isRetryableAssistantError(failed) ? ("temporary" as const) : undefined;
 }
 
 /**
