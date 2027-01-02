@@ -81,13 +81,18 @@ async function gitCheck(cwd: string): Promise<Check> {
 	const output = await run("git", ["--version"], cwd);
 	const version = /git version (\d+\.\d+(?:\.\d+)?)/.exec(output ?? "")?.[1];
 	if (version === undefined) return { name: "git", state: "fail", detail: "not found on PATH" };
-	// git before 2.41 rejects the option outright; Melian needs it to keep .gitattributes from changing a diff.
+	// Changeset.resolve enforces the version floor independently of this build’s option support.
 	const attrSource = (await run("git", ["--attr-source=HEAD", "version"], cwd)) !== undefined;
-	const ok = atLeast(version, [2, 41]) && attrSource;
+	const supported = atLeast(version, [2, 41]);
+	const hint = !supported
+		? "; Melian needs 2.41 or later"
+		: attrSource
+			? ""
+			: "; install a git build with --attr-source";
 	return {
 		name: "git",
-		state: ok ? "ok" : "fail",
-		detail: `${version}, --attr-source ${attrSource ? "supported" : "unsupported"}${ok ? "" : "; Melian needs 2.41 or later"}`,
+		state: supported && attrSource ? "ok" : "fail",
+		detail: `${version}, --attr-source ${attrSource ? "supported" : "unsupported"}${hint}`,
 	};
 }
 

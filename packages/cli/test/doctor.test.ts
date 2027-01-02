@@ -1767,4 +1767,20 @@ describe("doctor login and git prerequisites", () => {
 		expect(stdout).toContain("Pi expiry unknown (unreadable login store)");
 		for (const part of [...token.split("."), "private-claim"]) expect(stdout + stderr.join("")).not.toContain(part);
 	});
+
+	it("names the tested git when a version above the floor rejects the option", async () => {
+		const bin = join(home, "git");
+		writeFileSync(
+			bin,
+			'#!/bin/sh\ncase "$1" in\n--version) echo "git version 2.51.3"; exit 0;;\n--attr-source=HEAD) exit 1;;\nesac\nPATH="$ORIGINAL_PATH" exec git "$@"\n',
+			{ mode: 0o755 },
+		);
+		vi.stubEnv("ORIGINAL_PATH", process.env.PATH);
+		vi.stubEnv("PATH", `${home}:${process.env.PATH}`);
+		const { stdout, status } = await run(github());
+		expect(status).toBe(1);
+		expect(stdout).toMatch(
+			/^fail +git +2\.51\.3, --attr-source unsupported; install a git build with --attr-source$/m,
+		);
+	});
 });
