@@ -50,7 +50,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/finding-key.ts": "95de6d573974d4d5984168723e824f20d8527866bcec01afbe9ee965fcb91086",
 
-	"packages/core/src/findings.ts": "b53e07f13f0272111bb9fee3a0e5df3894323c7324a6fcd06892cfb0818934d6",
+	"packages/core/src/findings.ts": "b6817ea0a942c0d6f35cd6e2840440be8585ece2351d4e7b36184b745b664891",
 
 	"packages/core/src/git.ts": "28582c29f499d404cd6f68f2cb3a1eed619db087566a5a1797543c6d28058293",
 

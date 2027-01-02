@@ -949,10 +949,8 @@ function withProof(own: FindingEvidence | undefined, proof: readonly EvidenceLoc
  */
 export const packageNotInstalled = "package-not-installed";
 
-/**
- * Why a Biome or tsc result of Melian rule `rule` is here and what to do about it, in Melian's words: they follow from
- * the rule and the cause alone, so a published finding says what the stored one does.
- */
+// Why a Biome or tsc result is here and what to do about it. The words follow from the rule and the cause alone, so a
+// published finding says what the stored one does.
 export function staticAdvice(tool: string, rule: string, cause: Cause): { whyHere: string; whatToDo: string } {
 	if (rule === `tsc/${packageNotInstalled}`)
 		return {
