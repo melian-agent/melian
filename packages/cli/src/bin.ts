@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import "./warnings.ts";
 import { cleanupSessionResources } from "@melian-agent/pipeline";
 import { main } from "./main.ts";
 
