@@ -26,6 +26,12 @@ const steps = Object.entries(workflow.jobs).flatMap(([job, { steps }]) => steps.
 describe("the melian round workflow", () => {
 	it("uploads only the public files, and the records the relay's checks passed, and writes no job summary", () => {
 		const uploads = steps.filter((step) => step.uses?.startsWith("actions/upload-artifact@"));
+		expect(uploads[0]).toMatchObject({
+			job: "static",
+			id: "upload",
+			with: { path: `${actions("runner.temp")}/static`, "if-no-files-found": "error" },
+		});
+		uploads.shift();
 		expect(uploads.map((step) => [step.job, step.with.path, step.if])).toEqual([
 			["round", `${actions("runner.temp")}/checked-records`, "steps.records.outputs.name != ''"],
 			["round", `${actions("runner.temp")}/public`, "always()"],
@@ -41,10 +47,10 @@ describe("the melian round workflow", () => {
 	it("sets up Node 26 in every job before a step runs node, at the round job's pin", () => {
 		const setups = steps.filter((step) => step.uses?.startsWith("actions/setup-node@"));
 		expect(setups.map((step) => [step.job, step.uses, step.with["node-version"]])).toEqual(
-			["gate", "round", "record", "report"].map((job) => [
+			["gate", "static", "round", "record", "report"].map((job) => [
 				job,
 				"actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
-				26,
+				"26.15.1",
 			]),
 		);
 		for (const [job, { steps: jobSteps }] of Object.entries(workflow.jobs)) {
@@ -56,9 +62,9 @@ describe("the melian round workflow", () => {
 
 	it("hands the nonce to the report in the artefact, never through a job output or a step's printed env", () => {
 		expect(workflow.jobs.round.outputs).toEqual({
-			artifact: actions("steps.artifact.outputs.name"),
+			artifact: actions("steps.public-upload.outputs.artifact-id"),
 			checked: actions("steps.checked.outputs.sha"),
-			records: actions("steps.records.outputs.name"),
+			records: actions("steps.records-upload.outputs.artifact-id"),
 			merge: actions("steps.review.outputs.merge"),
 		});
 		const printed = steps.filter((step) => /nonce/i.test(JSON.stringify(step.env ?? {})));
@@ -93,7 +99,11 @@ describe("the melian round workflow", () => {
 	it("refuses, in the pending job before anything else, the commit the round job refuses, and in the report job a rerun's", () => {
 		const name = "Refuse a commit the default branch has moved past";
 		const roundCheck = workflow.jobs.round.steps.find((step) => step.name === name);
-		expect(workflow.jobs.pending.steps[0]).toEqual(roundCheck);
+		expect(workflow.jobs.pending.steps[0]).toEqual(workflow.jobs.static.steps[0]);
+		expect(roundCheck).toEqual({
+			...workflow.jobs.static.steps[0],
+			if: "github.run_attempt != 1 || needs.static.outputs.checked != github.sha",
+		});
 		expect(workflow.jobs.report.steps[0]).toMatchObject({
 			name: "Refuse a rerun on a commit the default branch has moved past",
 			env: {
@@ -680,7 +690,7 @@ describe("the melian round workflow", () => {
 						"#!/bin/sh",
 						'if [ "$1" = packages/cli/bin/melian.js ]; then',
 						'  case "$2" in',
-						`    review) [ "$*" = "packages/cli/bin/melian.js review #7 --expect-base ${"2".repeat(40)} --expect-head ${"1".repeat(40)} --json --no-walkthrough --require-probes --probe-gaps $RUNNER_TEMP/raw/probe-gaps.json --records dir:$RUNNER_TEMP/records" ] && printf '%s' "$GAPS" > "$RUNNER_TEMP/raw/probe-gaps.json" && cat "$PROBE" && cat "$PROBE" >&2; exit 2 ;;`,
+						`    review) [ "$*" = "packages/cli/bin/melian.js review #7 --expect-base ${"2".repeat(40)} --expect-head ${"1".repeat(40)} --json --no-walkthrough --static-in $RUNNER_TEMP/static --require-probes --probe-gaps $RUNNER_TEMP/raw/probe-gaps.json --records dir:$RUNNER_TEMP/records" ] && printf '%s' "$GAPS" > "$RUNNER_TEMP/raw/probe-gaps.json" && cat "$PROBE" && cat "$PROBE" >&2; exit 2 ;;`,
 						"    doctor|findings) exit 0 ;;",
 						"  esac",
 						"  exit 1",
@@ -717,6 +727,7 @@ describe("the melian round workflow", () => {
 				).toEqual(uploadedGaps.length === 0 ? true : uploadedGaps);
 				const uploaded = readdirSync(join(dir, "public"));
 				expect(uploaded).toContain("verdict.json");
+				expect(uploaded).toContain("missing-static");
 				expect(uploaded.filter((name) => readFileSync(join(dir, "public", name), "utf8").includes(token))).toEqual(
 					[],
 				);
@@ -930,7 +941,10 @@ describe("the melian round workflow", () => {
 		expect(reviewed("")).toEqual(given.toSpliced(-2, 1));
 		// `round` and `record` need `pending`, so neither runs when it is skipped.
 		expect(workflow.jobs.pending.if).toBe("inputs.review != 'status'");
-		expect([workflow.jobs.round.if, workflow.jobs.round.needs]).toEqual([undefined, ["gate", "pending"]]);
+		expect([workflow.jobs.round.if, workflow.jobs.round.needs]).toEqual([
+			"!cancelled() && needs.gate.result == 'success' && needs.pending.result == 'success'",
+			["gate", "pending", "static"],
+		]);
 		expect(workflow.jobs.record.if).toBe("needs.round.outputs.records != ''");
 		// The comment follows the status, and is posted though deciding it failed, or the round it paid for is lost.
 		const report = workflow.jobs.report.steps;
@@ -955,7 +969,7 @@ describe("the melian round workflow", () => {
 		expect(pending.permissions).toEqual({ contents: "read" });
 		// A rerun of the failed jobs alone keeps the attempt that set it.
 		expect(pending.outputs).toEqual({ attempt: actions("github.run_attempt") });
-		expect(round.needs).toEqual(["gate", "pending"]);
+		expect(round.needs).toEqual(["gate", "pending", "static"]);
 		expect(pending.steps.map((step) => step.name)).toEqual([
 			"Refuse a commit the default branch has moved past",
 			"Set melian/review to pending on the head",
@@ -1420,6 +1434,7 @@ describe("the melian round workflow", () => {
 		const checkouts = steps.filter((step) => step.uses?.startsWith("actions/checkout@"));
 		expect(checkouts.map((step) => [step.job, step.with?.["persist-credentials"]])).toEqual([
 			["gate", false],
+			["static", false],
 			["round", false],
 			["record", false],
 			["report", false],
@@ -1445,7 +1460,8 @@ describe("the melian round workflow", () => {
 		});
 		const download = record.steps.find((step) => step.uses?.startsWith("actions/download-artifact@"));
 		expect(download.with).toEqual({
-			name: actions("needs.round.outputs.records"),
+			"artifact-ids": actions("needs.round.outputs.records"),
+			"merge-multiple": true,
 			path: `${actions("runner.temp")}/records`,
 		});
 		const relay = record.steps.at(-1);
@@ -1640,5 +1656,32 @@ describe("the melian round workflow", () => {
 		expect(linux[proof]?.env).toEqual({ MELIAN_PROBE_POLICY_COMMIT: actions("github.sha") });
 		expect(linux.findIndex((step) => step.name === "Let probes run under bubblewrap")).toBeLessThan(proof);
 		expect(linux.findIndex((step) => step.run === "npm ci --ignore-scripts")).toBeLessThan(proof);
+	});
+});
+
+describe("the static job holds no model login", () => {
+	it("runs first without an Environment and the review cannot start static tools after a crash", () => {
+		const { static: producer, round } = workflow.jobs;
+		expect(producer.needs).toEqual(["gate", "pending"]);
+		expect(producer.permissions).toEqual({ contents: "read", "pull-requests": "read" });
+		expect(producer.environment).toBeUndefined();
+		expect(JSON.stringify(producer)).not.toMatch(
+			/secrets\.|CODEX_AUTH_B64|CLAUDE_CODE_OAUTH_TOKEN|MELIAN_STATUS_TOKEN/,
+		);
+		expect(producer.steps.find((s) => s.id === "produce").run).toContain('--static-out "$RUNNER_TEMP/static"');
+		expect(round.if).toBe("!cancelled() && needs.gate.result == 'success' && needs.pending.result == 'success'");
+		expect(round.steps.find((s) => s.id === "review").run).toContain('--static-in "$RUNNER_TEMP/static"');
+		expect(round.steps.find((s) => s.id === "receive").if).toBe(
+			"needs.static.result == 'success' && needs.static.outputs.records != ''",
+		);
+	});
+	it("passes exact artefact IDs to each reader, including on a retry of just the report", () => {
+		const downloads = steps.filter((s) => s.uses?.startsWith("actions/download-artifact@"));
+		expect(downloads.map((s) => [s.job, s.with["artifact-ids"], s.with.name])).toEqual([
+			["round", actions("needs.static.outputs.records"), undefined],
+			["record", actions("needs.round.outputs.records"), undefined],
+			["report", actions("needs.round.outputs.artifact"), undefined],
+		]);
+		for (const s of downloads) expect(s.with["merge-multiple"]).toBe(true);
 	});
 });
