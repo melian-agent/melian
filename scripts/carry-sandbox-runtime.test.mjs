@@ -24,6 +24,7 @@ import { carrySandboxRuntime } from "./carry-sandbox-runtime.mjs";
 
 const runtime = "node_modules/@anthropic-ai/sandbox-runtime";
 const helper = `${runtime}/vendor/apply-seccomp`;
+const started = process.cwd();
 let directory;
 let root;
 let tarball;
@@ -98,6 +99,10 @@ const create = ({ zod = "4.6.7", range = "^3.25.0", files = {} } = {}) => {
 
 beforeEach(() => {
 	directory = mkdtempSync(join(tmpdir(), "melian-carry-"));
+	// A fault in the script could run npm in the folder the tests run in, so that is never the checkout.
+	process.chdir(directory);
+	// npm finds a package in its cache by hash alone, so a test that shared one could pass on another's package.
+	vi.stubEnv("npm_config_cache", join(directory, "cache"));
 	root = join(directory, "root");
 	const source = join(directory, "pipeline");
 	put(join(source, "package.json"), {
@@ -113,6 +118,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	vi.unstubAllEnvs();
+	process.chdir(started);
 	rmSync(directory, { recursive: true, force: true });
 });
 
@@ -167,7 +173,7 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 	it("refuses a package whose hash is not the lockfile's", () => {
 		const path = join(root, "package-lock.json");
 		const value = json(path);
-		value.packages["node_modules/zod"].integrity = value.packages[runtime].integrity;
+		value.packages["node_modules/zod"].integrity = `sha512-${createHash("sha512").update("other").digest("base64")}`;
 		put(path, value);
 		refuses("EINTEGRITY");
 	});
