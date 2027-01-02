@@ -510,6 +510,78 @@ describe("a round's spend in the public verdict", () => {
 		return result.stdout;
 	};
 
+	it("counts a reviewer's run once across roles and keeps only committed names and levels", () => {
+		const lens = (name, level) => ({ name: `lens.${name}`, status: "ran", level });
+		const row = (name, level, tokens, cost) => ({ name: `lens ${name}`, level, tokens, cost, models: [token] });
+		const value = {
+			...passed,
+			ran: [
+				lens("tests", "quick"),
+				lens("trust-boundary-probes", "deep"),
+				lens("design", "careful"),
+				lens(token, "deep"),
+				lens("contracts", token),
+			],
+			telemetry: {
+				run: {
+					stages: [
+						row("tests", "quick", 0, 0),
+						row("trust-boundary-probes planner", "deep", 10, 0.021),
+						row("trust-boundary-probes prober", "deep", 12, 0.034),
+						row("trust-boundary-probes", "quick", 50, 5),
+						row("design", "careful", 200, 1.21),
+						row("design extra", "careful", 60, 6),
+						row(token, "deep", 20, 2),
+						row("contracts", token, 1, 1),
+					],
+				},
+			},
+		};
+		const copy = JSON.parse(published(value));
+		// Existing check names stay on the verdict. No model, stage name or unknown level joins them.
+		expect(copy.ran.map((check) => check.reviewer)).toEqual([
+			{ level: "quick", tokens: 0, cost: 0 },
+			{ level: "deep", tokens: 22, cost: 0.021 + 0.034 },
+			{ level: "careful", tokens: 200, cost: 1.21 },
+			undefined,
+			undefined,
+		]);
+		for (const source of [value, copy]) {
+			const body = outcome(source);
+			expect(body).not.toContain(token);
+			expect(body).toContain(
+				"Reviewers\n  tests / quick — 0 tokens, $0.00\n  trust-boundary-probes / deep — 22 tokens, $0.06\n  design / careful — 200 tokens, $1.21\n",
+			);
+		}
+	});
+
+	it("says not known for missing, malformed or incomplete reviewer figures on both reads", () => {
+		const ran = [{ name: "lens.tests", status: "ran", level: "deep" }];
+		const row = { name: "lens tests", level: "deep", tokens: 12, cost: 0.25 };
+		for (const [stages, expected] of [
+			[[], {}],
+			[[row, { ...row, cost: undefined }], { tokens: 24 }],
+			[[{ ...row, tokens: 0.5 }], { cost: 0.25 }],
+			[[{ ...row, tokens: -1, cost: -1 }], {}],
+			[[row, { ...row, usageIncomplete: true }], {}],
+			[[{ ...row, tokens: token, cost: token }], {}],
+			[
+				[
+					{ ...row, tokens: Number.MAX_SAFE_INTEGER, cost: Number.MAX_VALUE },
+					{ ...row, cost: Number.MAX_VALUE },
+				],
+				{},
+			],
+		]) {
+			const copy = JSON.parse(published({ ...passed, ran, telemetry: { run: { stages } } }));
+			expect(copy.ran[0].reviewer).toEqual({ level: "deep", ...expected });
+		}
+		const copy = JSON.parse(published({ ...passed, ran }));
+		copy.ran[0].reviewer = { level: "deep", tokens: token, cost: token };
+		expect(outcome(copy)).toContain("  tests / deep — tokens not known, cost not known\n");
+		expect(outcome(copy)).not.toContain(token);
+	});
+
 	it("prints each known reach caveat once without its private detail", () => {
 		const ran = { name: "lens.tests", status: "ran" };
 		const skipped = { name: "lens.design", status: "skipped" };

@@ -2,7 +2,7 @@
 // from a Codex login, and turn a round's output into a pull request comment it posts once. round-writer.mjs,
 // round-codex-token.mjs, round-comment.mjs, round-own-comment.mjs and round-record.mjs are its commands.
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describeLineage, describeStoppedShort, visibleText } from "../packages/core/src/render.ts";
 
 // The access token of a Codex login, `~/.codex/auth.json` base64-encoded as this repository's `CODEX_AUTH_B64` holds
@@ -303,6 +303,36 @@ function publicCaveats(notes) {
 	return caveats.size ? { caveats: [...caveats] } : {};
 }
 
+// Only a committed lens name and a level the check actually ran identify a reviewer's rows.
+// The second read has the public figures instead of telemetry. Validate those numbers again.
+function reviewerOf(check, stages, names) {
+	const level = check.level ?? check.reviewer?.level;
+	if (!names.has(check.name) || !["quick", "careful", "deep"].includes(level)) return {};
+	const lens = `lens ${check.name.slice(5)}`;
+	const roles = new Set([lens, `${lens} planner`, `${lens} prober`]);
+	const rows = Array.isArray(stages)
+		? stages.filter((row) => roles.has(row?.name) && row.level === level)
+		: [check.reviewer];
+	const reviewer = { level };
+	if (rows.length && rows.every((row) => row && !row.usageIncomplete)) {
+		const tokens = rows.reduce(
+			(sum, row) => sum + (Number.isSafeInteger(row.tokens) ? amount(row.tokens) : Number.NaN),
+			0,
+		);
+		const cost = amount(rows.reduce((sum, row) => sum + amount(row.cost), 0));
+		if (Number.isSafeInteger(tokens)) reviewer.tokens = tokens;
+		if (cost !== undefined) reviewer.cost = cost;
+	}
+	return { reviewer };
+}
+
+function reviewerLine({ name, reviewer }) {
+	const { level, tokens, cost } = reviewer;
+	const count = tokens === undefined ? "tokens not known" : `${tokens} tokens`;
+	const price = cost === undefined ? "cost not known" : `$${cost.toFixed(2)}`;
+	return `  ${name.slice(5)} / ${level} — ${count}, ${price}`;
+}
+
 // What of a verdict may leave the job: the fields the comment renders, and nothing a static tool printed. A head's
 // tool configuration can reach outside the checkout, as a biome.json that extends /proc/<pid>/environ does, and the
 // tool's error then quotes that file. So a check keeps its name, status and route, a lens its budget's end, cap and
@@ -353,6 +383,8 @@ export function publicVerdict(text) {
 			};
 		};
 		const { findings } = verdict;
+		const names = new Set(readdirSync(new URL("../.melian/lenses/", import.meta.url)).map((name) => `lens.${name}`));
+		const ran = (record) => ({ ...check(record), ...reviewerOf(record, verdict.telemetry?.run?.stages, names) });
 		return {
 			status: Object.hasOwn(statuses, verdict.status) ? verdict.status : undefined,
 			blocking: typeof verdict.blocking === "boolean" ? verdict.blocking : undefined,
@@ -363,7 +395,7 @@ export function publicVerdict(text) {
 				]),
 			),
 			notRun: Array.isArray(verdict.notRun) ? verdict.notRun.map(check) : undefined,
-			...(Array.isArray(verdict.ran) ? { ran: verdict.ran.map(check) } : {}),
+			...(Array.isArray(verdict.ran) ? { ran: verdict.ran.map(ran) } : {}),
 			...(spend === undefined ? {} : { spend }),
 		};
 	} catch {
@@ -563,6 +595,7 @@ export class RoundComment {
 			...[...caveats].map((note) => `Reach: ${note}.`),
 			...spent,
 		];
+		const afterSpend = quoted.length;
 		const provisional = verdict.notRun.filter((check) => check.status === "provisional");
 		const notRun = verdict.notRun.filter((check) => check.status !== "provisional");
 		if (provisional.length > 0) quoted.push("", "Provisional:", ...provisional.map(checkLine), localRun);
@@ -605,6 +638,11 @@ export class RoundComment {
 		for (const { at, label } of cuttable.sort((a, b) => quoted[b.at].length - quoted[a.at].length)) {
 			if (fenced(quoted).length <= budget) break;
 			quoted[at] = `    ${label}: cut to fit the comment's limit; a local run shows it.`;
+		}
+		const reviewers = (verdict.ran ?? []).filter((check) => check.reviewer).map(reviewerLine);
+		if (reviewers.length) {
+			const detailed = quoted.toSpliced(afterSpend, 0, "", "Reviewers", ...reviewers);
+			if (fenced(detailed).length <= budget) return `${header}\n\n${fenced(detailed)}`;
 		}
 		return `${header}\n\n${fenced(quoted, budget)}`;
 	}
