@@ -544,6 +544,8 @@ A lens that reads a dependency gets the package's files as text, quoted as untru
 
 On a pull request, Melian posts one review per revision with inline comments, a summary, and a check status; this section covers the ledger and the commands a reader can give.
 
+The [round comment](decisions/2027-01-02-round-comments-show-reach-and-reviewer-spend.md) tells the reader what limited the review and how much each lens spent. Neither decides the verdict.
+
 Details: [docs/design/interaction-model.md](design/interaction-model.md).
 
 ## Requirements learned from incumbent reviewers
