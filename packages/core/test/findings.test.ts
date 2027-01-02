@@ -17,6 +17,7 @@ import {
 	reportFindingInputSchema,
 	snippetHash,
 	snippetLine,
+	snippetLines,
 	snippetOccurrence,
 } from "@melian-agent/core";
 import Schema from "typebox/schema";
@@ -267,6 +268,31 @@ describe("snippetLine", () => {
 			snippetLine(source, "four"),
 			snippetLine(source, " \n"),
 		]).toEqual([1, 3, 3, undefined, undefined]);
+	});
+});
+
+describe("snippetLines", () => {
+	it("gives every run of lines a snippet takes, whatever its whitespace, up to a bound", () => {
+		const source = "two words\n\n\ttwo\n  words two words\nthree";
+		const all = [
+			{ startLine: 1, endLine: 1 },
+			{ startLine: 3, endLine: 4 },
+			{ startLine: 4, endLine: 4 },
+		];
+		expect(snippetLines(source, "two  words", 4)).toEqual(all);
+		expect(snippetLines(source, "two words", 3)).toEqual(all);
+		expect(snippetLines(source, "two words", 2)).toEqual(all.slice(0, 2));
+		expect(snippetLines(source, "three", 9)).toEqual([{ startLine: 5, endLine: 5 }]);
+		expect([snippetLines(source, "four", 9), snippetLines(source, " \n", 9)]).toEqual([[], []]);
+	});
+
+	it("counts a run that overlaps the one before it", () => {
+		expect(snippetLines("a\na\na\n", "aa", 9)).toEqual([]);
+		expect(snippetLines("-a-\n-a-\n-", "-a--a-", 9)).toEqual([{ startLine: 1, endLine: 2 }]);
+		expect(snippetLines("-\n-\n-", "--", 9)).toEqual([
+			{ startLine: 1, endLine: 2 },
+			{ startLine: 2, endLine: 3 },
+		]);
 	});
 });
 

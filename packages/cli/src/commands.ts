@@ -103,7 +103,7 @@ import { CliError, git, openStorage, roundChangeset, stateDirectory, storagePath
 
 import { PullRequestStatus } from "./review-status.ts";
 
-import { LocalStoreFailure, type SharedDismissal, SharedDismissals } from "./shared-dismissal.ts";
+import { LocalStoreFailure, type SharedDismissal, SharedDismissals, vouchedLines } from "./shared-dismissal.ts";
 import {
 	checkExpected,
 	currentBase,
@@ -1380,6 +1380,8 @@ type DismissOptions = {
 	readonly records?: string;
 	// The commit the person read. An answer for any other is refused.
 	readonly head?: string;
+	// The commit that version of the change starts from, for one a person vouches for.
+	readonly base?: string;
 };
 
 // Dismisses findings `ids` for one reason, all or none. With `--records` it answers every report the store holds of each,
@@ -1403,16 +1405,21 @@ export async function dismiss(
 				)
 			: await StoredReview.open(io, argument);
 	const { changeset } = stored;
-	const { head } = changeset.revision;
-	const removed = (open: readonly string[]) =>
-		`melian dismiss ${shellQuote(argument)} ${open.join(" ")} --kind removed --head ${head} --reason ${shellQuote(reason.replace(/\s+/g, " "))}${options.records === undefined ? "" : ` --records ${shellQuote(options.records)}`}`;
+	const { base, head } = changeset.revision;
+	const closing = (open: readonly string[], kind: string) =>
+		`melian dismiss ${shellQuote(argument)} ${open.join(" ")} --kind ${kind} --head ${head} --reason ${shellQuote(reason.replace(/\s+/g, " "))}${options.records === undefined ? "" : ` --records ${shellQuote(options.records)}`}`;
+	const removed = (open: readonly string[]) => closing(open, "removed");
 	if (options.head !== undefined && options.head !== head)
 		throw new CliError(
 			`the head is now ${head}, not ${options.head}, the commit you read. Read it. ${
 				options.kind === "removed"
 					? `If the text is gone there too, say so with this command, by which you vouch for that commit: ${removed(ids)}`
-					: `If your answer holds there too, run this command again with --head ${head}`
+					: `If your answer holds there too, run this command again with --head ${head}${options.kind === "vouched" ? ` --base ${base}` : ""}`
 			}`,
+		);
+	if (options.base !== undefined && options.base !== base)
+		throw new CliError(
+			`the change now starts from ${base}, not ${options.base}. Read it as it is now. If your answer holds, run this command again with --base ${base}`,
 		);
 	const path = await storagePath(changeset.repoRoot, changeset.id, io.env, isScripted(io.env));
 	const reviewed = existsSync(path);
@@ -1449,9 +1456,18 @@ export async function dismiss(
 		if (refusals.has(id) || read(id)) continue;
 		if (!reviewed) refusals.set(id, stored.missing().message);
 		// One these records do report, and that is no planted text, they have refused already.
-		else if (options.kind === "removed")
+		else if (options.kind === "removed" || options.kind === "vouched")
 			refusals.set(id, `the records on this machine report no planted text as finding ${id}`);
 	}
+	const still = [...(shared?.stillShown ?? [])];
+	for (const [, vouched] of still) for (const line of vouchedLines(vouched)) io.stderr(`${line}\n`);
+	if (still.length > 0)
+		io.stderr(
+			`If you have read this whole change, and the text is only what it deletes or what its base already said, vouch for this one version. Its reviews then count until the next push:\n  ${closing(
+				still.map(([id]) => id),
+				`vouched --base ${base}`,
+			)}\n`,
+		);
 	if (refusals.size > 0) throw noneDismissed(io, ids, refusals);
 	const by = shared?.by ?? (await gitAuthor(changeset.repoRoot));
 	const recorded = !reviewed
@@ -1483,6 +1499,8 @@ export async function dismiss(
 		if (options.records !== undefined && there!.repeated)
 			io.stdout("The record store already holds this dismissal in the same words, so nothing was added to it.\n");
 	}
+	for (const { vouched } of shared?.each.values() ?? [])
+		if (vouched !== undefined) for (const line of vouchedLines(vouched)) io.stdout(`${line}\n`);
 	for (const each of (await shared?.removal(options.kind, removed)) ?? []) io.stdout(each);
 	// The dismissal is shared by now, so a status that cannot be set takes nothing from it.
 	if (target.kind === "pullRequest" && options.records?.startsWith("git:")) {

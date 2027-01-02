@@ -274,6 +274,7 @@ export {
 	sarifSchemaUri,
 	snippetHash,
 	snippetLine,
+	snippetLines,
 	snippetOccurrence,
 	withheldToolText,
 } from "./findings.ts";

@@ -104,9 +104,10 @@ export const findingSourceSchema = Type.Object({ check: text, version: Type.Opti
 
 /**
  * Why a finding was dismissed: the finding is wrong, it is right and stays, other code handles it, or, of planted text
- * alone, it was right and the text is gone at the commit it is dismissed at.
+ * alone, it was right and the text is gone at the commit it is dismissed at, or the change still shows it and a person
+ * read that one version.
  */
-export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere", "removed"] as const;
+export const dismissalKinds = ["false-positive", "wont-fix", "mitigated-elsewhere", "removed", "vouched"] as const;
 export type DismissalKind = (typeof dismissalKinds)[number];
 
 /** The JSON Schema of a {@link DismissalKind}. */
@@ -115,6 +116,7 @@ export const dismissalKindSchema = Type.Union([
 	Type.Literal("wont-fix"),
 	Type.Literal("mitigated-elsewhere"),
 	Type.Literal("removed"),
+	Type.Literal("vouched"),
 ]);
 
 /** The JSON Schema of a {@link FindingDismissal}. */
@@ -385,6 +387,8 @@ export function capSnippet(snippet: string): string {
 export function wasCut(text: string): boolean {
 	return text.endsWith(cutMarker) && storedBytes(text) - 2 > maxSnippetBytes - 6;
 }
+
+const uncut = (text: string) => (wasCut(text) ? text.slice(0, -cutMarker.length) : text);
 
 /**
  * The JSON Schema of a {@link ReportFindingInput}: what a lens supplies through its `report_finding` tool, and nothing
@@ -842,10 +846,29 @@ export function snippetOccurrence(source: string, snippet: string, region: Snipp
 
 /** The 1-based line `snippet` first starts on in `source`, whatever its whitespace, or `undefined` where it is not or is empty. */
 export function snippetLine(source: string, snippet: string): number | undefined {
+	return snippetLines(source, snippet, 1)[0]?.startLine;
+}
+
+/** The 1-based lines `snippet` takes in `source`, whatever its whitespace, each time it is there, up to `most` times. */
+export function snippetLines(
+	source: string,
+	snippet: string,
+	most: number,
+): { readonly startLine: number; readonly endLine: number }[] {
 	const target = normaliseSnippet(snippet);
 	const { text, offsets } = normaliseWithOffsets(source);
-	const match = target === "" ? -1 : text.indexOf(target);
-	return match === -1 ? undefined : source.slice(0, offsets[match]).split("\n").length;
+	const starts = lineStarts(source);
+	const found: { startLine: number; endLine: number }[] = [];
+	let line = 1;
+	for (let match = target === "" ? -1 : text.indexOf(target); match !== -1; match = text.indexOf(target, match + 1)) {
+		if (found.length === most) break;
+		// Past the last line there is no start, and no number compares with that.
+		while (starts[line]! <= offsets[match]!) line++;
+		let endLine = line;
+		while (starts[endLine]! <= offsets[match + target.length - 1]!) endLine++;
+		found.push({ startLine: line, endLine });
+	}
+	return found;
 }
 
 const levels: Readonly<Record<Severity, SarifLevel>> = {
@@ -1401,8 +1424,15 @@ export class Finding {
 
 	/** The text of the finding's own lines, as far as it stores them: a long one is cut, and one with none is empty. */
 	reportedText(): string {
-		const text = this.locations[0]!.physicalLocation.region.snippet?.text ?? "";
-		return wasCut(text) ? text.slice(0, -cutMarker.length) : text;
+		return uncut(this.locations[0]!.physicalLocation.region.snippet?.text ?? "");
+	}
+
+	/** The text of each run of lines the finding blames that the change deletes, cut as {@link Finding.reportedText} is. */
+	deletedTexts(): string[] {
+		const evidence = this.properties.evidence?.filter(
+			({ role, revision }) => role === "cause" && revision === "base",
+		);
+		return evidence?.map(({ snippet }) => uncut(snippet)) ?? [];
 	}
 
 	/** Every file the finding names, in order: its own, and each file its evidence or a merged claim's evidence cites. */

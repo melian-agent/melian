@@ -458,6 +458,7 @@ describe("melian coverage", { timeout: 60_000 }, () => {
 			candidates: [],
 			stoppedShort: 0,
 			legacyDismissals: 0,
+			vouched: [],
 			unanswered: [],
 			takenBack: [],
 			checks: [],

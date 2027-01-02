@@ -424,6 +424,7 @@ describe("Verdict.render", () => {
 			[{ kind: "false-positive" }, ", a false positive"],
 			[{ kind: "wont-fix" }, ", won't fix"],
 			[{ kind: "removed" }, ", removed since"],
+			[{ kind: "vouched" }, ", still shown, and vouched for at one version"],
 			[{ kind: "mitigated-elsewhere", mitigatedBy: ["src/guard.ts"] }, ", mitigated elsewhere in src/guard.ts"],
 			[
 				{ kind: "mitigated-elsewhere", mitigatedBy: ["b.ts", "lib/c.ts"] },

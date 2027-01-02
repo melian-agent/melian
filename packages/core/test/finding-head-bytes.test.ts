@@ -33,6 +33,22 @@ describe("the bound on a stored snippet", () => {
 		expect(text(undefined)).toBe("");
 	});
 
+	it("gives the text of the base lines a finding blames, without the mark of a cut, and of no other lines it cites", () => {
+		const long = "a".repeat(maxSnippetBytes + 1);
+		const at = (snippet: string, role: "cause" | "context", revision: "base" | "head") => ({
+			...{ file: "a.ts", startLine: 1, endLine: 1, snippet, role, revision },
+		});
+		const evidence = [
+			at("gone()", "cause", "base"),
+			at("kept()", "cause", "head"),
+			at("near()", "context", "base"),
+			at(capSnippet(long), "cause", "base"),
+		];
+		const given = (more: object) => Finding.create({ ...evalInput, discriminator: "one", ...more }).deletedTexts();
+		expect(given({ evidence })).toEqual(["gone()", "a".repeat(maxSnippetBytes - marker.length)]);
+		expect(given({})).toEqual([]);
+	});
+
 	it("never cuts a character in two", () => {
 		const cut = capSnippet(`${"a".repeat(maxSnippetBytes - marker.length - 1)}\u{1f600}${"a".repeat(marker.length)}`);
 		expect(cut).toBe(`${"a".repeat(maxSnippetBytes - marker.length - 1)}${marker}`);

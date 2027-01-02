@@ -120,6 +120,16 @@ export class AnsweredReports {
 			.filter(({ payload }) => payload.kind !== "false-positive")
 			.map((taken) => ({ taken, alarm: alarms.find(({ record }) => record.supersedes.includes(taken.record.id)) }));
 	}
+
+	// The standing dismissals by which a person vouched for one version of the change, none that a false alarm takes back.
+	vouching(): NamingDismissal[] {
+		return this.standing.filter(
+			({ record, payload, reports }) =>
+				payload.kind === "vouched" &&
+				reports.length > 0 &&
+				this.opposing(record.key).some(({ taken, alarm }) => taken.record.id === record.id && alarm === undefined),
+		);
+	}
 }
 
 // A dismissal that called planted text real, and the false alarm that takes it back, each with who made it.

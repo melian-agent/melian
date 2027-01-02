@@ -462,7 +462,7 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(said.err).toContain(
 			"the change still shows the reported text in a.ts line 1, so it is not removed. Push a commit that removes it first.",
 		);
-		expect(said.err).toContain("https://github.com/melian-agent/melian/issues/954");
+		expect(said.err).not.toContain("--kind vouched");
 		expect(said.err).not.toContain("--kind false-positive");
 		expect(await held()).toEqual(before);
 	});
@@ -477,7 +477,8 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 			`the head is now ${at()}, not ${read}, the commit you read. Read it. If the text is gone there too, say so with this command, by which you vouch for that commit: ${paste()}`,
 		);
 		expect(await held()).toEqual(before);
-		const needs = "dismiss takes --head <full commit ID>, the commit you read, and --kind removed needs it";
+		const needs =
+			"dismiss takes --head <full commit ID>, the commit you read, and --kind removed and --kind vouched need it";
 		for (const short of [[], ["--head", read.slice(0, 12)]]) {
 			said.err = "";
 			expect(await dismiss("removed", undefined, undefined, short)).toBe(64);

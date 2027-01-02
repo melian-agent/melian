@@ -1,5 +1,6 @@
 import type { Finding, Verdict } from "@melian-agent/core";
 import type { Publication } from "./publish.ts";
+import type { Vouched } from "./store-findings.ts";
 
 /** Why Pi's credential store could not serve a credential. */
 export type PiCredentialsErrorCode = "unreadable" | "invalid" | "readOnly";
@@ -134,6 +135,9 @@ export type DismissErrorCode =
 	| "noSuchFile"
 	| "notPlanted"
 	| "stillThere"
+	| "addsText"
+	| "nowhereShown"
+	| "tooManyPlaces"
 	| "notInstalled"
 	| "adjudicationFailed"
 	| "madeWithoutStore"
@@ -150,7 +154,9 @@ export type UnsharedCode = "madeWithoutStore";
  * verdict, or the store, holds no finding with the ID, `notOwn` when a round with a basis shows it from the shared records
  * alone, `refutedFinding` when a verifier refuted it, `noSuchFile` when the head holds no regular file at a mitigating
  * path, `notPlanted` when a finding other than planted text is called removed, `stillThere` when planted text called
- * removed is in the change as it was reported, and `notInstalled` when the harness cannot adjudicate. `adjudicationFailed`
+ * removed is in the change as it was reported, `vouched` then being what a person who vouches for this version is shown,
+ * `addsText` when a person vouches for text the change itself adds, `nowhereShown` for text it shows nowhere, `tooManyPlaces`
+ * for text in more places than one dismissal lists, and `notInstalled` when the harness cannot adjudicate. `adjudicationFailed`
  * means the dismissal was recorded but the verdict was not decided again; the next review of the revision decides it.
  * `madeWithoutStore` means a dismissal was
  * made with no record store, so no record names the rounds its host held then, and none is shared; `melian dismiss
@@ -167,11 +173,19 @@ export class DismissError extends Error {
 	readonly finding: string;
 	/** Why each finding that cannot be dismissed cannot be, for `noneDismissed`, and empty for any other code. */
 	readonly refusals: readonly DismissError[];
+	/** What a person who vouches for this version is shown, for `stillThere` where they can. */
+	readonly vouched: Vouched | undefined;
 
 	constructor(
 		code: DismissErrorCode,
 		message: string,
-		options: { revision: string; finding: string; cause?: unknown; refusals?: readonly DismissError[] },
+		options: {
+			revision: string;
+			finding: string;
+			cause?: unknown;
+			refusals?: readonly DismissError[];
+			vouched?: Vouched | undefined;
+		},
 	) {
 		super(message, "cause" in options ? { cause: options.cause } : undefined);
 		this.name = "DismissError";
@@ -179,5 +193,6 @@ export class DismissError extends Error {
 		this.revision = options.revision;
 		this.finding = options.finding;
 		this.refusals = options.refusals ?? [];
+		this.vouched = options.vouched;
 	}
 }

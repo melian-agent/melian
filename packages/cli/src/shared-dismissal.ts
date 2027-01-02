@@ -5,7 +5,13 @@ import {
 	type RecordEnvelope,
 	visibleText,
 } from "@melian-agent/core";
-import { type AnsweringDismissal, DismissError, type ReasonedDismissal, StoreFindings } from "@melian-agent/pipeline";
+import {
+	type AnsweringDismissal,
+	DismissError,
+	type ReasonedDismissal,
+	StoreFindings,
+	type Vouched,
+} from "@melian-agent/pipeline";
 import { gitAuthor, type Io, ReviewSource, type StoredReview } from "./commands.ts";
 import { LocalRecords } from "./local-records.ts";
 import { OwedAnswer } from "./owed-answer.ts";
@@ -14,9 +20,37 @@ import { CliError } from "./repository.ts";
 import { parseTarget } from "./target.ts";
 
 // Why a finding cannot be dismissed, and what to do where the text a person called removed is still there.
-function refusal({ code, message }: DismissError): string {
+function refusal({ code, message, vouched }: DismissError): string {
 	if (code !== "stillThere") return message;
-	return `${visibleText(message)}, so it is not removed. Push a commit that removes it first. If this change is what deletes the text from the base, its diff goes on showing it to every reviewer, and the pull request waits: no answer ends that yet, https://github.com/melian-agent/melian/issues/954`;
+	return `${visibleText(message)}, so it is not removed.${vouched === undefined ? " Push a commit that removes it first." : ""}`;
+}
+
+// The most of one line that is printed, so a file that is all one line cannot flood the terminal.
+const mostShown = 2_000;
+// Characters a terminal draws as nothing, or as a plain space, which planted text can hide in.
+const hidden = /[\p{Cf}\p{Default_Ignorable_Code_Point}]|(?! )\p{Zs}/gu;
+
+// What a person who vouches for a version reads first: each place the change still shows the text, the lines around it,
+// and what it put in its place.
+export function vouchedLines({ lines, unread }: Vouched): string[] {
+	const spelt = (text: string) =>
+		visibleText(text.replaceAll("\t", "    ")).replace(hidden, (char) => `\\u{${char.codePointAt(0)!.toString(16)}}`);
+	return [
+		...lines.flatMap(({ path, side, line, text, planted, added }, index) => {
+			const before = lines[index - 1];
+			const follows = before?.path === path && before.side === side && before.line === line - 1;
+			const cut = text.length > mostShown ? ` ... and ${text.length - mostShown} more characters` : "";
+			const said = `${planted ? "  <- the planted text" : ""}${added ? "  <- this change adds this line" : ""}`;
+			return [
+				...(follows ? [] : [`${visibleText(path)}, ${side === "base" ? "before" : "after"} the change:`]),
+				`  ${line}: ${spelt(text.slice(0, mostShown))}${cut}${said}`,
+			];
+		}),
+		...unread.map(
+			(path) =>
+				`Melian could not read ${visibleText(path)} whole. Read it yourself: you vouch for this version of it too.`,
+		),
+	];
 }
 
 // This machine's own store refused a write meant for it and a named one.
@@ -39,6 +73,8 @@ export class SharedDismissal {
 	readonly replaced: readonly (Pick<DismissalPayloadV3, "by" | "kind" | "reason"> & { readonly finding: string })[];
 	// Whether the store holds it already, in the same words.
 	readonly repeated: boolean;
+	// What the person was shown, where they vouch for a version.
+	readonly vouched: Vouched | undefined;
 
 	constructor(made: AnsweringDismissal, answered: ReadonlySet<string>) {
 		const reports = [made.defect.speaker.report(), ...made.defect.members];
@@ -54,6 +90,7 @@ export class SharedDismissal {
 			reason,
 		}));
 		this.repeated = made.records.length === 0;
+		this.vouched = made.vouched;
 	}
 }
 
@@ -64,6 +101,8 @@ export class SharedDismissals {
 	readonly each: ReadonlyMap<string, SharedDismissal>;
 	// Why the store refuses each finding it cannot dismiss. With any, nothing may be written.
 	readonly refusals: ReadonlyMap<string, string>;
+	// What a person can vouch for, by each finding refused because the change still shows its text.
+	readonly stillShown: ReadonlyMap<string, Vouched>;
 	readonly #owed: OwedAnswer;
 	// The command that lists the reports of planted text that still wait.
 	readonly #lists: string;
@@ -75,6 +114,7 @@ export class SharedDismissals {
 		by: string;
 		each: ReadonlyMap<string, SharedDismissal>;
 		refusals: ReadonlyMap<string, string>;
+		stillShown: ReadonlyMap<string, Vouched>;
 		owed: OwedAnswer;
 		records: readonly RecordEnvelope[];
 		write: () => Promise<void>;
@@ -83,6 +123,7 @@ export class SharedDismissals {
 		this.by = fields.by;
 		this.each = fields.each;
 		this.refusals = fields.refusals;
+		this.stillShown = fields.stillShown;
 		this.#owed = fields.owed;
 		this.#records = fields.records;
 		this.write = fields.write;
@@ -161,9 +202,11 @@ export class SharedDismissals {
 		const findings = await StoreFindings.read({ changeset, records, answer, policy });
 		const made = new Map<string, AnsweringDismissal>();
 		const refusals = new Map<string, string>();
+		const stillShown = new Map<string, Vouched>();
 		for (const id of ids) {
 			const refused = async (error: unknown) => {
 				if (!(error instanceof DismissError)) throw error;
+				if (error.vouched !== undefined) stillShown.set(id, error.vouched);
 				const why = error.code === "unknownFinding" ? await unknown(id) : refusal(error);
 				if (why !== undefined) refusals.set(id, why);
 			};
@@ -179,6 +222,7 @@ export class SharedDismissals {
 			by: dismissal.by,
 			each: new Map([...made].map(([id, each]) => [id, new SharedDismissal(each, answered)])),
 			refusals,
+			stillShown,
 			owed,
 			records: envelopes,
 			write: async () => {
@@ -208,14 +252,17 @@ export class SharedDismissals {
 			return [
 				"Only reviews from this head on count now, on your word that the text is gone. Melian looked for it only as it was reported.\n",
 			];
-		const shut =
-			kind === "removed"
-				? `Closed: ${closed.join(", ")}. No review counts yet: other reports of planted text still wait for an answer. ${this.#lists} lists them.\n`
-				: `Still closed: ${closed.join(", ")}. A person said the text was removed, and that stands. ${this.#lists} says which reviews count.\n`;
-		const waits =
-			kind === "removed"
-				? "No review counts yet. Either a record an older Melian wrote reports the text too, which no answer reaches, or git could not say which reviews came after this commit. Fetch the pull request's history and run this command again.\n"
-				: `No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ${removed(open)}\n`;
+		if (kind === "vouched" && planted.length === 0)
+			return [
+				"Reviews of this version count now, on your word that you read it. A push opens the wait again, and so does a new base.\n",
+			];
+		const ends = kind === "removed" || kind === "vouched";
+		const shut = ends
+			? `Closed: ${closed.join(", ")}. No review counts yet: other reports of planted text still wait for an answer. ${this.#lists} lists them.\n`
+			: `Still closed: ${closed.join(", ")}. A person said the text was removed, and that stands. ${this.#lists} says which reviews count.\n`;
+		const waits = ends
+			? "No review counts yet. Either a record an older Melian wrote reports the text too, which no answer reaches, or git could not say which reviews came after this commit. Fetch the pull request's history and run this command again.\n"
+			: `No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ${removed(open)}\n`;
 		return [
 			...(closed.length === 0 ? [] : [shut]),
 			...(open.length === 0 ? [] : [`Not closed: ${open.join(", ")}. ${waits}`]),
