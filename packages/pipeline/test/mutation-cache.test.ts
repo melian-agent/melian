@@ -730,6 +730,7 @@ it("changes the installation identity that the durable run key hashes after sele
 	const lockfiles = Object.fromEntries(
 		[
 			"package-lock.json",
+			"npm-shrinkwrap.json",
 			"node_modules/.package-lock.json",
 			"pnpm-lock.yaml",
 			"node_modules/.pnpm/lock.yaml",

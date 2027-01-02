@@ -18,6 +18,7 @@ Example: [pull request #678](https://github.com/melian-agent/melian/pull/678) ad
 4. **A change to any of them, in any folder, draws the notice `package-lock.json` drew before,** which blocks until a person has read it. Otherwise a change could switch off its own type check unseen.
 5. **Where the right packages are installed, a type error blocks as before.** They are when the checkout the review runs from has the same lockfile as the change, and has something installed.
 6. **Where the two lockfiles cannot be compared, a type error blocks as before.**
+7. **The keys that say which install a check ran on now hold `npm-shrinkwrap.json` too,** since the rule reads it. They held the other lockfiles. So each kept check run, and each kept set of mutation results, is made once more.
 
 ## What it gives up
 
