@@ -2299,7 +2299,10 @@ describe("melian doctor", { timeout: 60_000 }, () => {
 		expect(doctor.status).toBe(0);
 		expect(doctor.stdout).toContain(`codex-login for openai-codex in ${secrets}`);
 		expect(doctor.stdout).toContain(
-			`ok    plan        heavy: openai-codex/gpt-6.1-sol with codex-login in ${secrets}; routed by melian.yaml\n`,
+			"warn  Codex login  codex-login expiry unknown (doctor does not run login commands)",
+		);
+		expect(doctor.stdout).toContain(
+			`ok    plan         heavy: openai-codex/gpt-6.1-sol with codex-login in ${secrets}; routed by melian.yaml\n`,
 		);
 		expect(existsSync(marker)).toBe(false);
 		expect(doctor.stdout).not.toContain(token);
