@@ -16,10 +16,9 @@ import {
 import {
 	backgroundContext as context,
 	createMemoryStorage,
-	createReviewRegistry,
 	type Harness,
 	type Message,
-	openHarness,
+	openReviewHarness,
 	planInputs,
 	readFindings,
 	readProvenance,
@@ -73,11 +72,7 @@ beforeEach(async () => {
 	heavy = `${fake.ref("heavy").provider}/heavy`;
 	backup = `${fake.ref("backup").provider}/backup`;
 	storage = createMemoryStorage();
-	harness = await openHarness(storage, {
-		models: fake.models,
-		registry: createReviewRegistry(),
-		settings: { retry: { enabled: false } },
-	});
+	harness = (await openReviewHarness(storage, fake.review, { retry: false })).harness;
 	await harness.root(context, { agent: { model: fake.ref("orchestrator") } });
 	lenses = await Lens.load(repo, { kind: "revision", commit: gitIn(repo, "rev-parse", "main") }, ["src/a.ts"]);
 });
@@ -176,6 +171,26 @@ async function planned(
 }
 
 describe("reviewChangeset with a plan", () => {
+	it("counts both lenses when the accepted fallback answers and names both in the report", async () => {
+		const { review } = await planned({ model: heavy, fallbacks: [backup] }, undefined, { fails: "heavy" });
+		expect(review.verdict.status).toBe("passed");
+		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+		const telemetry = await TelemetryReader.open(storage).read(revision);
+		expect(telemetry.report().stages.flatMap((stage) => stage.fallback ?? [])).toEqual(
+			["contracts", "correctness"].map((name) => ({
+				check: `lens.${name}`,
+				role: "lens",
+				tier: "heavy",
+				wanted: heavy,
+				finished: backup,
+				cause: "temporary",
+			})),
+		);
+		expect(telemetry.modelLines()).toEqual([
+			`Heavy fallback for contracts, correctness. ${heavy} (temporary), finished on ${backup}.`,
+		]);
+	});
+
 	it("stores each lens's accepted model lineage in publication details", async () => {
 		const { review, answered } = await planned({ model: heavy, accept: [heavy, backup] }, backup);
 		expect(answered).toEqual(["backup", "backup"]);
