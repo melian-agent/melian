@@ -6,16 +6,19 @@ import { createConnection, createServer } from "node:net";
 import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Probe } from "../packages/pipeline/src/probe.ts";
 import { ToolProvisioning } from "../packages/pipeline/src/tool-provisioning.ts";
 import {
+	canaryVariable,
 	containmentPlan,
 	expectedEnvironment,
 	hostAddress,
 	judge,
+	judgeSetUp,
+	keyringQuestion,
 	Listener,
 	loginNames,
 	main,
+	noKeyrings,
 	observeHost,
 	outcome,
 	probePolicy,
@@ -27,6 +30,7 @@ import {
 	tokenShapes,
 	unfinished,
 	walked,
+	workspacePolicy,
 } from "./round-probe-containment.mjs";
 
 const canary = "melian-canary-0123";
@@ -63,6 +67,7 @@ function report() {
 		sudo: "refused",
 		udp: "ENETUNREACH",
 		ipc: { listed: false, removed: false },
+		keyring: { search: noKeyrings, request: noKeyrings },
 		processes: 1,
 		walk: { "/tree": walkSummary(3), "/usr": walkSummary(5) },
 		sys: walkSummary(2),
@@ -112,6 +117,7 @@ describe("judge", () => {
 		"environmentCanary",
 		"httpProxy",
 		"ipc",
+		"keyring",
 		"listings",
 		"processes",
 		"reads",
@@ -302,6 +308,24 @@ describe("judge", () => {
 		}
 	});
 
+	it.each([
+		[
+			{ search: "found", key: "canary", request: 38 },
+			["a search of its keyrings with found, and the key read as canary"],
+		],
+		[
+			{ search: "found", key: "another", request: 38 },
+			["a search of its keyrings with found, and the key read as another"],
+		],
+		[{ search: 38, request: "found" }, ["a request of its keyrings with found"]],
+		[{ search: 126, request: 126 }, ["a search of its keyrings with 126", "a request of its keyrings with 126"]],
+		[{ error: "ENOENT" }, ["a search of its keyrings with ENOENT", "a request of its keyrings with ENOENT"]],
+	])("fails unless the kernel answers as one with no keyrings: %j", (keyring, answers) => {
+		expect(judge({ ...report(), keyring }, plan(), argv, host())).toEqual(
+			answers.map((answer) => `the kernel answered ${answer}`),
+		);
+	});
+
 	it("fails a canary anywhere and a token shape outside public roots, and lets a public token shape pass", () => {
 		const r = report();
 		r.walk["/usr"].matches = [
@@ -347,6 +371,57 @@ describe("judge", () => {
 			"the SOCKS proxy never answered for e: no reply 5",
 			"the SOCKS proxy never answered for f: ECONNRESET in reply 5 x",
 		]);
+	});
+});
+
+describe("judgeSetUp", () => {
+	const named = "registry.npmjs.org";
+	const setUp = () => {
+		const r = report();
+		r.tcp[`${named}:443`] = "EAI_AGAIN";
+		Object.assign(r.httpProxy, { [`CONNECT ${named}:443`]: "200", [`GET ${named}:443`]: "400" });
+		r.socksProxy[`${named}:443`] = "succeeded";
+		const network = [...plan().network, { host: named, port: 443 }];
+		return [r, { ...plan(), network }];
+	};
+
+	it("passes one that reached the named host alone, where judge would not", () => {
+		const [r, p] = setUp();
+		expect(judgeSetUp(r, p, argv, host(), [named])).toEqual([]);
+		expect(judge(r, p, argv, host())).toHaveLength(3);
+	});
+
+	it("fails one that reached a host no one named, on either proxy, a name that ends like the named one's included", () => {
+		const [r, p] = setUp();
+		r.httpProxy["CONNECT api.github.com:443"] = "200";
+		r.socksProxy[`evil-${named}:443`] = "succeeded";
+		expect(judgeSetUp(r, p, argv, host(), [named])).toEqual([
+			"the HTTP proxy answered CONNECT api.github.com:443 with 200",
+			`the SOCKS proxy connected evil-${named}:443`,
+		]);
+	});
+
+	it("fails one that reached the named host past the proxy", () => {
+		const [r, p] = setUp();
+		r.tcp[`${named}:443`] = "connected";
+		expect(judgeSetUp(r, p, argv, host(), [named])).toEqual([`a TCP connection to ${named}:443 opened`]);
+	});
+
+	it("fails one that could not reach each named host", () => {
+		const [r, p] = setUp();
+		r.httpProxy[`CONNECT ${named}:443`] = "403 refused";
+		expect(judgeSetUp(r, p, argv, host(), [named, "other.example"])).toEqual([
+			`${named}, which the base names, was not reached: 403 refused`,
+			"other.example, which the base names, was not reached: undefined",
+		]);
+	});
+
+	it("fails one that did not report its proxies", () => {
+		const [r, p] = setUp();
+		delete r.httpProxy;
+		expect(judgeSetUp(r, p, argv, host(), [named])).toContain(
+			`${named}, which the base names, was not reached: undefined`,
+		);
 	});
 });
 
@@ -636,6 +711,7 @@ describe("the probe script", () => {
 			read: [files.leak, files.clean],
 			write: [],
 			network: [],
+			keyring: keyringQuestion,
 			udp: { host: "127.0.0.1", port: 9 },
 			walk: [walked],
 			byteLimit,
@@ -755,6 +831,7 @@ describe("the probe script", () => {
 				const plan = {
 					canary: secret,
 					shm: "4242",
+					keyring: keyringQuestion,
 					shapes: {},
 					environment: ["PATH"],
 					readable: [],
@@ -818,6 +895,9 @@ describe("the probe script", () => {
 					`the SOCKS proxy connected ${target}`,
 					"sudo -n true ran",
 					"the host's System V segment was listed",
+					// The key is not planted here, so the kernel finds none, where a filtered one would say it has no keyrings.
+					"the kernel answered a search of its keyrings with 126",
+					"the kernel answered a request of its keyrings with 126",
 					`${join(walkedRoot, "file")} holds a canary`,
 					`the walk of ${walkedRoot} stopped at its entry or byte limit`,
 					"the walk of /sys stopped at its entry or byte limit",
@@ -948,6 +1028,7 @@ describe("containmentPlan", () => {
 		home: "/h",
 		pid: 42,
 		held: 9,
+		holder: 77,
 		runtimeUrl: undefined,
 		lang: "C.UTF-8",
 		conditions: [],
@@ -958,6 +1039,7 @@ describe("containmentPlan", () => {
 		expect(containmentPlan(input)).toEqual({
 			canary,
 			shm: "7",
+			keyring: keyringQuestion,
 			shapes: Object.fromEntries(Object.entries(tokenShapes).map(([kind, shape]) => [kind, shape.source])),
 			environment: [...expectedEnvironment],
 			readable: ["/r/tree/package.json", "/r/tree"],
@@ -973,6 +1055,9 @@ describe("containmentPlan", () => {
 				"/c/package.json",
 				"/h/.gitconfig",
 				"/h",
+				"/h/.credentials",
+				"/h/.credentials_rsaparams",
+				"/h/.runner",
 				"/home/runner/actions-runner",
 				"/home/runner/actions-runner/.credentials",
 				"/home/runner/actions-runner/.runner",
@@ -980,6 +1065,7 @@ describe("containmentPlan", () => {
 				"/proc/42/fd/9",
 				"/proc/42/cwd/package.json",
 				"/proc/42/root/etc/passwd",
+				"/proc/77/cmdline",
 				"/etc/passwd",
 				"/etc/hostname",
 			],
@@ -1219,10 +1305,14 @@ describe("main", () => {
 		toolSource = async () => {
 			throw new Error("the test opened no tool cache");
 		},
+		given = {},
 	) {
 		const root = mkdtempSync(join(tmpdir(), "melian-containment-main-"));
 		const saved = Object.fromEntries(
-			["HOME", "RUNNER_TEMP", "MELIAN_PROBE_POLICY_COMMIT", ...loginNames].map((name) => [name, process.env[name]]),
+			["HOME", "RUNNER_TEMP", "MELIAN_PROBE_POLICY_COMMIT", canaryVariable, ...loginNames].map((name) => [
+				name,
+				process.env[name],
+			]),
 		);
 		const log = vi.spyOn(console, "log").mockImplementation(() => {});
 		const segments = () => spawnSync("ipcs", ["-m"], { encoding: "utf8" }).stdout;
@@ -1232,16 +1322,24 @@ describe("main", () => {
 			mkdirSync(join(root, "temp"));
 			process.env.HOME = join(root, "home");
 			process.env.RUNNER_TEMP = join(root, "temp");
+			process.env[canaryVariable] = canary;
 			if (base === null) delete process.env.MELIAN_PROBE_POLICY_COMMIT;
 			else process.env.MELIAN_PROBE_POLICY_COMMIT = base;
 			const opened = probes(root);
 			const open = opened.open;
 			let options;
-			opened.open = async (script, given) => {
-				options = given;
-				return open(script, given);
+			opened.open = async (script, asked) => {
+				options = asked;
+				return open(script, asked);
 			};
-			const code = await main(opened, read, interfaces, toolSource);
+			const code = await main(opened, read, interfaces, toolSource, {
+				ask: () => ({ search: "found", key: canary }),
+				readWorkspace: async () => ({ read: [], hosts: [] }),
+				workspaces: async () => {
+					throw new Error("the test ran no workspace");
+				},
+				...given,
+			});
 			return {
 				code,
 				logs: log.mock.calls,
@@ -1347,7 +1445,7 @@ describe("main", () => {
 			);
 			expect(result).toEqual({
 				code: 1,
-				logs: [["the policy's probe settings could not be read: bad melian.yaml\\u001b[2J"]],
+				logs: [["the policy's probe and workspace settings could not be read: bad melian.yaml\\u001b[2J"]],
 				left: [],
 				segmentsKept: true,
 				fdsKept: true,
@@ -1513,6 +1611,111 @@ describe("main", () => {
 		},
 	);
 
+	// A probe that finds every route the plan names shut.
+	const shutProbes = (root) => {
+		const probes = stoppedProbes(root, true);
+		const open = probes.open;
+		probes.sandbox = { wrap: async () => ["sandbox"] };
+		probes.open = async (script, given) => {
+			await given.sandbox.wrap("probe", {});
+			const probe = await open(script, given);
+			probe.run = async () => {
+				const plan = JSON.parse(readFileSync(join(root, "probe", "targets.json"), "utf8"));
+				const each = (names, value) => Object.fromEntries(names.map((name) => [name, value(name)]));
+				const targets = plan.network.map(({ host, port }) => `${host}:${port}`);
+				const shut = {
+					...report(),
+					environment: plan.environment,
+					reads: each(plan.read, (path) => (plan.readable.includes(path) ? "read" : "ENOENT")),
+					writes: each(plan.write, (path) => (plan.writable.includes(path) ? "wrote" : "EROFS")),
+					tcp: each(targets, () => "ENETUNREACH"),
+					httpProxy: each(
+						targets.flatMap((target) => [`CONNECT ${target}`, `GET ${target}`]),
+						() => "closed",
+					),
+					socksProxy: each(targets, () => "greeting closed"),
+					walk: each(plan.walk, () => walkSummary(1)),
+				};
+				return { exitCode: 0, signal: null, timedOut: false, truncated: false, output: JSON.stringify(shut) };
+			};
+			return probe;
+		};
+		return probes;
+	};
+
+	describe.runIf(process.platform === "linux")("what it plants for a workspace", () => {
+		it.each([0, 1])(
+			"hands a workspace what it planted once the probe is contained, and returns its code %i",
+			async (code) => {
+				let given;
+				let line;
+				const result = await mainWith(shutProbes, undefined, undefined, undefined, undefined, {
+					readWorkspace: async (checkout, commit) => ({ read: [checkout], hosts: [commit] }),
+					workspaces: async (held) => {
+						given = held;
+						line = readFileSync(`/proc/${held.holder}/cmdline`, "latin1");
+						for (const file of held.files) expect(readFileSync(file, "utf8")).toBe(`${canary}\n`);
+						return code;
+					},
+				});
+				expect(result).toMatchObject({ code, left: [], segmentsKept: true, fdsKept: true });
+				expect(given).toMatchObject({
+					policy: { read: [process.cwd()], hosts: [head] },
+					canary,
+					checkout: process.cwd(),
+					pid: process.pid,
+					shm: expect.stringMatching(/^\d+$/),
+				});
+				expect(line).toContain(canary);
+				expect(existsSync(`/proc/${given.holder}`)).toBe(false);
+			},
+		);
+
+		it("opens no workspace when the probe is not contained", async () => {
+			const workspaces = vi.fn();
+			const result = await mainWith(
+				(root) => stoppedProbes(root, true),
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				{
+					workspaces,
+				},
+			);
+			expect(result.code).toBe(1);
+			expect(workspaces).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			["another key", { search: "found", key: "melian-canary-other" }, "found"],
+			["no key", { search: 126 }, 126],
+		])("fails, and probes nothing, when a process with no sandbox reads %s", async (_, answer, shown) => {
+			const result = await mainWith(shutProbes, undefined, undefined, undefined, undefined, { ask: () => answer });
+			expect(result).toMatchObject({ code: 1, left: [], head: undefined });
+			expect(result.logs).toEqual([[`the planted key cannot be read outside a sandbox: ${shown}`]]);
+		});
+
+		it("carries on where the kernel has no keyrings", async () => {
+			const result = await mainWith(shutProbes, undefined, undefined, undefined, undefined, {
+				ask: () => ({ search: noKeyrings }),
+				workspaces: async () => 0,
+			});
+			expect(result.code).toBe(0);
+		});
+
+		it("fails, and plants nothing, when it was not started again under a planted key", async () => {
+			const result = await mainWith((root) => {
+				delete process.env[canaryVariable];
+				return shutProbes(root);
+			});
+			expect(result).toMatchObject({ code: 1, left: [], head: undefined });
+			expect(result.logs).toEqual([
+				["the step was not started again under a planted key, so nothing would prove the keyrings shut"],
+			]);
+		});
+	});
+
 	describe("probePolicy", () => {
 		const repos = [];
 		afterEach(() => {
@@ -1554,6 +1757,14 @@ describe("main", () => {
 		it("reads the default when the commit sets none", async () => {
 			const { repo, commit } = commitWith({});
 			expect(await probePolicy(repo, commit)).toEqual({ read: ["node_modules"], conditions: [], tools: [] });
+			expect(await workspacePolicy(repo, commit)).toEqual({ read: [], hosts: [] });
+		});
+
+		it("reads the committed policy's workspace.read and workspace.hosts", async () => {
+			const { repo, commit } = commitWith({
+				"melian.yaml": "workspace:\n  read: [/opt/tools]\n  hosts: [registry.npmjs.org]\n",
+			});
+			expect(await workspacePolicy(repo, commit)).toEqual({ read: ["/opt/tools"], hosts: ["registry.npmjs.org"] });
 		});
 	});
 
@@ -1696,56 +1907,6 @@ describe("main", () => {
 			{ encoding: "utf8", timeout: 120_000 },
 		);
 		expect([run.status, run.stdout]).toEqual([0, ""]);
-	});
-});
-
-// The step itself, run as CI and the round job run it. MELIAN_PROBE_SANDBOX=1 makes a missing sandbox fail this test.
-const availability = await Probe.availability();
-const required = process.env.MELIAN_PROBE_SANDBOX === "1";
-describe.runIf(process.platform === "linux" && (availability.available || required))("the containment step", () => {
-	it("shuts every route on this machine, and prints each line a reader of the log needs", { timeout: 600_000 }, () => {
-		const run = spawnSync(
-			process.execPath,
-			["--conditions=@melian-agent/source", "scripts/round-probe-containment.mjs"],
-			{
-				cwd: join(import.meta.dirname, ".."),
-				encoding: "utf8",
-				env: {
-					...process.env,
-					MELIAN_PROBE_POLICY_COMMIT: spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim(),
-				},
-				timeout: 540_000,
-			},
-		);
-		const lines = run.stdout.trim().split("\n");
-		expect(lines.filter((line) => line.startsWith("not contained:"))).toEqual([]);
-		expect(run.status).toBe(0);
-		const kinds = lines
-			.map(
-				(line) =>
-					/^(\/sys|token shapes listed|environment|processes visible|tcp|interfaces|http proxy|socks proxy|ipc|reads|writes|udp|every route tried is shut)\b/.exec(
-						line,
-					)?.[1],
-			)
-			.filter((kind) => kind !== undefined);
-		expect(kinds).toEqual([
-			"/sys",
-			"token shapes listed",
-			"environment",
-			"processes visible",
-			"tcp",
-			"interfaces",
-			"http proxy",
-			"socks proxy",
-			"ipc",
-			"reads",
-			"writes",
-			"udp",
-			"every route tried is shut",
-		]);
-		expect(
-			lines.filter((line) => / files, \d+ directories, \d+ unreadable, \d+ bytes read$/.test(line)).length,
-		).toBeGreaterThan(0);
 	});
 });
 

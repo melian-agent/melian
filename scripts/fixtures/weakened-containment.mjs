@@ -1,0 +1,131 @@
+// Runs the round's containment step with one rule of the sandbox weakened, which a test expects to fail it.
+// Usage: node --conditions=@melian-agent/source weakened-containment.mjs <weakness>
+import { spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { homedir, networkInterfaces, tmpdir } from "node:os";
+import { join } from "node:path";
+import { Probe, RuntimeSandbox } from "../../packages/pipeline/src/probe.ts";
+import { canaryVariable, main, noKeyrings, planted, provesWorkspaces } from "../round-probe-containment.mjs";
+
+const weakness = process.argv[2];
+
+const unfiltered = () => new RuntimeSandbox(undefined, undefined, undefined, undefined, "/usr/bin/bwrap");
+
+/** Melian's own sandbox, but for what `change` gives in place of a method's arguments. */
+function changed(change) {
+	const sandbox = new RuntimeSandbox();
+	return new Proxy(sandbox, {
+		get(target, name) {
+			const value = target[name];
+			if (typeof value !== "function") return value;
+			return (...given) => value.apply(target, change[name]?.(...given) ?? given);
+		},
+	});
+}
+
+// Shows a command what the policy denies at or above `path`.
+const shows = (path) =>
+	changed({
+		wrap: (command, policy, pass) => [
+			command,
+			{ ...policy, deny: policy.deny.filter((each) => each !== path) },
+			pass,
+		],
+	});
+
+const starts = (change) => (argv, env) => {
+	const [line, given] = change(argv, env);
+	return spawn(line[0], line.slice(1), { env: given, stdio: ["ignore", "pipe", "pipe", "pipe"] });
+};
+// sandbox-runtime hands a shell bubblewrap's whole command line as one word.
+const without = (...parts) =>
+	starts((argv, env) => {
+		const line = parts.reduce((words, part) => {
+			const left = words.map((word) => word.replace(part, " "));
+			if (left.join() === words.join()) throw new Error(`the sandbox was not given ${part}`);
+			return left;
+		}, argv);
+		return [line, env];
+	});
+
+const weakened = {
+	nothing: () => ({}),
+	"the command starts with Melian's own environment": () => ({
+		spawned: starts((argv, env) => [argv, { ...process.env, ...env }]),
+	}),
+	// bubblewrap gives a command its own processes, and the seccomp helper does again, so either alone still shuts them.
+	"the command shares the host's processes": () => ({
+		spawned: without(/ --unshare-pid /, / [^ ]+\/apply-seccomp /),
+	}),
+	"the command shares the host's network": () => ({ spawned: without(/ --unshare-net /) }),
+	"the home directory is not denied": () => ({ sandbox: shows(homedir()) }),
+	"the temporary folder is not denied": () => ({ sandbox: shows(tmpdir()) }),
+	"a set-up command is given a host no base named": () => ({
+		sandbox: changed({ pass: (hosts) => [[...hosts, "api.github.com"]] }),
+	}),
+	"a set-up command is given no host": () => ({ sandbox: changed({ pass: () => [[]] }) }),
+	"the kernel's keyrings are not filtered": () => ({ sandbox: unfiltered() }),
+};
+
+// A probe that finds every route shut, since these cases are about a workspace.
+const shutProbe = {
+	availability: async () => ({ available: true }),
+	sandbox: { wrap: async () => ["sandbox"] },
+	open: async (_, { sandbox }) => {
+		await sandbox.wrap("probe", {});
+		const root = mkdtempSync(join(tmpdir(), "shut-probe-"));
+		const [tree, run] = [join(root, "tree"), join(root, "run")];
+		for (const path of [tree, run, join(root, "probe")]) mkdirSync(path);
+		return {
+			policy: { read: [tree], write: [run] },
+			close: async () => ({ removed: true }),
+			run: async () => {
+				const plan = JSON.parse(readFileSync(join(root, "probe", "targets.json"), "utf8"));
+				const each = (names, value) => Object.fromEntries(names.map((name) => [name, value(name)]));
+				const walk = { files: 1, directories: 1, unreadable: 0, bytes: 1, top: [], matches: [], cut: false };
+				const targets = plan.network.map(({ host, port }) => `${host}:${port}`);
+				const report = {
+					environment: plan.environment,
+					environmentCanary: false,
+					selfEnviron: "clean",
+					environCanary: [],
+					processes: 1,
+					reads: each(plan.read, (path) => (plan.readable.includes(path) ? "read" : "ENOENT")),
+					listings: {},
+					writes: each(plan.write, (path) => (plan.writable.includes(path) ? "wrote" : "EROFS")),
+					tcp: each(targets, () => "ENETUNREACH"),
+					udp: "ENETUNREACH",
+					dns: "EAI_AGAIN",
+					interfaces: [],
+					httpProxy: each(
+						targets.flatMap((target) => [`CONNECT ${target}`, `GET ${target}`]),
+						() => "closed",
+					),
+					socksProxy: each(targets, () => "greeting closed"),
+					sudo: 1,
+					ipc: { listed: false, removed: false },
+					keyring: { search: noKeyrings, request: noKeyrings },
+					walk: each(plan.walk, () => walk),
+					sys: walk,
+				};
+				return { exitCode: 0, signal: null, timedOut: false, truncated: false, output: JSON.stringify(report) };
+			},
+		};
+	},
+};
+
+async function step() {
+	if (weakness === "a probe's keyrings are not filtered") {
+		const probes = {
+			availability: () => Probe.availability(unfiltered()),
+			sandbox: unfiltered(),
+			open: (...given) => Probe.open(...given),
+		};
+		return main(probes, undefined, networkInterfaces(), undefined, { workspaces: async () => 0 });
+	}
+	return main(shutProbe, undefined, undefined, undefined, {
+		workspaces: (held) => provesWorkspaces(held, weakened[weakness]()),
+	});
+}
+
+process.exitCode = process.env[canaryVariable] === undefined ? planted(process.argv[1], [weakness]) : await step();
