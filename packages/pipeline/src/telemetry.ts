@@ -1017,6 +1017,8 @@ export class TelemetryReader {
 			const summary = await this.document(SummaryResult, { kind: "conversation", conversationId: id }, context);
 			if (summary && !summary.walkthrough) return { ...stage, missingWalkthrough: true };
 		}
+		// A budget end can hide a later unanswered submission in the timing outcome.
+		if (last?.status !== "done") return stage;
 		const failed = submissions.find(
 			(item) => item.status === "unanswered" && (item.reason === "model_error" || item.reason === "no_model"),
 		);

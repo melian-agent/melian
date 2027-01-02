@@ -41,7 +41,7 @@ import { LensDocument } from "../src/lens-tools.ts";
 import { ReviewIndex } from "../src/review-index.ts";
 import { readExported } from "./fixtures/read-exported.ts";
 import { baseAndHead, gitIn, isolatedGitEnv, lines } from "./fixtures/repo.ts";
-import { twoLensTiers } from "./fixtures/review-scenario.ts";
+import { twoLensTiers, withBudget } from "./fixtures/review-scenario.ts";
 
 const correctness = "You are the correctness reviewer";
 
@@ -92,6 +92,8 @@ async function planned(
 		light?: string;
 		lightFallbacks?: string[];
 		fails?: string;
+		afterBudget?: boolean;
+		secondFailure?: string;
 		noLogin?: boolean;
 		reports?: string;
 		rerun?: boolean;
@@ -134,8 +136,21 @@ async function planned(
 	});
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const answered: string[] = [];
+	let read = false;
 	const answer = (messages: readonly Message[], modelId: string) => {
 		answered.push(modelId);
+		if (options.afterBudget && systemPromptOf(messages).includes(correctness)) {
+			if (!read) {
+				read = true;
+				return fauxAssistantMessage(
+					[fauxToolCall("read_file", { path: "src/a.ts" }), fauxToolCall("read_file", { path: "src/a.ts" })],
+					{ stopReason: "toolUse" },
+				);
+			}
+			return fauxAssistantMessage("", { stopReason: "error", errorMessage: "503 overloaded_error" });
+		}
+		if (modelId === options.secondFailure)
+			return fauxAssistantMessage("", { stopReason: "error", errorMessage: "401 unauthorized" });
 		if (modelId === options.fails)
 			return fauxAssistantMessage("", { stopReason: "error", errorMessage: "503 overloaded_error" });
 		const reporting = modelId === options.reports && systemPromptOf(messages).includes(correctness);
@@ -188,8 +203,25 @@ describe("reviewChangeset with a plan", () => {
 		]);
 	});
 
+	it("never reports a finish when both models failed after the tools budget ended", async () => {
+		lenses = lenses.map((lens) => (lens.name === "correctness" ? withBudget(lens, { tools: 1 }) : lens));
+		await expect(
+			planned({ model: heavy, fallbacks: [backup] }, undefined, { afterBudget: true }),
+		).rejects.toMatchObject({ code: "allModelsFailed" });
+		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+		const telemetry = await TelemetryReader.open(storage).read(revision);
+		const run = telemetry.stages.find((s) => s.subject.startsWith("correctness@"))!;
+		expect(run.outcome).toBe("ended");
+		expect(run.usage?.requests?.at(-1)?.model).toBe(backup);
+		expect(telemetry.modelLines()).toEqual([]);
+	});
+
 	it("counts both lenses when the accepted fallback answers and names both in the report", async () => {
-		const { review } = await planned({ model: heavy, fallbacks: [backup] }, undefined, { fails: "heavy" });
+		const { review } = await planned(
+			{ model: heavy, fallbacks: [fake.ref("orchestrator").provider + "/orchestrator", backup] },
+			undefined,
+			{ fails: "heavy", secondFailure: "orchestrator" },
+		);
 		expect(review.verdict.status).toBe("passed");
 		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
 		const telemetry = await TelemetryReader.open(storage).read(revision);
