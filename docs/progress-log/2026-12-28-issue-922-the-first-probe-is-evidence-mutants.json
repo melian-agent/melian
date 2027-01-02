@@ -2,7 +2,7 @@
  "melianMutants": 2,
  "range": {
   "base": "d7c7cef8049d412be7c361993b9a53bf31733c5d",
-  "head": "46a84994da14863ed9df7ebb1cdb04dc7180d155"
+  "head": "e899a90290b6b743b10acf15a608cbad4634a2c1"
  },
  "claimsIn": [
   "packages/core/src/record-payloads.ts",
@@ -13589,12 +13589,12 @@
    "file": "packages/pipeline/src/verification.ts",
    "line": 658,
    "column": 88,
-   "endLine": 665,
+   "endLine": 663,
    "endColumn": 1,
    "mutatorName": "BlockStatement",
    "replacement": "{}",
    "status": "generated",
-   "id": "05efef177ea715bca0ee4dcc298a7cd4273fa04c2dc2043fb657d48cbcea9d50",
+   "id": "ecf09c05f7abba218168f25acc440c335e25db09ab6de2c569051b4015befe3f",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -13611,34 +13611,12 @@
    "file": "packages/pipeline/src/verification.ts",
    "line": 659,
    "column": 36,
-   "endLine": 662,
-   "endColumn": 60,
+   "endLine": 660,
+   "endColumn": 101,
    "mutatorName": "ArrowFunction",
    "replacement": "() => undefined",
    "status": "generated",
-   "id": "7609723592ce8bd54149a50f2e9194fe401e750cb3ee7603ae5111330fcf6d30",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/pipeline/test/verification-request-cut.test.ts",
-     "path": [
-      "verificationRequest's cut of probe evidence",
-      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/pipeline/src/verification.ts",
-   "line": 660,
-   "column": 2,
-   "endLine": 661,
-   "endColumn": 44,
-   "mutatorName": "MethodExpression",
-   "replacement": "carried?.[claimKey(claim)]?.proofs ?? []",
-   "status": "generated",
-   "id": "b0b841eece4af486cf4632ba4059878b5bbccf1ca64a31b91e340da424ca83a8",
+   "id": "cf5f2a9bf570d118e3fa580801aee2af0fe0312363f00cc39e4f42631d0f5044",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -13749,14 +13727,14 @@
   },
   {
    "file": "packages/pipeline/src/verification.ts",
-   "line": 661,
-   "column": 11,
-   "endLine": 661,
-   "endColumn": 43,
+   "line": 660,
+   "column": 49,
+   "endLine": 660,
+   "endColumn": 100,
    "mutatorName": "ArrowFunction",
    "replacement": "() => undefined",
    "status": "generated",
-   "id": "d2ea561afee6915dd69fa9d68808b5702cdf88ff378599d814e7ddfe7232a616",
+   "id": "ff664d256bf1935d83f58d2b9db1be827bedfc4e9b101b1bf14e2aacc07264ec",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -13771,84 +13749,49 @@
   },
   {
    "file": "packages/pipeline/src/verification.ts",
-   "line": 661,
-   "column": 26,
-   "endLine": 661,
-   "endColumn": 34,
-   "mutatorName": "StringLiteral",
-   "replacement": "\"\"",
-   "status": "ignored",
-   "ignoredBy": "config",
-   "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-   "id": "2395bfd9f65fef25716801f9624e67357a778c261bb89ac3ec8e993f0a5bd594"
-  },
-  {
-   "file": "packages/pipeline/src/verification.ts",
-   "line": 662,
-   "column": 8,
-   "endLine": 662,
-   "endColumn": 59,
-   "mutatorName": "ArrowFunction",
-   "replacement": "() => undefined",
-   "status": "generated",
-   "id": "b25feddfcaccaa0a9310c6d67c302f98fd2c9718ac04782d0a6fb8d9ff562fe3",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/pipeline/test/verification-request-cut.test.ts",
-     "path": [
-      "verificationRequest's cut of probe evidence",
-      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/pipeline/src/verification.ts",
-   "line": 662,
-   "column": 30,
-   "endLine": 662,
-   "endColumn": 45,
+   "line": 660,
+   "column": 71,
+   "endLine": 660,
+   "endColumn": 86,
    "mutatorName": "StringLiteral",
    "replacement": "``",
    "status": "ignored",
    "ignoredBy": "config",
    "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-   "id": "eab723193642a95620ab7948b854da876a09d4fe9000a72d5f13e18270b1fc5a"
+   "id": "47333e32225885b8557e6095489e7f7a3f664b7faba1abb38eab5aeb3df90124"
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 660,
+   "column": 75,
+   "endLine": 660,
+   "endColumn": 84,
+   "mutatorName": "ArithmeticOperator",
+   "replacement": "index - 1",
+   "status": "generated",
+   "id": "0df071e66b1ffceb84413a402a47249271c5d11b522976c4d906806366c18392",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification-request-cut.test.ts",
+     "path": [
+      "verificationRequest's cut of probe evidence",
+      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
+     ]
+    }
+   },
+   "survivorClasses": []
   },
   {
    "file": "packages/pipeline/src/verification.ts",
    "line": 662,
-   "column": 34,
-   "endLine": 662,
-   "endColumn": 43,
-   "mutatorName": "ArithmeticOperator",
-   "replacement": "index - 1",
-   "status": "generated",
-   "id": "ea21973fe38b1f37aec8b28a85b4825c32d6c56d0a53564c41b0d0e23a9b3ac8",
-   "claim": "new-test",
-   "evidence": {
-    "test": {
-     "file": "packages/pipeline/test/verification-request-cut.test.ts",
-     "path": [
-      "verificationRequest's cut of probe evidence",
-      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
-     ]
-    }
-   },
-   "survivorClasses": []
-  },
-  {
-   "file": "packages/pipeline/src/verification.ts",
-   "line": 664,
    "column": 8,
-   "endLine": 664,
+   "endLine": 662,
    "endColumn": 67,
    "mutatorName": "ArithmeticOperator",
    "replacement": "probeEvidenceBudget + Buffer.byteLength(shown.join(\"\\n\\n\"))",
    "status": "generated",
-   "id": "65853b78e580102a42da8982d5d88fbcede77fc68640e11c9f3a00e5481773df",
+   "id": "c791f4ccffdf0bba940dbe420a2a93d7c3ffcbec2c62cf1c3d172edf8195a31e",
    "claim": "new-test",
    "evidence": {
     "test": {
@@ -13863,16 +13806,266 @@
   },
   {
    "file": "packages/pipeline/src/verification.ts",
-   "line": 664,
+   "line": 662,
    "column": 59,
-   "endLine": 664,
+   "endLine": 662,
    "endColumn": 65,
    "mutatorName": "StringLiteral",
    "replacement": "\"\"",
    "status": "ignored",
    "ignoredBy": "config",
    "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-   "id": "ff75578f97dd707ec34e436299b4b067986e7c70f26ef6be33234a632552dc06"
+   "id": "f8246223651972b53f133fe4c8a5366dedf2e3ddc4c9e00039a51e5ee564c791"
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 685,
+   "column": 2,
+   "endLine": 687,
+   "endColumn": 61,
+   "mutatorName": "ArrowFunction",
+   "replacement": "() => undefined",
+   "status": "generated",
+   "id": "663288fe82a29af3614b53edd5b67c44d9658900f735559fd29dd254bdf81ac3",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification-request-cut.test.ts",
+     "path": [
+      "verificationRequest's cut of probe evidence",
+      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 686,
+   "column": 3,
+   "endLine": 687,
+   "endColumn": 61,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "true",
+   "status": "generated",
+   "id": "8238e4851b3ccf3db9a03bdb5462cecc634526505ab5d0f8931b9489fb0cf486",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/probing-level.test.ts",
+     "path": [
+      "a level that probes",
+      "names the count of probing claims, 1 probing claim, when a merged candidate's evidence cannot fit"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 686,
+   "column": 3,
+   "endLine": 687,
+   "endColumn": 61,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "d16cc8035c25e6f31a9dcf2efea21cec708a0aa5c4a9e08904b4968e17f1fc1b",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification-request-cut.test.ts",
+     "path": [
+      "verificationRequest's cut of probe evidence",
+      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 686,
+   "column": 3,
+   "endLine": 687,
+   "endColumn": 61,
+   "mutatorName": "LogicalOperator",
+   "replacement": "candidate.probes?.[probeClaimKey(claim)] !== undefined && candidate.carried?.[claimKey(claim)]?.proofs !== undefined",
+   "status": "generated",
+   "id": "d732d1e9a29aa3036064981f9093f2efc4fb266dd4f89788545af8814c4fdb64",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification-request-cut.test.ts",
+     "path": [
+      "verificationRequest's cut of probe evidence",
+      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "compound-condition"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 686,
+   "column": 3,
+   "endLine": 686,
+   "endColumn": 57,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "1162594934dcb1e20fd8361aa3193528466885e79b83bb604bc9db3334c536a0",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification-request-cut.test.ts",
+     "path": [
+      "verificationRequest's cut of probe evidence",
+      "keys a candidate no cut fits by why it is asked nothing, the same under every cut that refuses it"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 686,
+   "column": 3,
+   "endLine": 686,
+   "endColumn": 57,
+   "mutatorName": "EqualityOperator",
+   "replacement": "candidate.probes?.[probeClaimKey(claim)] === undefined",
+   "status": "generated",
+   "id": "f085e99488b9d5200fe04dadf71d2cbeab971624f71189830add2df43d489d1a",
+   "claim": "killed",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification-request-cut.test.ts",
+     "path": [
+      "verificationRequest's cut of probe evidence",
+      "keys a candidate no cut fits by why it is asked nothing, the same under every cut that refuses it"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 686,
+   "column": 3,
+   "endLine": 686,
+   "endColumn": 43,
+   "mutatorName": "OptionalChaining",
+   "replacement": "candidate.probes[probeClaimKey(claim)]",
+   "status": "generated",
+   "id": "4afe3146e2e96a16b27a7445ef1f5847d1bad47430497a51debafbb14f08d810",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification-request-cut.test.ts",
+     "path": [
+      "verificationRequest's cut of probe evidence",
+      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "optional-chain"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 687,
+   "column": 3,
+   "endLine": 687,
+   "endColumn": 61,
+   "mutatorName": "ConditionalExpression",
+   "replacement": "false",
+   "status": "generated",
+   "id": "36ef150d2e65fe3b993c8a868ad11459d76a1d18f9c9acd52cadcd3536a05057",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification-request-cut.test.ts",
+     "path": [
+      "verificationRequest's cut of probe evidence",
+      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 687,
+   "column": 3,
+   "endLine": 687,
+   "endColumn": 61,
+   "mutatorName": "EqualityOperator",
+   "replacement": "candidate.carried?.[claimKey(claim)]?.proofs === undefined",
+   "status": "generated",
+   "id": "ec4c2a66ddd747af70df383ac6a1dd81cacfa5e2bc61888233f47cb4cc33b0a7",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification-request-cut.test.ts",
+     "path": [
+      "verificationRequest's cut of probe evidence",
+      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
+     ]
+    }
+   },
+   "survivorClasses": []
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 687,
+   "column": 3,
+   "endLine": 687,
+   "endColumn": 47,
+   "mutatorName": "OptionalChaining",
+   "replacement": "candidate.carried?.[claimKey(claim)].proofs",
+   "status": "generated",
+   "id": "c7168917022603c76463ba076eb4568357ccd8ac51023cb529eaf614b6a9e850",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/verification-request-cut.test.ts",
+     "path": [
+      "verificationRequest's cut of probe evidence",
+      "cuts a candidate's own probes to what the probes of its earlier reports leave of one budget"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "optional-chain"
+   ]
+  },
+  {
+   "file": "packages/pipeline/src/verification.ts",
+   "line": 687,
+   "column": 3,
+   "endLine": 687,
+   "endColumn": 39,
+   "mutatorName": "OptionalChaining",
+   "replacement": "candidate.carried[claimKey(claim)]",
+   "status": "generated",
+   "id": "433e99ba4394bfddeac610af968ecc23e3f9d537862c52a607a0e722d4c6c3a8",
+   "claim": "new-test",
+   "evidence": {
+    "test": {
+     "file": "packages/pipeline/test/probing-level.test.ts",
+     "path": [
+      "a level that probes",
+      "names the count of probing claims, 1 probing claim, when a merged candidate's evidence cannot fit"
+     ]
+    }
+   },
+   "survivorClasses": [
+    "optional-chain"
+   ]
   },
   {
    "file": "packages/pipeline/src/verification.ts",
@@ -14151,7 +14344,7 @@
    ]
   }
  ],
- "total": 663,
+ "total": 671,
  "omitted": 0,
  "unmutated": []
 }
