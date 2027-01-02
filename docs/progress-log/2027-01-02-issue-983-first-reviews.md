@@ -8,6 +8,8 @@ For [issue #983](https://github.com/melian-agent/melian/issues/983), in [pull re
 - **A read that its budget stopped** counts even when a later read of new lines rests on it.
 - **The plan's version** in the design document was one behind.
 
+A later round asked for five more tests: a limit on functions named through the joined prompt, the count after every model or the verifier fails, a file two reviewers read, and several new lines in the telemetry. Each fails on the mutant that round named.
+
 Each fix had a test that failed first. The binary-file guard, the lens document's version and a part-read export through a whole review gained tests too.
 
 [The inventory](2027-01-02-issue-983-first-reviews-mutants.json) covers these commits. Each claimed mutant was killed by one named test at 3b3360973. Two that first survived, for a planned level that never ran, were already caught by the triage tests. A filter that no test could tell from its absence was removed.

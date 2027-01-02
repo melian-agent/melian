@@ -45,6 +45,21 @@ import { ReviewIndex } from "../src/review-index.ts";
 import { verifierMarker } from "../src/verification-instructions.ts";
 import { gitIn, isolatedGitEnv, writeFiles } from "./fixtures/repo.ts";
 
+const reported = fauxAssistantMessage(
+	fauxToolCall("report_finding", {
+		file: "src/a.ts",
+		line: 1,
+		rule: "null-dereference",
+		severity: "P1",
+		explanation: { what: "a is wrong.", why: "The change set it to 2.", fix: "Set it back." },
+		failureScenario: "Reading a gives 2 where callers expect 1.",
+		evidence: [{ file: "src/a.ts", line: 1, role: "cause" }],
+	}),
+	{ stopReason: "toolUse" },
+);
+
+const refusal = (errorMessage: string) => fauxAssistantMessage("", { stopReason: "error", errorMessage });
+
 // A review handed an owed answer runs each lens on the files the answer owes it, and skips a lens owed nothing as
 // covered, which the tier lets pass.
 
@@ -84,18 +99,27 @@ afterEach(async () => {
 });
 
 async function review(
-	owed: (version: string) => OwedRow[] | undefined,
+	owed: (version: string, contracts: string) => OwedRow[] | undefined,
 	replies: Parameters<typeof scriptConversations>[1][number]["replies"] = [fauxAssistantMessage("Done.")],
 	hash = "e".repeat(64),
 	again = false,
 	lensesStarted?: () => unknown,
-	// The correctness lens with `tools`, held to `level`.
-	lens: { readonly tools?: readonly []; readonly level?: "deep" } = {},
+	// The correctness lens with `tools`, held to `level`, beside `contracts` with the same replies, under a verifier that
+	// `refuses` its requests.
+	lens: {
+		readonly tools?: readonly [];
+		readonly level?: "deep";
+		readonly contracts?: true;
+		readonly verifier?: "refuses";
+	} = {},
 ) {
 	const route = (id: string) => ({ model: `${fake.ref(id).provider}/${id}` });
 	const config: MelianConfig = {
 		...defaultConfig,
-		tiers: { ...defaultConfig.tiers, full: ["guardrails", "static", "lens.correctness"] },
+		tiers: {
+			...defaultConfig.tiers,
+			full: ["guardrails", "static", "lens.correctness", ...(lens.contracts ? ["lens.contracts"] : [])],
+		},
 		models: { light: route("light"), medium: route("medium"), heavy: route("heavy") },
 		...(lens.level === undefined ? {} : { lenses: { correctness: { level: { floor: lens.level } } } }),
 	};
@@ -107,11 +131,13 @@ async function review(
 	}
 	const requests = scriptConversations(fake, [
 		{ match: correctness, replies },
+		...(lens.contracts ? [{ match: "You are the contracts reviewer", replies }] : []),
 		{
 			match: verifierMarker,
 			replies: Array.from(
 				{ length: 4 },
-				() => (messages: Parameters<typeof scriptVerifier>[0]) => scriptVerifier(messages),
+				() => (messages: Parameters<typeof scriptVerifier>[0]) =>
+					lens.verifier === undefined ? scriptVerifier(messages) : refusal("the request was malformed"),
 			),
 		},
 	]);
@@ -120,10 +146,9 @@ async function review(
 	const lenses = (await Lens.load(repo, policy, changeset.revision.paths())).map((each) =>
 		lens.tools === undefined ? each : Lens.from({ ...each.toJSON(), tools: lens.tools }),
 	);
-	const version = Lens.select(lenses, config, changeset.revision.paths()).find(
-		({ lens }) => lens.name === "correctness",
-	)!.lens.version;
-	const rows = owed(version);
+	const versionOf = (name: string) =>
+		Lens.select(lenses, config, changeset.revision.paths()).find(({ lens }) => lens.name === name)?.lens.version;
+	const rows = owed(versionOf("correctness")!, versionOf("contracts") ?? "");
 	const result = await reviewChangeset({
 		harness,
 		changeset,
@@ -266,19 +291,7 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 
 	it("asks the verifier again under another answer's hash", async () => {
 		const rows = (version: string) => [{ key: "src/a.ts", lens: "correctness", version, owed: true }];
-		const finding = fauxAssistantMessage(
-			fauxToolCall("report_finding", {
-				file: "src/a.ts",
-				line: 1,
-				rule: "null-dereference",
-				severity: "P1",
-				explanation: { what: "a is wrong.", why: "The change set it to 2.", fix: "Set it back." },
-				failureScenario: "Reading a gives 2 where callers expect 1.",
-				evidence: [{ file: "src/a.ts", line: 1, role: "cause" }],
-			}),
-			{ stopReason: "toolUse" },
-		);
-		const replies = () => [finding, fauxAssistantMessage("Done.")];
+		const replies = () => [reported, fauxAssistantMessage("Done.")];
 		const first = await review(rows, replies(), "e".repeat(64));
 		const other = await review(rows, replies(), "f".repeat(64), true);
 
@@ -374,6 +387,28 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 			expect(stage).not.toHaveProperty("diffRead");
 		});
 
+		it("adds every new line it was shown to the lines it read of the file", async () => {
+			commit({ "src/a.ts": long() });
+			await review(() => undefined, [read(["src/a.ts", "src/b.ts"]), done]);
+			commit({ "src/a.ts": long({ 10: "a10;", 11: "a11;", 20: "a20;" }) });
+			const { rows } = await owing();
+			const file = fauxToolCall("read_file", { path: "src/a.ts", startLine: 14, maxLines: 2 });
+			const more = fauxAssistantMessage(file, { stopReason: "toolUse" });
+			await review(() => [...rows], [read(["src/a.ts"]), more, done], "f".repeat(64), true);
+			const changeset = await Changeset.resolve(repo, "main...feature");
+			const { stages } = await TelemetryReader.open(storage).read(Revision.key(changeset.revision));
+			expect(stages.find(({ name }) => name === "melian.lens")!.read).toEqual([
+				{
+					path: "src/a.ts",
+					ranges: [
+						[10, 11],
+						[14, 15],
+						[20, 20],
+					],
+				},
+			]);
+		});
+
 		it("says what was read of new lines read in part, and leaves the file owed", async () => {
 			commit({ "src/a.ts": long(), "src/b.ts": long() });
 			await review(() => undefined, [read(["src/a.ts", "src/b.ts"]), done]);
@@ -396,16 +431,53 @@ describe("a review with an owed answer", { timeout: 60_000 }, () => {
 			expect(stages.find(({ name }) => name === "melian.lens")).not.toHaveProperty("read");
 		});
 
-		it("counts the files shown so when the lens then fails", async () => {
+		it.each([
+			["the lens then fails", "lensFailed", [refusal("the request was malformed")], {}],
+			[
+				"every model then reaches its limit",
+				"allModelsFailed",
+				Array.from({ length: 4 }, () =>
+					refusal('429 {"error":{"type":"subscription_sharing_usage_limit_exceeded"}}'),
+				),
+				{},
+			],
+			["its verifier then fails", "verifierFailed", [reported, done], { verifier: "refuses" }],
+		] as const)("counts the files shown so when %s", async (_, code, replies, lens) => {
 			commit({ "src/a.ts": long() });
 			await review(() => undefined, [read(["src/a.ts", "src/b.ts"]), done]);
 			commit({ "src/a.ts": long({ 20: "export const a20 = 3;" }) });
 			const { rows } = await owing();
-			const broken = fauxAssistantMessage("", { stopReason: "error", errorMessage: "the request was malformed" });
-			const error = await review(() => [...rows], [read(["src/a.ts"]), broken], "f".repeat(64), true).catch(
-				(thrown: ReviewError) => thrown,
+			const error = await review(
+				() => [...rows],
+				[read(["src/a.ts"]), ...replies],
+				"f".repeat(64),
+				true,
+				undefined,
+				lens,
+			).catch((thrown: ReviewError) => thrown);
+			expect(error).toMatchObject({ code, newLines: 1 });
+		});
+
+		it("counts a file once, however many lenses were shown its new lines alone", async () => {
+			const before = commit({ "src/a.ts": long(), "src/b.ts": long() });
+			commit({ "src/a.ts": long({ 20: "export const a20 = 3;" }), "src/b.ts": long({ 9: "export const a9 = 3;" }) });
+			const row = (lens: string, version: string, key: string): OwedRow => ({
+				...{ key, lens, version, owed: true },
+				read: [{ commit: before, head: { mode: "100644", oid: gitIn(repo, "rev-parse", `${before}:${key}`) } }],
+			});
+			const { result } = await review(
+				(correctness, contracts) => [
+					row("correctness", correctness, "src/a.ts"),
+					row("correctness", correctness, "src/b.ts"),
+					row("contracts", contracts, "src/a.ts"),
+				],
+				[read(["src/a.ts"]), read(["src/b.ts"]), done],
+				undefined,
+				false,
+				undefined,
+				{ contracts: true },
 			);
-			expect(error).toMatchObject({ code: "lensFailed", newLines: 1 });
+			expect(result.newLines).toBe(2);
 		});
 
 		// Two files, each read at the commit before the last, whatever the store holds.

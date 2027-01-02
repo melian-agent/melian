@@ -186,4 +186,21 @@ describe("NewLines", () => {
 		expect(text).toContain("Functions not shown, because they are long or the limit was reached");
 		expect(text.match(/^[abc]\.ts:1-\d+ big$/gm)).toHaveLength(3);
 	});
+
+	it("says so when a limit kept functions out, of a group the prompt carries and of no other", async () => {
+		repo = baseAndHead({ "a.ts": "a\n" }, { "a.ts": "b\n", "b.ts": "b\n" });
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const read = await EnclosingFunctions.read(changeset);
+		const held = { functions: Object.assign(EnclosingFunctions.none(), { capped: ["files"] }), paths: ["b.ts"] };
+		const render = (functions: EnclosingFunctions, groups: (typeof held)[], files = ["a.ts", "b.ts"]) =>
+			new ChangePrompt(changeset, "n".repeat(64)).render(files, {
+				functions,
+				news: { files: [], functions: groups },
+			});
+		const note = "Some functions were not read, because";
+		expect(render(read, [])).not.toContain(note);
+		expect(render(read, [held])).toContain(note);
+		expect(render(held.functions, [])).toContain(note);
+		expect(render(read, [{ ...held, paths: [] }])).not.toContain(note);
+	});
 });
