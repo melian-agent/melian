@@ -571,6 +571,24 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 		expect(github.statuses.map(({ state }) => state)).toEqual(["success"]);
 	});
 
+	it("answers for the version it read, though another command fetches a later one meanwhile", async () => {
+		const { said, repo, changeset, dismissals, dismiss } = await reviewedElsewhere();
+		const fetched = vi.mocked(targets.fetchedPullRequest).getMockImplementation()!;
+		vi.mocked(targets.fetchedPullRequest).mockImplementationOnce(async (...given) => {
+			const read = await fetched(...given);
+			gitIn(repo, "checkout", "--quiet", "feature");
+			commit(repo, { "a.ts": "3\n" });
+			gitIn(repo, "update-ref", "refs/melian/pull/7/head", "HEAD");
+			return read;
+		});
+		const { head } = changeset.revision;
+
+		expect(await dismiss(["--head", head, "--records", "git:origin"]), said.err).toBe(0);
+
+		const [made] = await dismissals();
+		expect((made!.payload as unknown as DismissalPayloadV3).revision).toBe(Revision.key(changeset.revision));
+	});
+
 	it("makes one record of a report named beside the finding it was merged into", async () => {
 		const { said, dismissals, dismiss } = await reviewedElsewhere(false, [reported, beside]);
 

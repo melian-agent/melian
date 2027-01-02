@@ -1392,9 +1392,14 @@ export async function dismiss(
 ): Promise<number> {
 	const target = parseTarget(argument);
 	// A store answers for the head the pull request has now, which this clone may never have fetched.
-	if (options.records !== undefined && target.kind === "pullRequest")
-		await fetchedPullRequest(io.cwd, await gitHubFor(io.cwd, io.env), target.number);
-	const stored = await StoredReview.open(io, argument);
+	// Its refs are read once, since another command can move them.
+	const stored =
+		options.records !== undefined && target.kind === "pullRequest"
+			? StoredReview.of(
+					(await fetchedPullRequest(io.cwd, await gitHubFor(io.cwd, io.env), target.number)).changeset,
+					argument,
+				)
+			: await StoredReview.open(io, argument);
 	const { changeset } = stored;
 	const { head } = changeset.revision;
 	const removed = (open: readonly string[]) =>
