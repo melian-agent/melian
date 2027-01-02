@@ -1098,3 +1098,22 @@ it("uses the runner's project lookup and cancellation context for the skip decis
 	expect(await missingTscProject(repo, project, env, cancelled)).toBe(true);
 	expect(lookup).toHaveBeenLastCalledWith(join(repo, project), cancelled);
 });
+
+it("skips tsc on what its execution environment answers, whatever the host holds", { timeout: 60_000 }, async () => {
+	const head = commit(repo, { "tsconfig.json": "{}" });
+	const env = createNodeExecutionEnv(repo);
+	const exists = env.exists.bind(env);
+	const asked: unknown[][] = [];
+	// Not the lookup's own default, so a call that passed none would show.
+	const own = { abortSignal: new AbortController().signal, value: () => undefined, toString: () => "own" };
+	vi.spyOn(env, "exists").mockImplementation(async (path, given) => {
+		if (!path.endsWith("/tsconfig.json")) return exists(path, given);
+		asked.push([path.startsWith(`${repo}/`), await exists(path, given), given]);
+		return { ok: true, value: false } as Awaited<ReturnType<typeof exists>>;
+	});
+	expect(await runStaticTool({ ...input("tsc", head), env }, own)).toEqual({
+		status: "skipped",
+		reason: `${head} has no tsconfig.json`,
+	});
+	expect(asked).toEqual([[false, { ok: true, value: true }, own]]);
+});

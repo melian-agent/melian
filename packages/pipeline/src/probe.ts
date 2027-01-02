@@ -27,6 +27,7 @@ import { linkDependencies } from "./link-dependencies.ts";
 import { type HostAsk, type ProbeGit, probeGit } from "./probe-git.ts";
 import { closeGraceMs, ProbeProcess } from "./probe-process.ts";
 import type { ProbeTools } from "./probe-tools.ts";
+import { neverStarted } from "./sandbox-refusal.ts";
 
 // The runner the sandbox executes is the probe's parent. It writes how the probe's own process ended to fd 3, because a
 // sandbox reports a child a signal killed as exit 128+n: bubblewrap read SIGKILL as 137, and a probe can exit 137 itself.
@@ -1297,7 +1298,11 @@ export class Probe {
 		)
 			throw new ProbeError(
 				"sandboxUnavailable",
-				`the probe never started: its sandbox exited ${launched}${outcome.output === "" ? "" : `: ${outcome.output.trim()}`}`,
+				neverStarted(`the probe never started: its sandbox exited ${launched}`, outcome.output.trim(), {
+					// A probe can delete its started file and print a refusal's words. Its runner still records its ending, and a
+					// probe that kills the runner first ends the sandbox by that signal, where Ubuntu's refusals exit 1.
+					sandboxWrote: record.length === 0 && launched === 1,
+				}),
 			);
 		return outcome;
 	}

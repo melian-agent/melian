@@ -637,9 +637,9 @@ describe("stuck", slow, () => {
 		expect(await status(T)).toBe("not-reviewed");
 		expect(await status(T, { naming: [(await dismiss(T, f))!] })).toBe("success");
 	});
-	it("K10 a probing report no claim judges can be dismissed, standing and fallen", async () => {
+	it("K10 a report a probe proved, which no claim judges, can be dismissed, standing and fallen", async () => {
 		const S = await round([await run([finding()], { probe: true })]);
-		expect((await decide(S)).answer.candidates).toEqual([]);
+		expect((await decide(S)).answer.candidates).toMatchObject([{ id: finding().properties.id }]);
 		expect(await status(S, { naming: [(await dismiss(S, finding()))!] })).toBe("success");
 		edit({ 20: "a twenty" });
 		const T = [...S, ...(await round([await run([], { probe: true })]))];
