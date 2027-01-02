@@ -132,7 +132,7 @@ export function askKeyring() {
 }
 
 /** Runs `entry` again under a session keyring that holds a new canary, and returns its exit code. */
-export function planted(entry, args) {
+export function planted(entry, ...args) {
 	const run = spawnSync("perl", ["-e", planting, process.execPath, ...process.execArgv, entry, ...args], {
 		stdio: "inherit",
 		env: { ...process.env, [canaryVariable]: `melian-canary-${randomBytes(16).toString("hex")}` },
@@ -1099,4 +1099,4 @@ export async function main(
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)
-	process.exitCode = process.env[canaryVariable] === undefined ? planted(process.argv[1], []) : await main();
+	process.exitCode = process.env[canaryVariable] === undefined ? planted(process.argv[1]) : await main();

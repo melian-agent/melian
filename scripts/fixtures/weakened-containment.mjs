@@ -155,4 +155,4 @@ async function step() {
 	});
 }
 
-process.exitCode = process.env[canaryVariable] === undefined ? planted(process.argv[1], [weakness]) : await step();
+process.exitCode = process.env[canaryVariable] === undefined ? planted(process.argv[1], weakness) : await step();

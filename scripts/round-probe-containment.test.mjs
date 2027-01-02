@@ -434,6 +434,23 @@ describe("judgeSetUp", () => {
 	});
 });
 
+describe("keyringQuestion", () => {
+	it.each([
+		["x64", 250, 249],
+		["arm64", 219, 218],
+	])("asks by the numbers of %s's own calls", async (architecture, keyctl, requestKey) => {
+		vi.resetModules();
+		vi.spyOn(process, "arch", "get").mockReturnValue(architecture);
+		try {
+			const [, asking] = (await import("./round-probe-containment.mjs")).keyringQuestion;
+			expect(asking.match(/syscall\(\d+/g)).toEqual([keyctl, keyctl, requestKey].map((call) => `syscall(${call}`));
+		} finally {
+			vi.restoreAllMocks();
+			vi.resetModules();
+		}
+	});
+});
+
 describe.runIf(process.platform === "linux")("planted", () => {
 	it("starts a script again under a key it can read, with its arguments, and returns its exit code", () => {
 		const dir = mkdtempSync(join(tmpdir(), "melian-containment-planted-"));
@@ -447,8 +464,8 @@ describe.runIf(process.platform === "linux")("planted", () => {
 				const { search, key } = askKeyring();
 				process.exitCode = search === "found" && key === process.env[canaryVariable] && /^melian-canary-[0-9a-f]{32}$/.test(key) ? 7 : 1;`,
 			);
-			expect(planted(script, ["ask"])).toBe(7);
-			expect(planted(script, ["die"])).toBe(1);
+			expect(planted(script, "ask")).toBe(7);
+			expect(planted(script, "die")).toBe(1);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
