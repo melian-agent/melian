@@ -19,3 +19,18 @@ Three findings, and one reason that answers them.
 ## What went away
 
 Nothing that one finding needed is kept apart: one path answers one finding and several. The round's comment no longer repeats its command for each finding.
+
+## What the first reviews found
+
+Codex, a GitHub round, a round on the branch's own build and the review of record all read f24d05044. None found a blocking defect.
+
+- **No inventory, and one change no test caught.** The store's answers could be left out of what this machine records, and every test passed. A test now fails on it, and the inventory is below.
+- **A mix of read and unread findings had no test.** One command that answers both now has one.
+- **The sentences on planted text named no finding.** They now name the reports that are closed and those that are not.
+- **A malformed ID after the first had no test.** It has one.
+- **A store in a folder that stops half way can need a third run** before this machine decides its own verdict. The decision now says so, and where `--head` compares without a store.
+- **`melian dismiss` read the pull request twice** ([issue #918](https://github.com/melian-agent/melian/issues/918)'s check found it). It now answers for the version it read first.
+
+## Proof
+
+[The inventory](2027-01-02-issue-955-dismiss-several-mutants.json) claims 410 mutants in the four files that guard trust or durability: `commands.ts`, `shared-dismissal.ts` and `main.ts` in the CLI, and `dismiss.ts` in the pipeline. Each ran against one named test, which passed first on the unchanged code. 407 were killed and 3 are equivalent. 403 of the 407 died at 2d715c59c. The other four, all in what the command says of planted text, died at 3e59e0fdb, once two tests asserted it. Merging `main` after that changed none of the four files.
