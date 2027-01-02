@@ -83,10 +83,11 @@ export interface DismissalsOptions extends Omit<DismissalOptions, "id" | "record
 	/** The findings, each named once. */
 	readonly findings: readonly {
 		readonly id: string;
-		/** The findings a store's own merge answers with it, by {@link StoreFindings.dismiss}, in place of the verdict's. */
+		/**
+		 * The findings a store's own merge answers with it, by {@link StoreFindings.dismiss}, in place of the verdict's. That
+		 * store then answers it alone where this review holds no such finding.
+		 */
 		readonly answers?: readonly string[];
-		/** Whether its store answers it alone where this review holds no such finding, in place of a refusal. */
-		readonly elsewhere?: boolean;
 	}[];
 	/** Adds the dismissals' records to their store, called once. Without it, no record is written. */
 	readonly write?: () => Promise<void>;
@@ -264,7 +265,7 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 			return defect === undefined ? [] : [{ ...each, defect }];
 		});
 		const unknown = named
-			.filter((each) => verdict.defect(each.id) === undefined && each.elsewhere !== true)
+			.filter((each) => verdict.defect(each.id) === undefined && each.answers === undefined)
 			.map(({ id }) => {
 				const why = `the review of ${revision} has no finding ${id}`;
 				return new DismissError("unknownFinding", why, { revision, finding: id });
@@ -463,7 +464,7 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 	}
 	const verdict = await readVerdict(harness, root.id, revision, context);
 	// The store can dismiss others with it, or in its place, that this machine never reported.
-	const own = named.filter(({ id, answers }) => answers === undefined && recorded.some((each) => each.id === id));
+	const own = named.filter(({ answers }) => answers === undefined);
 	if (
 		outcome.status !== "completed" ||
 		outcome.result !== "recorded" ||

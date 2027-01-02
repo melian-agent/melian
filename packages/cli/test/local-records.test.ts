@@ -1001,9 +1001,7 @@ describe("one command that dismisses several findings", { timeout: 60_000 }, () 
 
 		const { code, stdout } = await accept(ids, "--records", team());
 
-		expect(here.mock.calls.map(([{ findings }]) => findings)).toEqual([
-			ids.map((id) => ({ id, answers: [id], elsewhere: true })),
-		]);
+		expect(here.mock.calls.map(([{ findings }]) => findings)).toEqual([ids.map((id) => ({ id, answers: [id] }))]);
 
 		expect(code).toBe(0);
 		expect(stdout.match(/^Dismissed .*$/gm)?.map((line) => line.match(/\((\w{16})\)/)![1])).toEqual(ids);
@@ -1139,6 +1137,22 @@ describe("one command that dismisses several findings", { timeout: 60_000 }, () 
 		expect(stdout).toContain(
 			`This machine's review does not hold ${other}. The next review that reads the store counts its dismissal.\nVerdict now: passed.\n`,
 		);
+	});
+
+	it("refuses without the store what this machine's round took from it, and answers none", async () => {
+		const ids = await reviewed([on(5), on(12)], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		await melian(["review", range, "--owed-from", team()], []);
+
+		const { code, stdout, stderr } = await accept(ids);
+
+		expect([code, stdout]).toEqual([1, ""]);
+		for (const id of ids)
+			expect(stderr).toContain(
+				`melian: ${id} cannot be dismissed: ${id} comes from the shared records and not from`,
+			);
+		expect(await answered(mine())).toEqual([]);
+		expect((await accept(ids, "--records", team())).code).toBe(0);
 	});
 
 	it("refuses them all here where no later review would read one answer", async () => {

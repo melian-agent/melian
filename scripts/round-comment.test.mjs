@@ -403,13 +403,12 @@ describe("RoundComment", () => {
 			"",
 		]);
 		const waiting = (given) => opening({ state: "error", description: "Not reviewed", ...given }).slice(2, 4);
-		const asks =
-			'Another round cannot close finding 0123456789abcdef. Its code must change, or a person must answer it: melian dismiss "#N" 0123456789abcdef --kind <kind> --reason <text> --records git:origin';
+		const asks = `Another round cannot close finding 0123456789abcdef. Its code must change, or a person must answer it: melian dismiss "#N" 0123456789abcdef --kind <kind> --reason <text> --head ${head} --records git:origin`;
 		const waits = ["0123456789abcdef", 1];
 		expect(waiting({ waits })).toEqual([asks, ""]);
 		expect(waiting({ waits: [] })).toEqual(["", "This round alone:"]);
 		expect(waiting({ waits: ["0123456789abcdef", "fedcba9876543210"] })).toEqual([
-			'Another round cannot close 2 findings. The code of each must change, or a person must answer it. One command answers all that one reason fits: melian dismiss "#N" 0123456789abcdef fedcba9876543210 --kind <kind> --reason <text> --records git:origin',
+			`Another round cannot close 2 findings. The code of each must change, or a person must answer it. One command answers all that one reason fits: melian dismiss "#N" 0123456789abcdef fedcba9876543210 --kind <kind> --reason <text> --head ${head} --records git:origin`,
 			"",
 		]);
 		expect(waiting({ waits, owed: ["a.ts"] })).toEqual([asks, expect.stringContaining("Still to read: 1 file.")]);

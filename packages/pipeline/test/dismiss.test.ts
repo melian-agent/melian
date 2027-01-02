@@ -1024,7 +1024,7 @@ describe("recording a dismissal", () => {
 		it("leaves to another store a finding it lacks, unless it lacks them all", async () => {
 			const { harness, ids } = await two();
 			const write = vi.fn(async () => {});
-			const elsewhere = { id: unknown[0]!, answers: [unknown[0]!], elsewhere: true };
+			const elsewhere = { id: unknown[0]!, answers: [unknown[0]!] };
 
 			await expect(dismissAll(harness, [], { findings: [elsewhere], write })).rejects.toMatchObject({
 				code: "unknownFinding",
@@ -1041,8 +1041,9 @@ describe("recording a dismissal", () => {
 			expect(write).toHaveBeenCalledOnce();
 		});
 
-		it("says the verdict was not decided again when a later write took away all it dismisses", async () => {
+		it.each([0, 1])("says the verdict was not decided again when only finding %i reads dismissed", async (done) => {
 			const { harness, ids } = await two();
+			await dismiss(harness, ids[done]!);
 			const root = await harness.root(context);
 			const at = Revision.key(await revision());
 			await root.commit(async (tx) => {
@@ -1056,16 +1057,6 @@ describe("recording a dismissal", () => {
 			} as never);
 
 			await expect(dismissAll(harness, ids)).rejects.toMatchObject({ code: "adjudicationFailed" });
-		});
-
-		it("asks nothing of its own verdict about a finding only another store holds, answers given or not", async () => {
-			const { harness, ids } = await two();
-			const elsewhere = { id: unknown[0]!, elsewhere: true };
-
-			const recorded = await dismissAll(harness, [], { findings: [{ id: ids[0]! }, elsewhere] });
-
-			expect([...recorded.dismissed.keys()]).toEqual([ids[0]]);
-			expect(recorded.decided).toBe(true);
 		});
 
 		it("names the finding and the version in each refusal of one a verifier refuted", async () => {

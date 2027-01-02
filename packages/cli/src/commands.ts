@@ -1602,7 +1602,7 @@ async function dismissHere(
 	dismissal: Dismissal,
 	{ only }: DismissOptions,
 	shared: SharedDismissals | undefined,
-	elsewhere: (id: string) => boolean,
+	read: (id: string) => boolean,
 ): Promise<RecordedDismissals> {
 	// Only the adjudication task: a review or publication a crash interrupted must not resume here.
 	const harness = await DismissHarness.open(await openStorage(path), idleModels(io.env));
@@ -1611,8 +1611,8 @@ async function dismissHere(
 			harness: harness.harness,
 			revision: changeset.revision,
 			findings: ids.map((id) => {
-				const answers = shared?.each.get(id)?.answers;
-				return { id, elsewhere: elsewhere(id), ...(answers === undefined ? {} : { answers }) };
+				const answers = read(id) ? shared?.each.get(id)?.answers : undefined;
+				return { id, ...(answers === undefined ? {} : { answers }) };
 			}),
 			dismissal,
 			only,
