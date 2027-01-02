@@ -11,7 +11,7 @@ import {
 import { CacheScratch } from "./cache-scratch.ts";
 
 const limit = 16 * 1024 * 1024;
-async function bounded(path: string): Promise<string> {
+export async function readGraphFile(path: string): Promise<string> {
 	const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
 	try {
 		const info = await file.stat();
@@ -55,7 +55,7 @@ export class GraphCache {
 			const files: Partial<GraphFiles> = {};
 			for (const name of graphFiles) {
 				try {
-					files[name] = await bounded(join(directory, name));
+					files[name] = await readGraphFile(join(directory, name));
 				} catch (error) {
 					if (
 						!["snapshot.meta.json", "run.json"].includes(name) ||
@@ -64,7 +64,7 @@ export class GraphCache {
 						throw error;
 				}
 			}
-			return GraphSnapshot.parse(await bounded(join(directory, "entry.json")), files as GraphFiles, parts);
+			return GraphSnapshot.parse(await readGraphFile(join(directory, "entry.json")), files as GraphFiles, parts);
 		} catch {
 			return undefined;
 		}
@@ -73,7 +73,7 @@ export class GraphCache {
 	async classify(key: string): Promise<GraphEntryClass> {
 		let value: unknown;
 		try {
-			value = JSON.parse(await bounded(join(this.root, "graphs", key, "entry.json")));
+			value = JSON.parse(await readGraphFile(join(this.root, "graphs", key, "entry.json")));
 		} catch {
 			return "miss";
 		}

@@ -1,9 +1,12 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	defaultConfig,
+	EnolaPolicy,
 	GraphCoverage,
 	GraphSnapshot,
 	ReviewCoverage,
+	revisionTree,
 	TestCoverage,
 	ToolManifest,
 } from "@melian-agent/core";
@@ -351,4 +354,66 @@ it("reads the caveats a record written before caveats carried only as notes", ()
 	expect(legacyCaveats(["Callers unavailable for a.ts: line 1: directory-scoped name is ambiguous"])).toEqual([]);
 	expect(legacyCaveats(["Callers unavailable: x", "Callers unavailable: x"])).toEqual([`${blind}: x`]);
 	expect(legacyCaveats([`${lightTriage}, said twice`])).toEqual([]);
+});
+
+it("restores caller answers and the head graph in another cache and refuses damaged transfers", async () => {
+	const repo = createRepository();
+	repos.push(repo);
+	const head = commit(repo, { "main.ts": "export function a() {}\n" });
+	const bytes = toolArchive([{ name: "enola", text: "unused" }]);
+	const { name, ...pin } = testTool(bytes);
+	const cache = (where: string) =>
+		ToolProvisioning.open(repo, {
+			root: join(repo, where),
+			platform: "darwin-arm64",
+			manifest: ToolManifest.parse(JSON.stringify({ format_version: 1, tools: { [name]: pin }, misses: [] })),
+			fetch: async () => new Response(bytes),
+		});
+	const original = await cache("first");
+	const second = await cache("second");
+	const parts = {
+		tree: await revisionTree(repo, head),
+		version: pin.version,
+		binary: (await original.member("enola")).digest,
+		config: (await EnolaPolicy.load(repo, head)).hash,
+	};
+	const snapshot = GraphSnapshot.create(parts, {
+		"facts.jsonl": JSON.stringify({ id: "a", name: "a", kind: "symbol", file: "main.ts", line: 1 }),
+		"insights.json": "[]",
+		"receipt.json": JSON.stringify({
+			format_version: 1,
+			enola_version: parts.version,
+			snapshot_id: `sha256:${"d".repeat(64)}`,
+		}),
+	});
+	await (await GraphCache.open(original.cache.root)).store(snapshot);
+	const data = {
+		parts,
+		paths: ["main.ts"],
+		groups: [
+			{
+				file: "main.ts",
+				symbol: "a",
+				callers: [{ name: "b", file: "b.ts", line: 5, kind: "symbol" }],
+				truncated: false,
+			},
+		],
+		issues: [],
+		notes: [],
+	};
+	const before = CallerContext.from(data, original.cache.root);
+	const dir = join(repo, "transfer");
+	await before.writeTo(dir);
+	const read = () => CallerContext.readFrom(dir, { repoRoot: repo, commit: head, policyCommit: head, tools: second });
+	const after = await read();
+	expect(after.render(["main.ts"], "N")).toBe(before.render(["main.ts"], "N"));
+	expect(after.coverageSource()).toEqual({ parts, paths: ["main.ts"], root: second.cache.root });
+	expect((await GraphCache.openReadOnly(second.cache.root).read(parts))?.files()).toEqual(snapshot.files());
+	const path = join(dir, "callers.json");
+	const text = readFileSync(path, "utf8");
+	writeFileSync(path, JSON.stringify({ ...data, groups: [{ ...data.groups[0], callers: [null] }] }));
+	await expect(read()).rejects.toThrow();
+	writeFileSync(path, text);
+	writeFileSync(join(dir, "graphs", snapshot.key, "facts.jsonl"), "");
+	await expect(read()).rejects.toThrow();
 });

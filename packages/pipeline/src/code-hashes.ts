@@ -158,7 +158,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/cache-scratch.ts": "ec352a49a72f4f172ba451f47cd82e9b8672096d248aca73d0ac84aae07b332d",
 
-	"packages/pipeline/src/callers.ts": "206f88d3a7e93898600a5410581110af923ed4133c8cd17c7c8a65d25bb26c21",
+	"packages/pipeline/src/callers.ts": "6c816628c28e05e44ddd09eea6c34981d591ed7ea60bbc2599d1ddcdb104ac1b",
 
 	"packages/pipeline/src/carried.ts": "84eeff9d396a08a158c46c3edb5ce4546f767053b795bc887945d7376badbafa",
 
@@ -214,7 +214,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/findings.ts": "0339ffc5596cf138efc20012f76184d6621b2bef752561ea72237415b766a0f3",
 
-	"packages/pipeline/src/graph-cache.ts": "e1e730c5a1f86852d9159f67664b36abc5fc69fad4c9bf56595e99289d194039",
+	"packages/pipeline/src/graph-cache.ts": "80739cc8b9f652fc1c9c0dd7c28b9a6c482eb17729e05440213b25ece5d698bc",
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 

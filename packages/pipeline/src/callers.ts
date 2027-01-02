@@ -1,16 +1,26 @@
 import { createHash } from "node:crypto";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
 	type ChangedFile,
 	CoverageError,
 	type CoverageIds,
 	type EnolaImpact,
+	EnolaPolicy,
 	type GraphKeyParts,
+	GraphSnapshot,
+	graphKeySchema,
 	ReviewCoverage,
+	revisionTree,
+	TestCoverage,
 	visibleText,
 } from "@melian-agent/core";
+import Type from "typebox";
+import Value from "typebox/value";
 import { blindCallers } from "./caveats.ts";
 import { CoverageCache } from "./coverage-cache.ts";
 import { EnolaRun } from "./enola-static.ts";
+import { GraphCache, readGraphFile } from "./graph-cache.ts";
 import type { Context, ConversationId, Harness } from "./harness.ts";
 import { ReviewTranscript } from "./review-coverage.ts";
 import { PrepareSpans } from "./spans.ts";
@@ -33,6 +43,32 @@ export type CallerData = {
 	paths: string[];
 	parts?: GraphKeyParts;
 };
+
+const callerSchema = Type.Object(
+	{
+		parts: graphKeySchema,
+		paths: Type.Array(Type.String()),
+		notes: Type.Array(Type.String()),
+		issues: Type.Array(Type.Object({ file: Type.String(), reason: Type.String() })),
+		groups: Type.Array(
+			Type.Object({
+				file: Type.String(),
+				symbol: Type.String(),
+				truncated: Type.Boolean(),
+				callers: Type.Array(
+					Type.Object({
+						name: Type.String(),
+						kind: Type.String(),
+						file: Type.String(),
+						line: Type.Integer({ minimum: 1 }),
+					}),
+				),
+			}),
+			{ maxItems: 128 },
+		),
+	},
+	{ additionalProperties: false },
+);
 
 /** What transcript coverage needs from a caller context, kept with the lens task that rendered its section. */
 export type CoverageSource = { parts: GraphKeyParts; paths: string[]; root: string };
@@ -75,6 +111,39 @@ export class CallerContext {
 	/** Accepts results whose facts and impact contracts the runner already validated. */
 	static from(data: CallerData, root?: string): CallerContext {
 		return new CallerContext(data, root);
+	}
+	/** Send the validated graph and query data alone, never a cache location or executable. */
+	async writeTo(directory: string): Promise<void> {
+		const source = this.coverageSource();
+		const graph = source && (await GraphCache.openReadOnly(source.root).read(source.parts));
+		if (!graph) throw new Error("The static job has no verified Enola graph");
+		await (await GraphCache.open(directory)).store(graph);
+		// Query failures may quote tool output. Withhold those details outside the producer.
+		const issues = this.#data.issues.map(({ file }) => ({ file, reason: "no caller result" }));
+		await writeFile(join(directory, "callers.json"), JSON.stringify({ ...this.#data, issues }), { flag: "wx" });
+	}
+	/** Restore the graph under the consumer's tree, trusted policy and binary digest. */
+	static async readFrom(
+		directory: string,
+		input: { repoRoot: string; commit: string; policyCommit: string; tools: ToolProvisioning },
+	): Promise<CallerContext> {
+		const { repoRoot, commit, policyCommit, tools } = input;
+		const data: unknown = JSON.parse(await readGraphFile(join(directory, "callers.json")));
+		if (!Value.Check(callerSchema, data)) throw new Error("Invalid Enola caller data");
+		const parts = {
+			tree: await revisionTree(repoRoot, commit),
+			version: tools.tool("enola").version,
+			binary: (await tools.member("enola")).digest,
+			config: (await EnolaPolicy.load(repoRoot, policyCommit)).hash,
+		};
+		if (GraphSnapshot.key(data.parts) !== GraphSnapshot.key(parts))
+			throw new Error("Enola callers belong to another graph");
+		const graph = await GraphCache.openReadOnly(directory).read(parts);
+		if (!graph) throw new Error("Missing or damaged Enola graph from the static job");
+		const root = tools.cache.root;
+		await (await GraphCache.open(root)).store(graph);
+		await (await CoverageCache.open(root)).store(parts, TestCoverage.unavailable(parts.tree, parts.version));
+		return CallerContext.from(data, root);
 	}
 	/** Rebuilds the coverage side of the context a lens task stored; without a source it records no coverage. */
 	static restore(source: CoverageSource | undefined): CallerContext {
