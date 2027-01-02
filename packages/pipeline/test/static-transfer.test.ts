@@ -259,3 +259,16 @@ it("refuses an absent check result before constructing a shared record", async (
 	vi.spyOn(StaticProof.prototype, "recorded").mockReturnValue(undefined);
 	await expect(run(undefined, true)).rejects.toThrow("Static task did not record its result");
 }, 30000);
+
+it("preserves a matching failed producer record without running the tool", async () => {
+	const { run, records, store, dir } = await setup();
+	const {
+		result: { request },
+	} = await run();
+	const failed = { name: "static.tsc", status: "failed" as const, reason: "unexpected", error: "private details" };
+	await store.add([records.check(request, failed, []).toJSON()]);
+	const { result, executed } = await run(dir);
+	expect(executed).toEqual([]);
+	expect(result.records[0]).toMatchObject({ name: "static.tsc", status: "failed", reason: "unexpected" });
+	expect(JSON.stringify(result.records)).not.toContain("private details");
+}, 30000);

@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
 	type AlsoReportedAs,
@@ -234,6 +234,24 @@ export class PublicationAttestations {
 	}
 }
 
+// The download has finished and no other job can write here. Check the whole tree once
+// before either reader opens a file. Treat an invalid or incomplete download as missing.
+async function receivedDirectory(directory: string): Promise<string | undefined> {
+	try {
+		if (!(await lstat(directory)).isDirectory()) return undefined;
+		const pending = [directory];
+		for (const parent of pending) {
+			for (const entry of await readdir(parent, { withFileTypes: true })) {
+				if (entry.isDirectory()) pending.push(resolve(parent, entry.name));
+				else if (!entry.isFile()) return undefined;
+			}
+		}
+		return directory;
+	} catch {
+		return undefined;
+	}
+}
+
 // A pull request reads policy from its base. A range on the checked-out commit reads it from the working tree, with the
 // preference files, since its author runs Melian; any other range reads it from its base. Credentials come from the
 // secrets files whatever the policy's source: they are the maintainer's, not the revision's.
@@ -420,6 +438,10 @@ export async function review(
 		throw new CliError(
 			"Separate static checks cannot run static.mutation alongside other tools. Run the review locally with the head’s tests on a dedicated machine.",
 		);
+	const staticInput =
+		options.staticIn === undefined
+			? undefined
+			: { directory: await receivedDirectory(resolve(io.cwd, options.staticIn)), tier };
 	const callerContext = async (run: CheckRun) => {
 		if (!loaded.static.enola.enabled) return undefined;
 		if (split && !run.records.some((check) => check.name === "static.enola" && check.status === "ran"))
@@ -440,9 +462,10 @@ export async function review(
 			(file) => callerPaths.has(file.path) || (file.oldPath !== undefined && callerPaths.has(file.oldPath)),
 		);
 		if (split && files.length === 0) return undefined;
-		if (options.staticIn !== undefined) {
+		if (staticInput) {
 			try {
-				return await CallerContext.readFrom(resolve(io.cwd, options.staticIn), {
+				if (!staticInput.directory) throw new Error("Missing static transfer");
+				return await CallerContext.readFrom(staticInput.directory, {
 					repoRoot,
 					commit: changeset.revision.head,
 					policyCommit: source.kind === "revision" ? source.commit : changeset.revision.base,
@@ -556,9 +579,7 @@ export async function review(
 	const storage = await openStorage(path);
 	const reviewHarness = await openReviewHarness(storage, models, {
 		retry,
-		...(options.staticIn === undefined
-			? {}
-			: { staticInput: { directory: resolve(io.cwd, options.staticIn), tier } }),
+		...(staticInput ? { staticInput } : {}),
 		checkout: repoRoot,
 		environment: io.env,
 		dependencySources: [new NpmSource(await stateDirectory(repoRoot, io.env), io.env)],

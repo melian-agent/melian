@@ -410,6 +410,8 @@ it("restores caller answers and the head graph in another cache and refuses dama
 	expect(writeFile).toHaveBeenCalledWith(expect.stringContaining(".callers-"), expect.any(String), { flag: "wx" });
 	const read = () => CallerContext.readFrom(dir, { repoRoot: repo, commit: head, policyCommit: head, tools: second });
 	const after = await read();
+	const coverage = await (await CoverageCache.open(second.cache.root)).read(parts, "test");
+	expect(coverage?.toJSON()).toEqual(TestCoverage.unavailable(parts.tree, parts.version).toJSON());
 	expect(after.render(["main.ts"], "N")).toBe(before.render(["main.ts"], "N"));
 	expect(after.coverageSource()).toEqual({ parts, paths: ["main.ts"], root: second.cache.root });
 	expect((await GraphCache.openReadOnly(second.cache.root).read(parts))?.files()).toEqual(snapshot.files());
@@ -448,4 +450,14 @@ it("omits unavailable advisory callers without exporting the tool error", async 
 	repos.push(repo);
 	await CallerContext.unavailable("sensitive diagnostic").writeTo(repo);
 	expect(() => readFileSync(join(repo, "callers.json"))).toThrow("ENOENT");
+});
+
+it("escapes caller notes and per-file reasons for display", () => {
+	const callers = CallerContext.from({
+		groups: [],
+		paths: [],
+		notes: ["note\u001b"],
+		issues: [{ file: "main.ts", reason: "why\r" }],
+	});
+	expect(callers.notes(["main.ts"])).toEqual(["note\\u001b", "Callers unavailable for main.ts: why\\u000d"]);
 });

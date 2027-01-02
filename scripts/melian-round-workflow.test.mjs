@@ -1679,9 +1679,8 @@ describe("the static job holds no model login", () => {
 			if: "steps.receive.outcome == 'success'",
 			run: 'mv "$RUNNER_TEMP/received" "$RUNNER_TEMP/static"',
 		});
-		expect(round.steps.find((s) => s.id === "receive").if).toBe(
-			"needs.static.result == 'success' && needs.static.outputs.records != ''",
-		);
+		expect(round.steps[receive]["continue-on-error"]).toBe(true);
+		expect(round.steps[receive].if).toBe("needs.static.result == 'success' && needs.static.outputs.records != ''");
 	});
 	it("passes exact artefact IDs to each reader, including on a retry of just the report", () => {
 		const downloads = steps.filter((s) => s.uses?.startsWith("actions/download-artifact@"));

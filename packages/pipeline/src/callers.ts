@@ -182,10 +182,10 @@ export class CallerContext {
 	/** Keeps omissions on the lens's record, including query failures in its own files. */
 	notes(paths: readonly string[]): string[] {
 		return [
-			...this.#data.notes,
+			...this.#data.notes.map(visibleText),
 			...this.#data.issues
 				.filter((issue) => paths.includes(issue.file))
-				.map((issue) => `Callers unavailable for ${visibleText(issue.file)}: ${issue.reason}`),
+				.map((issue) => `Callers unavailable for ${visibleText(issue.file)}: ${visibleText(issue.reason)}`),
 		];
 	}
 	/** Quotes every repository name and path inside this review's existing boundary. */

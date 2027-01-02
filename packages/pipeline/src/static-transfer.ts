@@ -18,7 +18,8 @@ import { StaticProof } from "./static-proof.ts";
 
 /** A fresh review's input from the job with no model logins. */
 export interface StaticInput {
-	readonly directory: string;
+	/** Missing or rejected input still requires a transferred result. */
+	readonly directory: string | undefined;
 	readonly tier: string;
 }
 
@@ -58,6 +59,7 @@ export async function transferred(
 	const { check, config, changeset, request } = input;
 	const tier = TierAccount.of(config, source.tier, { loaded: [], selected: [] });
 	const handedOver = tier.checks.filter((name) => name.startsWith("static.") && name !== "static.mutation");
+	if (!source.directory) throw new Error("Missing static transfer");
 	const directory = join(source.directory, "records");
 	const { records } = await RelayBatch.read(directory, {
 		changeset: changeset.id,

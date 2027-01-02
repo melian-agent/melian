@@ -1,4 +1,15 @@
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	statSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { Changeset } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
@@ -520,7 +531,7 @@ describe("the head's package configuration and who vouches for the head", { time
 describe("separate static job", { timeout: 60000 }, () => {
 	const split = async (
 		tier = "static.tsc",
-		trusted = true,
+		trusted: boolean | null = true,
 		permission = "write",
 		head: Record<string, string> = {},
 		advanceBase = false,
@@ -532,7 +543,7 @@ describe("separate static job", { timeout: 60000 }, () => {
 			tier,
 			{ advanceBase },
 			{
-				"melian.yaml": `trust: { writers: ${trusted} }\ntiers: { full: [${tier}] }\nstatic: { enola: { enabled: ${tier.includes("static.enola")} } }\n`,
+				"melian.yaml": `${trusted === null ? "" : `trust: { writers: ${trusted} }`}\ntiers: { full: [${tier}] }\nstatic: { enola: { enabled: ${tier.includes("static.enola")} } }\n`,
 				"tsconfig.json": "{}",
 			},
 		);
@@ -566,6 +577,27 @@ describe("separate static job", { timeout: 60000 }, () => {
 			output,
 		};
 	};
+	it.each(["link", "pipe", "root link", "plain root"])(
+		"rejects the whole transfer before reading records for a %s",
+		async (mode) => {
+			const { send, receive, directory, output } = await split();
+			expect(await send()).toBe(0);
+			const nested = join(directory, "nested");
+			mkdirSync(nested);
+			const path = join(nested, "unused");
+			if (mode === "pipe") execFileSync("mkfifo", [path]);
+			if (mode === "link") symlinkSync(join(directory, "records"), path, "dir");
+			if (mode === "root link" || mode === "plain root") {
+				renameSync(directory, `${directory}-original`);
+				if (mode === "root link") symlinkSync(`${directory}-original`, directory, "dir");
+				else writeFileSync(directory, "");
+			}
+			const opened = vi.spyOn(Pipeline, "openReviewHarness");
+			expect(await receive()).toBe(notReviewed);
+			expect(opened.mock.calls[0]?.[2]?.staticInput).toStrictEqual({ directory: undefined, tier: "full" });
+			expect(output()).toContain("static job");
+		},
+	);
 	it("sends a check without opening a review, then decides a single round", async () => {
 		const { send, receive, io, directory } = await split();
 		const opened = vi.spyOn(Pipeline, "openReviewHarness");
@@ -582,50 +614,74 @@ describe("separate static job", { timeout: 60000 }, () => {
 		expect(writers).toHaveLength(1);
 		expect(opened.mock.calls[0]?.[2]?.staticInput).toEqual({ directory, tier: "full" });
 	});
-	it("uses the selected files on the producer and restores advisory callers without querying on the receiver", async () => {
-		const { send, receive, directory, io } = await split("static.enola, lens.correctness", true, "write", {}, true);
-		const reported = vi.spyOn(io, "stderr");
-		const head = gitIn(repo, "rev-parse", "feature").trim();
-		const base = gitIn(repo, "rev-parse", "main").trim();
-		const callers = Pipeline.CallerContext.unavailable("advisory");
-		const query = vi.spyOn(Pipeline.CallerContext, "open").mockResolvedValue(callers);
-		const write = vi.spyOn(callers, "writeTo").mockRejectedValue(new Error("no graph"));
-		const restore = vi.spyOn(Pipeline.CallerContext, "readFrom").mockRejectedValue(new Error("damaged"));
-		const checks = vi.spyOn(Pipeline, "runChecks").mockResolvedValue({
-			identity: { base, head, tier: "full", task: 1, policy: "policy" },
-			request: "a".repeat(64),
-			records: [
-				{ name: "static.enola", status: "ran", notes: [], findings: 0 },
-				{ name: "guardrails", status: "ran", notes: [], findings: 0 },
-			],
-		});
-		vi.spyOn(Pipeline, "exportStatic").mockResolvedValue(undefined);
-		const decide = vi.spyOn(Pipeline, "reviewChangeset").mockRejectedValue(new Error("at decision"));
-		expect(await send()).toBe(0);
-		expect(checks.mock.calls[0]?.[1]).toMatchObject({ tier: "full", writer: { trusted: true } });
-		expect(write).toHaveBeenCalledOnce();
-		expect(reported).toHaveBeenCalledWith("melian: No verified caller data from the static job\n");
-		expect(query.mock.calls[0]?.[0]).toMatchObject({
-			repoRoot: repo,
-			commit: head,
-			base: gitIn(repo, "merge-base", "main", "feature").trim(),
-			policyCommit: base,
-			environment: {},
-		});
-		expect(query.mock.calls[0]?.[1].map((file) => file.path)).toEqual(["src/a.ts"]);
-		expect(query.mock.calls[0]?.[3]).toEqual(["src/a.ts"]);
-		const tools = vi.spyOn(ToolProvisioning, "open");
-		await expect(receive()).rejects.toThrow("at decision");
-		expect(tools).toHaveBeenCalledWith(repo, { env: io.env });
-		expect(query).toHaveBeenCalledOnce();
-		expect(restore).toHaveBeenCalledWith(directory, {
-			repoRoot: repo,
-			commit: head,
-			policyCommit: base,
-			tools: expect.any(ToolProvisioning),
-		});
-		expect(decide.mock.calls[0]?.[0].callers?.caveat()).toContain("no verified caller data");
-	});
+	it.each(["damaged", "verified", "rejected"])(
+		"uses the selected files and supplies %s caller context to the review",
+		async (mode) => {
+			const { send, receive, directory, io } = await split(
+				"static.enola, lens.correctness",
+				true,
+				"write",
+				{},
+				true,
+			);
+			const reported = vi.spyOn(io, "stderr");
+			const head = gitIn(repo, "rev-parse", "feature").trim();
+			const base = gitIn(repo, "rev-parse", "main").trim();
+			const callers = Pipeline.CallerContext.unavailable("advisory");
+			const query = vi.spyOn(Pipeline.CallerContext, "open").mockResolvedValue(callers);
+			const write = vi.spyOn(callers, "writeTo").mockRejectedValue(new Error("no graph"));
+			const restored = Pipeline.CallerContext.from({
+				groups: [],
+				issues: [],
+				notes: ["from transfer"],
+				paths: ["src/a.ts"],
+			});
+			const restore = vi.spyOn(Pipeline.CallerContext, "readFrom");
+			if (mode === "verified") restore.mockResolvedValue(restored);
+			else restore.mockRejectedValue(new Error("damaged"));
+			const checks = vi.spyOn(Pipeline, "runChecks").mockResolvedValue({
+				identity: { base, head, tier: "full", task: 1, policy: "policy" },
+				request: "a".repeat(64),
+				records: [
+					{ name: "static.enola", status: "ran", notes: [], findings: 0 },
+					{ name: "guardrails", status: "ran", notes: [], findings: 0 },
+				],
+			});
+			vi.spyOn(Pipeline, "exportStatic").mockResolvedValue(undefined);
+			const decide = vi.spyOn(Pipeline, "reviewChangeset").mockRejectedValue(new Error("at decision"));
+			expect(await send()).toBe(0);
+			expect(checks.mock.calls[0]?.[1]).toMatchObject({ tier: "full", writer: { trusted: true } });
+			expect(write).toHaveBeenCalledOnce();
+			expect(reported).toHaveBeenCalledWith("melian: No verified caller data from the static job\n");
+			expect(query.mock.calls[0]?.[0]).toMatchObject({
+				repoRoot: repo,
+				commit: head,
+				base: gitIn(repo, "merge-base", "main", "feature").trim(),
+				policyCommit: base,
+				environment: {},
+			});
+			expect(query.mock.calls[0]?.[1].map((file) => file.path)).toEqual(["src/a.ts"]);
+			expect(query.mock.calls[0]?.[3]).toEqual(["src/a.ts"]);
+			if (mode === "rejected") symlinkSync(repo, join(directory, "link"), "dir");
+			const tools = vi.spyOn(ToolProvisioning, "open");
+			await expect(receive()).rejects.toThrow("at decision");
+			if (mode === "rejected") {
+				expect(restore).not.toHaveBeenCalled();
+				expect(decide.mock.calls[0]?.[0].callers?.caveat()).toContain("no verified caller data");
+				return;
+			}
+			expect(tools).toHaveBeenCalledWith(repo, { env: io.env });
+			expect(query).toHaveBeenCalledOnce();
+			expect(restore).toHaveBeenCalledWith(directory, {
+				repoRoot: repo,
+				commit: head,
+				policyCommit: base,
+				tools: expect.any(ToolProvisioning),
+			});
+			if (mode === "verified") expect(decide.mock.calls[0]?.[0].callers).toBe(restored);
+			else expect(decide.mock.calls[0]?.[0].callers?.caveat()).toContain("no verified caller data");
+		},
+	);
 	it.each([
 		["static.enola, lens.correctness", "failed"],
 		["static.enola", "ran"],
@@ -753,6 +809,7 @@ describe("separate static job", { timeout: 60000 }, () => {
 	it.each([
 		["static.mutation", true, "write", "mutation"],
 		["static.tsc", false, "write", "trust.writers"],
+		["static.tsc", null, "write", "trust.writers"],
 		["static.tsc", true, "read", "writer"],
 	] as const)(
 		"refuses %s on trust %s and permission %s before running a tool",

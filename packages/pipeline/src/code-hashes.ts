@@ -160,7 +160,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/cache-scratch.ts": "ec352a49a72f4f172ba451f47cd82e9b8672096d248aca73d0ac84aae07b332d",
 
-	"packages/pipeline/src/callers.ts": "27d9346a4c945d3f239a62a5c8b4687be58480dc1f731a4dd82dd6e46a9acc0a",
+	"packages/pipeline/src/callers.ts": "4d9455ed7583b0dbe6bada2317c4a96784f2ccfd2afdabc49d53a8f77cb57f77",
 
 	"packages/pipeline/src/carried.ts": "b2c8155d05dbb4bcb938c1b165b358b5a4439ac710473946ec47d1258f455d77",
 
@@ -302,7 +302,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
 
-	"packages/pipeline/src/static-transfer.ts": "e49adab3d589c80ae1cb1d2858792529cc8f482d2c0055402bfd19b826dce1ef",
+	"packages/pipeline/src/static-transfer.ts": "23aa424102af66bbfdb7c6776e7e463c9286ad917196d432af5b8b006bdd54b9",
 
 	"packages/pipeline/src/static.ts": "d26a1edf123b4631eeba72eaf19354f9ec0734380fbe2d07c851864bbbcf8c68",
 
