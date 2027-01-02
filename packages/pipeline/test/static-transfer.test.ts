@@ -1,0 +1,116 @@
+import { join } from "node:path";
+import { Changeset, DirectoryRecordStore, loadConfig, Revision, reviewPayloads } from "@melian-agent/core";
+import {
+	checksExtensionFor,
+	backgroundContext as context,
+	createMemoryStorage,
+	createNodeExecutionEnv,
+	createReviewRegistry,
+	openHarness,
+	runChecks,
+} from "@melian-agent/pipeline";
+import { createFakeModels } from "@melian-agent/pipeline/testing";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { checkSightings, FindingsDocument } from "../src/findings.ts";
+import { ReviewRecords } from "../src/review-records.ts";
+import { StaticProof } from "../src/static-proof.ts";
+import { exportStatic } from "../src/static-transfer.ts";
+import { commit, createRepository, removeRepository } from "./fixtures/repo.ts";
+
+let repo: string;
+beforeEach(() => {
+	repo = createRepository();
+	commit(repo, { "melian.yaml": "tiers: { fast: [static.tsc, guardrails] }\n", "tsconfig.json": "{}" });
+	commit(repo, { "src/file.ts": "export const answer = 42;\n" });
+});
+afterEach(() => removeRepository(repo));
+
+async function setup() {
+	const changeset = await Changeset.resolve(repo, "HEAD~1..HEAD");
+	const source = { kind: "revision", commit: changeset.revision.base } as const;
+	const { config } = await loadConfig(repo, source, "");
+	const dir = join(repo, "out");
+	const store = await DirectoryRecordStore.open(join(dir, "records"), reviewPayloads);
+	const records = ReviewRecords.of(changeset.id, changeset.revision);
+	const run = async (incoming?: string, send = false) => {
+		const registry = createReviewRegistry();
+		registry.install(checksExtensionFor({}, incoming ? { directory: dir, tier: "fast" } : undefined));
+		const env = createNodeExecutionEnv(repo);
+		const exec = vi.spyOn(env, "exec");
+		const harness = await openHarness(createMemoryStorage(), {
+			models: createFakeModels().models,
+			registry,
+			env: () => env,
+		});
+		try {
+			const root = (await harness.root(context)).id;
+			const result = await runChecks(
+				harness,
+				{ rootConversationId: root, changeset, config, source, tier: "fast" },
+				context,
+			);
+			if (send) await exportStatic(dir, harness, root, changeset.id, result, context);
+			const state = await harness.snapshot(FindingsDocument, root, context);
+			const proof = await StaticProof.read(harness, root, context, result.identity);
+			const revision = Revision.key(changeset.revision);
+			const sightings = state ? checkSightings(state, revision, "static.tsc") : [];
+			return {
+				executed: exec.mock.calls.map(([cmd]) => cmd),
+				result,
+				sightings,
+				proven: proof.proves(state, revision, "static.tsc", result.request),
+			};
+		} finally {
+			await harness.close(context);
+		}
+	};
+	return { run, records, store, dir };
+}
+
+it("a missing transfer fails tsc without running it and still runs guardrails", { timeout: 30000 }, async () => {
+	const { run, dir } = await setup();
+	const { result, executed } = await run(dir);
+	expect(result.records.map((r) => [r.name, r.status])).toEqual([
+		["static.tsc", "failed"],
+		["guardrails", "ran"],
+	]);
+	expect(executed).toEqual([]);
+});
+
+it.each(["present", "wrong request", "duplicate", "wrong count"])(
+	"takes a static result only once under the same request: %s",
+	async (mode) => {
+		const { run, records, store, dir } = await setup();
+		const {
+			result: { request },
+		} = await run();
+		const clean = {
+			name: "static.tsc",
+			status: "ran" as const,
+			version: "1.2.3",
+			findings: mode === "wrong count" ? 1 : 0,
+			notes: [],
+		};
+		await store.add([records.check(mode === "wrong request" ? "a".repeat(64) : request, clean, []).toJSON()]);
+		if (mode === "duplicate") await store.add([records.check(request, { ...clean, version: "2.0.0" }, []).toJSON()]);
+		const { result, proven, executed } = await run(dir);
+		expect(executed).toEqual([]);
+		if (mode === "present") {
+			expect(result.records[0]).toEqual(clean);
+			expect(proven).toBe(true);
+		} else expect(result.records[0]?.status).toBe("failed");
+	},
+	30000,
+);
+
+it("carries a real tsc finding from one harness into the next with its own stamp", { timeout: 30000 }, async () => {
+	commit(repo, { "src/file.ts": "export const answer: string = 42;\n" });
+	const { run, dir } = await setup();
+	const first = await run(undefined, true);
+	expect(first.sightings).toHaveLength(1);
+	const second = await run(dir);
+	expect(second.executed).toEqual([]);
+	expect(second.proven).toBe(true);
+	expect(second.sightings.map((f) => f.properties.id)).toEqual(first.sightings.map((f) => f.properties.id));
+	expect(second.result.records[0]).toMatchObject({ status: "ran", findings: 1 });
+});

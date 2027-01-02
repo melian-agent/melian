@@ -170,7 +170,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
-	"packages/pipeline/src/checks.ts": "ee6ca1056f449bec226cb63e067b0aee7ce193be016a81daaea2a5cb29ff7838",
+	"packages/pipeline/src/checks.ts": "83547ae00997fa522dd1b0fdcee9171f948fe19b7eb8e79337c6a67bb13a5cb6",
 
 	"packages/pipeline/src/code-version.ts": "92c97a25265ff4bf2a1f0037c3daee69164c77f708a816efe362620b882912c9",
 
@@ -272,6 +272,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/reasoning.ts": "fa1d55fd64f338400837c4fe49c0bf10da91ddfd487cdd0b9b8bd5d1cd2234e9",
 
+	"packages/pipeline/src/record-relay.ts": "9e40f8288a1615880645aa36ca383ccc604d704f70588aaf8eafb73dbce5bcdb",
+
 	"packages/pipeline/src/restatement.ts": "12baa03565a7aa9bf03c4752fd1e7da391e528c9cb291ca0752dfaeb5033c39c",
 
 	"packages/pipeline/src/review-coverage.ts": "bba1d78e7058f20b8858623758a14807e5ec06aaeeffbca169129755786dfc4c",
@@ -293,6 +295,8 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 	"packages/pipeline/src/spans.ts": "cea8de44b60c2dbb45768ffe2db937a250605b33014d8b003a70c614aeac6f95",
 
 	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
+
+	"packages/pipeline/src/static-transfer.ts": "d6b26b74276b9f1254e60606d394c7366cd0128a5d190f92f9db28be1a2b27ea",
 
 	"packages/pipeline/src/static.ts": "d26a1edf123b4631eeba72eaf19354f9ec0734380fbe2d07c851864bbbcf8c68",
 
@@ -576,6 +580,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/reasoning.ts",
 
+		"packages/pipeline/src/record-relay.ts",
+
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
@@ -591,6 +597,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/spans.ts",
 
 		"packages/pipeline/src/static-proof.ts",
+
+		"packages/pipeline/src/static-transfer.ts",
 
 		"packages/pipeline/src/static.ts",
 
@@ -844,6 +852,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/probing.ts",
 
+		"packages/pipeline/src/record-relay.ts",
+
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
@@ -855,6 +865,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/spans.ts",
 
 		"packages/pipeline/src/static-proof.ts",
+
+		"packages/pipeline/src/static-transfer.ts",
 
 		"packages/pipeline/src/static.ts",
 
@@ -1136,6 +1148,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/reasoning.ts",
 
+		"packages/pipeline/src/record-relay.ts",
+
 		"packages/pipeline/src/restatement.ts",
 
 		"packages/pipeline/src/review-coverage.ts",
@@ -1155,6 +1169,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/spans.ts",
 
 		"packages/pipeline/src/static-proof.ts",
+
+		"packages/pipeline/src/static-transfer.ts",
 
 		"packages/pipeline/src/static.ts",
 
@@ -1432,6 +1448,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/reasoning.ts",
 
+		"packages/pipeline/src/record-relay.ts",
+
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
@@ -1447,6 +1465,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/spans.ts",
 
 		"packages/pipeline/src/static-proof.ts",
+
+		"packages/pipeline/src/static-transfer.ts",
 
 		"packages/pipeline/src/static.ts",
 
@@ -1732,6 +1752,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/reasoning.ts",
 
+		"packages/pipeline/src/record-relay.ts",
+
 		"packages/pipeline/src/restatement.ts",
 
 		"packages/pipeline/src/review-coverage.ts",
@@ -1751,6 +1773,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/spans.ts",
 
 		"packages/pipeline/src/static-proof.ts",
+
+		"packages/pipeline/src/static-transfer.ts",
 
 		"packages/pipeline/src/static.ts",
 
@@ -2026,6 +2050,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/reasoning.ts",
 
+		"packages/pipeline/src/record-relay.ts",
+
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
@@ -2041,6 +2067,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/spans.ts",
 
 		"packages/pipeline/src/static-proof.ts",
+
+		"packages/pipeline/src/static-transfer.ts",
 
 		"packages/pipeline/src/static.ts",
 
@@ -2302,6 +2330,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/probing.ts",
 
+		"packages/pipeline/src/record-relay.ts",
+
 		"packages/pipeline/src/review-coverage.ts",
 
 		"packages/pipeline/src/review-index.ts",
@@ -2315,6 +2345,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/spans.ts",
 
 		"packages/pipeline/src/static-proof.ts",
+
+		"packages/pipeline/src/static-transfer.ts",
 
 		"packages/pipeline/src/static.ts",
 
