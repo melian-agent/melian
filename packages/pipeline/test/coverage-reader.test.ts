@@ -3760,6 +3760,10 @@ describe("on real git", () => {
 					moved(faulty.replace(fault, fault.replace("items)", `items${String.fromCharCode(0x200b)})`))),
 				],
 				[
+					"has a space changed for one that shows nothing",
+					moved(faulty.replace("return sum", `return${String.fromCharCode(0xfeff)}sum`)),
+				],
+				[
 					"gains a character that only joins",
 					moved(faulty.replace(fault, fault.replace("sum", `su${String.fromCharCode(0x34f)}m`))),
 				],
@@ -3852,6 +3856,17 @@ describe("on real git", () => {
 				expect(await waits(before, held, next)).toBe(true);
 				expect(await waits(before, held, { ...gone, "src/old.ts": "kept();\n" })).toBe(false);
 				expect(await waits(before, held, { ...gone, "src/old.ts": `${fault}\n${fault}\nkept();\n` })).toBe(true);
+			});
+
+			it("asks when the code takes the place of other code that held the same line, unless a line of it is missing", async () => {
+				const count = "export function count() {\n\treturn null;\n}\n";
+				const user = "export function user() {\n\tload();\n\treturn null;\n}\n";
+				const before = { ...start, "src/utils.ts": big + count };
+				const first = { ...held, "src/cart.ts": user };
+				const next = { ...gone, "src/utils.ts": big + user };
+				expect(await waits(before, first, next, { text: "\treturn null;" })).toBe(true);
+				const undone = { ...gone, "src/utils.ts": `${big}${count}t\n` };
+				expect(await waits(before, first, undone, { text: "\tload();\n\treturn null;" })).toBe(false);
 			});
 
 			it("asks about old code the change copies to a new file, and not about a file it only renames", async () => {

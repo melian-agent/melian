@@ -492,7 +492,8 @@ async function mitigates(
 
 // Code as it is compared across a move: white space and characters that show nothing change nothing. A NUL is left out
 // too, which in UTF-16 stands beside every letter.
-const plain = (text: string): string => normaliseSnippet(text.replace(/[\p{Default_Ignorable_Code_Point}\0]/gu, ""));
+const plain = (text: string): string =>
+	normaliseSnippet(text.replace(/(?!\s)[\p{Default_Ignorable_Code_Point}\0]/gu, ""));
 
 const times = (text: string, line: string): number => text.split(line).length - 1;
 
@@ -543,8 +544,10 @@ function holdingCode(
 	const find = (finding: Finding, revision: string) => {
 		const { parts, whole } = finding.blamedText();
 		const lines = parts.flatMap((part) => part.split("\n").map(plain)).filter((line) => /[\p{L}\p{N}]/u.test(line));
+		// Code that takes the place of other code with the same line leaves the count as it was, so all of it standing is enough.
+		const all = lines.length > 0 && lines.every((line) => sides?.some(({ head }) => head.includes(line)));
 		const files = (sides ?? []).flatMap(({ path, base, head }) =>
-			lines.some((line) => times(head, line) > times(base, line)) ? [path] : [],
+			lines.some((line) => times(head, line) > (all ? 0 : times(base, line))) ? [path] : [],
 		);
 		const sure = sides !== undefined && lines.length > 0 && whole && !opaque(revision);
 		return { files: files.length > 0 || sure ? files : undefined };
