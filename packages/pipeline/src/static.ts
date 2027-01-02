@@ -462,10 +462,15 @@ async function runTsc(
 	const dropped: string[] = [];
 	const results: ToolLog["runs"][0]["results"] = [];
 	let checked = 0;
+	// A head's configuration can have tsc write these two anywhere, even under --noEmit, and the command line wins over it.
+	// Build information goes nowhere, through a link of Melian's own, rather than off: a composite project without it loses
+	// the errors only such a project has.
+	const nowhere = posix.join(scratch, "tsc.tsbuildinfo");
+	const writesNothing = `--tsBuildInfoFile ${quote(nowhere)} --generateTrace null`;
 	for (const [index, { project: each, empty }] of projects.entries()) {
 		const out = posix.join(scratch, `tsc-${index}.out`);
 		const { code } = await run.shell(
-			`cd ${quote(root)} && ${fileLimit} && ${quote(binary)} --noEmit --pretty false -p ${quote(each)} > ${quote(out)} 2>&1`,
+			`cd ${quote(root)} && ln -sfn /dev/null ${quote(nowhere)} && ${fileLimit} && ${quote(binary)} --noEmit ${writesNothing} --pretty false -p ${quote(each)} > ${quote(out)} 2>&1`,
 		);
 		const text = (await run.readOutput(out)) ?? "";
 		// A diagnostic names its file by a prefix of its line; the revision's own file list says which prefix is a file.
