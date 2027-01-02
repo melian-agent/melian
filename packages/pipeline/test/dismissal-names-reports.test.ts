@@ -1277,17 +1277,36 @@ describe("what a second attack found in the built reader", slow, () => {
 			"not-reviewed",
 		);
 	});
-	it("lapses once a file that changed beside the code is put back, where git does not say where the code went", async () => {
-		const S = await sighted();
-		const moved = (guard: string) =>
-			commit(repo, { "a.ts": thirty("a"), "b.ts": guard, "c.ts": `${thirty("c")}a five\n` });
-		moved(thirty("b", { 5: "b five" }));
-		const read = await round([await run([], { shown: ["b.ts", "c.ts"] })]);
-		const d = (await dismiss([...S, ...read], finding()))!;
-		expect(await status([...S, ...read], { naming: [d] })).toBe("success");
-		moved(thirty("b"));
-		const again = await round([await run([], { shown: ["c.ts"] })]);
-		expect(await status([...S, ...read, ...again], { naming: [d] })).toBe("not-reviewed");
+	describe("where git does not say where the code went", () => {
+		// The code goes to `c.ts` beside a change to `b.ts`, a person dismisses the finding there, and `then` follows.
+		const after = async (then: () => void, shown: string[], lookup: Parameters<typeof decide>[1] = {}) => {
+			const S = await sighted();
+			commit(repo, { "a.ts": thirty("a"), "c.ts": `${thirty("c")}a five\n` });
+			const read = await round([await run([], { shown: ["b.ts", "c.ts"] })]);
+			const d = (await dismiss([...S, ...read], finding()))!;
+			expect(await status([...S, ...read], { naming: [d] })).toBe("success");
+			then();
+			const again = await round([await run([], { shown })]);
+			return status([...S, ...read, ...again], { naming: [d], ...lookup });
+		};
+		it("holds a dismissal through a merge that leaves the changed files as they were", async () => {
+			const merged = () => {
+				gitIn(repo, "checkout", "--quiet", "main");
+				commit(repo, { "lib/x.ts": thirty("other") });
+				gitIn(repo, "checkout", "--quiet", "feature");
+				gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+			};
+			expect(await after(merged, ["b.ts", "c.ts"])).toBe("success");
+		});
+		it.each<[string, Record<string, string>, string[]]>([
+			["changes again", { "b.ts": thirty("b", { 5: "b other" }) }, ["b.ts", "c.ts"]],
+			["is put back, and leaves the change", { "b.ts": thirty("b") }, ["c.ts"]],
+		])("lapses once a file beside the code %s", async (_, files, shown) => {
+			expect(await after(() => commit(repo, files), shown)).toBe("not-reviewed");
+		});
+		it("lapses once the change gains a file", async () => {
+			expect(await after(() => commit(repo, { "new.ts": "n\n" }), ["b.ts", "c.ts", "new.ts"])).toBe("not-reviewed");
+		});
 	});
 	it("closes nothing after an edit to any changed file, where no time was left to say where the report's file went", async () => {
 		const S = await sighted();

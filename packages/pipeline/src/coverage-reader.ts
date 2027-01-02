@@ -28,6 +28,7 @@ import {
 	stricter,
 	type VerificationPayload,
 	type VerificationPayloadV6,
+	withoutAttributes,
 } from "@melian-agent/core";
 import {
 	type AnsweredReport,
@@ -491,6 +492,15 @@ async function mitigates(
 	});
 }
 
+// The files a change touched at `revision`, or `undefined` where git could not say in time.
+async function touchedAt(repoRoot: string, revision: string, deadlineMs: number): Promise<string[] | undefined> {
+	if (deadlineMs <= 0) return undefined;
+	const { base, head } = Revision.parseKey(revision)!;
+	const args = [withoutAttributes(head), "diff-tree", "-r", "-z", "--no-renames", "--name-only", base, head];
+	const { code, stdout, timedOut } = await git(repoRoot, args, { deadlineMs });
+	return code === 0 && timedOut !== true ? stdout.split("\0").slice(0, -1) : undefined;
+}
+
 // Code as it is compared across a move: white space and characters that show nothing change nothing.
 const plain = (text: string): string => normaliseSnippet(text.replace(/(?!\s)\p{Default_Ignorable_Code_Point}/gu, ""));
 
@@ -596,6 +606,8 @@ export class PresentChange {
 	 * says nothing of where, since a change can plant the same line in a file of its choice.
 	 */
 	readonly holds: (finding: Finding, revision: string) => boolean;
+	/** The files the change touched at the revision a dismissal was made at, or `undefined` where git could not say. */
+	readonly touchedAt: (revision: string) => readonly string[] | undefined;
 	/** Where regions seen at a revision are now, asked only of those an injection attempt or a standing dismissal's reports cite. */
 	readonly code: CodeNow;
 	/** Whether one of `regions` holds a line that is new since `revision`: those a refutation names, since each answer it outweighs. */
@@ -630,6 +642,7 @@ export class PresentChange {
 		moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 		hunks: readonly ProvingHunk[];
 		holds: PresentChange["holds"];
+		touchedAt: PresentChange["touchedAt"];
 		code: CodeNow;
 		newSince: PresentChange["newSince"];
 		lostSince: PresentChange["lostSince"];
@@ -649,6 +662,7 @@ export class PresentChange {
 		this.#moved = fields.moved;
 		this.hunks = fields.hunks;
 		this.holds = fields.holds;
+		this.touchedAt = fields.touchedAt;
 		this.code = fields.code;
 		this.newSince = fields.newSince;
 		this.lostSince = fields.lostSince;
@@ -769,6 +783,13 @@ export class PresentChange {
 			]),
 		])
 			paths.add(path);
+		// The files the change touched where each dismissal was made, some of which it may touch no more.
+		const touched = new Map<string, readonly string[] | undefined>();
+		for (const made of new Set(standing.map(({ payload }) => payload.revision))) {
+			const files = await touchedAt(repoRoot, made, left());
+			touched.set(made, files);
+			for (const path of files ?? []) paths.add(path);
+		}
 		for (const { payload, reports } of standing) {
 			for (const { finding } of reports) {
 				for (const path of finding.cited()) paths.add(path);
@@ -847,6 +868,7 @@ export class PresentChange {
 			moved,
 			hunks: hunksOf(revision.files),
 			holds: holdsCode(sides, unchanged),
+			touchedAt: (made) => touched.get(made),
 			newSince: (at, regions) => regions.some(({ path, ...span }) => since.get(at)?.gained(path, span).length),
 			lostSince: (answered, made, regions) => lost.has(canonicalJson([answered, made, regions])),
 			lacks: (at) => lacking.has(at),
@@ -878,6 +900,7 @@ export class PresentChange {
 		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 		readonly hunks: readonly ProvingHunk[];
 		readonly holds: PresentChange["holds"];
+		readonly touchedAt?: PresentChange["touchedAt"];
 		readonly code: CodeNow;
 		readonly newSince: PresentChange["newSince"];
 		readonly lostSince: PresentChange["lostSince"];
@@ -898,6 +921,7 @@ export class PresentChange {
 			wasAt: fields.wasAt ?? (() => undefined),
 			mitigated: fields.mitigated ?? new Set(),
 			follows: fields.follows ?? (() => false),
+			touchedAt: fields.touchedAt ?? (() => undefined),
 		});
 	}
 
@@ -1453,8 +1477,15 @@ class Judgements {
 	// cites, the one its debt fell on then, or every changed file where git cannot say which that was, and each it falls
 	// on now, since a file that person never saw can hold the code again.
 	#asSeen(sighting: Sighting, revision: string): boolean {
-		// Any change since can be to the code, or to what made it safe, where nothing says where the code is.
-		if (sighting.astray(this.#present)) return revision === this.#present.revision;
+		// Where nothing says where the code is, an edit of any file the change touched then or touches now can be to it, or
+		// to what made it safe.
+		if (sighting.astray(this.#present)) {
+			const then = this.#present.touchedAt(revision);
+			return (
+				then !== undefined &&
+				[...then, ...this.#present.keys].every((path) => this.#present.unmoved(revision, path))
+			);
+		}
 		const { record, citation } = sighting;
 		const fell = this.#present.wasAt(record.head, revision, citation.path);
 		return [

@@ -38,7 +38,7 @@ A change is undone only when none of the files it touches holds the code that th
 It is stricter than that path in two places:
 
 - Where the lens does not cover every changed file, a person is asked and no verifier. Nobody of that lens would read the code again if it went to one of the others.
-- A person's dismissal holds only for the commit it was made at. A later change can be to the code, or to what made it safe.
+- A person's dismissal holds only while the files the change touches are the same ones, each as it was. An edit of any of them can be to the code, or to what made it safe. A merge that leaves them alone keeps it.
 
 [The rename rule](2026-12-20-a-fixed-findings-debt-follows-a-rename.md) stays beside it. A file renamed with the cited line edited holds that line nowhere, and only git's answer then keeps the finding open. The maintainer ruled on 2027-01-02 that the rename rule goes "only if the test passes", and that is the test it fails.
 
@@ -60,7 +60,7 @@ Reading the files of the 12 revisions came to 13 MB, and half a second for the s
 ## Limits, for the maintainer
 
 - **Edited on the way.** When git sees no move, and each blamed line was changed, such as a variable renamed, the finding still ends with nobody asked. So it does when some of the lines were changed, and the rest had stood in that file before. A reviewer reads each file the change holds, unless the code left that reviewer's folders, and can report it anew. To chase such edits needs a list that grows, against promise 24.
-- **An undo that needs an answer.** When someone undoes a change and adds the same common line elsewhere, the finding stays open until it is answered. If a verifier had confirmed it before, "gone" may not close it: git calls the deleted line moved, and the verifier then has to name a new line. A person may have to dismiss it, and again after each push while the line stands. This is the safe side, and it was two of 65 here.
+- **An undo that needs an answer.** When someone undoes a change and adds the same common line elsewhere, the finding stays open until it is answered. If a verifier had confirmed it before, "gone" may not close it: git calls the deleted line moved, and the verifier then has to name a new line. A person may have to dismiss it, and again after a push that edits the change while the line stands. This is the safe side, and it was two of 65 here.
 
 ## Tests
 
