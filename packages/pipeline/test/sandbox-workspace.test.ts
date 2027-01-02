@@ -300,7 +300,9 @@ describe("SandboxAdapter.find", () => {
 		}
 	}
 
-	it("denies the home directory $HOME names both folded and through the link before its parent segment", async () => {
+	it("denies the home directory $HOME names both folded and through the link before its parent segment", {
+		tags: ["needs-host-files"],
+	}, async () => {
 		mkdirSync(join(root, "vault", "inner"), { recursive: true });
 		mkdirSync(join(root, "vault", "home"));
 		mkdirSync(join(root, "home", "home"));
@@ -310,7 +312,9 @@ describe("SandboxAdapter.find", () => {
 		expect(policy.deny).toEqual(expect.arrayContaining([join(root, "vault", "home"), join(root, "home", "home")]));
 	});
 
-	it("denies the home directory the password database names both folded and through the link before its parent segment", async () => {
+	it("denies the home directory the password database names both folded and through the link before its parent segment", {
+		tags: ["needs-host-files"],
+	}, async () => {
 		mkdirSync(join(root, "vault", "inner"), { recursive: true });
 		mkdirSync(join(root, "vault", "home"));
 		mkdirSync(join(root, "db", "home"), { recursive: true });
@@ -320,7 +324,9 @@ describe("SandboxAdapter.find", () => {
 		expect(policy.deny).toEqual(expect.arrayContaining([join(root, "vault", "home"), join(root, "db", "home")]));
 	});
 
-	it("denies the home directory $HOME names, and the list under it, where the password database names another", async () => {
+	it("denies the home directory $HOME names, and the list under it, where the password database names another", {
+		tags: ["needs-host-files"],
+	}, async () => {
 		const database = realpathSync(mkdtempSync(join(root, "database-")));
 		const environment = realpathSync(mkdtempSync(join(root, "environment-")));
 		mkdirSync(join(environment, "tools"));
@@ -331,7 +337,9 @@ describe("SandboxAdapter.find", () => {
 		expect(policy.read).toContain(join(environment, "tools"));
 	});
 
-	it("denies the home directory the password database names, and the list under it, where $HOME names another", async () => {
+	it("denies the home directory the password database names, and the list under it, where $HOME names another", {
+		tags: ["needs-host-files"],
+	}, async () => {
 		const database = realpathSync(mkdtempSync(join(root, "database-")));
 		const environment = realpathSync(mkdtempSync(join(root, "environment-")));
 		expect((await deniedWith(database, environment)).deny).toEqual(
@@ -339,7 +347,9 @@ describe("SandboxAdapter.find", () => {
 		);
 	});
 
-	it("denies one home directory once where the password database and $HOME agree", async () => {
+	it("denies one home directory once where the password database and $HOME agree", {
+		tags: ["needs-host-files"],
+	}, async () => {
 		const home = realpathSync(mkdtempSync(join(root, "home-")));
 		// Under `npm run`, npm's own variables name one file more than once, and the denials name each once.
 		expect((await deniedWith(home, home)).deny).toEqual([

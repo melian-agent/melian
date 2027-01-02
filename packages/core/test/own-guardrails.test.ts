@@ -23,7 +23,9 @@ describe("this repository's stryker-disable guardrail", () => {
 		expect(pattern.test("/* Stryker disable file */")).toBe(true);
 	});
 
-	it("matches no line of the source it guards, so it never flags its own code", async () => {
+	it("matches no line of the source it guards, so it never flags its own code", {
+		tags: ["needs-git-checkout"],
+	}, async () => {
 		const { paths, pattern } = await rule();
 		const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
 			.split("\0")

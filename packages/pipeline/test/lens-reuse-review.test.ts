@@ -689,7 +689,9 @@ describe("a repeat review keys the instrumenter that answers list_mutants", () =
 		expect(again.task).toBe(first.task);
 	});
 
-	it("runs a review whose instrumenter's install is past the bound, and reuses nothing from it", async () => {
+	it("runs a review whose instrumenter's install is past the bound, and reuses nothing from it", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const offered = changed("contracts", (lens) => ({ tools: [...lens.tools, "list_mutants"] }));
 		// A bound of three stands for a customer's install of more than 50,000 directories.
 		const read = Install.read.bind(Install);

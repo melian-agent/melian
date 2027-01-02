@@ -78,6 +78,7 @@ export { env };
 
 describe.skipIf(!availability.available && !required)(
 	`a probe's git and workspace imports under sandbox-runtime${reason ? ` (${reason})` : ""}`,
+	{ tags: ["needs-sandbox"] },
 	() => {
 		it("runs git init, and doctor's check says git runs", { timeout: 120_000 }, async () => {
 			const commit = committed(worktree);

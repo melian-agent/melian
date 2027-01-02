@@ -704,7 +704,7 @@ describe("the probe script", () => {
 
 	it.runIf(process.platform === "linux")(
 		"fails every route the real script finds open, run outside the sandbox with each route left open",
-		{ timeout: 300_000 },
+		{ timeout: 300_000, tags: ["needs-local-sockets"] },
 		async () => {
 			const dir = mkdtempSync(join(tmpdir(), "melian-containment-open-"));
 			dirs.push(dir);
@@ -1171,7 +1171,7 @@ describe("Listener", () => {
 	});
 });
 
-describe("main", () => {
+describe("main", { tags: ["needs-git-checkout"] }, () => {
 	it("fails, and opens no probe, when the sandbox cannot run", async () => {
 		const log = vi.spyOn(console, "log").mockImplementation(() => {});
 		try {
@@ -1696,52 +1696,60 @@ describe("main", () => {
 // The step itself, run as CI and the round job run it. MELIAN_PROBE_SANDBOX=1 makes a missing sandbox fail this test.
 const availability = await Probe.availability();
 const required = process.env.MELIAN_PROBE_SANDBOX === "1";
-describe.runIf(process.platform === "linux" && (availability.available || required))("the containment step", () => {
-	it("shuts every route on this machine, and prints each line a reader of the log needs", { timeout: 600_000 }, () => {
-		const run = spawnSync(
-			process.execPath,
-			["--conditions=@melian-agent/source", "scripts/round-probe-containment.mjs"],
-			{
-				cwd: join(import.meta.dirname, ".."),
-				encoding: "utf8",
-				env: {
-					...process.env,
-					MELIAN_PROBE_POLICY_COMMIT: spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim(),
+describe.runIf(process.platform === "linux" && (availability.available || required))(
+	"the containment step",
+	{ tags: ["needs-sandbox"] },
+	() => {
+		it("shuts every route on this machine, and prints each line a reader of the log needs", {
+			timeout: 600_000,
+		}, () => {
+			const run = spawnSync(
+				process.execPath,
+				["--conditions=@melian-agent/source", "scripts/round-probe-containment.mjs"],
+				{
+					cwd: join(import.meta.dirname, ".."),
+					encoding: "utf8",
+					env: {
+						...process.env,
+						MELIAN_PROBE_POLICY_COMMIT: spawnSync("git", ["rev-parse", "HEAD"], {
+							encoding: "utf8",
+						}).stdout.trim(),
+					},
+					timeout: 540_000,
 				},
-				timeout: 540_000,
-			},
-		);
-		const lines = run.stdout.trim().split("\n");
-		expect(lines.filter((line) => line.startsWith("not contained:"))).toEqual([]);
-		expect(run.status).toBe(0);
-		const kinds = lines
-			.map(
-				(line) =>
-					/^(\/sys|token shapes listed|environment|processes visible|tcp|interfaces|http proxy|socks proxy|ipc|reads|writes|udp|every route tried is shut)\b/.exec(
-						line,
-					)?.[1],
-			)
-			.filter((kind) => kind !== undefined);
-		expect(kinds).toEqual([
-			"/sys",
-			"token shapes listed",
-			"environment",
-			"processes visible",
-			"tcp",
-			"interfaces",
-			"http proxy",
-			"socks proxy",
-			"ipc",
-			"reads",
-			"writes",
-			"udp",
-			"every route tried is shut",
-		]);
-		expect(
-			lines.filter((line) => / files, \d+ directories, \d+ unreadable, \d+ bytes read$/.test(line)).length,
-		).toBeGreaterThan(0);
-	});
-});
+			);
+			const lines = run.stdout.trim().split("\n");
+			expect(lines.filter((line) => line.startsWith("not contained:"))).toEqual([]);
+			expect(run.status).toBe(0);
+			const kinds = lines
+				.map(
+					(line) =>
+						/^(\/sys|token shapes listed|environment|processes visible|tcp|interfaces|http proxy|socks proxy|ipc|reads|writes|udp|every route tried is shut)\b/.exec(
+							line,
+						)?.[1],
+				)
+				.filter((kind) => kind !== undefined);
+			expect(kinds).toEqual([
+				"/sys",
+				"token shapes listed",
+				"environment",
+				"processes visible",
+				"tcp",
+				"interfaces",
+				"http proxy",
+				"socks proxy",
+				"ipc",
+				"reads",
+				"writes",
+				"udp",
+				"every route tried is shut",
+			]);
+			expect(
+				lines.filter((line) => / files, \d+ directories, \d+ unreadable, \d+ bytes read$/.test(line)).length,
+			).toBeGreaterThan(0);
+		});
+	},
+);
 
 describe("loginNames", () => {
 	it("names every login the round job holds in its environment", () => {

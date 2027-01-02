@@ -90,7 +90,9 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 		write("src/.babelrc.cjs", "throw new Error('head Babel config must never run');\n");
 	});
 	afterEach(() => rmSync(root, { recursive: true, force: true }));
-	it("records files that owe claims, and refuses to filter the listing", async () => {
+	it("records files that owe claims, and refuses to filter the listing", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const full = await enumerateMutants({ cwd: root, range: "origin/main...HEAD", limit: 10000 });
 		const owing = await enumerateMutants({
 			cwd: root,
@@ -114,7 +116,7 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 		expect(filtered.stdout).toBe("");
 		expect(filtered.stderr).toContain("run melian mutants list <range> <file>...");
 	});
-	it("writes no filtered listing that the previous sampler would sample", () => {
+	it("writes no filtered listing that the previous sampler would sample", { tags: ["needs-own-packages"] }, () => {
 		const cli = fileURLToPath(new URL("../packages/cli/bin/melian.js", import.meta.url));
 		const claimed = (listing) => ({
 			...listing,
@@ -147,7 +149,9 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 		}
 	});
 
-	it("writes claimsIn so the previous sampler still owes a claim on every row", async () => {
+	it("writes claimsIn so the previous sampler still owes a claim on every row", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const owing = await enumerateMutants({
 			cwd: root,
 			range: "origin/main...HEAD",
@@ -162,7 +166,9 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 		expect(() => previousSample(owing)).toThrow("each mutant needs a claim");
 	});
 
-	it("forwards real safe JSON larger than the old compatibility buffer", async () => {
+	it("forwards real safe JSON larger than the old compatibility buffer", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const before = git("rev-parse", "HEAD");
 		write("src/del.js", `export const value = '${String.fromCharCode(0x7f).repeat(6 * 1024 * 1024)}' + x + y + z;\n`);
 		git("add", "src/del.js");
@@ -247,7 +253,9 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 		},
 	);
 
-	it("matches the instrumenter exactly on changed production lines, including JavaScript", async () => {
+	it("matches the instrumenter exactly on changed production lines, including JavaScript", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const files = [
 			{
 				name: "src/script.mjs",
@@ -293,7 +301,9 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 		});
 	});
 
-	it("reports a changed TypeScript symlink as unmutated, using its committed head kind", async () => {
+	it("reports a changed TypeScript symlink as unmutated, using its committed head kind", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		write("target.txt", "export const target = (x: number) => x > 0;\n");
 		symlinkSync("../target.txt", join(root, "src/link.ts"));
 		git("add", "target.txt", "src/link.ts");
@@ -315,7 +325,7 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 		);
 	});
 
-	it("reports a changed TypeScript submodule as unmutated", async () => {
+	it("reports a changed TypeScript submodule as unmutated", { tags: ["needs-own-packages"] }, async () => {
 		git("update-index", "--add", "--cacheinfo", `160000,${git("rev-parse", "HEAD")},src/submodule.ts`);
 		git("commit", "-m", "submodule");
 		expect((await enumerateMutants({ cwd: root })).unmutated).toEqual([
@@ -356,7 +366,7 @@ describe("mutant enumeration", { timeout: 60_000 }, () => {
 		await expect(enumerateMutants({ cwd: root })).rejects.toThrow('rename "src/caf\\351.ts"');
 	});
 
-	it("enumerates an executable regular file", async () => {
+	it("enumerates an executable regular file", { tags: ["needs-own-packages"] }, async () => {
 		write("src/executable.ts", "export const executable = true;\n");
 		chmodSync(join(root, "src/executable.ts"), 0o755);
 		git("add", ".");
@@ -578,7 +588,9 @@ syncBuiltinESMExports();`,
 		expect(JSON.parse(child.stdout).suite.map((group) => group.file)).toEqual(files.toSorted());
 	});
 
-	it("samples a suite claim on the path a builder walks: melian mutants list, then --sample", () => {
+	it("samples a suite claim on the path a builder walks: melian mutants list, then --sample", {
+		tags: ["needs-own-packages"],
+	}, () => {
 		const cli = fileURLToPath(new URL("../packages/cli/bin/melian.js", import.meta.url));
 		const listed = spawnSync(process.execPath, [cli, "mutants", "list", "origin/main...HEAD", "--json", "--all"], {
 			cwd: root,
@@ -647,7 +659,9 @@ syncBuiltinESMExports();`,
 		}
 	});
 
-	it("reads exclusions from the base even when the head changes its own policy", async () => {
+	it("reads exclusions from the base even when the head changes its own policy", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		for (const config of [{}, { mutator: {} }, { mutator: { excludedMutations: ["StringLiteral"] } }]) {
 			write("stryker.config.json", JSON.stringify(config));
 			git("add", "stryker.config.json");
@@ -659,7 +673,9 @@ syncBuiltinESMExports();`,
 		}
 	});
 
-	it("cleans scratch after successful instrumentation and a parser error", async () => {
+	it("cleans scratch after successful instrumentation and a parser error", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		for (const invalid of [false, true]) {
 			if (invalid) {
 				write("src/invalid.ts", "export const = ;");
@@ -677,7 +693,7 @@ syncBuiltinESMExports();`,
 		}
 	});
 
-	it("honours the exact limit, zero, and one past it", async () => {
+	it("honours the exact limit, zero, and one past it", { tags: ["needs-own-packages"] }, async () => {
 		const full = await enumerateMutants({ cwd: root });
 		for (const limit of [0, full.total - 1, full.total, full.total + 1]) {
 			expect(await enumerateMutants({ cwd: root, limit })).toEqual({
@@ -689,7 +705,9 @@ syncBuiltinESMExports();`,
 		}
 	});
 
-	it("bounds default output at 200 and returns no mutants for an unchanged range", async () => {
+	it("bounds default output at 200 and returns no mutants for an unchanged range", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		write("src/many.ts", Array.from({ length: 205 }, (_, index) => `export const value${index} = true;`).join("\n"));
 		git("add", "src/many.ts");
 		git("commit", "-m", "many");
@@ -709,7 +727,9 @@ syncBuiltinESMExports();`,
 		});
 	});
 
-	it("prints valid JSON and an escaped text table without importing the enumerated source or running ps", () => {
+	it("prints valid JSON and an escaped text table without importing the enumerated source or running ps", {
+		tags: ["needs-own-packages"],
+	}, () => {
 		for (const args of [
 			["--json", "--limit", "1"],
 			["origin/main...HEAD", "--limit=0"],

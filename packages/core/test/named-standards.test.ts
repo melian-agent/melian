@@ -488,7 +488,9 @@ describe.each(sourceKinds)("a lens that names standards, from the %s", (kind) =>
 });
 
 describe("Melian's own conventions lens", () => {
-	it("looks up the guidelines and AGENTS.md's process sections, and carries the rest", async () => {
+	it("looks up the guidelines and AGENTS.md's process sections, and carries the rest", {
+		tags: ["needs-git-checkout"],
+	}, async () => {
 		const root = join(import.meta.dirname, "../../..");
 		const file = "packages/pipeline/src/review.ts";
 		const lens = (await Lens.load(root, { kind: "worktree" }, [file])).find(({ name }) => name === "conventions")!;

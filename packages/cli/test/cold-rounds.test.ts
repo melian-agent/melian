@@ -10,7 +10,10 @@ afterEach(() => {
 	for (const path of scratch.splice(0)) rmSync(path, { recursive: true, force: true });
 });
 
-it("mints for a CLI cold run with identical check records, then attaches to that cold run", async () => {
+it("mints for a CLI cold run with identical check records, then attaches to that cold run", {
+	tags: ["needs-own-packages"],
+	timeout: 60_000,
+}, async () => {
 	// A docs-only change exercises real check identities without starting Stryker.
 	const repo = baseAndHead(
 		{
@@ -44,4 +47,4 @@ it("mints for a CLI cold run with identical check records, then attaches to that
 	expect(await main(["findings", "main...feature", "--rounds", "--json"], io)).toBe(0);
 	const rounds = JSON.parse(io.stdout.mock.calls.join("")) as { id: string }[];
 	expect(rounds.map((round) => round.id.split(".").at(-1))).toEqual(["r1", "r2"]);
-}, 60_000);
+});

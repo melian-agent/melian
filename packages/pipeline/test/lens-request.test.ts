@@ -165,7 +165,9 @@ describe("lensRequest", () => {
 		expect(build(sample).request.packages).toBe(melianInstall().digest);
 	});
 
-	it("asks again when any package in Melian's install moves, one Pi never imports included", async () => {
+	it("asks again when any package in Melian's install moves, one Pi never imports included", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const before = build(sample).key;
 		const rebuilt = async () => {
 			vi.resetModules();

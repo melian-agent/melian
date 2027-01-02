@@ -1172,7 +1172,7 @@ describe("copyReads", () => {
 		);
 	});
 
-	it("refuses a socket in probe.read", async () => {
+	it("refuses a socket in probe.read", { tags: ["needs-local-sockets"] }, async () => {
 		const server = createServer();
 		await new Promise<void>((done) => server.listen(join(source, "d", "socket"), done));
 		try {

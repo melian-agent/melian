@@ -13,6 +13,7 @@ const reason = availability.available ? "" : availability.reason;
 
 describe.runIf(process.platform === "linux" && (availability.available || required))(
 	`a probe under bubblewrap${reason ? ` (${reason})` : ""}`,
+	{ tags: ["needs-sandbox"] },
 	() => {
 		it("cannot see or remove a System V shared memory segment the host holds", { timeout: 60_000 }, async () => {
 			const made = spawnSync("ipcmk", ["--shmem", "64"], { encoding: "utf8" });

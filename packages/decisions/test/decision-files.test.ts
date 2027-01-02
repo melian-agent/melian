@@ -1078,9 +1078,12 @@ describe("written decisions", () => {
 		expect(Buffer.byteLength(DecisionFiles.from(compacted).render())).toBeLessThan(before);
 	});
 
-	it("lists every active path and full title at the commit under test, and warns exactly when it is long", async () => {
+	it("lists every active path and full title at the commit under test, and warns exactly when it is long", {
+		tags: ["needs-git-checkout"],
+		timeout: 60_000,
+	}, async () => {
 		await expectRepositoryIndex(fileURLToPath(new URL("../../../", import.meta.url)));
-	}, 60_000);
+	});
 
 	it("checks a repository snapshot without remote refs or a branch named main", async () => {
 		const repo = temporaryDirectory();

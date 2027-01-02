@@ -215,6 +215,7 @@ describe("the orphan probe host", { timeout: 30_000 }, () => {
 
 describe.skipIf(!availability.available && !required)(
 	`a probe under sandbox-runtime${reason ? ` (${reason})` : ""}`,
+	{ tags: ["needs-sandbox"] },
 	() => {
 		it("cannot read ~/.ssh, ~/.config, the live worktree, or anything outside the head's tree", {
 			timeout: 60_000,

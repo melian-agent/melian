@@ -296,7 +296,9 @@ describe("the files a review is judged by at its merge base", { timeout: 60_000 
 		}
 	});
 
-	it("leave out Stryker's for a listing of a range's mutants, which reads the named base", async () => {
+	it("leave out Stryker's for a listing of a range's mutants, which reads the named base", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		grown("stryker.config.json", '{ "mutator": { "excludedMutations": ["EqualityOperator"] } }\n');
 		const { mutants } = (await (await MutationEnumeration.open(repo, "main...feature")).list({ all: true })).toJSON();
 		const statuses = mutants

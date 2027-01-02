@@ -26,7 +26,7 @@ describe("Vitest chooses mutation tests", { timeout: 60_000 }, () => {
 		"global setup",
 		"project setup",
 		"mixed setup",
-	])("runs the killing test with %s", (shape) => {
+	])("runs the killing test with %s", { tags: ["needs-writable-checkout"] }, (shape) => {
 		root = realpathSync(mkdtempSync(join(tmpdir(), "melian-vitest-selection-")));
 		for (const path of ["src", "checks"]) mkdirSync(join(root, path));
 		symlinkSync(join(checkout, "node_modules"), join(root, "node_modules"), "dir");

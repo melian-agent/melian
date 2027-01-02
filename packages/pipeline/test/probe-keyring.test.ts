@@ -51,7 +51,7 @@ if (process.platform === "linux" && !availability.available && !required)
 
 describe.runIf(process.platform === "linux" && (availability.available || required))(
 	"the keyring of the process that starts a sandbox",
-	{ timeout: 60_000 },
+	{ timeout: 60_000, tags: ["needs-sandbox"] },
 	() => {
 		it("is read by a child with no sandbox, so the cases below can fail", () => {
 			const [command, ...args] = holding(["/bin/sh", "-c", reading]);
@@ -192,7 +192,10 @@ describe("the filter bubblewrap is given", () => {
 });
 
 // An installed package runs the script from where npm put it, and npm packs only what `files` names.
-it("packs the script that starts bubblewrap, still executable", { timeout: 60_000 }, () => {
+it("packs the script that starts bubblewrap, still executable", {
+	timeout: 60_000,
+	tags: ["needs-host-programs"],
+}, () => {
 	const pack = ["pack", "--dry-run", "--json", "--ignore-scripts"];
 	const listing = execFileSync("npm", pack, { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
 	const [packed] = Object.values(JSON.parse(listing)) as { files: { path: string; mode: number }[] }[];

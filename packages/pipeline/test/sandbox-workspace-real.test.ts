@@ -100,7 +100,7 @@ const cat = (path: string) => `cat '${path}' 2>/dev/null || echo DENIED`;
 const runsAsRoot = process.getuid?.() === 0 || process.geteuid?.() === 0;
 describe.runIf(process.platform === "linux" && !runsAsRoot && (reason === undefined || required))(
 	"a Linux workspace under sandbox-runtime",
-	{ timeout: 60_000 },
+	{ timeout: 60_000, tags: ["needs-sandbox", "needs-local-sockets"] },
 	() => {
 		it("opens here", () => {
 			expect(reason).toBeUndefined();

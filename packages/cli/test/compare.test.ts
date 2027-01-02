@@ -458,7 +458,9 @@ describe('melian compare "#N"', { timeout: 60_000 }, () => {
 		expect(json, json.stderr).toMatchObject({ status: 0 });
 		expect(JSON.parse(json.stdout)).toEqual([{ round: expect.any(String), verdict: host }]);
 	}
-	it("decides a pull request's round from its records under the policy its base commits", () => {
+	it("decides a pull request's round from its records under the policy its base commits", {
+		tags: ["needs-own-packages"],
+	}, () => {
 		// The working tree runs pull requests at a tier of one check and silences the P1.
 		readBack((repo) =>
 			writeFileSync(
@@ -467,7 +469,9 @@ describe('melian compare "#N"', { timeout: 60_000 }, () => {
 			),
 		);
 	});
-	it("decides a pull request's round from its records under the lenses its base commits", () => {
+	it("decides a pull request's round from its records under the lenses its base commits", {
+		tags: ["needs-own-packages"],
+	}, () => {
 		// The working tree's correctness lens covers no file the pull request changes.
 		readBack((repo) => {
 			mkdirSync(join(repo, ".melian/lenses/correctness"), { recursive: true });
@@ -683,7 +687,9 @@ describe('melian compare "#N"', { timeout: 60_000 }, () => {
 		});
 	});
 
-	it("ignores the recording without scripted mode, and fails to find a GitHub token instead of answering from it", () => {
+	it("ignores the recording without scripted mode, and fails to find a GitHub token instead of answering from it", {
+		tags: ["needs-host-programs"],
+	}, () => {
 		const { repo, env } = pullRequest();
 		const { MELIAN_TEST_SCRIPT: _script, ...unscripted } = env;
 		// A PATH with git alone keeps `gh` from supplying a token from the developer's login.

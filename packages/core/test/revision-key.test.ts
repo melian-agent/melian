@@ -72,7 +72,9 @@ describe("this repository's hand-built-revision-key guardrail", () => {
 		expect(matchesGlobs(paths, "packages/core/test/revision-key.test.ts")).toBe(false);
 	});
 
-	it("matches no line of the source it guards, so every key comes from Revision.key", async () => {
+	it("matches no line of the source it guards, so every key comes from Revision.key", {
+		tags: ["needs-git-checkout"],
+	}, async () => {
 		const { paths, pattern } = await rule();
 		const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
 			.split("\0")

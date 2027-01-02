@@ -105,7 +105,7 @@ function readings(out: string): Record<string, string> {
 
 describe.runIf(process.platform === "linux" && (available || required))(
 	`a workspace command under sandbox-runtime${available ? "" : ` (${problems.join("; ")})`}`,
-	{ timeout: 120_000 },
+	{ timeout: 120_000, tags: ["needs-sandbox"] },
 	() => {
 		const canary = `canary-${randomBytes(8).toString("hex")}`;
 		let root: string;

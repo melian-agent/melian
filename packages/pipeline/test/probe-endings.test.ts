@@ -57,7 +57,7 @@ const ending = (result: ProbeResult) => ({
 
 describe.skipIf(!availability.available && !required)(
 	`how a probe under sandbox-runtime ended${reason ? ` (${reason})` : ""}`,
-	{ timeout: 60_000 },
+	{ timeout: 60_000, tags: ["needs-sandbox"] },
 	() => {
 		it("reads a probe that exits 0 as passing", async () => {
 			const result = await probed("process.exit(0);\n");

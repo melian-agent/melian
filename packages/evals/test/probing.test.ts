@@ -1101,7 +1101,7 @@ describe("ProbingSettings", () => {
 	});
 });
 
-describe("measureProbing", { timeout: 60_000 }, () => {
+describe("measureProbing", { timeout: 60_000, tags: ["needs-git-checkout"] }, () => {
 	let defect: readonly Finding[];
 	beforeAll(async () => {
 		defect = (await runGolden(lost, { kind: "scripted", probes: "unconfined" })).findings;
@@ -2638,7 +2638,9 @@ describe("runRange", { timeout: 60_000 }, () => {
 	const fake = createFakeModels({ models: [{ id: "plan" }, { id: "probe" }] });
 	const provider = fake.ref("plan").provider;
 
-	it("plans on the combination's planner, and records what tier each lens ran on", async () => {
+	it("plans on the combination's planner, and records what tier each lens ran on", {
+		tags: ["needs-local-sockets"],
+	}, async () => {
 		const { repo, base } = buildGoldenRepository(lost);
 		try {
 			const seen: string[] = [];
@@ -2761,7 +2763,9 @@ describe("runRange", { timeout: 60_000 }, () => {
 		}
 	});
 
-	it("probes a miss at whichever level its review picks, when its base policy sets no floor", async () => {
+	it("probes a miss at whichever level its review picks, when its base policy sets no floor", {
+		tags: ["needs-local-sockets"],
+	}, async () => {
 		const { repo, base } = buildGoldenRepository(lost);
 		try {
 			const seen: string[] = [];

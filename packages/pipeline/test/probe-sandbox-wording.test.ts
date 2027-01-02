@@ -66,7 +66,7 @@ describe("the prober's paragraph on the sandbox", () => {
 
 describe.skipIf(!availability.available && !required)(
 	`a probe following the prober's paragraph on the sandbox${reason ? ` (${reason})` : ""}`,
-	{ timeout: 120_000 },
+	{ timeout: 120_000, tags: ["needs-sandbox"] },
 	() => {
 		it("runs a check of the prober's own under TMPDIR that imports the checkout's source by absolute path", async () => {
 			expect(proberInstructions("trust-boundary", "POLICY", 60_000)).toContain(

@@ -137,7 +137,7 @@ const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
 const flags = (count: number) =>
 	Array.from({ length: count }, (_, index) => `export const flag${index} = true;\n`).join("");
 
-describe("list_mutants", { timeout: 60_000 }, () => {
+describe("list_mutants", { timeout: 60_000, tags: ["needs-own-packages"] }, () => {
 	it("returns the rows melian mutants list gives for the file, less those the base's configuration excludes", async () => {
 		const head = commit(repo, {
 			// The head's configuration would switch the BooleanLiteral mutants off; the base's policy decides.
@@ -679,7 +679,9 @@ describe("list_mutants", { timeout: 60_000 }, () => {
 });
 
 describe("the tests lens with list_mutants", { timeout: 60_000 }, () => {
-	it("lists a change's mutants and reports one no test would catch as untested behaviour", async () => {
+	it("lists a change's mutants and reports one no test would catch as untested behaviour", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const head = commit(repo, {
 			"src/value.ts": "export const value = (n: number) => n >= 0;\n",
 			"src/value.test.ts": "import { value } from './value.ts';\nvalue(5);\n",

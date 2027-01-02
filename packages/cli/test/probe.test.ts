@@ -184,7 +184,7 @@ fs.writeFileSync(stop + ".count", String(count));
 		expect([...said].sort()).toEqual(["melian: fixture/data is neither a file nor a directory\n", "melian: stop\n"]);
 	});
 
-	it("refuses a socket without opening it", async () => {
+	it("refuses a socket without opening it", { tags: ["needs-local-sockets"] }, async () => {
 		writeFileSync(join(dir, "probe.mjs"), "");
 		// A socket's path has a short length limit, so it is bound in the temporary directory and moved into place.
 		const bound = join(tmpdir(), `mps-${process.pid}.sock`);
@@ -495,7 +495,7 @@ fs.writeFileSync(stop + ".count", String(count));
 		});
 	});
 
-	describe.skipIf(!availability.available && !required)("under the sandbox", () => {
+	describe.skipIf(!availability.available && !required)("under the sandbox", { tags: ["needs-sandbox"] }, () => {
 		it("runs the probe in the checkout with its files and prints how it ended", { timeout: 60_000 }, async () => {
 			writeFileSync(join(dir, "fixture", "name.txt"), "fixture\n");
 			writeFileSync(

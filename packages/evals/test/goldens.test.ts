@@ -1879,7 +1879,9 @@ describe("a golden whose review is not reviewed", { timeout: 60_000 }, () => {
 			{ stopReason: "toolUse" },
 		);
 
-	it("gives no score to a live run whose prober leaves an attack with no probe that showed anything, nor a skip", async () => {
+	it("gives no score to a live run whose prober leaves an attack with no probe that showed anything, nor a skip", {
+		tags: ["needs-local-sockets"],
+	}, async () => {
 		const golden = claim();
 		const availability = vi.spyOn(Probe, "availability").mockResolvedValue({ available: true });
 		onTestFinished(() => {
@@ -1928,7 +1930,9 @@ describe("a golden whose review is not reviewed", { timeout: 60_000 }, () => {
 		);
 	});
 
-	it("scores a live run whose lens without probes ends at its budget, saying where it stopped short", async () => {
+	it("scores a live run whose lens without probes ends at its budget, saying where it stopped short", {
+		tags: ["needs-local-sockets"],
+	}, async () => {
 		const golden = claim();
 		const fake = testing.createFakeModels();
 		testing.scriptConversations(fake, [
