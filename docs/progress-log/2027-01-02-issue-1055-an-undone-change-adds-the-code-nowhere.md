@@ -16,4 +16,4 @@ So the rule now says that the code is there, and never where. Melian then does w
 
 Each rule was first counted on the shared records, over 65 honest undos. This one keeps three open at most.
 
-The mutation proof is in [the inventory](2027-01-02-issue-1055-mutants.json): 190 mutants in `packages/core/src/findings.ts` and `packages/pipeline/src/coverage-reader.ts`, 184 killed and six equivalent, each run against its one named test. An earlier pass over the same code left 28 alive, and most of those pointed at checks that did nothing. They were taken out, and not tested.
+The mutation proof is in [the inventory](2027-01-02-issue-1055-mutants.json): 158 mutants in `packages/core/src/findings.ts` and `packages/pipeline/src/coverage-reader.ts`, 150 killed and eight equivalent, each run against its one named test. Earlier passes left more alive. Many of those pointed at checks that did nothing, which were taken out, and not tested.
