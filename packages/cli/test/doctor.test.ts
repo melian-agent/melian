@@ -1470,7 +1470,7 @@ describe("first review setup", () => {
 	it.each(["model: openai-codex/gpt-6.1-sol", "accept: [openai-codex/gpt-6.1-sol]"])(
 		"keeps a partial route with %s",
 		async (route) => {
-			writeFileSync(join(repo, "melian.yaml"), `models: { heavy: { ${route} } }`);
+			writeFileSync(join(repo, "melian.yaml"), `models: { light: { thinking: high }, heavy: { ${route} } }`);
 			const { stdout } = await run(github());
 			expect(stdout).toContain("heavy:");
 			expect(stdout).not.toContain("No model configured");
@@ -1551,4 +1551,90 @@ static: { mutation: { enabled: true } }
 			expect(stdout).not.toContain("static.tsc will skip");
 		},
 	);
+});
+
+describe("project diagnostics", () => {
+	it("distinguishes missing project names from directories, files and invalid roots", async () => {
+		mkdirSync(join(repo, "packages/app"), { recursive: true });
+		writeFileSync(join(repo, "packages/app/tsconfig.json"), "{}");
+		const source = await core.openSource(repo, { kind: "worktree" });
+		const exists = vi.spyOn(source, "exists");
+		for (const path of [
+			"/",
+			"/outside/tsconfig.json",
+			"..",
+			"../other",
+			"packages/../..",
+			"packages/../../other",
+			".",
+			"./",
+			"packages/..",
+		]) {
+			expect(await pipeline.missingTscProject(source, path), path).toBe(false);
+		}
+		expect(exists).not.toHaveBeenCalled();
+		for (const [path, canonical, missing] of [
+			["packages/app", "packages/app", false],
+			["packages/app///", "packages/app", false],
+			["./packages/app/../app/tsconfig.json", "packages/app/tsconfig.json", false],
+			["..config/missing.json", "..config/missing.json", true],
+			["./packages/none/", "packages/none", true],
+			["tsconfig.json", "tsconfig.json", true],
+		] as const) {
+			expect(await pipeline.missingTscProject(source, path), path).toBe(missing);
+			expect(exists).toHaveBeenLastCalledWith(canonical);
+		}
+	});
+
+	it("escapes both a missing project and a package suggestion", async () => {
+		const project = "missing\n\u001b[31m.json";
+		writeFileSync(join(repo, "melian.yaml"), JSON.stringify({ static: { tsc: { project } } }));
+		const directory = join(repo, 'packages/app"\u202e');
+		mkdirSync(directory, { recursive: true });
+		writeFileSync(join(repo, "a-tsconfig.json"), "{}");
+		writeFileSync(join(directory, "tsconfig.json"), "{}");
+		const { stdout, status } = await run(github());
+		expect(status).toBe(0);
+		const line = stdout.split("\n").find((each) => each.includes("static.tsc will skip"));
+		expect(line).toContain("missing\\u000a\\u001b[31m.json is missing");
+		expect(line).toContain('static.tsc.project to "packages/app\\"\\u202e/tsconfig.json"');
+		expect(line).not.toMatch(/[\u001b\u202e]/);
+	});
+
+	it("keeps a disabled check distinct from a missing project when mutation also runs", async () => {
+		mkdirSync(join(repo, "app"));
+		writeFileSync(join(repo, "app/tsconfig.json"), "{}");
+		writeFileSync(
+			join(repo, "melian.yaml"),
+			"tiers: { full: [static.tsc, static.mutation] }\nstatic: { tsc: { enabled: false }, mutation: { enabled: true } }",
+		);
+		const lookup = vi.spyOn(pipeline, "missingTscProject");
+		const { stdout } = await run(github());
+		expect(lookup).not.toHaveBeenCalled();
+		expect(stdout).toContain("static.tsc will skip because it is disabled");
+		expect(stdout).not.toContain("set static.tsc.project");
+		expect(stdout).toContain("no production TypeScript");
+	});
+
+	it("gives no package hint for a lookalike and no mutation warning for a production file", async () => {
+		writeFileSync(
+			join(repo, "melian.yaml"),
+			"tiers: { full: [static.tsc, static.mutation] }\nstatic: { mutation: { enabled: true } }",
+		);
+		writeFileSync(join(repo, "other-tsconfig.json"), "{}");
+		writeFileSync(join(repo, "index.ts"), "");
+		const { stdout } = await run(github());
+		expect(stdout).toContain("static.tsc will skip because tsconfig.json is missing");
+		expect(stdout).not.toContain("set static.tsc.project");
+		expect(stdout).not.toContain("no production TypeScript");
+	});
+
+	it("keeps the model example for a route naming only effort and escapes a thrown string", async () => {
+		writeFileSync(join(repo, "melian.yaml"), "models: { heavy: { thinking: high } }");
+		expect((await run(github())).stdout).toContain("No model configured");
+		vi.spyOn(pipeline, "missingTscProject").mockRejectedValue("unreadable\nproject");
+		const { stdout, status } = await run(github());
+		expect(status).toBe(0);
+		expect(stdout).toMatch(/^warn +setup +unreadable\\u000aproject$/m);
+	});
 });
