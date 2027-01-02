@@ -416,6 +416,23 @@ const payloads: readonly [string, RecordJson][] = [
 	[
 		"dismissal",
 		{
+			v: 3,
+			by: "maintainer",
+			reason: "I read it",
+			at: "2027-01-02T00:00:00.000Z",
+			kind: "vouched",
+			mitigatedBy: null,
+			revision,
+			sightings: [{ round: hash("1"), record: hash("3"), finding: hash("5") }],
+			vouched: {
+				planted: [{ path: "notes.md", side: "base", startLine: 4, endLine: 4 }],
+				shown: [{ path: "notes.md", side: "base", startLine: 1, endLine: 7 }],
+			},
+		},
+	],
+	[
+		"dismissal",
+		{
 			v: 2,
 			by: "maintainer",
 			reason: "Not reachable",
@@ -738,7 +755,16 @@ const [, namingSample] = payloads.find(
 ) as [string, { sightings: Record<string, string>[] } & { [key: string]: RecordJson }];
 const schemaRefused = `${payloadRefused}does not match its schema at `;
 
+const onlyIfVouched = `${payloadRefused}names the lines a person was shown if and only if they vouched for its revision`;
+const shownLines = { path: "a.ts", side: "base", startLine: 1, endLine: 4 };
+
 describe("a version 3 dismissal record's refusal", () => {
+	it("takes one that vouches, with the lines it showed", () => {
+		const vouched = { planted: [{ ...shownLines, startLine: 4 }], shown: [shownLines] };
+		const payload = { ...namingSample, kind: "vouched", mitigatedBy: null, vouched };
+		expect(SharedRecord.parse(envelope("dismissal", payload as RecordJson), reviewPayloads).payload).toEqual(payload);
+	});
+
 	const [first, second] = namingSample.sightings as [Record<string, string>, Record<string, string>];
 	it.each([
 		["no report", { sightings: [] }, `${schemaRefused}/sightings: must not have fewer than 1 items`],
@@ -771,6 +797,13 @@ describe("a version 3 dismissal record's refusal", () => {
 			"mitigating files out of order",
 			{ mitigatedBy: ["src/check.ts", "lib/guard.ts"] },
 			`${payloadRefused}lists the files that mitigate its finding out of order, or one twice`,
+		],
+		["no lines shown to a person who vouches", { kind: "vouched", mitigatedBy: null }, onlyIfVouched],
+		["lines shown for another kind", { vouched: { planted: [], shown: [] } }, onlyIfVouched],
+		[
+			"a line before the first",
+			{ kind: "vouched", mitigatedBy: null, vouched: { planted: [], shown: [{ ...shownLines, startLine: 0 }] } },
+			`${schemaRefused}/vouched/shown/0/startLine: must be >= 1`,
 		],
 		["no reports", { sightings: [] }, `${schemaRefused}/sightings: must not have fewer than 1 items`],
 		["its reports out of order", { sightings: [second, first] }, reportsUnordered],
