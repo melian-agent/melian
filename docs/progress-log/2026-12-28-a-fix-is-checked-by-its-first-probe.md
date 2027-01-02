@@ -46,3 +46,5 @@ The inventory now holds 562 mutants: 555 killed and seven equivalent. The fixes'
 A fresh reviewer then read the batch. It found that a verifier was told of a deleted line after a force push, when nothing had been compared, and that one report with too many scripts kept the next from running. Both are fixed.
 
 The inventory now holds 583 mutants at 0c1426fa4: 575 killed and eight equivalent. The rules' own pass ran 295 at bb099e64f, the next fixes' 321 at c0e0c4e02, and the last ten at 0c1426fa4.
+
+[The round on that batch](https://github.com/melian-agent/melian/pull/984#issuecomment-8297797694) found two things no test held, and both are tested now: the 16 KiB bound is on all of a finding's probes together, and each finding of one run keeps its own.

@@ -124,16 +124,22 @@ const call = (name: string, args: Record<string, unknown>) =>
 	fauxAssistantMessage(fauxToolCall(name, args as Parameters<typeof fauxToolCall>[1]), { stopReason: "toolUse" });
 
 // The prober's turns: for each path, a probe of its own attack and a report of the one finding on it.
-const proving = (paths: readonly string[]): ScriptedReply[] => [
+const proving = (paths: readonly string[], apart = false): ScriptedReply[] => [
 	...paths.flatMap((path, index): ScriptedReply[] => [
 		call("run_probe", { attack: index + 1, script: probe(path) }),
-		(messages) => call("report_finding", finding(/probe (p[0-9]+)/.exec(messages.map(textOf).at(-1)!)![1]!)),
+		(messages) => {
+			const { evidence, ...told } = finding(/probe (p[0-9]+)/.exec(messages.map(textOf).at(-1)!)![1]!);
+			const line = apart ? index + 1 : told.line;
+			return call("report_finding", { ...told, line, evidence: evidence.map((each) => ({ ...each, line })) });
+		},
 	]),
 	fauxAssistantMessage("Done."),
 ];
 
 type Round = {
 	readonly proves?: readonly string[];
+	// Whether each of those is a finding of its own, one a line, rather than one more proof of the same.
+	readonly apart?: boolean;
 	// What the verifier answers, or `false` for one whose model fails.
 	readonly verifier?: VerifierScript | false;
 	// Where probes read the pinned tools the policy names.
@@ -192,7 +198,7 @@ async function carry(stored: readonly RecordEnvelope[]): Promise<CarriedInput> {
 // owed-only round does, and its lens reads the change again and reports nothing.
 async function round(
 	store: MemoryRecordStore,
-	{ proves = [], verifier = {}, carried, trusted, on, running, tools, unlockModels }: Round,
+	{ proves = [], apart, verifier = {}, carried, trusted, on, running, tools, unlockModels }: Round,
 ) {
 	const fake = createFakeModels();
 	const ran: string[] = [];
@@ -232,7 +238,7 @@ async function round(
 				match: prober,
 				replies:
 					proves.length > 0
-						? proving(proves)
+						? proving(proves, apart)
 						: [call("skip_attack", { attack: 1, reason: "nothing to try" }), fauxAssistantMessage("Done.")],
 			},
 		],
@@ -579,6 +585,26 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		const second = await round(store, { carried, verifier: { [id]: "confirmed" } });
 		expect(second.claims).toMatchObject([{ proofs: [{ probes: "failed" }], verification: { verdict: "confirmed" } }]);
 		expect((await answerOf(second.stored)).findings[0]).toMatchObject({ verified: [expect.any(String)] });
+	});
+
+	// Fails once `keptProbes` gives a finding another's probes.
+	it("is asked about with its own probes, beside another finding of the same run", async () => {
+		const store = new MemoryRecordStore({ payloads: reviewPayloads });
+		const paths = ["../secret", "/etc/hosts"];
+		const first = await round(store, { proves: paths, apart: true });
+		// A lens's record is written early too, before its probes are read, and no round names that copy.
+		const kept = first.stored
+			.filter(({ kind }) => kind === "lens")
+			.flatMap(({ payload }) => (payload as unknown as LensPayload).sightings.flatMap(({ probes }) => probes ?? []));
+		const scripts = kept.map(({ script }) => script);
+		expect(scripts.map((script) => paths.filter((path) => script.includes(JSON.stringify(path)))).sort()).toEqual([
+			["../secret"],
+			["/etc/hosts"],
+		]);
+		// The fix stops the first path alone.
+		commit(repo, { "src/load.mjs": load(confined) });
+		const { claims } = await round(store, { carried: await carry(first.stored) });
+		expect(claims!.map(({ proofs }) => proofs!.map(({ probes }) => probes)).sort()).toEqual([["failed"], ["passed"]]);
 	});
 
 	it("closes on the verifier's word where its probe passes at the commit it was found at too", async () => {
