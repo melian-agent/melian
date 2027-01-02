@@ -6,8 +6,8 @@ import type { RepositorySource } from "@melian-agent/core";
 import { expect } from "vitest";
 
 // Isolates git from the developer's own configuration, such as commit signing or a different diff algorithm.
-// Automatic maintenance is off: after a commit or a push, newer git can pack the objects a test is about to delete, or
-// write into a repository it is removing.
+// Automatic maintenance is off: after a commit, newer git can pack the objects a test is about to delete. Git drops this
+// setting for the repository a push writes into, which needs its own, as packages/state-git/test/fixtures/remote.ts has.
 export const isolatedGitEnv = {
 	GIT_CONFIG_GLOBAL: "/dev/null",
 	GIT_CONFIG_NOSYSTEM: "1",
