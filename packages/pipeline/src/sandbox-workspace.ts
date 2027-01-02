@@ -18,6 +18,7 @@ import {
 	RuntimeSandbox,
 	readRules,
 } from "./probe.ts";
+import { neverStarted } from "./sandbox-refusal.ts";
 import {
 	type AdapterCommand,
 	type AdapterExit,
@@ -888,9 +889,7 @@ class SandboxCommand implements AdapterCommand {
 								.subarray(0, sandboxWorkspaceSettings.launchText)
 								.toString("utf8")
 								.trim();
-							reject(
-								new WorkspaceError("unavailable", `the command never started${text === "" ? "" : `: ${text}`}`),
-							);
+							reject(new WorkspaceError("unavailable", neverStarted("the command never started", text)));
 						};
 						const timer = setTimeout(settle, this.#grace);
 						timer.unref();
