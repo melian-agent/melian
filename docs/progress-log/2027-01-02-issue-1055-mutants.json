@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "2a175f6df8e57bd8a1b56f2d2d85791fb098aec9",
-		"head": "79cbeba6a41ed38cc68109f84061925f54af0160"
+		"head": "e8848afea673c1c9bc65bbc15c9e600b396d8b75"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/coverage-reader.ts",
@@ -3975,8 +3975,8 @@
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
-						"leaves nothing to check once its file changes, and once its lens leaves the policy"
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
 					]
 				}
 			},
@@ -4021,8 +4021,7 @@
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
 						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
-						"once its file moves out of its lens's reach, whatever another changed file's variant asks",
-						"keeps a quick report a verifier confirmed open, once its lines change too"
+						"leaves a careful report as advice where the policy has no verifier judge that level"
 					]
 				}
 			},
@@ -4338,21 +4337,22 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1099,
-			"column": 6,
-			"endLine": 1099,
-			"endColumn": 21,
-			"mutatorName": "ConditionalExpression",
-			"replacement": "true",
+			"line": 1100,
+			"column": 15,
+			"endLine": 1100,
+			"endColumn": 72,
+			"mutatorName": "MethodExpression",
+			"replacement": "present.keys",
 			"status": "generated",
-			"id": "303e6042278d91ececd1d9cc9894a983fb1acb85ae796d8c149183098807f9e7",
+			"id": "7fe80e4cc45d546df7c4504766c1a60cc7934eca57cf8412bf86b104fcf08289",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
 						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
-						"never ends the debt of a deeper report"
+						"once its file moves out of its lens's reach, whatever another changed file's variant asks",
+						"keeps a quick report a verifier confirmed open, once its lines change too"
 					]
 				}
 			},
@@ -4360,14 +4360,80 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1099,
-			"column": 6,
-			"endLine": 1099,
-			"endColumn": 21,
+			"line": 1100,
+			"column": 35,
+			"endLine": 1100,
+			"endColumn": 71,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "633c39f27748e022abde14cf75b92bed242b71e23097198cc53ab23f63df0f27",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"one rule for every sighting: each open sighting is closed on its own",
+						"keeps a lens in the policy for a fallen sighting git cannot follow while the lens covers a changed file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1106,
+			"column": 50,
+			"endLine": 1109,
+			"endColumn": 2,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "14ae8a9bb47e5ac18758446d8518f5bdbdef57c80eb59bcd89a432ac033f9e63",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1108,
+			"column": 9,
+			"endLine": 1108,
+			"endColumn": 24,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2206fdb15dce58f2bd829ebf09c7a82f569d7c8dcb11817537c0ceb0452123db",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/coverage-reader.test.ts",
+					"path": [
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/coverage-reader.ts",
+			"line": 1108,
+			"column": 9,
+			"endLine": 1108,
+			"endColumn": 24,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "9d38c652953714631d0496db2bb27a22410735c7d114e4ebe9cd18e433ddcd6c",
+			"id": "78c28e5083835455bdeef47cd2028e9dbd473b7785784fa43a5e2e775e65cb16",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -4384,21 +4450,21 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1099,
-			"column": 6,
-			"endLine": 1099,
-			"endColumn": 21,
+			"line": 1108,
+			"column": 9,
+			"endLine": 1108,
+			"endColumn": 24,
 			"mutatorName": "EqualityOperator",
 			"replacement": "went.length >= 0",
 			"status": "generated",
-			"id": "93982b5d9852f0434998fc2763bc6ba5e9a8eed25b92a2237da11321a9a8204b",
+			"id": "fba277c95ee7ff98768236642e51d7a7ab09fe44eceb00ede202f848b2ff69fa",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
-						"never ends the debt of a deeper report"
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
 					]
 				}
 			},
@@ -4406,21 +4472,21 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1099,
-			"column": 6,
-			"endLine": 1099,
-			"endColumn": 21,
+			"line": 1108,
+			"column": 9,
+			"endLine": 1108,
+			"endColumn": 24,
 			"mutatorName": "EqualityOperator",
 			"replacement": "went.length <= 0",
 			"status": "generated",
-			"id": "b9baba16b58d8eeb1e06293546a4876ee966aa7bc9b94f7371ea521f74a88e60",
+			"id": "6ada60f3becda3d201772edbaf8b4f7c3f5776062033b13911fa5a55ec459f5a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
-						"never ends the debt of a deeper report"
+						"rule 1: a lens record counts when a round of its own revision names it",
+						"keeps the sightings of a v4 record with no delivery, though it has no read to cover from"
 					]
 				}
 			},
@@ -4428,38 +4494,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1099,
-			"column": 30,
-			"endLine": 1099,
-			"endColumn": 39,
-			"mutatorName": "ArrayDeclaration",
-			"replacement": "[]",
-			"status": "generated",
-			"id": "47642a082525e473c4ac3dbb280fd825fc2d904ed73c6daaddee51e5b308baeb",
-			"claim": "new-test",
-			"evidence": {
-				"test": {
-					"file": "packages/pipeline/test/coverage-reader.test.ts",
-					"path": [
-						"on real git",
-						"a fallen sighting's debt follows its file through a rename (issue #870)",
-						"ends a finding unasked only once the change adds its lines nowhere",
-						"asks when the finding's code is appended to a larger file"
-					]
-				}
-			},
-			"survivorClasses": []
-		},
-		{
-			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1107,
+			"line": 1113,
 			"column": 6,
-			"endLine": 1107,
+			"endLine": 1113,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "f8d1c5e7b2d6f12d8731a144b5239daa81f82743c154870d10c702e0b3751dc5",
+			"id": "0369a07aec3b9ae3c383aeafac3835b89cdab4cf52627e7d007554ce871b5214",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -4475,14 +4517,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1107,
+			"line": 1113,
 			"column": 6,
-			"endLine": 1107,
+			"endLine": 1113,
 			"endColumn": 26,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "6e96da8d56eef5bdbf0dc67f5fddd05cc82c17ab77b546ce94d9f9f17f931eb5",
+			"id": "f465f05e5bca3b5f1bf6c9e9079d6cb9055b78ebff057042a0ee912576a6b657",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -4497,14 +4539,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1107,
+			"line": 1113,
 			"column": 35,
-			"endLine": 1107,
+			"endLine": 1113,
 			"endColumn": 40,
 			"mutatorName": "BooleanLiteral",
 			"replacement": "true",
 			"status": "generated",
-			"id": "a7f00f8539e58c7b370f73c9e8a3701d76b32ec574f4ec4b22a48f09ffac42d9",
+			"id": "e2fcc25bca35640f70c8343acad9a2277bfec611743f065a0bca16b6b2def52e",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -4519,21 +4561,22 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1108,
+			"line": 1114,
 			"column": 9,
-			"endLine": 1108,
+			"endLine": 1114,
 			"endColumn": 104,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "9c568965d42fcd03bf8ced66619fd1ca0cd8ed69477ba5842e8b1bb7732b7ae7",
+			"id": "61dabf6e2be1b4b70f61957019eb26a320c4a4ea911c6d2751e514f3a6400bc0",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
 					"file": "packages/pipeline/test/coverage-reader.test.ts",
 					"path": [
-						"rule 6: a lens none of whose sightings of a finding stands owes the finding's file",
-						"owes the file to the one lens whose sighting fell, though another lens's sighting of the finding stands"
+						"a report from a level no verifier follows is advice, which no later round's verifier is asked about",
+						"once its file moves out of its lens's reach, whatever another changed file's variant asks",
+						"keeps a quick report a verifier confirmed open, once its lines change too"
 					]
 				}
 			},
@@ -4541,14 +4584,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1108,
+			"line": 1114,
 			"column": 9,
-			"endLine": 1108,
+			"endLine": 1114,
 			"endColumn": 104,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "d555d5249b176c3b639988d5b46de09dcdbb732aa99b62087b5f91945d27324b",
+			"id": "7bdae7f6a219f5a3df42c29c0152b30bac755074001a544b98c3f51e3932577a",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -4564,14 +4607,14 @@
 		},
 		{
 			"file": "packages/pipeline/src/coverage-reader.ts",
-			"line": 1108,
+			"line": 1114,
 			"column": 9,
-			"endLine": 1108,
+			"endLine": 1114,
 			"endColumn": 104,
 			"mutatorName": "LogicalOperator",
 			"replacement": "present.reaches(this.record.head, this.citation.path, key) && this.#went(present).includes(key)",
 			"status": "generated",
-			"id": "ed94635b4e6379f6f6cab3fb6a2e559df4ee733ff89bf4b7553eeabab6f0d7f8",
+			"id": "92aba12a0e60ac1a79185d83321e9ddad7ebda52121b9b8ef0514410ece4aa29",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
@@ -4586,7 +4629,7 @@
 			"survivorClasses": []
 		}
 	],
-	"total": 206,
+	"total": 208,
 	"omitted": 0,
 	"unmutated": []
 }
