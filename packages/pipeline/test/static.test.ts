@@ -289,6 +289,7 @@ describe("runStaticTool with Melian's own tools", () => {
 			"its build information": { incremental: true, tsBuildInfoFile: join(outside, "kept.txt") },
 			"its build information to an output folder": { incremental: true, outDir: join(outside, "new") },
 			"a trace": { generateTrace: join(outside, "new") },
+			"its output": { noEmit: false, outDir: join(outside, "new"), declaration: true, sourceMap: true },
 		});
 		const kinds = Object.keys(at("")) as (keyof ReturnType<typeof at>)[];
 
@@ -346,7 +347,7 @@ describe("runStaticTool with Melian's own tools", () => {
 			writeFileSync(join(repo, "tsc.tsbuildinfo"), "the reviewer's own");
 			fakeTsc(
 				"5.5.4",
-				'case " $* " in *" --incremental --tsBuildInfoFile "*) ;; *) echo "error TS5069: x"; exit 2;; esac',
+				'case " $* " in *" --noEmit --incremental --tsBuildInfoFile "*" --generateTrace null "*) ;; *) echo "error TS5069: x"; exit 2;; esac',
 				'while [ "$1" != "--tsBuildInfoFile" ]; do shift; done',
 				'case "$2" in */melian-static-*/tsc.tsbuildinfo) [ "$(readlink "$2")" = /dev/null ] && exit 0;; esac',
 				'echo "a.ts(1,1): error TS1: $2"; exit 2',
@@ -369,34 +370,62 @@ describe("runStaticTool with Melian's own tools", () => {
 			});
 		});
 
-		it("fails and runs no tsc where the link cannot be made, and takes no `ln` from the head", async () => {
-			const bin = mkdtempSync(join(tmpdir(), "melian-bin-"));
-			const ran = join(bin, "ran");
+		it("fails and runs no tsc where the link cannot be made", async () => {
+			const head = commit(repo, {
+				".gitignore": "node_modules\n",
+				"tsconfig.json": tsconfig,
+				"a.ts": "export {};\n",
+			});
+			const ran = join(repo, ".git", "ran");
 			fakeTsc("7.0.1", `touch '${ran}'`);
-			try {
-				const real = execFileSync("sh", ["-c", "command -v ln"], { encoding: "utf8" }).trim();
-				writeFileSync(join(bin, "ln"), `#!/bin/sh\n[ "$2" = /dev/null ] && exit 1\nexec '${real}' "$@"\n`, {
-					mode: 0o755,
-				});
-				vi.stubEnv("PATH", `${bin}:${process.env.PATH}`);
-				await expect(told()).rejects.toMatchObject({
-					code: "toolFailed",
-					message: expect.stringContaining("/dev/null"),
-				});
-				expect(existsSync(ran)).toBe(false);
+			const given = input("tsc", head);
+			const exec = given.env.exec.bind(given.env);
+			vi.spyOn(given.env, "exec").mockImplementation((command, ...rest) =>
+				exec(command.includes("ln -s /dev/null") ? "exit 1" : command, ...rest),
+			);
+			await expect(runStaticTool(given, context)).rejects.toMatchObject({
+				code: "toolFailed",
+				message: expect.stringContaining("/dev/null"),
+			});
+			expect(existsSync(ran)).toBe(false);
+		});
 
-				rmSync(join(bin, "ln"));
-				vi.stubEnv("PATH", `.:${process.env.PATH}`);
-				// git keeps the mode an index entry has, so the head's own is one a shell would run.
-				gitIn(repo, "config", "core.fileMode", "false");
-				writeFileSync(join(repo, "ln"), "");
-				gitIn(repo, "add", "--chmod=+x", "ln");
-				expect(await told({ ln: `#!/bin/sh\ntouch '${join(bin, "head")}'\nexit 1\n` })).toEqual([]);
-				expect(existsSync(join(bin, "head"))).toBe(false);
-			} finally {
-				vi.unstubAllEnvs();
-				rmSync(bin, { recursive: true, force: true });
-			}
+		it.each([".", "tree", "tree/bin", "bin"])(
+			"takes no `ln` from the head where PATH starts with %s",
+			async (entry) => {
+				const mark = join(repo, ".git", "head-ran");
+				const own = `#!/bin/sh\ntouch '${mark}'\nexit 1\n`;
+				for (const path of ["ln", "bin/ln"]) {
+					writeFiles(repo, { [path]: own });
+					gitIn(repo, "config", "core.fileMode", "false");
+					gitIn(repo, "add", "--chmod=+x", path);
+				}
+				fakeTsc("7.0.1", "exit 0");
+				vi.stubEnv("PATH", `${entry}:${process.env.PATH}`);
+				try {
+					expect(await told({ ln: own, "bin/ln": own })).toEqual([]);
+					expect(existsSync(mark)).toBe(false);
+				} finally {
+					vi.unstubAllEnvs();
+				}
+			},
+		);
+
+		// An inherited file can turn it off, and a change to that file draws no policy notice.
+		it("still reports a composite project that turns incremental off, in a file it extends", {
+			timeout: 60_000,
+		}, async () => {
+			const { noEmit: _, ...options } = JSON.parse(tsconfig).compilerOptions;
+			const head = commit(repo, {
+				"options.json": JSON.stringify({ compilerOptions: { incremental: false } }),
+				"tsconfig.json": JSON.stringify({
+					extends: "./options.json",
+					compilerOptions: { ...options, composite: true },
+					files: ["a.ts"],
+				}),
+				"a.ts": lines("export const n = 1;"),
+			});
+			expect(results(await log("tsc", head))).toEqual([["TS6379", "tsconfig.json", 1]]);
 		});
 
 		// TS6307, a file the project does not list, is an error only a composite project has.

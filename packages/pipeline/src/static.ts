@@ -383,6 +383,9 @@ export async function missingTscProject(
 	return !(result.ok && result.value);
 }
 
+// One project tsc checks. `clash` is a composite project that turns `incremental` off, which tsc reports as TS6379.
+type TscProject = { project: string; empty: boolean; clash: boolean };
+
 // The projects a tsconfig asks tsc to check, from tsc's own effective configuration, so `extends` counts as tsc counts
 // it. A project with no effective files is replaced by the projects its own `references` name; tsc inherits none through
 // `extends`. With none, it is still run, marked empty, so tsc says whether it checks nothing or is in error. A project
@@ -395,7 +398,7 @@ async function tscProjects(
 	binary: string,
 	project: string,
 	seen = new Set<string>(),
-): Promise<{ project: string; empty: boolean }[]> {
+): Promise<TscProject[]> {
 	if (seen.has(project)) return [];
 	seen.add(project);
 	const real = await run.input.env.canonicalPath(posix.join(root, project), run.context);
@@ -414,7 +417,12 @@ async function tscProjects(
 			`tsc --showConfig exited with code ${code} on ${project}; run tsc --showConfig -p ${project} at ${run.input.commit.slice(0, 12)} to see why, since Melian keeps none of its output`,
 		);
 	}
-	const { files, references } = config as { files?: unknown; references?: unknown };
+	const { files, references, compilerOptions } = config as {
+		files?: unknown;
+		references?: unknown;
+		compilerOptions?: { composite?: unknown; incremental?: unknown };
+	};
+	const clash = compilerOptions?.composite === true && compilerOptions.incremental === false;
 	const own = Array.isArray(files) ? files.filter((file): file is string => typeof file === "string") : [];
 	for (const file of own) {
 		const path = posix.normalize(posix.join(posix.dirname(project), file));
@@ -425,14 +433,14 @@ async function tscProjects(
 			throw run.fail("toolFailed", `${project} resolves a file outside the checkout, so Melian ran no tsc on it`);
 		}
 	}
-	if (own.length > 0) return [{ project, empty: false }];
+	if (own.length > 0) return [{ project, empty: false, clash }];
 	const referenced = Array.isArray(references)
 		? references.flatMap((reference: { path?: unknown }) =>
 				typeof reference?.path === "string" ? [reference.path] : [],
 			)
 		: [];
-	if (referenced.length === 0) return [{ project, empty: true }];
-	const projects: { project: string; empty: boolean }[] = [];
+	if (referenced.length === 0) return [{ project, empty: true, clash }];
+	const projects: TscProject[] = [];
 	for (const reference of referenced) {
 		const resolved = posix.normalize(posix.join(posix.dirname(project), reference));
 		if (escapes(resolved)) continue;
@@ -471,16 +479,16 @@ async function runTsc(
 	// options checks no types, and says so at the base as at the head, which would read as clean.
 	if (!satisfies(version, `>=${oldestTsc}`, { includePrerelease: true }))
 		throw run.fail("toolFailed", `tsc ${version} cannot be kept from writing files; install ${oldestTsc} or later`);
-	// Made from the scratch directory, since a PATH with `.` in it would find an `ln` of the head's in its own.
-	const linked = await run.shell(`cd ${quote(scratch)} && ln -s /dev/null tsc.tsbuildinfo`);
+	// By the system's own `ln`: a relative entry in PATH could find one of the head's.
+	const linked = await run.shell(`cd ${quote(scratch)} && command -p ln -s /dev/null tsc.tsbuildinfo`);
 	if (linked.code !== 0) throw run.fail("toolFailed", `tsc was not run, since no link to /dev/null could be made`);
 	// With --incremental, since tsc before 5.6 refuses --tsBuildInfoFile in a project without it. Not turned off with
 	// --composite false, which would hide TS6307, a file that a composite project does not list.
-	const writesNothing = `--incremental --tsBuildInfoFile ${quote(posix.join(scratch, "tsc.tsbuildinfo"))} --generateTrace null`;
-	for (const [index, { project: each, empty }] of projects.entries()) {
+	const writesNothing = `--tsBuildInfoFile ${quote(posix.join(scratch, "tsc.tsbuildinfo"))} --generateTrace null`;
+	for (const [index, { project: each, empty, clash }] of projects.entries()) {
 		const out = posix.join(scratch, `tsc-${index}.out`);
 		const { code } = await run.shell(
-			`cd ${quote(root)} && ${fileLimit} && ${quote(binary)} --noEmit ${writesNothing} --pretty false -p ${quote(each)} > ${quote(out)} 2>&1`,
+			`cd ${quote(root)} && ${fileLimit} && ${quote(binary)} --noEmit ${clash ? "" : "--incremental"} ${writesNothing} --pretty false -p ${quote(each)} > ${quote(out)} 2>&1`,
 		);
 		const text = (await run.readOutput(out)) ?? "";
 		// A diagnostic names its file by a prefix of its line; the revision's own file list says which prefix is a file.
