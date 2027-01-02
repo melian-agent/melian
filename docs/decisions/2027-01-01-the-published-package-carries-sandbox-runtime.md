@@ -10,7 +10,7 @@ Melian's probes run under `@anthropic-ai/sandbox-runtime`, which asks for zod `^
 
 `npm run pack` puts a copy of sandbox-runtime, and of the four packages it needs, inside the pipeline package's tarball, as npm's `bundleDependencies` does. The copy is what `npm ci` installed here, zod 4.6.7 included. One line of it changes: the version of zod that sandbox-runtime's `package.json` asks for. A NOTICE in the package names the five packages and the change.
 
-Packing fails, and writes no tarball, when:
+Packing fails, and writes no pipeline tarball, when:
 
 - a package that `package-lock.json` gives sandbox-runtime is not installed, is another version, or differs in npm's own record of the install;
 - a file in the finished tarball differs from the installed one, in its bytes or in whether it can be run, or is missing or extra, but for that line;
