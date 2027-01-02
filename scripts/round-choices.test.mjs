@@ -31,7 +31,6 @@ it("prints a missing login near the verdict, naming only the reviewers that move
 		stage(second),
 		stage(undefined),
 		{ name: "melian.triage", outcome: "failed", error: "secret" },
-		{ name: "melian.walkthrough", outcome: "failed" },
 	);
 	expect(value.fallbacks).toStrictEqual([choice, second]);
 	expect(value).not.toHaveProperty("triageFailed");
@@ -59,6 +58,7 @@ it("rejects every unknown field value on either read and drops walkthroughs", ()
 });
 it("groups roles only when the models and cause match", () => {
 	const values = [
+		{ ...choice, role: "planner", cause: "withdrawn" },
 		{ ...choice, role: "planner", cause: "withdrawn" },
 		{ ...choice, role: "prober", cause: "withdrawn" },
 		{ ...choice, check: "triage", role: "triage", cause: "login refused" },
@@ -96,12 +96,9 @@ it("recognises every model the committed routes ask and no fields supplied by a 
 		}
 	}
 });
-it("prints no fallback for malformed, failed or missing rows", () => {
-	for (const row of [
-		null,
-		{ name: "melian.triage", outcome: "completed" },
-		{ name: "melian.walkthrough", outcome: "failed" },
-	]) {
+// TelemetryReader decides whether a stage finished. The public copy checks only the supplied labels.
+it("prints no fallback for malformed rows or a missing choice", () => {
+	for (const row of [null, { name: "melian.triage", outcome: "completed" }]) {
 		expect(review(row)).toStrictEqual(read(verdict));
 	}
 	expect(read({ ...verdict, telemetry: { stages: {} } })).toStrictEqual(read(verdict));
@@ -122,4 +119,27 @@ it("keeps different first and finished models apart even for the same cause", ()
 		"Fallback for contracts. openai-codex/gpt-6.1-sol (no login), finished on anthropic/claude-sonnet-5-5.",
 		"Fallback for design. openai-codex/gpt-5.6-terra (no login), finished on anthropic/claude-opus-5-5.",
 	]);
+});
+
+it("keeps every closed cause, discards a mismatched role and ignores extra fields on the second read", () => {
+	const choices = [
+		"no login",
+		"not in the catalogue",
+		"withdrawn",
+		"limit reached",
+		"login refused",
+		"content refused",
+		"temporary",
+		"unknown",
+	].map((cause) => ({ ...choice, cause }));
+	const raw = choices.map((value) => ({ ...value, reason: "secret", detail: "secret", responseModel: "secret" }));
+	const mixed = [null, { ...choice, role: "verifier" }, ...raw, { ...choice, check: "verifier", role: "triage" }];
+	expect(review(...mixed.map(stage)).fallbacks).toStrictEqual(choices);
+	expect(read({ ...verdict, fallbacks: mixed }).fallbacks).toStrictEqual(choices);
+	expect(read({ ...verdict, telemetry: { stages: [] }, fallbacks: raw })).toStrictEqual(read(verdict));
+	expect(
+		body(review(...raw.map(stage)))
+			.split("\n")
+			.filter((line) => line.startsWith("Fallback for")),
+	).toHaveLength(choices.length);
 });
