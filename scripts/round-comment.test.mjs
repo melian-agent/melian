@@ -540,6 +540,22 @@ describe("RoundComment", () => {
 		expect(body).toContain("... 1 more lines; a local run shows them all.");
 	});
 
+	it("keeps why a round counts for nothing within the limit, however long what was decided is", () => {
+		const path = join(directory(), "status.json");
+		const body = (length) => {
+			const owed = ["a".repeat(length)];
+			writeFileSync(path, JSON.stringify({ state: "error", description: "Not reviewed", owed }));
+			return read({ decided: path, exitCode: "1" }).body();
+		};
+		const room = 100 + maxLength - body(100).length;
+		expect(body(room)).toHaveLength(maxLength);
+		expect(body(room)).toContain("Decided: error. Not reviewed\n");
+		const cut = body(room + 1);
+		expect(cut).not.toContain("Decided:");
+		expect(cut).toContain("Verdict: not reviewed\n");
+		expect(cut).toContain("melian exited 1, which does not match");
+	});
+
 	it("keeps a comment within its limit when a finding holds a run of backticks longer than the limit allows", () => {
 		const text = "`".repeat(40_000);
 		const body = comment(verdict({ blocking: true, block: [finding({ resolution: "block", text })] }), "1");

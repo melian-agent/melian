@@ -1405,7 +1405,7 @@ export async function dismiss(
 	const { changeset } = stored;
 	const { head } = changeset.revision;
 	const removed = (open: readonly string[]) =>
-		`melian dismiss ${shellQuote(argument)} ${open.join(" ")} --kind removed --head ${head} --reason ${shellQuote(reason)}${options.records === undefined ? "" : ` --records ${shellQuote(options.records)}`}`;
+		`melian dismiss ${shellQuote(argument)} ${open.join(" ")} --kind removed --head ${head} --reason ${shellQuote(reason.replace(/\s+/g, " "))}${options.records === undefined ? "" : ` --records ${shellQuote(options.records)}`}`;
 	if (options.head !== undefined && options.head !== head)
 		throw new CliError(
 			`the head is now ${head}, not ${options.head}, the commit you read. Read it. ${

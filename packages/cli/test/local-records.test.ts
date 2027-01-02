@@ -1205,6 +1205,15 @@ describe("one command that dismisses several findings", { timeout: 60_000 }, () 
 		expect(stdout).toContain(`melian dismiss ${range} ${second} --kind removed --head ${head()} `);
 	});
 
+	it("keeps a reason of several lines readable in the command it prints", async () => {
+		const [id] = await reviewed([planted], "--records", team());
+		const real = ["--kind", "wont-fix", "--records", team(), "--reason", "It is real.\n\tAna  saw it."];
+
+		const { stdout } = await melian(["dismiss", range, id!, ...real]);
+
+		expect(stdout).toContain(` --head ${head()} --reason "It is real. Ana saw it." --records `);
+	});
+
 	it("refuses them all where this machine has no review of the version, though it could answer one", async () => {
 		const [text, other] = await reviewed([{ ...planted }, on(12)]);
 		push({ "b.ts": thirty("b", { 5: "b five" }) });
@@ -1217,22 +1226,27 @@ describe("one command that dismisses several findings", { timeout: 60_000 }, () 
 	});
 
 	it.each([
-		["false-positive", []],
-		["wont-fix", []],
-		["mitigated-elsewhere", ["--mitigated-by", "b.ts"]],
-	])("refuses an answer of kind %s for a commit other than the one read", async (kind, rest) => {
-		const ids = await reviewed([on(5), on(12)], "--records", team());
-		const read = head();
-		push({ "b.ts": thirty("b", { 5: "b five" }) });
-		await reviewed([on(5), on(12)], "--records", team());
+		["false-positive", [], true],
+		["wont-fix", [], true],
+		["wont-fix", [], false],
+		["mitigated-elsewhere", ["--mitigated-by", "b.ts"], true],
+	])(
+		"refuses an answer of kind %s %j for a commit other than the one read, with a store named: %j",
+		async (kind, rest, shared) => {
+			const store = shared ? ["--records", team()] : [];
+			const ids = await reviewed([on(5), on(12)], ...store);
+			const read = head();
+			push({ "b.ts": thirty("b", { 5: "b five" }) });
+			await reviewed([on(5), on(12)], ...store);
 
-		const { code, stderr } = await answer(ids, "--kind", kind, ...rest, "--head", read, "--records", team());
+			const { code, stderr } = await answer(ids, "--kind", kind, ...rest, "--head", read, ...store);
 
-		expect([code, stderr]).toEqual([
-			1,
-			`melian: the head is now ${head()}, not ${read}, the commit you read. Read it. If your answer holds there too, run this command again with --head ${head()}\n`,
-		]);
-		expect(await answered(join(outside, "team"))).toEqual([]);
-		expect((await answer(ids, "--kind", kind, ...rest, "--head", head(), "--records", team())).code).toBe(0);
-	});
+			expect([code, stderr]).toEqual([
+				1,
+				`melian: the head is now ${head()}, not ${read}, the commit you read. Read it. If your answer holds there too, run this command again with --head ${head()}\n`,
+			]);
+			expect(await answered(shared ? join(outside, "team") : mine())).toEqual([]);
+			expect((await answer(ids, "--kind", kind, ...rest, "--head", head(), ...store)).code).toBe(0);
+		},
+	);
 });

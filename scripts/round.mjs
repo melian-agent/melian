@@ -605,13 +605,16 @@ export class RoundComment {
 		}
 		const verdict = this.verdict;
 		const decided = this.decided ?? [];
+		const budget = maxLength - header.length - 2;
 		const problem =
 			verdictProblem(verdict) ??
 			(exitFor(verdict) === this.exitCode
 				? undefined
 				: `melian exited ${exit}, which does not match a verdict that reads ${statuses[verdict.status]}${verdict.blocking ? ", blocking" : ""}`);
 		if (problem !== undefined) {
-			return `${header}\n\n${fenced([...decided, "Verdict: not reviewed", ...spent, "", `${problem}; a local run of melian review says why.`])}`;
+			const why = ["Verdict: not reviewed", ...spent, "", `${problem}; a local run of melian review says why.`];
+			const whole = fenced([...decided, ...why]);
+			return `${header}\n\n${whole.length <= budget ? whole : fenced(why)}`;
 		}
 		const checks = [...(verdict.ran ?? []), ...verdict.notRun];
 		const caveats = new Set(checks.flatMap((check) => check.caveats ?? []));
@@ -660,7 +663,6 @@ export class RoundComment {
 			}
 		}
 		// Past the limit, the longest detail goes first, and its line says so; fenced cuts whole lines only after that.
-		const budget = maxLength - header.length - 2;
 		for (const { at, label } of cuttable.sort((a, b) => quoted[b.at].length - quoted[a.at].length)) {
 			if (fenced(quoted).length <= budget) break;
 			quoted[at] = `    ${label}: cut to fit the comment's limit; a local run shows it.`;

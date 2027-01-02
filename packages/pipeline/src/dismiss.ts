@@ -463,7 +463,7 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 	}
 	const verdict = await readVerdict(harness, root.id, revision, context);
 	// The store can dismiss others with it, or in its place, that this machine never reported.
-	const own = named.filter(({ answers }) => answers === undefined);
+	const own = named.filter(({ id, answers }) => answers === undefined && recorded.some((each) => each.id === id));
 	if (
 		outcome.status !== "completed" ||
 		outcome.result !== "recorded" ||

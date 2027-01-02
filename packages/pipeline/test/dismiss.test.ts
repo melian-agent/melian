@@ -1041,6 +1041,16 @@ describe("recording a dismissal", () => {
 			expect(write).toHaveBeenCalledOnce();
 		});
 
+		it("asks nothing of its own verdict about a finding only another store holds, answers given or not", async () => {
+			const { harness, ids } = await two();
+			const elsewhere = { id: unknown[0]!, elsewhere: true };
+
+			const recorded = await dismissAll(harness, [], { findings: [{ id: ids[0]! }, elsewhere] });
+
+			expect([...recorded.dismissed.keys()]).toEqual([ids[0]]);
+			expect(recorded.decided).toBe(true);
+		});
+
 		it("names the finding and the version in each refusal of one a verifier refuted", async () => {
 			const { harness, ids } = await two();
 			const root = await harness.root(context);
