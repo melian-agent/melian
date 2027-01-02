@@ -1,0 +1,2649 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "6519e9031b13681b454774c5868f3054ca0a0006",
+		"head": "b4ac4df3b082a7c8bc06de3a8ad00fa5e3f64391"
+	},
+	"claimsIn": [
+		"scripts/one-package.mjs",
+		"scripts/pack.mjs"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "8cfb4dc9e688f1d7af1a04b197c327bd5a98897e7b13861ac45781ad81a73ca3",
+	"mutants": [
+		{
+			"file": "packages/cli/src/index.ts",
+			"line": 5,
+			"column": 27,
+			"endLine": 5,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4f5faa10b36603183948aa4aaf3dca4265c762bbe6a48ce8c846e66ea0c2c215"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 13,
+			"column": 16,
+			"endLine": 13,
+			"endColumn": 24,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8d39331972112455143d6e8f5d5b86a66f548bc29f19ec7af60935aa45c3ee18"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 35,
+			"column": 39,
+			"endLine": 50,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ba89b051949d6d5db85137005deb484443461d86e728c001046d2fa3773f40ac",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 37,
+			"column": 11,
+			"endLine": 37,
+			"endColumn": 18,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "3496fcdf4a98336524082374cb934de3eba6b7e5f000c386088889747a628f83"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 37,
+			"column": 20,
+			"endLine": 37,
+			"endColumn": 38,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "39ddc6a8307f57a65470c6ce9928eb0b850a2c705a9fa53f1f8fb2321a1b490e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 37,
+			"column": 57,
+			"endLine": 43,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5b83c2e0684c03caa0881a660bfbda66abadd6d69bd19e1d29c14339f8639fb7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 38,
+			"column": 28,
+			"endLine": 38,
+			"endColumn": 36,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "376de9e9bcc51a3393a24334df9657730fc858de5a1a6e20592b0643d684d31c"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 39,
+			"column": 17,
+			"endLine": 39,
+			"endColumn": 36,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0c1f5a54fbf7750c0beadbf8d23ef59295f495057dea3fba9431b667a5334890",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 39,
+			"column": 30,
+			"endLine": 39,
+			"endColumn": 34,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5a774da4a0993539483d2785e5aaef586692ec8326ef05f216bb79ac83b9e0c2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 40,
+			"column": 16,
+			"endLine": 40,
+			"endColumn": 21,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e9adaa427ba540129cf8c1995c3a4ebcf82ecef23c6e1b4be5c10340c54c412e"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 40,
+			"column": 23,
+			"endLine": 40,
+			"endColumn": 66,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "7fa0fc2ac57989e48c6e9d2858c3bbeb566fe40c4e92eb3aec8746f9fb95904d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 40,
+			"column": 24,
+			"endLine": 40,
+			"endColumn": 29,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "aba0adaf9b2370db7a48c7bd2211a2eb8406e30e5ab8c4936ac28098543056c5"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 40,
+			"column": 57,
+			"endLine": 40,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "aacbca3e4c6b102ecdd683abed26feb431811ad6bda4d311bac9332e41eddefa"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 41,
+			"column": 38,
+			"endLine": 41,
+			"endColumn": 60,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "aba1b4275edff0b5f35d67deaad693208df2dca394138ea0101115b6111437e0"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 42,
+			"column": 10,
+			"endLine": 42,
+			"endColumn": 66,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0819ef8563769221d4cb44f832ae3eccce2ee56c1f4da8144ae11ed801bcf184",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 42,
+			"column": 26,
+			"endLine": 42,
+			"endColumn": 65,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "7aafca14f9adc719fc04b4ba7820dc2eed1af9822c970d910634a4f06164897a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 42,
+			"column": 53,
+			"endLine": 42,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5f3535140bfd480a29e809a24f4e18f76a1c28f14625c62dd5cf311426b5a9f0"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 45,
+			"column": 24,
+			"endLine": 45,
+			"endColumn": 33,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "235a7cba01dd0f027c02b98959d230a50d09c7ad55ace4fc64c521553c4c4513",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 47,
+			"column": 39,
+			"endLine": 47,
+			"endColumn": 85,
+			"mutatorName": "LogicalOperator",
+			"replacement": "unpacked.get(name).manifest.dependencies && {}",
+			"status": "generated",
+			"id": "18e7011b801a82c956dffd9700cfd6da622e81c96f7d55c20d38cbcbad0a6a43",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 48,
+			"column": 7,
+			"endLine": 48,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "f05cce1968198ad15acdb91d67a48add35d40f720e88c0e46a8102203e899bc7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 48,
+			"column": 7,
+			"endLine": 48,
+			"endColumn": 31,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "2426523c06f4f271bf8ba1b85f8f36356281c3aa262ab34819c3a5e4a7259116",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 48,
+			"column": 33,
+			"endLine": 48,
+			"endColumn": 56,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "ca4d9f7ac295f85b7592ca1f5faddc425d652176dd63b7e5e4dafdfc588ecae5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 49,
+			"column": 8,
+			"endLine": 49,
+			"endColumn": 19,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "0b47eea331e8c5c74c7c33e22afc228995b6cf78b3f1a8f4a576e32aae00ab0a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 49,
+			"column": 24,
+			"endLine": 49,
+			"endColumn": 52,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "834a83e249e7b470da5aa04d2373d9f9ff48b7ef6b7b802e742a4dc90ad5682d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 60,
+			"column": 30,
+			"endLine": 60,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e6203cc8ad3b40d1038b134f3d55a205293cfa0a202fce72b00e0bdc765c5e50"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 61,
+			"column": 24,
+			"endLine": 61,
+			"endColumn": 43,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ce09e1ee6c4c15da0e5fe99451f0555be71cc60d9e186a7c4bd4763ba4d30147",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 61,
+			"column": 37,
+			"endLine": 61,
+			"endColumn": 41,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "890dcca8cfff457e3d6f7c1d5c10f916a8f54e232a776cbe27367ef24ea542a4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 62,
+			"column": 2,
+			"endLine": 62,
+			"endColumn": 62,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "efe1ec409108b2751902f197076eb871e9c324169bda5c1f1adc8e644adf037a",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 62,
+			"column": 26,
+			"endLine": 62,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "875e03ac7371b004d119db5fec89fce3d108518fa55b285fb8128a0bfab82aa9"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 62,
+			"column": 50,
+			"endLine": 62,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d7f1723330f49ae8ad94800fae1cbe9c9cf8977908d84cf8c90ae543170142aa"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 64,
+			"column": 28,
+			"endLine": 64,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c921cfafbdc5bc5f2a8708dc8d0bd9f3a85af12318ad8c32235ec5771d77300d"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 64,
+			"column": 60,
+			"endLine": 64,
+			"endColumn": 79,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "c277c2f9ed91661122a498e613fe496f27167e4af6a758d098bff489ee3f4fba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 64,
+			"column": 73,
+			"endLine": 64,
+			"endColumn": 77,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "93381fff3432b952b9d6ae6c0b28ad53d23604f81691fb77bccc307832ed05f9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 87,
+			"column": 48,
+			"endLine": 87,
+			"endColumn": 75,
+			"mutatorName": "LogicalOperator",
+			"replacement": "manifest.dependencies && {}",
+			"status": "generated",
+			"id": "a572266410277291a28d6a90828d00681f35cd98feac905f1329bbf07c1797d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 87,
+			"column": 78,
+			"endLine": 93,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "92e15b5ed7779d766e6072af0e601074f875177f4d07a76dc1a3d1de772ca4a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 88,
+			"column": 4,
+			"endLine": 88,
+			"endColumn": 38,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "own.dependencies[name] &&= version",
+			"status": "generated",
+			"id": "a16c6b5e3df5b0560f375d683993d793bb7f816828d7a8b147efb286c3deaea7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 89,
+			"column": 8,
+			"endLine": 89,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "4245efd2d747cb9361dc1115fbc9c1dc85418ce8ab5425a749ced8bae25d1b66",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 89,
+			"column": 8,
+			"endLine": 89,
+			"endColumn": 42,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b22feff676dc42b8befb06553ca0e8a85ace78c965244ea1d22e4d5989add4a9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"refuses packages that need two versions of one package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 89,
+			"column": 8,
+			"endLine": 89,
+			"endColumn": 42,
+			"mutatorName": "EqualityOperator",
+			"replacement": "own.dependencies[name] === version",
+			"status": "generated",
+			"id": "28fb5677fb5a0e775da2a6ea03b9f3657ad1907303934486af11ef136488bb9c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 90,
+			"column": 5,
+			"endLine": 92,
+			"endColumn": 7,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "b2cc48dd61a027974d872307793d209cd1a143f2c4d162ed026c1dd28189165c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"refuses packages that need two versions of one package"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 91,
+			"column": 6,
+			"endLine": 91,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2bcb018d4009d855c2b2ef4590e4e65c8e9184560a00accea4af86cf234f372a"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 95,
+			"column": 27,
+			"endLine": 95,
+			"endColumn": 83,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "65bcae0e6ab1d4e3f535c969be5405c8d84d25bdaa3742a7eeb1d3552b17729b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 95,
+			"column": 41,
+			"endLine": 95,
+			"endColumn": 72,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "a445e124e9fa51b5637dca85fcca036190b031ab196e527502cac3207a6a2ac4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 97,
+			"column": 22,
+			"endLine": 97,
+			"endColumn": 63,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "7dda6d71930e96e38f3df638dc3a77ba8389f7dbafe378f352d7442f28b0a171",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 97,
+			"column": 23,
+			"endLine": 97,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6d51085e6e55bd1b5727493e2b08ae6019bbe4fc1d8b3a9421d5e8554cd474a9"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 97,
+			"column": 34,
+			"endLine": 97,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "37c4d46a92499c586db4fcbece7a4ff451dd24c961cad96ae10b4d7747574643"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 97,
+			"column": 45,
+			"endLine": 97,
+			"endColumn": 62,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0e27c8d8d0ae754a6c0a4f56c891995752dd72d58d5cd8dd971752074b2a5fa3"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 98,
+			"column": 6,
+			"endLine": 98,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "feb0d8d9b409e6aaa8d3d5496b733dd70dc96f2d72ec0871b01ab99e518f5e20",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 98,
+			"column": 6,
+			"endLine": 98,
+			"endColumn": 27,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "1a93aef4fc91cdee43b45fb0e12b50585c48877e05885eea8907f8ad872e3b36",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"names a release's version and commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 98,
+			"column": 6,
+			"endLine": 98,
+			"endColumn": 27,
+			"mutatorName": "EqualityOperator",
+			"replacement": "release === undefined",
+			"status": "generated",
+			"id": "01fc5f4d33d55b793f2f3bddc74aaa4e687990e8d042e03eb4a9b5bf95df930b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 98,
+			"column": 48,
+			"endLine": 98,
+			"endColumn": 101,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0c869f82be2e875599c614a3b18bad6290734329c7d1cc10dd6b8f6be97425b0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"names a release's version and commit"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 101,
+			"column": 30,
+			"endLine": 101,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8386e69d0a952e23f50e41824aa90f865c6dad6a9793b6376139c8b7e61cbbe9"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 101,
+			"column": 37,
+			"endLine": 101,
+			"endColumn": 106,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "c2aa9b17661ac9b5beeee87ec9b98089136a41d410c2375db88290ef229bd5a2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 101,
+			"column": 38,
+			"endLine": 101,
+			"endColumn": 44,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "065b04f57ed141d3c39f1ce6e43a0b64e483ef05be118be0a435c3bf8f34f319"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 101,
+			"column": 46,
+			"endLine": 101,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "ca35f91463d42bcff81d446141cb4e03239e8f13daea52aff489e33901384035"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 101,
+			"column": 66,
+			"endLine": 101,
+			"endColumn": 74,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6bf8e083a55f5080b2bc47b5f792aa49043b97fc93027628310e46ba8465961f"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 101,
+			"column": 76,
+			"endLine": 101,
+			"endColumn": 96,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2948ec063b3a3a7673eb9b979bcf9df956e9857aee78ffb6ce55fef6da3dbfc7"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 106,
+			"column": 2,
+			"endLine": 106,
+			"endColumn": 38,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "bcb6bede011b866a8ab8a0c1899cc622f58c8799f216ca69de0f6512ac5ae6a1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 106,
+			"column": 26,
+			"endLine": 106,
+			"endColumn": 35,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "652eabad8b907bf3fb810eb04377d095b19b9e57757ae4109cf718605bb68a99"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 107,
+			"column": 15,
+			"endLine": 107,
+			"endColumn": 20,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fd42067c3d144c5f9eae0b1e46f5bc87d34897bc1f204a76465c1feef2119d1f"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 107,
+			"column": 22,
+			"endLine": 107,
+			"endColumn": 86,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "ec040aeefc50db0f0b21a79fdc38516792fa0d3ec3bae8d06a86da32f55cc117",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 107,
+			"column": 23,
+			"endLine": 107,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c54f7a24105bc28063b58ab586e16181614edd493816c663295adbec03110b33"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 107,
+			"column": 55,
+			"endLine": 107,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4b4b7293795a554ff8d475eda6ec860e99ff0cbd3a5949e069b481b194201c72"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 107,
+			"column": 75,
+			"endLine": 107,
+			"endColumn": 84,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e137a67a38696b12b4c9fa54ca4648f3cefb8990e690bec209160f108085f6ec"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 118,
+			"column": 33,
+			"endLine": 121,
+			"endColumn": 3,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "3f2b301a2adb4ba4bc07539d4553007f95fc6a1f83465384fb0b6b339d6cc966",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"refuses a packed manifest that differs in more than zod's range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 119,
+			"column": 3,
+			"endLine": 119,
+			"endColumn": 19,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "c71dc71f7f375a14a9edb123445f0ea33979a36fddb3208318b89c9a31f80042",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 120,
+			"column": 3,
+			"endLine": 120,
+			"endColumn": 24,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "33e1936b59b87bc671388562780ac8448de098c84dc74c0b65ba3bacae2d2bc1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 120,
+			"column": 4,
+			"endLine": 120,
+			"endColumn": 18,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "e02f94826f769c64a622066e18f252cd877a4b8b81361a0dd07b6c0603825bb7"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 122,
+			"column": 7,
+			"endLine": 122,
+			"endColumn": 85,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "isDeepStrictEqual(readJson(join(scratch, \"shipped/package\", name)), expected)",
+			"status": "generated",
+			"id": "d7f13abf77b72b0edef9d491aded23661fb4cec6ebe4e22b78f49a55ff80e927",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 122,
+			"column": 7,
+			"endLine": 122,
+			"endColumn": 85,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "45b34eed5481cfea2f717c9d1fbd587e9bdcf0393d7e1852e3bd83b40e832bf4",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 122,
+			"column": 7,
+			"endLine": 122,
+			"endColumn": 85,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "54a85026ec04e4466b2c4cd42392f95940dfdec8c433e176c32d8dec4a9635fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"refuses a packed manifest that differs in more than zod's range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 122,
+			"column": 49,
+			"endLine": 122,
+			"endColumn": 66,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7bdd1e0833e9ae29b40ce127a62a0649c7e54f47d8212f1e6d150d514c006cfb"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 123,
+			"column": 4,
+			"endLine": 123,
+			"endColumn": 59,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "cf1e3fbc84eca28b0ca9d85496b1b27ec622584b844190b2ec8cfa8377d375e1",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"refuses a packed manifest that differs in more than zod's range"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 123,
+			"column": 20,
+			"endLine": 123,
+			"endColumn": 57,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f589b3363afbc65f27de110c44e8e851682ef90a96c9ca2b4ccede4d42f22a18"
+		},
+		{
+			"file": "scripts/one-package.mjs",
+			"line": 124,
+			"column": 2,
+			"endLine": 124,
+			"endColumn": 67,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "df96744c18de558b67c9931b99e43474f46f393327bb0817b29a84a6911ac3d8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"onePackage",
+						"puts sandbox-runtime and what it needs in the package, and changes zod's range alone"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 12,
+			"column": 42,
+			"endLine": 12,
+			"endColumn": 110,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "9c11b80114660e21f3c39bc5ca705a76f627b4e02517c5f2812b7ecd35e919f2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 12,
+			"column": 62,
+			"endLine": 12,
+			"endColumn": 66,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "7a21015c4913397cba3a34eb52dac84c5facc28a9d96e36b6ef0b4cdc9a732ad",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 12,
+			"column": 77,
+			"endLine": 12,
+			"endColumn": 108,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0f23d501d995d47516777e45e84b2b1b914761b72ffe83c5b37e21876d0859d9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 12,
+			"column": 88,
+			"endLine": 12,
+			"endColumn": 106,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0f4ddaa5747368c6aa1c022aa9dd3914314a3df33a299ced44f82cd4861ff477",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 12,
+			"column": 96,
+			"endLine": 12,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d2e7cff252f614e883516850d6dee63067be71734cdbfa539dcb5f96df1680da"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 4,
+			"endLine": 14,
+			"endColumn": 85,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "3e360d8bc05ec58556788b009744216699ecfd33c4deed886ba83948c0ac176b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 4,
+			"endLine": 14,
+			"endColumn": 85,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "210531e721587810b7dc391f2ac54dcfcba0f09d4bf1df7de2e368750bcfa8f2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"refuses a version that is not one, and writes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 4,
+			"endLine": 14,
+			"endColumn": 85,
+			"mutatorName": "LogicalOperator",
+			"replacement": "positionals.length !== 1 && version !== undefined && valid(version) !== version",
+			"status": "generated",
+			"id": "d398a504705f47cf342df275928e5aafc326c91a646bc03a9d6c19b27235de1c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"refuses a version that is not one, and writes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 4,
+			"endLine": 14,
+			"endColumn": 28,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a4e912963df8328846c960f5502df081b9ee78559ca13d888d0ee15b3081d48e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"refuses a second directory, and writes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 4,
+			"endLine": 14,
+			"endColumn": 28,
+			"mutatorName": "EqualityOperator",
+			"replacement": "positionals.length === 1",
+			"status": "generated",
+			"id": "d4ef8f45ae6a1efcc3e8579e580f06609a043149e50e8d4667d00f2257691dea",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 33,
+			"endLine": 14,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "0d7c922ee2b5714bed515838aef20772803ab077b3fa8c9b745b724fca7a70e5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"refuses a version that is not one, and writes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 33,
+			"endLine": 14,
+			"endColumn": 84,
+			"mutatorName": "LogicalOperator",
+			"replacement": "version !== undefined || valid(version) !== version",
+			"status": "generated",
+			"id": "59281ca235ca9252bf07b7274a8ff4f936baa69748113fa97ae65aba1b5ae449",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 33,
+			"endLine": 14,
+			"endColumn": 54,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "6f6cd55ccae931f266b59a8649e4b411a44f5d906c004afe29c75ceebf2d74f8",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 33,
+			"endLine": 14,
+			"endColumn": 54,
+			"mutatorName": "EqualityOperator",
+			"replacement": "version === undefined",
+			"status": "generated",
+			"id": "636bab78cde37b70958bae973ab28397788ed4464a2a7a43845f28df7340b5a7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 58,
+			"endLine": 14,
+			"endColumn": 84,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "c271c293cbc2c815269b869aba4c0c90b3c449fc7351151c7c85739ff0683971",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 14,
+			"column": 58,
+			"endLine": 14,
+			"endColumn": 84,
+			"mutatorName": "EqualityOperator",
+			"replacement": "valid(version) === version",
+			"status": "generated",
+			"id": "2c07639cc1e1b65218d11809505e560816ae4d445ede4fc58d7ca9ffbdfd5953",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 15,
+			"column": 1,
+			"endLine": 15,
+			"endColumn": 75,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "960fa4c8070d6c23b13d81fd07f7845d26986eb81255da5d6d2d9ba85211e6d7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"refuses a version that is not one, and writes nothing"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 15,
+			"column": 15,
+			"endLine": 15,
+			"endColumn": 73,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f6db96d08216a08b1fd757b4e1ef566ddd583d4903f7f723e50d123742c3d892"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 18,
+			"column": 35,
+			"endLine": 18,
+			"endColumn": 39,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "11fb18b1af447279619e0db7862df942e6ed868381e090437aaf861009418fa9"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 19,
+			"column": 12,
+			"endLine": 19,
+			"endColumn": 90,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9ca22d0e7ab35d6c8e8eb8b4914b271990a1149e7208857e4427bff660d5ce26",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 19,
+			"column": 25,
+			"endLine": 19,
+			"endColumn": 90,
+			"mutatorName": "MethodExpression",
+			"replacement": "execFileSync(\"git\", args, {\n  cwd: root,\n  encoding: \"utf8\"\n})",
+			"status": "generated",
+			"id": "bc4b01204c7d14f53f4a3851b961c00db8617ede97938aea1e328328096e6847",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 19,
+			"column": 38,
+			"endLine": 19,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c1b7d729e1bdfa6edf9be60caa3520b562917231298759e56557d4f4bc75b23f"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 19,
+			"column": 51,
+			"endLine": 19,
+			"endColumn": 82,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f1e255e6dbc151c0d14a8d14e22e6aa1555e9ebb47b973b7832cfc11614070ba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 19,
+			"column": 74,
+			"endLine": 19,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "57fe3389bcbea9880c18b59bc5a09edf1b412dfb20c26c77d00e63ccfc521ca2"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 20,
+			"column": 26,
+			"endLine": 20,
+			"endColumn": 63,
+			"mutatorName": "LogicalOperator",
+			"replacement": "process.env.INIT_CWD && process.cwd()",
+			"status": "generated",
+			"id": "1d77aa4b6469722a5d555a880768c5b20b844223ce4459b59c15e6b03202e313",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 25,
+			"column": 12,
+			"endLine": 25,
+			"endColumn": 83,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "7655774957a4968635ea98ca8e8bf0781c22fc13d2e07c7ec4aa55d7839169d3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 25,
+			"column": 38,
+			"endLine": 25,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5ec692bed476db334beb6b942fbd228c0d6da3b60f8dac786d36ffeee2dc04b2"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 25,
+			"column": 51,
+			"endLine": 25,
+			"endColumn": 82,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "12974282571d461928ad8c6710f1d07bc9a6725d68b09e67d7c26aa2c42ef602",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 25,
+			"column": 71,
+			"endLine": 25,
+			"endColumn": 80,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "508efcef0433bd2150e126c5d8e7ac9ac7ed31f744ae5935828e3648b0d0c7a3"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 27,
+			"column": 16,
+			"endLine": 27,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "cc472d2f10c090d9fc241a75eae1fdfa71b1154ff08ee7d5dbbcebe632a1a6dc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 27,
+			"column": 16,
+			"endLine": 27,
+			"endColumn": 51,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "fa450481ba8a5fc517d9ed6112452badb3aafd14a6486c53487c3513ebae02b9",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 27,
+			"column": 16,
+			"endLine": 27,
+			"endColumn": 51,
+			"mutatorName": "LogicalOperator",
+			"replacement": "version || git(\"rev-parse\", \"HEAD\")",
+			"status": "generated",
+			"id": "e6390816dd64376d7f988270156264aa780732c630b7af897b952b54841af46c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 27,
+			"column": 31,
+			"endLine": 27,
+			"endColumn": 42,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9c8c6cf86b2f710c3bf313193109ff6270373dcd06c55a66484bc37c91f2eb46"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 27,
+			"column": 44,
+			"endLine": 27,
+			"endColumn": 50,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "f680d4e2b289c37b8e1904841ff0010d05fefda087e7ec6f3a8280ccb1cdb173"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 29,
+			"column": 1,
+			"endLine": 29,
+			"endColumn": 84,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "b0d69f9c03b12b5f7fdc572e8024540879cf79004aaf5aa0301c7d995476150e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes one package, once it has built"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 29,
+			"column": 25,
+			"endLine": 29,
+			"endColumn": 37,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d7b14b8062a570f4ce3a2f156f724a642ed73c9e20e060f79fa8562a1fe8e84d"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 29,
+			"column": 51,
+			"endLine": 29,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "be2043c9a964516d781a73579d66ff57c34447e3247cfd2a3c988987cd751af2"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 30,
+			"column": 1,
+			"endLine": 30,
+			"endColumn": 90,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "ec3a0fa1b63b864c30df5b4ac4f5ba707ca79cc85428006904d7f0404813a6fc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/one-package.test.mjs",
+					"path": [
+						"pack.mjs",
+						"writes one package, once it has built"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 30,
+			"column": 25,
+			"endLine": 30,
+			"endColumn": 33,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "fa47527051d45fc99b2ef8738d920de6772007e925983822fc543df6c8913a9d"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 30,
+			"column": 47,
+			"endLine": 30,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "db6210a37ad715334d6401055feb75b1626777c839bab4af897af257fe3c301a"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 31,
+			"column": 28,
+			"endLine": 31,
+			"endColumn": 36,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "26d13fac96ebbc85cded55eed8a2c7374dea784da028a92179be00b57bb0ddea"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 32,
+			"column": 1,
+			"endLine": 32,
+			"endColumn": 19,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "fbf4c48b25c22caa784ac32f0a54fa85eadab26db632732cf1f3853ea16cd252",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 33,
+			"column": 1,
+			"endLine": 33,
+			"endColumn": 79,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "747a2abf1ec05f22c486be04635fab111efaf43fecafedebcfa6ce9296d153fc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 33,
+			"column": 5,
+			"endLine": 33,
+			"endColumn": 11,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d35b5282805d017953733a2e1294eec6397b467cba8a1e598dacd067be97964c"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 33,
+			"column": 13,
+			"endLine": 33,
+			"endColumn": 27,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "71566e2527210e6834b7135249c85be534eaf53819d9fc3751c125667c637a2c"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 33,
+			"column": 29,
+			"endLine": 33,
+			"endColumn": 47,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "77e10f3d9754c61415ee0a9c2722f95eef82315ff463c1087da32bff98d6e7b1"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 33,
+			"column": 49,
+			"endLine": 33,
+			"endColumn": 69,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9673020dc1e7ebe9b832f9edac578209fbef878c93aa77914980607bfd12380b"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 5,
+			"endLine": 35,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "a379da50b5fdc25f560d4b25ad5a56b9b463cdd4dc549e0b74b9dae148d771a3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 5,
+			"endLine": 35,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a45bb946ba93d2fd7cbcb8845266200d4b653b100fcbb529417299cf735b0742",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"is refused with a changed file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 5,
+			"endLine": 35,
+			"endColumn": 76,
+			"mutatorName": "LogicalOperator",
+			"replacement": "version || git(\"status\", \"--porcelain\", \"--untracked-files=all\") !== \"\"",
+			"status": "generated",
+			"id": "13a98273ec00afb92bedf5bd43abbbcd87df92442e25de9b746b07f12bd8fb04",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 16,
+			"endLine": 35,
+			"endColumn": 76,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "d304483c3770dec7a00792b18530f4cafde29dbfd6d8fe883a9bdbfee6c40a48",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 16,
+			"endLine": 35,
+			"endColumn": 76,
+			"mutatorName": "EqualityOperator",
+			"replacement": "git(\"status\", \"--porcelain\", \"--untracked-files=all\") === \"\"",
+			"status": "generated",
+			"id": "217e5913fceb47f3678c48809a0ceb50e5424982364ce50cf4c215586963c54d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 20,
+			"endLine": 35,
+			"endColumn": 28,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c2524702857b92c246f6bb9b6a70b856232672f9783442a4be4bea2e0e2aeba9"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 30,
+			"endLine": 35,
+			"endColumn": 43,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "a21f3ecf1ba857aaf8a781d0e30646adcc90035ba3b90ef0a298d01f08be89f9"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 45,
+			"endLine": 35,
+			"endColumn": 68,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2ff5e64a529b25d6a61967f2f64a84c4162b9a221fc3ebe2feddcca57620f16c"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 35,
+			"column": 74,
+			"endLine": 35,
+			"endColumn": 76,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "29840702f476d8122d63194799fcef06b6f12be8b8cf8c47dc3a44870d462dc9"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 36,
+			"column": 2,
+			"endLine": 36,
+			"endColumn": 106,
+			"mutatorName": "CallExpression",
+			"replacement": ";",
+			"status": "generated",
+			"id": "1edbe78df4aae15276e10c14fe1c34d2f2dae149bb95472e36322605d0f48474",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"is refused with a changed file"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 36,
+			"column": 18,
+			"endLine": 36,
+			"endColumn": 104,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "2001a802052a6f3d6c05ae43fc7c938560f49f1782fef28d36ca8ad9323aec2d"
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 37,
+			"column": 12,
+			"endLine": 37,
+			"endColumn": 87,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "6284ba9b704ef18ecffb5b49086a05f3cca43967d9cc7015d546260c9be53803",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 37,
+			"column": 55,
+			"endLine": 37,
+			"endColumn": 85,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "b9fce8addfc066382b792989a8e2fabfd04e50540c99adf76c5363a52cee9747",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 37,
+			"column": 55,
+			"endLine": 37,
+			"endColumn": 85,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "3109855a3741e813ff0c61949c4d8959b91e925d89ff9e9e14ca481ff70d26fa",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 37,
+			"column": 55,
+			"endLine": 37,
+			"endColumn": 85,
+			"mutatorName": "LogicalOperator",
+			"replacement": "version || {\n  version,\n  commit\n}",
+			"status": "generated",
+			"id": "10cec94722135d02d50d7a56aa92235c15eac92f57ca560b9d2aa83488b0ea50",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 37,
+			"column": 66,
+			"endLine": 37,
+			"endColumn": 85,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "267ab10357ca67066d470d39c38418ee22d6e19d2034012437b2f704565778bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"a release",
+						"gets its version, and the commit it was packed from"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 38,
+			"column": 16,
+			"endLine": 38,
+			"endColumn": 35,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "bdb37b4e13d287d0bd061c948a73c48e094525fa5ccc200a0b2af411be4b2bff",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "scripts/pack.mjs",
+			"line": 38,
+			"column": 29,
+			"endLine": 38,
+			"endColumn": 33,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "21e97bedd76d355c515266a3c899050dafc22e58c488fbeddea6f140661ae843",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "scripts/pack.test.mjs",
+					"path": [
+						"pack.mjs",
+						"runs no lifecycle script of a package it packs"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 140,
+	"omitted": 0,
+	"unmutated": [
+		{
+			"file": "scripts/try-package.sh",
+			"reason": "no mutation adapter handles this language"
+		}
+	]
+}

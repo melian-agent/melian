@@ -24,7 +24,12 @@ const put = (path, content) => {
 };
 const release = () => join(directory, "releases/one");
 const command = (...more) => [process.execPath, [join(root, "scripts/pack.mjs"), "releases/one", ...more]];
-const options = (more = {}) => ({ cwd: root, encoding: "utf8", env: { ...env, INIT_CWD: directory, ...more } });
+const options = (more = {}) => ({
+	// Neither the root nor the folder npm says it was called from, so that the script must name each.
+	cwd: join(directory, "elsewhere"),
+	encoding: "utf8",
+	env: { ...env, INIT_CWD: directory, ...more },
+});
 const packed = (version) => [
 	...["core", "pipeline"].map((name) => `melian-agent-${name}-${version}.tgz`),
 	"release.json",
@@ -42,6 +47,7 @@ const workspace = (name, version) =>
 beforeEach(() => {
 	directory = mkdtempSync(join(tmpdir(), "melian-pack-test-"));
 	root = join(directory, "root");
+	mkdirSync(join(directory, "elsewhere"));
 	// npm hands its own settings to what it starts, so a gate run through it could turn scripts off for the script.
 	env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^npm_/i.test(name)));
 	put(join(root, "scripts/pack.mjs"), readFileSync(new URL("pack.mjs", import.meta.url), "utf8"));
