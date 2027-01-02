@@ -43,7 +43,7 @@ import { ReviewTranscript } from "./review-coverage.ts";
 import { ReviewIndex } from "./review-index.ts";
 import { type Round, RoundsDocument } from "./rounds.ts";
 import { PrepareDocument, type PrepareRecord } from "./spans.ts";
-import { SummaryIndex } from "./summarize.ts";
+import { SummaryIndex, SummaryResult } from "./summarize.ts";
 import { TimingDocument } from "./task-timing.ts";
 import { ModelAttemptsDocument, ModelUsageDocument, TokenUsage, type UsageSummary } from "./token-usage.ts";
 import { VerificationWaves, VerificationWavesDocument } from "./verification-waves.ts";
@@ -115,6 +115,8 @@ function checkOutcome(record: CheckRecord): { outcome: Outcome; error?: string }
 export type Stage = {
 	/** The change of model, only when the stage finished on a fallback. */
 	fallback?: ModelFallback;
+	/** A completed walkthrough conversation that supplied no walkthrough. */
+	missingWalkthrough?: true;
 	id: string;
 	name: string;
 	subject: string;
@@ -376,7 +378,7 @@ export class StageTelemetry {
 		return modelLines(
 			this.stages.flatMap((stage) => stage.fallback ?? []),
 			failed("melian.triage"),
-			failed("melian.walkthrough"),
+			failed("melian.walkthrough") || this.stages.some((stage) => stage.missingWalkthrough),
 		);
 	}
 
@@ -1011,6 +1013,10 @@ export class TelemetryReader {
 						},
 					}),
 		};
+		if (name === "melian.walkthrough" && stage.outcome === "completed") {
+			const summary = await this.document(SummaryResult, { kind: "conversation", conversationId: id }, context);
+			if (summary && !summary.walkthrough) return { ...stage, missingWalkthrough: true };
+		}
 		const failed = submissions.find(
 			(item) => item.status === "unanswered" && (item.reason === "model_error" || item.reason === "no_model"),
 		);
