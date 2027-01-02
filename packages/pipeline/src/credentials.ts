@@ -72,6 +72,29 @@ export class PiCredentialStore implements CredentialStore {
 		this.path = path;
 	}
 
+	/** Expiry claims for doctor, including lapsed logins. Never runs a command or refreshes a login. */
+	async codexExpiries(named: readonly NamedCredential[], env: NodeJS.ProcessEnv) {
+		const logins: { source: string; expiry: number | string }[] = [];
+		for (const { provider, name, value } of named) {
+			if (provider !== "openai-codex") continue;
+			const source = visibleText(name);
+			if (value.kind === "command") {
+				logins.push({ source, expiry: "doctor does not run login commands" });
+				continue;
+			}
+			const token = value.kind === "literal" ? value.key : env[value.variable];
+			if (token) logins.push({ source, expiry: codexExpiry(token) });
+		}
+		try {
+			// read() omits expired logins, precisely the ones doctor must warn about.
+			const login = (await this.load())["openai-codex"];
+			if (login?.type === "oauth") logins.push({ source: "Pi", expiry: codexExpiry(login.access) });
+		} catch {
+			logins.push({ source: "Pi", expiry: "unreadable login store" });
+		}
+		return logins;
+	}
+
 	async read(provider: string, options?: AuthOperationOptions): Promise<Credential | undefined> {
 		options?.signal?.throwIfAborted();
 		const credential = (await this.load())[provider];
@@ -173,6 +196,21 @@ function runCommand(credential: NamedCredential, command: string): Promise<strin
 			},
 		);
 	});
+}
+
+// Display only. The one-hour default and thirty-day cap for routing would invent an expiry here.
+function codexExpiry(token: string): number | string {
+	const parts = token.split(".");
+	if (parts.length !== 3 || !parts.every((part) => /^[A-Za-z0-9_-]+$/.test(part))) return "unreadable token";
+	try {
+		const claims: unknown = JSON.parse(Buffer.from(parts[1]!, "base64url").toString("utf8"));
+		if (typeof claims !== "object" || claims === null || !("exp" in claims) || typeof claims.exp !== "number")
+			return "no numeric expiry";
+		const expiry = new Date(claims.exp * 1000).getTime();
+		return Number.isFinite(expiry) ? expiry : "invalid date";
+	} catch {
+		return "unreadable token";
+	}
 }
 
 function bearerExpiry(value: string): number {

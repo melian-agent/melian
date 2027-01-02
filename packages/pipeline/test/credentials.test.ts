@@ -158,6 +158,57 @@ describe("MelianCredentialStore", () => {
 		file = "/home/me/.config/melian/secrets.yaml",
 	): NamedCredential => ({ name, provider, type: "api_key", value, file });
 
+	it("reads Codex expiries without running commands or revealing login text", async () => {
+		const pi = new PiCredentialStore(authPath);
+		const marker = join(dir, "ran");
+		const provider = "openai-codex";
+		const token = (text: string) => `header.${Buffer.from(text).toString("base64url")}.signature`;
+		const key = token('{"exp":123}');
+		const env = { LOGIN: token('{"exp":456}') };
+		const names = [
+			named("other", "anthropic", { kind: "literal", key }),
+			named("missing", provider, { kind: "env", variable: "EMPTY" }),
+			named("action", provider, { kind: "env", variable: "LOGIN" }),
+			named("saved", provider, { kind: "literal", key }),
+			named("command", provider, { kind: "command", command: `touch "${marker}"` }),
+		];
+		store({ [provider]: { type: "oauth", access: token('{"exp":789}'), refresh: "private", expires: 0 } });
+		expect(await pi.codexExpiries(names, env)).toEqual([
+			{ source: "action", expiry: 456000 },
+			{ source: "saved", expiry: 123000 },
+			{ source: "command", expiry: "doctor does not run login commands" },
+			{ source: "Pi", expiry: 789000 },
+		]);
+		expect(existsSync(marker)).toBe(false);
+		store({ [provider]: { type: "api_key", key } });
+		expect(await pi.codexExpiries([], {})).toEqual([]);
+		store({});
+		expect(await pi.codexExpiries([], {})).toEqual([]);
+		writeFileSync(authPath, "broken private file");
+		expect(await pi.codexExpiries([], {})).toEqual([{ source: "Pi", expiry: "unreadable login store" }]);
+	});
+
+	it("reports unknown Codex expiries without guessing dates or quoting malformed input", async () => {
+		const pi = new PiCredentialStore(authPath);
+		const read = async (key: string) =>
+			(await pi.codexExpiries([named("login", "openai-codex", { kind: "literal", key })], {}))[0]?.expiry;
+		const valid = Buffer.from('{"exp":1}').toString("base64url");
+		for (const key of [
+			"opaque",
+			`a.${valid}`,
+			`a.${valid}.b.c`,
+			`.${valid}.x`,
+			`!a.${valid}.x`,
+			`a.${valid}!.x`,
+			`a.${valid}.?`,
+			"a.bad.x",
+		])
+			expect(await read(key)).toBe("unreadable token");
+		for (const text of ["null", "1", "{}", '{"exp":"private"}'])
+			expect(await read(`a.${Buffer.from(text).toString("base64url")}.z`)).toBe("no numeric expiry");
+		expect(await read(`a.${Buffer.from('{"exp":1e99}').toString("base64url")}.z`)).toBe("invalid date");
+	});
+
 	it("resolves a command bearer through checkAuth and getAuth with its JWT expiry and account claim", async () => {
 		const exp = Math.floor(Date.now() / 1000) + 3600;
 		const claims = { exp, "https://api.openai.com/auth": { chatgpt_account_id: "test-account" } };
