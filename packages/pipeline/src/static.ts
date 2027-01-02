@@ -20,6 +20,7 @@ import {
 	type TscSettings,
 	withoutAttributes,
 } from "@melian-agent/core";
+import { satisfies } from "semver";
 import { EnolaRun } from "./enola-static.ts";
 import { backgroundContext, type Context, createNodeExecutionEnv, type ExecutionEnv } from "./harness.ts";
 import { linkDependencies } from "./link-dependencies.ts";
@@ -382,6 +383,9 @@ export async function missingTscProject(
 	return !(result.ok && result.value);
 }
 
+// One project tsc checks, and whether its settings have tsc write build information.
+type TscProject = { project: string; empty: boolean; buildInfo: boolean };
+
 // The projects a tsconfig asks tsc to check, from tsc's own effective configuration, so `extends` counts as tsc counts
 // it. A project with no effective files is replaced by the projects its own `references` name; tsc inherits none through
 // `extends`. With none, it is still run, marked empty, so tsc says whether it checks nothing or is in error. A project
@@ -394,7 +398,7 @@ async function tscProjects(
 	binary: string,
 	project: string,
 	seen = new Set<string>(),
-): Promise<{ project: string; empty: boolean }[]> {
+): Promise<TscProject[]> {
 	if (seen.has(project)) return [];
 	seen.add(project);
 	const real = await run.input.env.canonicalPath(posix.join(root, project), run.context);
@@ -413,7 +417,12 @@ async function tscProjects(
 			`tsc --showConfig exited with code ${code} on ${project}; run tsc --showConfig -p ${project} at ${run.input.commit.slice(0, 12)} to see why, since Melian keeps none of its output`,
 		);
 	}
-	const { files, references } = config as { files?: unknown; references?: unknown };
+	const { files, references, compilerOptions } = config as {
+		files?: unknown;
+		references?: unknown;
+		compilerOptions?: { composite?: unknown; incremental?: unknown };
+	};
+	const buildInfo = Boolean(compilerOptions?.incremental || compilerOptions?.composite);
 	const own = Array.isArray(files) ? files.filter((file): file is string => typeof file === "string") : [];
 	for (const file of own) {
 		const path = posix.normalize(posix.join(posix.dirname(project), file));
@@ -424,14 +433,14 @@ async function tscProjects(
 			throw run.fail("toolFailed", `${project} resolves a file outside the checkout, so Melian ran no tsc on it`);
 		}
 	}
-	if (own.length > 0) return [{ project, empty: false }];
+	if (own.length > 0) return [{ project, empty: false, buildInfo }];
 	const referenced = Array.isArray(references)
 		? references.flatMap((reference: { path?: unknown }) =>
 				typeof reference?.path === "string" ? [reference.path] : [],
 			)
 		: [];
-	if (referenced.length === 0) return [{ project, empty: true }];
-	const projects: { project: string; empty: boolean }[] = [];
+	if (referenced.length === 0) return [{ project, empty: true, buildInfo }];
+	const projects: TscProject[] = [];
 	for (const reference of referenced) {
 		const resolved = posix.normalize(posix.join(posix.dirname(project), reference));
 		if (escapes(resolved)) continue;
@@ -440,6 +449,9 @@ async function tscProjects(
 	}
 	return projects;
 }
+
+// The first tsc that takes each option Melian keeps it from writing files with: --generateTrace came with 4.1.
+const oldestTsc = "4.1.0";
 
 async function runTsc(
 	run: Run,
@@ -462,10 +474,21 @@ async function runTsc(
 	const dropped: string[] = [];
 	const results: ToolLog["runs"][0]["results"] = [];
 	let checked = 0;
-	for (const [index, { project: each, empty }] of projects.entries()) {
+	// A head's configuration can have tsc write build information and a trace anywhere, even under --noEmit. The command
+	// line wins over it: the first goes to a link to /dev/null, and the second nowhere. A tsc that refuses one of these
+	// options checks no types, and says so at the base as at the head, which would read as clean.
+	if (!satisfies(version, `>=${oldestTsc}`, { includePrerelease: true }))
+		throw run.fail("toolFailed", `tsc ${version} cannot be kept from writing files; install ${oldestTsc} or later`);
+	// By the system's own `ln`: a relative entry in PATH could find one of the head's.
+	const linked = await run.shell(`cd ${quote(scratch)} && command -p ln -s /dev/null tsc.tsbuildinfo`);
+	if (linked.code !== 0) throw run.fail("toolFailed", `tsc was not run, since no link to /dev/null could be made`);
+	// Only where the project writes one: tsc before 5.6 refuses the option elsewhere, and --incremental, which would make
+	// it valid, hides errors in the project's own settings. So would --composite false.
+	const nowhere = `--tsBuildInfoFile ${quote(posix.join(scratch, "tsc.tsbuildinfo"))}`;
+	for (const [index, { project: each, empty, buildInfo }] of projects.entries()) {
 		const out = posix.join(scratch, `tsc-${index}.out`);
 		const { code } = await run.shell(
-			`cd ${quote(root)} && ${fileLimit} && ${quote(binary)} --noEmit --pretty false -p ${quote(each)} > ${quote(out)} 2>&1`,
+			`cd ${quote(root)} && ${fileLimit} && ${quote(binary)} --noEmit --generateTrace null ${buildInfo ? nowhere : ""} --pretty false -p ${quote(each)} > ${quote(out)} 2>&1`,
 		);
 		const text = (await run.readOutput(out)) ?? "";
 		// A diagnostic names its file by a prefix of its line; the revision's own file list says which prefix is a file.

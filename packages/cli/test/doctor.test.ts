@@ -1707,3 +1707,86 @@ describe("tracked setup files", () => {
 		expect(stdout).toContain('static.tsc.project to "b/tsconfig.json"');
 	});
 });
+
+describe("doctor login and git prerequisites", () => {
+	beforeEach(() => {
+		vi.stubEnv("PI_CODING_AGENT_DIR", join(home, "other"));
+		vi.spyOn(pipeline, "createReviewModels").mockReturnValue(createFakeModels({ models: [{ id: "review" }] }).review);
+		vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2027, 0, 1));
+	});
+
+	function fixture(claims: string) {
+		return ["private-header", Buffer.from(claims).toString("base64url"), "private-signature"].join(".");
+	}
+
+	it.each([
+		[172800, "ok", "expires 2027-01-03T00:00:00Z (48h 0m left)"],
+		[172799, "warn", "expires 2027-01-02T23:59:59Z (47h 59m left)"],
+		[0, "warn", "expired 2027-01-01T00:00:00Z (0h 0m ago)"],
+		[-3660, "warn", "expired 2026-12-31T22:59:00Z (1h 1m ago)"],
+	] as const)("reads the round's named environment login with %s seconds left", async (seconds, state, detail) => {
+		const token = fixture(JSON.stringify({ exp: Date.now() / 1000 + seconds }));
+		vi.stubEnv("MELIAN_CODEX_ACCESS_TOKEN", undefined);
+		mkdirSync(join(home, "melian"));
+		writeFileSync(
+			join(home, "melian", "secrets.yaml"),
+			"credentials:\n  actions-codex: { provider: openai-codex, env: MELIAN_CODEX_ACCESS_TOKEN }\n",
+		);
+		const stderr: string[] = [];
+		const env = {
+			XDG_CONFIG_HOME: home,
+			PI_CODING_AGENT_DIR: home,
+			MELIAN_CODEX_ACCESS_TOKEN: token,
+			GITHUB_TOKEN: "test-token-never-printed",
+		};
+		const { stdout } = await run(github(), undefined, { env, stderr: (text) => stderr.push(text) });
+		expect(
+			stdout
+				.split("\n")
+				.find((line) => /^(warn|ok) +Codex login /.test(line))
+				?.replace(/ +/g, " "),
+		).toBe(`${state} Codex login actions-codex in ${join(home, "melian", "secrets.yaml")} ${detail}`);
+		for (const part of token.split(".")) expect(stdout + stderr.join("")).not.toContain(part);
+	});
+
+	it.each([
+		['{"exp":1798761600}', "expired 2027-01-01T00:00:00Z"],
+		['{"exp":"private-claim"}', "expiry unknown (no numeric expiry)"],
+		['{"exp":1e100}', "expiry unknown (invalid date)"],
+		['{"private-claim"', "expiry unknown (unreadable token)"],
+	] as const)("reads Pi's access token even when Pi has a different expiry, %s", async (claims, detail) => {
+		const access = fixture(claims);
+		writeFileSync(
+			join(home, "auth.json"),
+			JSON.stringify({ "openai-codex": { type: "oauth", access, refresh: "private-refresh", expires: 0 } }),
+		);
+		const { stdout } = await run(github());
+		expect(stdout).toContain(`Pi ${detail}`);
+		for (const part of [...access.split("."), "private-refresh", "private-claim"]) expect(stdout).not.toContain(part);
+	});
+
+	it("keeps a broken login out of every diagnostic, including errors", async () => {
+		const token = fixture('{"private-claim":1}');
+		writeFileSync(join(home, "auth.json"), `{"openai-codex":{"access":"${token}" broken}}`);
+		const stderr: string[] = [];
+		const { stdout } = await run(github(), undefined, { stderr: (text) => stderr.push(text) });
+		expect(stdout).toContain("Pi expiry unknown (unreadable login store)");
+		for (const part of [...token.split("."), "private-claim"]) expect(stdout + stderr.join("")).not.toContain(part);
+	});
+
+	it("names the tested git when a version above the floor rejects the option", async () => {
+		const bin = join(home, "git");
+		writeFileSync(
+			bin,
+			'#!/bin/sh\ncase "$1" in\n--version) echo "git version 2.51.3"; exit 0;;\n--attr-source=HEAD) exit 1;;\nesac\nPATH="$ORIGINAL_PATH" exec git "$@"\n',
+			{ mode: 0o755 },
+		);
+		vi.stubEnv("ORIGINAL_PATH", process.env.PATH);
+		vi.stubEnv("PATH", `${home}:${process.env.PATH}`);
+		const { stdout, status } = await run(github());
+		expect(status).toBe(1);
+		expect(stdout).toMatch(
+			/^fail +git +2\.51\.3, --attr-source unsupported; install a git build with --attr-source$/m,
+		);
+	});
+});

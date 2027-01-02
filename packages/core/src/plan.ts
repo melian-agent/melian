@@ -909,9 +909,10 @@ export class ReviewPlan {
 			if (lineage !== undefined) return [`${tier} runs ${lineage.model}, ${ReviewPlan.lineageText(lineage)}`];
 			const model = planned.models[0]?.model;
 			if (planned.wanted === undefined || model === planned.wanted) return [];
-			return [
-				`${tier} runs ${model}, which the committed route accepts, since ${planned.wanted} has no credentials`,
-			];
+			const missing = planned.unknown?.some(({ model }) => model === planned.wanted)
+				? "is not in the catalogue"
+				: "has no credentials";
+			return [`${tier} runs ${model}, which the committed route accepts, since ${planned.wanted} ${missing}`];
 		};
 		const unknown = (label: string, { unknown }: PlannedRoute) =>
 			(unknown ?? []).map(

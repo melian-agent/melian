@@ -266,3 +266,41 @@ export class Rendering {
 		return this.#color ? `\u001b[${code}m${text}\u001b[0m` : text;
 	}
 }
+
+// The causes a fallback can disclose without quoting a provider.
+export const fallbackCauses = [
+	"no login",
+	"not in the catalogue",
+	"withdrawn",
+	"limit reached",
+	"login refused",
+	"content refused",
+	"temporary",
+	"unknown",
+] as const;
+
+/** What changed on one reviewer's route, derived from a finished stage. */
+export type ModelFallback = {
+	check: string;
+	role: "lens" | "planner" | "prober" | "verifier" | "triage";
+	wanted: string;
+	finished: string;
+	cause: (typeof fallbackCauses)[number];
+};
+
+/** Group only reviewers that made the same change for the same reason. */
+export function modelLines(fallbacks: readonly ModelFallback[]): string[] {
+	const groups = new Map<string, { change: ModelFallback; names: Set<string> }>();
+	for (const change of fallbacks) {
+		const { check, role, wanted, finished, cause } = change;
+		const key = JSON.stringify([wanted, finished, cause]);
+		const group = groups.get(key) ?? { change, names: new Set<string>() };
+		group.names.add(check.replace(/^lens\./, "") + (role === "planner" || role === "prober" ? ` ${role}` : ""));
+		groups.set(key, group);
+	}
+	return [...groups.values()].map(({ change: { wanted, finished, cause }, names }) => {
+		return visibleText(
+			`Fallback for ${[...names].sort().join(", ")}. ${wanted} (${cause}), finished on ${finished}.`,
+		);
+	});
+}
