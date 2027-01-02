@@ -77,6 +77,7 @@ describe("neverStarted", () => {
 		"bwrap: No such file",
 		"unshare: unshare failed: Operation not permitted",
 		"cat: /proc/self/uid_map: No such file or directory",
+		"apply-seccomp: write /proc/self/setgroups: Permission denied",
 		"sh: unshare: write failed /proc/self/uid_map",
 		"",
 	])("reads nothing of the machine, and adds nothing, for another refusal: %j", (text) => {
