@@ -2,6 +2,7 @@
 
 Amends: [Probing is on for Melian's own rounds, in a lens of its own](2026-11-16-probing-on-for-melians-own-rounds.md), "the second lens goes"
 Amends: [The trust floor covers Melian's probing lens](2026-11-16-trust-floor-covers-the-probing-lens.md), its "Retirement"
+Amends: [A probing planner reports what it reads](2026-12-04-a-probing-planner-reports-what-it-reads.md), "The first of three pull requests that end with one trust lens"
 
 Status: ruled by the maintainer on 2027-01-02, in the coordinator's session, as [the coordinator recorded](https://github.com/melian-agent/melian/issues/497#issuecomment-8299945840): "All as recommended", to a list that held "Keep both trust reviewers". It takes the place of his ruling of 2026-12-04 that the two become one.
 
@@ -15,7 +16,7 @@ Example of what the first still adds: `melian publish` checked for waiting plant
 
 ## What was measured
 
-The shared records hold 273 rounds, on 88 pull requests, in which both finished, the second ran its scripts, and both were shown the same files.
+The shared records hold 273 rounds, on 88 pull requests, in which both finished and the second ran its scripts. In many of them the two were shown different files, so findings were compared only on a file both were shown. Two findings count as one place when they share an ID, or sit within 12 lines of each other in one file.
 
 | | Reads | Reads and runs scripts |
 | --- | --- | --- |
