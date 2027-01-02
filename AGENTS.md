@@ -445,7 +445,7 @@ The symptoms:
 110. `npm install` after adding an entry to `overrides` in the root `package.json` leaves the lockfile unchanged, and `npm ls` marks the nested copy `invalid`
 111. A head's `biome.json` extends a file outside the checkout, or its source has a `/// <reference>` to one, and the file's text, a token included, appears in the stored error, the verdict JSON and the rendered review
 112. `gh workflow run melian-round.yml` fails with an HTTP 404, or the Actions tab offers no "Run workflow" button, for a branch that holds the file
-113. An Actions round from the `melian round` workflow runs its lenses on Claude, and its comment lists checks that left the committed routes
+113. An Actions round runs its lenses on Claude after a Codex login expires. Look for `Fallback for` and `(no login)` beside the verdict, even when the round passed
 114. A rerun of a workflow's failed jobs looks for a file or artefact named after `github.run_attempt` and finds nothing
 115. `codex exec` in a cloud session prints `Reconnecting... 1/5` until it gives up, and the proxy's status lists `connect_rejected` for `chatgpt.com:443`
 116. A Melian round in a cloud session reads `not reviewed`, every lens `failed` with `fetch failed`, at 0 tokens, though `codex exec` reaches `chatgpt.com` from the same shell
