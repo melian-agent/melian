@@ -216,6 +216,27 @@ describe("reviewChangeset with a plan", () => {
 		expect(telemetry.modelLines()).toEqual([]);
 	});
 
+	it("reads an unanswered no_model before the fallback answered", async () => {
+		await planned({ model: heavy, fallbacks: [backup] }, undefined, { fails: "heavy" });
+		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+		const scan = storage.scanSubmissions.bind(storage);
+		vi.spyOn(storage, "scanSubmissions").mockImplementation(async (...args) => {
+			const page = await scan(...args);
+			return {
+				...page,
+				items: page.items.map((item) =>
+					item.type === "input" && item.status === "unanswered"
+						? { ...item, reason: "no_model" as const, detail: "401 unauthorized" }
+						: item,
+				),
+			};
+		});
+		const telemetry = await TelemetryReader.open(storage).read(revision);
+		expect(telemetry.modelLines()).toEqual([
+			`Fallback for contracts, correctness. ${heavy} (login refused), finished on ${backup}.`,
+		]);
+	});
+
 	it("counts both lenses when the accepted fallback answers and names both in the report", async () => {
 		const { review } = await planned(
 			{ model: heavy, fallbacks: [`${fake.ref("orchestrator").provider}/orchestrator`, backup] },
