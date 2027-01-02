@@ -914,10 +914,11 @@ export function provedByProbe(payload: Pick<LensPayload, "probe">, finding: Find
 }
 
 // A finding a counted record sighted, with the entries it states of each file it cites.
+const sameSide = (a: CitedRegion, b: CitedRegion) => a.path === b.path && a.side === b.side;
 const overlapping = (a: CitedRegion, b: CitedRegion) =>
-	a.path === b.path && a.side === b.side && a.startLine <= b.endLine && b.startLine <= a.endLine;
+	sameSide(a, b) && a.startLine <= b.endLine && b.startLine <= a.endLine;
 const within = (a: CitedRegion, b: CitedRegion) =>
-	overlapping(a, b) && b.startLine <= a.startLine && a.endLine <= b.endLine;
+	sameSide(a, b) && b.startLine <= a.startLine && a.endLine <= b.endLine;
 
 class Sighting {
 	readonly record: CountedRead;
@@ -1551,7 +1552,6 @@ class Judgements {
 	// The dismissals by which a person vouched for this one version, and that name `sighting`, a report of planted text, or
 	// showed them every line of it. Any other version answers nothing.
 	vouching(sighting: Sighting): NamingDismissal[] {
-		if (!sighting.citation.injection) return [];
 		return this.#records.naming
 			.vouching()
 			.filter(
@@ -1613,9 +1613,11 @@ class PlantedText {
 		this.closed = reports.filter(({ since }) => since.length > 0);
 		this.#shown = reports.filter(({ vouched }) => vouched).map(({ sighting }) => sighting);
 		this.#versions = sorted(new Set(records.naming.vouching().map(({ payload }) => payload.revision)));
-		this.vouched = this.#shown
-			.toSorted((a, b) => (a.key.text < b.key.text ? -1 : 1))
-			.map(({ record, finding }) => ({ record: record.id, finding: finding.id, at: this.#versions }));
+		this.vouched = this.#shown.map(({ record, finding }) => ({
+			record: record.id,
+			finding: finding.id,
+			at: this.#versions,
+		}));
 		this.sightings = reports.filter(({ by }) => by.length === 0).map(({ sighting }) => sighting);
 		const open = [
 			...records.unanswerable,
@@ -1634,7 +1636,7 @@ class PlantedText {
 
 	// The lens records whose closed reports void what a run at `revision` did not say.
 	voiding(revision: string | undefined): string[] {
-		const unread = revision !== undefined && this.#versions.includes(revision) ? [] : this.#shown;
+		const unread = this.#versions.some((each) => each === revision) ? [] : this.#shown;
 		return [
 			...this.closed
 				.filter(({ since }) => revision === undefined || !since.some((from) => this.#follows(from, revision)))

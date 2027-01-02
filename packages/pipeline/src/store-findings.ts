@@ -45,8 +45,8 @@ type NamedReport = CountedSighting & {
 type Where = { readonly revision: string; readonly finding: string };
 type Touched = {
 	readonly path: string;
-	// Its path before the change, absent for a file the change adds.
-	readonly was: string | undefined;
+	// Its path before the change.
+	readonly was: string;
 	readonly side: "base" | "head";
 	readonly text: string | undefined;
 };
@@ -89,7 +89,7 @@ export type AnsweringDismissal = {
 	/** The standing dismissals those records replace or take back, whoever made them. */
 	readonly replaced: readonly NamingDismissal[];
 	/** What the person was shown, for one that vouches. */
-	readonly vouched?: Vouched;
+	readonly vouched: Vouched | undefined;
 };
 
 /**
@@ -225,7 +225,7 @@ export class StoreFindings {
 			finding: asNew(this.#reports.find((each) => each.id === findings[0])!.sighting),
 			records,
 			replaced: this.#standing.filter(({ record }) => superseded.has(record.id)),
-			...(vouched === undefined ? {} : { vouched }),
+			vouched,
 		};
 	}
 
@@ -283,7 +283,7 @@ export class StoreFindings {
 		const touched = await this.#touched(findings[0]!.properties.path);
 		const refuse = async (why: string) => {
 			const vouched = await this.#vouched(reports, where).catch(() => undefined);
-			throw new DismissError("stillThere", why, { ...where, ...(vouched === undefined ? {} : { vouched }) });
+			throw new DismissError("stillThere", why, { ...where, vouched });
 		};
 		if (touched.some(({ text }) => text === undefined))
 			await refuse(
@@ -380,16 +380,15 @@ export class StoreFindings {
 	async #touched(reported: string): Promise<Touched[]> {
 		const { repoRoot, revision } = this.#changeset;
 		const { files, base, head } = revision;
-		const was = new Map(
-			files.map((file) => [file.path, file.status === "added" ? undefined : (file.oldPath ?? file.path)]),
-		);
+		// The base holds nothing at the path of a file the change adds.
+		const was = new Map(files.map((file) => [file.path, file.oldPath ?? file.path]));
 		const sides = [
 			{
 				side: "head",
 				commit: head,
 				paths: files.filter(({ status }) => status !== "deleted").map((file) => file.path),
 			},
-			{ side: "base", commit: base, paths: [...was.values()].filter((path) => path !== undefined) },
+			{ side: "base", commit: base, paths: [...was.values()] },
 		] as const;
 		const held: (Omit<Touched, "text"> & { readonly oid: string })[] = [];
 		for (const { side, commit, paths } of sides) {
@@ -399,7 +398,7 @@ export class StoreFindings {
 				const entry = entries.get(path);
 				// The reported file can be gone, and a folder or a submodule holds no text of its own.
 				if (entry === null || ["040000", "160000"].includes(entry.mode)) continue;
-				held.push({ path, was: was.has(path) ? was.get(path) : path, side, oid: entry.oid });
+				held.push({ path, was: was.get(path) ?? path, side, oid: entry.oid });
 			}
 		}
 		const texts = await this.#texts([...new Set(held.map(({ oid }) => oid))]);
@@ -413,13 +412,11 @@ export class StoreFindings {
 			git(repoRoot, ["cat-file", how], { input: `${asked.join("\n")}\n`, maxBytes: mostBytes });
 		const texts = new Map<string, string>();
 		const sizes = await ask("--batch-check", oids);
-		if (sizes.code !== 0) return texts;
 		// Git prints "<id> <type> <size>", and "<id> missing" of one the clone lacks, and succeeds.
 		const small = sizes.stdout.split("\n").flatMap((each) => {
 			const [oid, type, size] = each.split(" ");
 			return type === "blob" && Number(size) <= mostFileBytes ? [oid!] : [];
 		});
-		if (small.length === 0) return texts;
 		const read = await ask("--batch", small);
 		if (read.code !== 0) return texts;
 		let at = 0;

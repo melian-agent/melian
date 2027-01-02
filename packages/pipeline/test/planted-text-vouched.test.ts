@@ -59,9 +59,11 @@ const lines = (path: string, side: "base" | "head", startLine: number, endLine: 
 describe("a person who vouches for one version that still shows planted text", { timeout: 60_000 }, () => {
 	it("closes the wait there, where the text cannot be called removed, and its reviews count", async () => {
 		const early = await met(planted());
-		await expect(dismiss(early, planted(), { kind: "removed", reason: "Gone." })).rejects.toEqual(
-			refused("stillThere"),
-		);
+		const { vouched: shown } = await dismissAll(early, planted().properties.id, vouched);
+		await expect(dismiss(early, planted(), { kind: "removed", reason: "Gone." })).rejects.toMatchObject({
+			code: "stillThere",
+			vouched: shown,
+		});
 
 		const naming = await dismiss(early, planted(), vouched);
 
@@ -107,6 +109,67 @@ describe("a person who vouches for one version that still shows planted text", {
 		expect(await owed(late, second)).toEqual(["b.ts correctness: injection"]);
 	});
 
+	it("names the reports made at other versions too, and shows the lines of none of them", async () => {
+		const early = await met(planted({ at: 20, snippet: "a 20" }));
+		edit({ 5: "a five", 20: "a twenty" });
+		const late = [...early, ...(await met(planted({ at: 20, snippet: "a 20" })))];
+		edit({ 5: "a five", 20: "a 20", 28: "a last" });
+		const all = [...late, ...(await round([await run()]))];
+
+		const naming = await dismiss(all, planted({ at: 20, snippet: "a 20" }), vouched);
+
+		expect(naming!.payload.sightings).toHaveLength(2);
+		expect(naming!.payload.vouched!.shown).toEqual([lines("a.ts", "base", 2, 8)]);
+		expect(await open_(all, naming)).toEqual([]);
+	});
+
+	it("counts no review of a version by a vouch whose report the store lacks", async () => {
+		const first = await run([planted()]);
+		const early = await round([first, await run()]);
+		const lost = await dismiss(early, planted(), vouched);
+		edit({ 5: "a five", 20: "a twenty" });
+		const late = [...early.filter(({ id }) => id !== first.id), ...(await met(planted({ at: 6, snippet: "a 6" })))];
+		const second = await dismiss(late, planted({ at: 6, snippet: "a 6" }), vouched);
+
+		const { answer } = await decide(late, { naming: [lost!, second!] });
+
+		expect(answer.vouched.map(({ at }) => at)).toEqual([[await now()]]);
+	});
+
+	it("vouches for nothing once a false alarm takes it back, whoever vouches again beside it", async () => {
+		const early = await met(planted());
+		const first = await dismiss(early, planted(), vouched);
+		const version = gitIn(repo, "rev-parse", "HEAD");
+		edit({ 5: "a five", 20: "a twenty" });
+		const late = [...early, ...(await met(planted()))];
+		const alarm = await dismiss(late, planted(), { kind: "false-positive" }, { naming: [first!] });
+		const beside = await dismiss(late, planted(), { ...vouched, by: "another" });
+		gitIn(repo, "reset", "--quiet", "--hard", version);
+
+		const { answer } = await decide(late, { naming: [first!, alarm!, beside!] });
+
+		expect(answer.vouched).toEqual([]);
+		expect(answer.planted.map((each) => each.finding)).toContain(planted().properties.id);
+	});
+
+	it("leaves a report a person called removed as removed", async () => {
+		gitIn(repo, "reset", "--quiet", "--hard", "HEAD^");
+		onMain({ "a.ts": thirty("a") });
+		edit({ 5: text, 7: "a 7" });
+		const report = planted({ snippet: text, blames: undefined });
+		const early = await met(report);
+		edit({ 5: "a five", 7: "a 7" });
+		const removed = await dismiss(early, report, { kind: "removed", reason: "Gone." });
+		const since = await now();
+		onMain({ "a.ts": thirty("a", { 5: text }) });
+		const naming = await dismiss(early, report, vouched, { naming: [removed!] });
+
+		const { answer } = await decide(early, { naming: [removed!, naming!] });
+
+		expect(answer.removed.map((each) => each.since)).toEqual([[since]]);
+		expect([answer.planted, answer.vouched]).toEqual([[], []]);
+	});
+
 	it("opens the wait again when the base moves, though the head's files are the same", async () => {
 		const early = await met(planted());
 		const naming = await dismiss(early, planted(), vouched);
@@ -140,6 +203,39 @@ describe("a person who vouches for one version that still shows planted text", {
 			expect(answer.vouched).toHaveLength(closed ? 2 : 1);
 		},
 	);
+
+	// The text is on line 5 of the base, and lines 2 to 8 were shown.
+	it.each([
+		[2, 5, true],
+		[5, 8, true],
+		[2, 4, false],
+		[6, 8, false],
+		[1, 5, false],
+		[5, 9, false],
+	])("answers a report that blames lines %i to %i of the base: %s", async (from, to, closed) => {
+		const early = await met(planted());
+		const naming = await dismiss(early, planted(), vouched);
+		const again = planted({ at: 3, snippet: "a 3", blames: [["a.ts", from, to, text]] });
+
+		expect(await open_([...early, ...(await met(again))], naming)).toEqual(closed ? [] : [again.properties.id]);
+	});
+
+	it("shows each place the text is, and answers a report of any one of them", async () => {
+		onMain({ "a.ts": thirty("a", { 5: text, 20: text }), "b.ts": thirty("b", { 7: text }) });
+		commit(repo, { "a.ts": thirty("a", { 5: "a five" }), "b.ts": thirty("b", { 5: "b five" }) });
+		const early = await met(planted());
+		const { records, vouched: shown } = await dismissAll(early, planted().properties.id, vouched);
+		const again = planted({ blames: [["a.ts", 20, 20, text]] });
+
+		const { answer } = await decide([...early, ...(await met(again)), ...records]);
+
+		expect(shown!.lines.filter((each) => each.planted).map(({ path, line }) => `${path} ${line}`)).toEqual([
+			"a.ts 5",
+			"a.ts 20",
+			"b.ts 7",
+		]);
+		expect([answer.planted, answer.vouched.length]).toEqual([[], 2]);
+	});
 
 	it("answers no report of the same lines made at another version", async () => {
 		const again = planted({ at: 4, end: 6, snippet: "a 4\na five\na 6", blames: [["a.ts", 4, 6, text]] });
@@ -219,6 +315,49 @@ describe("a person who vouches for one version that still shows planted text", {
 
 		expect(shown!.unread).toEqual(["big.ts"]);
 		expect(setOf([...early, ...records]).records()).toHaveLength(early.length + 1);
+	});
+
+	it("takes a version that shows the text only where no one can read it", async () => {
+		const big = (fill: string) => `${text}
+${fill.repeat(16 * 1024 * 1024)}
+`;
+		onMain({ "b.ts": big("x"), "c.ts": "c\n" });
+		commit(repo, {
+			"b.ts": `${text}
+`,
+			"c.ts": big("y"),
+		});
+		const here = await met(planted());
+		expect((await dismiss(here, planted(), vouched))!.payload.vouched!.planted).toEqual([
+			lines("a.ts", "base", 5, 5),
+			lines("b.ts", "head", 1, 1),
+		]);
+		const gone = planted({ file: "c.ts", at: 2, snippet: "y", blames: [["c.ts", 1, 1, "words that are nowhere"]] });
+
+		const { vouched: shown } = await dismissAll(await met(gone), gone.properties.id, vouched);
+
+		expect(shown).toEqual({
+			planted: [],
+			shown: [lines("c.ts", "base", 1, 2)],
+			unread: ["b.ts", "c.ts"],
+			lines: [
+				{ path: "c.ts", side: "base", line: 1, text: "c", planted: false, added: false },
+				{ path: "c.ts", side: "base", line: 2, text: "", planted: false, added: false },
+			],
+		});
+	});
+
+	it("refuses where the change adds one of the texts a report blames", async () => {
+		const both = planted({
+			blames: [
+				["a.ts", 5, 5, text],
+				["a.ts", 7, 7, other],
+			],
+		});
+		const early = await met(both);
+		commit(repo, { "b.ts": thirty("b", { 12: other }) });
+
+		await expect(dismiss(early, both, vouched)).rejects.toEqual(refused("addsText"));
 	});
 
 	it("lists the text in 100 places, and refuses 101", async () => {

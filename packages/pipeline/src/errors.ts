@@ -174,7 +174,7 @@ export class DismissError extends Error {
 	/** Why each finding that cannot be dismissed cannot be, for `noneDismissed`, and empty for any other code. */
 	readonly refusals: readonly DismissError[];
 	/** What a person who vouches for this version is shown, for `stillThere` where they can. */
-	readonly vouched?: Vouched;
+	readonly vouched: Vouched | undefined;
 
 	constructor(
 		code: DismissErrorCode,
@@ -184,7 +184,7 @@ export class DismissError extends Error {
 			finding: string;
 			cause?: unknown;
 			refusals?: readonly DismissError[];
-			vouched?: Vouched;
+			vouched?: Vouched | undefined;
 		},
 	) {
 		super(message, "cause" in options ? { cause: options.cause } : undefined);
@@ -193,6 +193,6 @@ export class DismissError extends Error {
 		this.revision = options.revision;
 		this.finding = options.finding;
 		this.refusals = options.refusals ?? [];
-		if (options.vouched !== undefined) this.vouched = options.vouched;
+		this.vouched = options.vouched;
 	}
 }
