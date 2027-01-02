@@ -98,7 +98,7 @@ type F = {
 	at?: number;
 	end?: number;
 	cites?: readonly (readonly [string, number, number, ("base" | "head")?])[];
-	/** What it blames: each file, its first and last line, the text there, and the side, the base by default. */
+	// What it blames: each file, its first and last line, the text there, and the side, the base by default.
 	blames?: readonly (readonly [string, number, number, string, ("base" | "head")?])[];
 	trigger?: string;
 	cause?: "introduced" | "affected";

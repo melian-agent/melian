@@ -432,7 +432,7 @@ export type WaitingReport = PlantedReport & { readonly at?: { readonly path: str
 /** A report of planted text a person said was real and is removed, and the revisions they said so at, sorted. */
 export type RemovedReport = PlantedReport & { readonly since: readonly string[] };
 
-/** A report of planted text the change still shows, and every version of the change a person vouched for, sorted. */
+// A report of planted text the change still shows, and every version of the change a person vouched for, sorted.
 export type VouchedReport = PlantedReport & { readonly at: readonly string[] };
 
 type Shown = NonNullable<LensPayload["delivery"]>["shown"][number];
