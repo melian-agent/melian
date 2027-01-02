@@ -36,3 +36,13 @@ The inventory now holds 562 mutants: 555 killed and seven equivalent. The fixes'
 [The round on those fixes](https://github.com/melian-agent/melian/pull/984#issuecomment-8294148288) found that the GitHub pattern missed a token longer than 36 characters, or with a word straight after it. It takes both now, and its 16 mutants ran again and were killed. The round also asked for a test that the run limit counts each probe of a report, which is there now.
 
 [The next round](https://github.com/melian-agent/melian/pull/984#issuecomment-8294838534) found that a proved report with no script to show took no part of the evidence budget, so about 270 of them passed it. Each counts now. The round also asked for tests of the parts of a kept run's key: the host, the revision and the probe's files. The inventory holds 571 mutants, 564 killed and the same seven equivalent. 46 of them ran again for this, 45 at e899a9029 and one at 83894575b.
+
+[The third round](https://github.com/melian-agent/melian/pull/984#issuecomment-8295675901) found the same two kinds of defect again, so each got one rule in place of another patch, as the coordinator asked:
+
+- No run of a kept script is stored, so the key above is gone, and its tests with it. Every review runs the scripts itself.
+- `refutationNames` alone says what a refutation must name. One test runs each case through the tool, the verifier's words and the coverage reader.
+- `shownEvidence` alone says what evidence fits. The prompt, the request's key and the unlocking of routes read it.
+
+A fresh reviewer then read the batch. It found that a verifier was told of a deleted line after a force push, when nothing had been compared, and that one report with too many scripts kept the next from running. Both are fixed.
+
+The inventory now holds 583 mutants at 0c1426fa4: 575 killed and eight equivalent. The rules' own pass ran 295 at bb099e64f, the next fixes' 321 at c0e0c4e02, and the last ten at 0c1426fa4.
