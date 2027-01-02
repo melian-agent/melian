@@ -126,7 +126,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/tier-account.ts": "4aedad37c8138e5cedf624a8c023644eef9cef3b2fffbba7a2e488a7c3dde26b",
 
-	"packages/core/src/token-shapes.ts": "a61c58825747974ddaeb59d75e024cc146006cb20f5280f57e3b17ca19c82970",
+	"packages/core/src/token-shapes.ts": "86cf59dfcb8a50a1f592ed20792caf14c3e4677cccbe8df83a3f8b409148f4a4",
 
 	"packages/core/src/tool-manifest.ts": "21407f46f81459224319b5427d8528167e7824e9b36e7a6f2f477c4c337609b9",
 

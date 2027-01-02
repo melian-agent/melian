@@ -849,6 +849,7 @@ describe("a version 4 lens record's refusal", () => {
 			// Built here, so no literal in this repository has the shape.
 			const token = `ghp_${"a".repeat(36)}`;
 			expect(holding({ ...kept, script: token })).toBe(unkept);
+			for (const longer of ["aaaa", "_suffix"]) expect(holding({ ...kept, script: token + longer })).toBe(unkept);
 			// JSON writes each as a backslash and a letter or a digit, and a script can write one the same way.
 			for (const before of ["\n", "\t", "\u0001", "\\n"])
 				expect(holding({ ...kept, script: `x${before}${token}` }), JSON.stringify(before)).toBe(unkept);

@@ -76,6 +76,7 @@ A kept script shows how to reach a problem before its fix lands. The maintainer 
 - **A writer's script on another writer's machine.** A review on a laptop runs scripts from the shared records. Only the sandbox holds them: no network, and writes to scratch alone. They run only where the head's own code may.
 - **One missed second read stands until the cited code changes**, while a verifier is asked at each push.
 - **A fix in the lockfile alone** changes no probe's answer, since both runs read the same install.
+- **An install repaired between two reviews of one commit** is not noticed. A run that ended is read again and not made again, as this round's own probes' runs are. The next commit runs the script afresh.
 - **A script may quote what a prober read**, such as an installed package, as a finding's text may.
 - **A race** can be lost three times.
 - **One review runs at most 12 old scripts**, since each counts as four of its 48 runs, though two reports can share one. Past that, a finding whose fix is in another file needs a person. The maintainer accepted this on 2027-01-02, his time, in the coordinator's session, [recorded on pull request #984](https://github.com/melian-agent/melian/pull/984#issuecomment-8292132125): "All as recommended".

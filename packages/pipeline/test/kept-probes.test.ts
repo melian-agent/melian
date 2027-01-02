@@ -335,6 +335,17 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 		expect(outcomes.at(-1)).toEqual({ none: "left" });
 	});
 
+	it("are counted for each probe of a report, and not for each report", { timeout: 60_000 }, async () => {
+		const of = (count: number) => ({
+			head: parent(),
+			scripts: Array.from({ length: count }, (_, index) => `run(${count}, ${index})`),
+		});
+		const { outcomes, calls } = await rerunning([of(5), of(7), of(1)], fixed);
+		expect([outcomes.map((each) => "none" in each), calls.length]).toEqual([[false, false, true], 48]);
+		const many = await rerunning([of(13)], fixed);
+		expect([many.outcomes, many.calls]).toEqual([[{ none: "left" }], []]);
+	});
+
 	it("show a verifier no more than their share of its evidence, and the reports past it are left", async () => {
 		const quiet = async (at: "here" | "found") => ended(at === "here" ? 0 : 1);
 		const of = (script: string) => ({ head: parent(), scripts: [script] });
