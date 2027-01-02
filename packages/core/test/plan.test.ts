@@ -1208,6 +1208,9 @@ describe("a route naming a model the catalogue does not hold", () => {
 		const text =
 			"heavy: anthropic/claude-opus-5-55, set by melian.yaml, is not a model the catalogue holds; a newer pi-ai may hold it";
 		expect(resolved.warnings()).toContain(text);
+		expect(resolved.warnings()).toContain(
+			`heavy runs ${gpt}, which the committed route accepts, since anthropic/claude-opus-5-55 is not in the catalogue`,
+		);
 		expect(resolved.lines()).toContainEqual({ state: "warn", text });
 		expect(resolved.summary()).toContain(`Plan: ${text}\n`);
 	});
