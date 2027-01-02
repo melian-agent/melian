@@ -1710,7 +1710,7 @@ describe("tracked setup files", () => {
 
 describe("doctor login and git prerequisites", () => {
 	beforeEach(() => {
-		vi.stubEnv("PI_CODING_AGENT_DIR", home);
+		vi.stubEnv("PI_CODING_AGENT_DIR", join(home, "other"));
 		vi.spyOn(pipeline, "createReviewModels").mockReturnValue(createFakeModels({ models: [{ id: "review" }] }).review);
 		vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2027, 0, 1));
 	});
@@ -1726,20 +1726,26 @@ describe("doctor login and git prerequisites", () => {
 		[-3660, "warn", "expired 2026-12-31T22:59:00Z (1h 1m ago)"],
 	] as const)("reads the round's named environment login with %s seconds left", async (seconds, state, detail) => {
 		const token = fixture(JSON.stringify({ exp: Date.now() / 1000 + seconds }));
-		vi.stubEnv("MELIAN_CODEX_ACCESS_TOKEN", token);
+		vi.stubEnv("MELIAN_CODEX_ACCESS_TOKEN", undefined);
 		mkdirSync(join(home, "melian"));
 		writeFileSync(
 			join(home, "melian", "secrets.yaml"),
 			"credentials:\n  actions-codex: { provider: openai-codex, env: MELIAN_CODEX_ACCESS_TOKEN }\n",
 		);
 		const stderr: string[] = [];
-		const { stdout } = await run(github(), undefined, { stderr: (text) => stderr.push(text) });
+		const env = {
+			XDG_CONFIG_HOME: home,
+			PI_CODING_AGENT_DIR: home,
+			MELIAN_CODEX_ACCESS_TOKEN: token,
+			GITHUB_TOKEN: "test-token-never-printed",
+		};
+		const { stdout } = await run(github(), undefined, { env, stderr: (text) => stderr.push(text) });
 		expect(
 			stdout
 				.split("\n")
 				.find((line) => /^(warn|ok) +Codex login /.test(line))
 				?.replace(/ +/g, " "),
-		).toBe(`${state} Codex login actions-codex ${detail}`);
+		).toBe(`${state} Codex login actions-codex in ${join(home, "melian", "secrets.yaml")} ${detail}`);
 		for (const part of token.split(".")) expect(stdout + stderr.join("")).not.toContain(part);
 	});
 
