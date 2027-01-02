@@ -7,3 +7,10 @@ On [pull request #999](https://github.com/melian-agent/melian/pull/999), at e934
 - **A lens stopped on a limit it used to step past.** Pi 1.12 will not retry a Z.AI plan limit, and our copy of its list lacked it. Melian now asks Pi instead of keeping a copy.
 
 [The spike report](../spikes/pi-durable.md) now covers 1.12.
+
+The Claude review of record found the walkthrough's fault too, and two smaller things:
+
+- **Two guides described Pi 1.1.** They now say how 1.12 counts a request the host died during, and that it opens a managed-effort request at `low`.
+- **Three mutants counted as killed had only stopped a test file from loading,** which is no kill. Two now have a test that calls the code itself, `harness-docs.test.ts`. The code of the third is gone.
+
+[The inventory of these fixes](2027-01-02-pr-999-fix-mutants.json) has 76 mutants: 75 killed by their named test, each run alone, and one equivalent.

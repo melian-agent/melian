@@ -1,0 +1,1969 @@
+{
+	"melianMutants": 2,
+	"range": {
+		"base": "e9346a29990cf18caa97eb49b968a54ccffce905",
+		"head": "80382725b5a86499f1bee11cd4d8802acf6f9749"
+	},
+	"claimsIn": [
+		"packages/pipeline/src/conversation-end.ts",
+		"packages/pipeline/src/harness.ts",
+		"packages/pipeline/src/lens-tools.ts",
+		"packages/pipeline/src/review.ts",
+		"packages/pipeline/src/summarize.ts"
+	],
+	"adapters": [
+		{
+			"name": "typescript",
+			"version": "1",
+			"toolVersion": "10.0.0",
+			"source": "checkout"
+		}
+	],
+	"installation": "22ca96c4930ee8d0bfcd605ad2cf0ca82eb259280b9a6f86dd62611aef7b843c",
+	"mutants": [
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 189,
+			"column": 46,
+			"endLine": 189,
+			"endColumn": 112,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0ae4b8f08f2b4a1b271593cdc52a3b80e249c950486ae05fc48058d02cfc1032"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 225,
+			"column": 37,
+			"endLine": 225,
+			"endColumn": 103,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7d03fb4fc799b6662ed68e8b6b45cc26ed03255a3e65a60448bf3f82ae91fed6"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 239,
+			"column": 40,
+			"endLine": 239,
+			"endColumn": 106,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "251e5473629387b748fd1108b5ff815f497bb65ac8afc3dcce6f1028a0c5b6ad"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 289,
+			"column": 36,
+			"endLine": 289,
+			"endColumn": 102,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6e4a3ca661459fd7f630a09a0ebd738f2ab496936334ab40f2dac3e2bf9d146d"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 307,
+			"column": 39,
+			"endLine": 307,
+			"endColumn": 105,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "abac1d95c1cb560df258cdd9cc32899f85c22284b6803b2e49ec7e701a9a74c0"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 517,
+			"column": 2,
+			"endLine": 517,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "5a7721573897906cc126d8465d6d411f9fcc32caf270c81e62f638bdbf1d82af"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 805,
+			"column": 2,
+			"endLine": 805,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c47a16a46d31baeb3c528f85e0d15add2b0b0c61fe0335d5f3f026fe0b008a65"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1081,
+			"column": 2,
+			"endLine": 1081,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "099eedfcb859e57d5a2ca9bd6a885b43f0b5f7ddedebadfc0897874a3cc6cc15"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1395,
+			"column": 2,
+			"endLine": 1395,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "8fcb5ac426d801d9ac1974420d7d4a7fd11256b1f1c6a027976bc72116eb0b78"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 1693,
+			"column": 2,
+			"endLine": 1693,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "561b4078f7c3e170d8d47be26e4e3c0a7e5103b8742aa812d4fc3b3806e7032b"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 2007,
+			"column": 2,
+			"endLine": 2007,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "caa3dccbe1276b09a6991aba183b82934c8f2f93614d8688dc246dc6ab5f1369"
+		},
+		{
+			"file": "packages/pipeline/src/code-hashes.ts",
+			"line": 2299,
+			"column": 2,
+			"endLine": 2299,
+			"endColumn": 45,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "b08b7b25f0311c2d17b5b9ffc58ed56730298f612f8429f0cfdd77df9fc56e72"
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 17,
+			"column": 60,
+			"endLine": 19,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fabb7134c4403e2e8decf846e6aa5b8738c5121dcf4a87e193dde2c5f7d91cb6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/conversation-end.test.ts",
+					"path": [
+						"asks for the end beside what a result's details already hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 18,
+			"column": 8,
+			"endLine": 18,
+			"endColumn": 77,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "cc3414220e6f4cf447ce3d0682bd2314c7eeef3969cdb5db84f11c84c18e01df",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/conversation-end.test.ts",
+					"path": [
+						"asks for the end beside what a result's details already hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 18,
+			"column": 30,
+			"endLine": 18,
+			"endColumn": 75,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "69b71866b6a628d8d1518d874d93234843f61177ab32d3db92c8fc6033958489",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/conversation-end.test.ts",
+					"path": [
+						"asks for the end beside what a result's details already hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 18,
+			"column": 69,
+			"endLine": 18,
+			"endColumn": 73,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "9cc6e7b25d3f9bc870d854f069b70eb5e5e5e33c7fdb375659271cb3a7b37922",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/conversation-end.test.ts",
+					"path": [
+						"asks for the end beside what a result's details already hold"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 27,
+			"column": 50,
+			"endLine": 57,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "b4e11b69dee36dc0159b2556ceba478abb5e4b84ec90950034aa259a732f4068",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/conversation-end.test.ts",
+					"path": [
+						"gives each extension a task and a hook of its own, since a registry takes a task's name once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 28,
+			"column": 70,
+			"endLine": 43,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "0229dffa9622bf7970ea7923061ae23c8c2fea47232c8b357ef072136088d31d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/conversation-end.test.ts",
+					"path": [
+						"gives each extension a task and a hook of its own, since a registry takes a task's name once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 29,
+			"column": 8,
+			"endLine": 29,
+			"endColumn": 22,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "9b2de63b9b306c8708020911d366e34b9bb41a6899a72767a1ae4d44a56d1e39"
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 31,
+			"column": 11,
+			"endLine": 31,
+			"endColumn": 35,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "fd278c3eb9b84ab042456b9daf56e87037257caa70019bbd69f67c4f2543dc3f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending end of a conversation without asking the model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 31,
+			"column": 18,
+			"endLine": 31,
+			"endColumn": 34,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a06e206dd3c65e076f92796d317ddb95cba567d9a41259165cf0c497d6c5001d",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending end of a conversation without asking the model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 31,
+			"column": 27,
+			"endLine": 31,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "1f0146e6fd9949982bd793df241be5864bd28f274ccc136e036f2a5a3ca1604e"
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 32,
+			"column": 10,
+			"endLine": 39,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "81b5dc632fd5bdb7180c1417a44a2353aadcca43bc4fc45a3341656a92250d5b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending end of a conversation without asking the model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 33,
+			"column": 43,
+			"endLine": 38,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4388c49cc8c657f2fe1050e9b6d39bdfc01ac8b3f177d55549c06430464cfdf7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 35,
+			"column": 5,
+			"endLine": 35,
+			"endColumn": 98,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "9f8ef5992dc6f3857acde7c6594c64a5b3648d57e458e192f626712c040bbc26",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 35,
+			"column": 12,
+			"endLine": 35,
+			"endColumn": 97,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f33b711cf4822399e69d6c9d6866168fb4f6a0977387ec63da71ba8bb5ad4f87",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 35,
+			"column": 22,
+			"endLine": 35,
+			"endColumn": 32,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bb0b32a0491fd775110f2564793362658b0a61e3db2d237a8c9a91d438955b8c"
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 35,
+			"column": 43,
+			"endLine": 35,
+			"endColumn": 95,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "379c1a0cb185882eecbd80f1c09d8db675626c3294c36f44da255165ee939e36",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 35,
+			"column": 53,
+			"endLine": 35,
+			"endColumn": 64,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "6708b06688ad482043538fbb9b1ca880fbc77f791226e1ca1865ddf2e9c1508d"
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 35,
+			"column": 74,
+			"endLine": 35,
+			"endColumn": 93,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "223e00ff2afc276c99393e556c9f17666f9bb14169daa6886e8053dcddc71169",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 35,
+			"column": 87,
+			"endLine": 35,
+			"endColumn": 91,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "5111d3143a4905455de8d5a611e4966391608b6bba16924528078cb59068b051",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 40,
+			"column": 44,
+			"endLine": 42,
+			"endColumn": 3,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fe01b90d8bd2733959722dbcefae80d7845d692478da0301175a51e4fe041b8e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending end of a conversation without asking the model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 41,
+			"column": 24,
+			"endLine": 41,
+			"endColumn": 86,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "4523df4180cdc2d72460558d5d26d24dcd61f08c932cd25968dbe06c891726ef",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending end of a conversation without asking the model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 41,
+			"column": 31,
+			"endLine": 41,
+			"endColumn": 85,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "4596cf2a6210fc42523a71c4f77a5bc05a2ca44f94f1c2f2f01a6579e487f9dd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending end of a conversation without asking the model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 41,
+			"column": 41,
+			"endLine": 41,
+			"endColumn": 51,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0e84bb2af33fa2a5e0e8c49561e4f982ba14b63a287c8d621cc02fae560f9c76"
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 41,
+			"column": 62,
+			"endLine": 41,
+			"endColumn": 83,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "a385f3bdcce39d4c04b19c8462487a429c61ba2c5b46c98b38079d5ae5e1232b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract aborts a pending end of a conversation without asking the model"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 41,
+			"column": 72,
+			"endLine": 41,
+			"endColumn": 81,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "4d71bf84d9327acd2738ac4f114c7fc1b56b589bc85c97b5e787083f0f20fe63"
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 44,
+			"column": 8,
+			"endLine": 56,
+			"endColumn": 2,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "5725162af24cd0cc0413d410f2730cdbaac3d1eb961df75246d79ed6d592f18f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/conversation-end.test.ts",
+					"path": [
+						"gives each extension a task and a hook of its own, since a registry takes a task's name once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 46,
+			"column": 29,
+			"endLine": 55,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1645b7c82cded2926717d4ebc79f26f2f078e64cc121c62daf6285224a96c2d2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/conversation-end.test.ts",
+					"path": [
+						"gives each extension a task and a hook of its own, since a registry takes a task's name once"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 47,
+			"column": 60,
+			"endLine": 54,
+			"endColumn": 4,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1ec2272b8d3ad6ac70e4d4b5447855e9588010e110a6066ef724807087da62db",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 48,
+			"column": 30,
+			"endLine": 52,
+			"endColumn": 5,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "432f9a947e98a56bb11f464debccfd04f761fbb2dac09a9376c3c0f0f55c5c80",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 50,
+			"column": 9,
+			"endLine": 50,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "2ae15d7b04d55c3beb1ea551c9c46b9ebf2cc219d66978af58f455aaab905fbd",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"rejects extra properties and validates paths against the changed files"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 50,
+			"column": 9,
+			"endLine": 50,
+			"endColumn": 80,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "915829158a468ee3e9c73b85c20246364d837df73341bd1fcffb0416e27fc2be",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 50,
+			"column": 9,
+			"endLine": 50,
+			"endColumn": 80,
+			"mutatorName": "EqualityOperator",
+			"replacement": "(message!.details as JsonObject | undefined)?.endsConversation !== true",
+			"status": "generated",
+			"id": "731df24e4e737eb69426941dba3764fa69ffb812829da8cc5231919aa4a0fabf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 50,
+			"column": 9,
+			"endLine": 50,
+			"endColumn": 71,
+			"mutatorName": "OptionalChaining",
+			"replacement": "(message!.details as JsonObject | undefined).endsConversation",
+			"status": "generated",
+			"id": "ad1d70624a93b41af016f16eb989488ce4e5e2998eac3a3599508e55aee2445b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a walkthrough recorded after a malformed call in one turn, and asks the model nothing more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 50,
+			"column": 76,
+			"endLine": 50,
+			"endColumn": 80,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c1abf827cf10601f60f4acbdd8d0df79e45ada85e7755f94ef47fbf6757f25b5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 51,
+			"column": 13,
+			"endLine": 51,
+			"endColumn": 46,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "f42857beb9a71a0e315301c28013e2cefe137bab370064391db216f62fbfc424",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/conversation-end.ts",
+			"line": 51,
+			"column": 22,
+			"endLine": 51,
+			"endColumn": 44,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "d98afdb5828716bd275a216178a71f52d61b01fd8b6a93aa6148dbecb79cf049",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 149,
+			"column": 22,
+			"endLine": 149,
+			"endColumn": 119,
+			"mutatorName": "Regex",
+			"replacement": "/usage[^ _]limit|billing[ _](hard[ _])?(limit|quota)|billing[ _]not[ _]active|check your billing/i",
+			"status": "generated",
+			"id": "0fec43f867bf54d0ec240781a4b1c897ca8322076ed0990c5fc2c33627563bc3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from the provider limit \"You have hit your ChatGPT usage limit (plus plan). Try again in ~5 min.\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 149,
+			"column": 22,
+			"endLine": 149,
+			"endColumn": 119,
+			"mutatorName": "Regex",
+			"replacement": "/usage[ _]limit|billing[^ _](hard[ _])?(limit|quota)|billing[ _]not[ _]active|check your billing/i",
+			"status": "generated",
+			"id": "760f64d90902409ab291cb3d019222c6d1b866ba8645dec20d88f0bee983ff2e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from the provider limit \"billing_hard_limit_reached\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 149,
+			"column": 22,
+			"endLine": 149,
+			"endColumn": 119,
+			"mutatorName": "Regex",
+			"replacement": "/usage[ _]limit|billing[ _](hard[ _])(limit|quota)|billing[ _]not[ _]active|check your billing/i",
+			"status": "generated",
+			"id": "5fe2b552cff821e834ce1e5640f2e9705af60c1709057a39bf50d468f618495b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from the provider limit \"billing limit reached\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 149,
+			"column": 22,
+			"endLine": 149,
+			"endColumn": 119,
+			"mutatorName": "Regex",
+			"replacement": "/usage[ _]limit|billing[ _](hard[^ _])?(limit|quota)|billing[ _]not[ _]active|check your billing/i",
+			"status": "generated",
+			"id": "28cb6c7abcd71929c9ed893b54c9eb94e082f4caa3bfdfd031197f84552112ce",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from the provider limit \"billing_hard_limit_reached\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 149,
+			"column": 22,
+			"endLine": 149,
+			"endColumn": 119,
+			"mutatorName": "Regex",
+			"replacement": "/usage[ _]limit|billing[ _](hard[ _])?(limit|quota)|billing[^ _]not[ _]active|check your billing/i",
+			"status": "generated",
+			"id": "378b5146e479d94c09098880d1b9862da423fc813fea62b6c57d9990d1fa5ec3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from the provider limit \"billing not active\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 149,
+			"column": 22,
+			"endLine": 149,
+			"endColumn": 119,
+			"mutatorName": "Regex",
+			"replacement": "/usage[ _]limit|billing[ _](hard[ _])?(limit|quota)|billing[ _]not[^ _]active|check your billing/i",
+			"status": "generated",
+			"id": "e49fdd0019d5b8c5d6c055d3ac93b806683d2f01b8d42f808d97a847b0177b16",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from the provider limit \"billing not active\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 173,
+			"column": 17,
+			"endLine": 173,
+			"endColumn": 61,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bbf90c17c763eac2c3a99be855ec34c7a49ba73575f9a4bb8a241be39635654a"
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 173,
+			"column": 56,
+			"endLine": 173,
+			"endColumn": 58,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"Stryker was here!\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "c49f349e999909426841d33a20a7b6d52d04bb20d0f6f7f837498fe0baa00c8f"
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 175,
+			"column": 2,
+			"endLine": 176,
+			"endColumn": 115,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "9ae202a087ad264075247261a00409f95ac3058fbf85a5f6c15c58d452215fe3",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from a model its provider no longer serves: \"The 'gpt-5.6-sol' model is not supported when using Codex with a ChatGPT account.\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 175,
+			"column": 2,
+			"endLine": 176,
+			"endColumn": 115,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "6c8853f67a95460e7f0e8bfaff1a132c9167f260556f81d90f24e8f8feefcc39",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from the provider limit \"GoUsageLimitError\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 175,
+			"column": 2,
+			"endLine": 176,
+			"endColumn": 115,
+			"mutatorName": "LogicalOperator",
+			"replacement": "providerLimit.test(message) && !isRetryableAssistantError({\n  role: \"assistant\",\n  stopReason: \"error\",\n  errorMessage: limited\n} as AssistantMessage)",
+			"status": "generated",
+			"id": "106dc5f0c5e50b5b3783e5212c04aef91b9f9c20485c169dc713dcd89d455aba",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from the provider limit \"GoUsageLimitError\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/harness.ts",
+			"line": 176,
+			"column": 2,
+			"endLine": 176,
+			"endColumn": 115,
+			"mutatorName": "BooleanLiteral",
+			"replacement": "isRetryableAssistantError({\n  role: \"assistant\",\n  stopReason: \"error\",\n  errorMessage: limited\n} as AssistantMessage)",
+			"status": "generated",
+			"id": "af30d40f15ace32ec5425afb43ecfe3e34c43e238efade9fb6312716cae25336",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/harness-failover.test.ts",
+					"path": [
+						"isFailoverError",
+						"moves on from the provider limit \"GoUsageLimitError\""
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 349,
+			"column": 47,
+			"endLine": 355,
+			"endColumn": 1,
+			"mutatorName": "BlockStatement",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "973e6a0a1efdca50e0a57a31b98404f93fa269e0e4d47485d65f0d24e4ac2770",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"accepts exactly 8192 argument bytes and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 350,
+			"column": 5,
+			"endLine": 350,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "7b4500cfabda83e8577ec9e8d0292acd3c782bea20f22b5840391e838c5c4adc",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"accepts exactly 8192 argument bytes and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 350,
+			"column": 5,
+			"endLine": 350,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "127a10f072d0e18e97b76c647c56d0b3f33943f540530088c9b10acb6a29e4e2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"accepts 65 search paths and lets Pi refuse 66 within the byte bound, bounded"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 351,
+			"column": 5,
+			"endLine": 351,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "72b134350e1952db78c4d3bebed33be32820526a6195923ff65014c1054dc179",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps what a model named its properties out of Pi's message, but for a plain name"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 351,
+			"column": 5,
+			"endLine": 351,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "b098b93a6684df05dd29f7894819cbd00fd912e65e58003cf89f9329c4dbefb7",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"accepts exactly 8192 argument bytes and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 351,
+			"column": 5,
+			"endLine": 351,
+			"endColumn": 48,
+			"mutatorName": "LogicalOperator",
+			"replacement": "typeof value !== \"object\" && value === null",
+			"status": "generated",
+			"id": "cd691944c8532d35d1cae974a5c66e7efedd294d0e3278bd9742994c48246c24",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"accepts exactly 8192 argument bytes and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 351,
+			"column": 5,
+			"endLine": 351,
+			"endColumn": 30,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "10bb4d923dd461308eac05976388c58c8b5c0eac7fbd7e6705f83b6ee1cff228",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"accepts exactly 8192 argument bytes and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 351,
+			"column": 5,
+			"endLine": 351,
+			"endColumn": 30,
+			"mutatorName": "EqualityOperator",
+			"replacement": "typeof value === \"object\"",
+			"status": "generated",
+			"id": "1b8579f373b0b7f66199588eb6e4b54ff974f1d09068b75afdc8b53ec1ff3f12",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps what a model named its properties out of Pi's message, but for a plain name"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 351,
+			"column": 22,
+			"endLine": 351,
+			"endColumn": 30,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "bb3dbaf43ebea8bb077b7211951725d7e903a139a5dbd73075ce1a81563690a7"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 351,
+			"column": 34,
+			"endLine": 351,
+			"endColumn": 48,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "ef769f0d624e5f5cefc3d768fcf01ddbfa1c9e9d41b226077839d69644c71bb5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps Pi's validation message for nested malformed arguments, without the echoed arguments"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 351,
+			"column": 34,
+			"endLine": 351,
+			"endColumn": 48,
+			"mutatorName": "EqualityOperator",
+			"replacement": "value !== null",
+			"status": "generated",
+			"id": "0e1d6b8422a8d68afca38d24f64363651e961b6a46d6f3ec0e45264ead6b0939",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps what a model named its properties out of Pi's message, but for a plain name"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 353,
+			"column": 28,
+			"endLine": 353,
+			"endColumn": 113,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "deaaa53e450cdc1aeec23679c72cabf3b2b2f4d3869d716205cda32d4c7f9590",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"accepts exactly 8192 argument bytes and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 353,
+			"column": 46,
+			"endLine": 353,
+			"endColumn": 113,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "a5f5d1eacc5b0126e9d9e829041bf9628c5f1f16a6a53be0e34586a50586606e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"accepts exactly 8192 argument bytes and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 353,
+			"column": 47,
+			"endLine": 353,
+			"endColumn": 59,
+			"mutatorName": "Regex",
+			"replacement": "/\\w{1,64}$/",
+			"status": "generated",
+			"id": "8a2d686024f3739aebdbc1a85721ff171b53b6825b84d065de7723b8ae15f46e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps what a model named its properties out of Pi's message, but for a plain name"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 353,
+			"column": 47,
+			"endLine": 353,
+			"endColumn": 59,
+			"mutatorName": "Regex",
+			"replacement": "/^\\w{1,64}/",
+			"status": "generated",
+			"id": "7e381aae56489e97c59e8e2e6ab6c9154afe2a5fdb6a2e849cb7e3c15def39a6",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps what a model named its properties out of Pi's message, but for a plain name"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 353,
+			"column": 47,
+			"endLine": 353,
+			"endColumn": 59,
+			"mutatorName": "Regex",
+			"replacement": "/^\\w$/",
+			"status": "generated",
+			"id": "6acddfcc9c9e694543b5d62db131845844223c76bcc2bf5b704c5dc0f0c149d0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"accepts exactly 8192 argument bytes and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 353,
+			"column": 47,
+			"endLine": 353,
+			"endColumn": 59,
+			"mutatorName": "Regex",
+			"replacement": "/^\\W{1,64}$/",
+			"status": "generated",
+			"id": "5950b45e7d43e069956ce5ae4ed4cb0afdcd1e44461f1b723eb3f0d4ab36113b",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"accepts exactly 8192 argument bytes and refuses one byte more"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 353,
+			"column": 80,
+			"endLine": 353,
+			"endColumn": 92,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "04213ee583c0287c1830b7f0cfe39289d0cda5ea6dc41caab3e032fe6669272d"
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 456,
+			"column": 16,
+			"endLine": 456,
+			"endColumn": 59,
+			"mutatorName": "MethodExpression",
+			"replacement": "calls",
+			"status": "generated",
+			"id": "70dc0c9e026caeea4a020c2c0364c7fcadbc277b5a67a12d951e7e20b1640dae",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"numbers only the calls that reach a tool, so a round of two under a budget of two runs both",
+						"past a report_finding its policy blocks"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 456,
+			"column": 29,
+			"endLine": 456,
+			"endColumn": 58,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d138eaa54ef1b2af7de0f39a3f46432200665c9ec429ea17184bb76385235b1f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"quotes a failing last read alongside the tools budget notice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 456,
+			"column": 64,
+			"endLine": 456,
+			"endColumn": 81,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "d9d3aacc0378833c29e19bb937a88a48bb2138e0d7e68460d804fbb8d5cdaa42",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"quotes a failing last read alongside the tools budget notice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 505,
+			"column": 37,
+			"endLine": 505,
+			"endColumn": 72,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
+			"status": "generated",
+			"id": "b2ef305f30082a62ec185c9f6f9bb0583a782ab4677f805b6cf0d16d424c3687",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"quotes a failing last read alongside the tools budget notice"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 516,
+			"column": 6,
+			"endLine": 516,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "8515c6eca31b072429621db55f9c57cb6da821d5d61d93fa0b7a95fcca243a8f",
+			"claim": "equivalent",
+			"evidence": {
+				"reason": "With nothing spent, ??= writes undefined where the field is already absent, which the stored document drops."
+			},
+			"survivorClasses": [
+				"compound-condition"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 516,
+			"column": 6,
+			"endLine": 516,
+			"endColumn": 25,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "c8a3d86b3df0cf73fd3da747b2faf6063f36ad3b2f767f65419d07af98856099",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a neighbour that ran out of findings budget",
+						"counts a lens its tokens budget ended at careful as run, with the budget's end on its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 516,
+			"column": 6,
+			"endLine": 516,
+			"endColumn": 25,
+			"mutatorName": "EqualityOperator",
+			"replacement": "spent === undefined",
+			"status": "generated",
+			"id": "0efdba7854068f17bbe795e9dd59337e7774eecb6c77e33f18e0ebd108fcf00c",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a neighbour that ran out of findings budget",
+						"counts a lens its tokens budget ended at careful as run, with the budget's end on its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 516,
+			"column": 27,
+			"endLine": 516,
+			"endColumn": 48,
+			"mutatorName": "AssignmentOperator",
+			"replacement": "spend.ended &&= spent",
+			"status": "generated",
+			"id": "10cc30c31d3530337f1226b6f57a628bed9349bca3f7f9162a8ddb73ccf31e86",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"a neighbour that ran out of findings budget",
+						"counts a lens its tokens budget ended at careful as run, with the budget's end on its record"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 567,
+			"column": 25,
+			"endLine": 567,
+			"endColumn": 113,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "2e6b2966d1354bf035eefc7d75a41c69d9bfaa9448bdf04b64e0efd377c55ce2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps the refused read and the budget note in the final tool result"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 567,
+			"column": 46,
+			"endLine": 567,
+			"endColumn": 111,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "a7d167a521fc524963df3659c1594eba29779d0b345c01fe2b7405eda2454454",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps the refused read and the budget note in the final tool result"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 567,
+			"column": 51,
+			"endLine": 567,
+			"endColumn": 70,
+			"mutatorName": "LogicalOperator",
+			"replacement": "result.output && []",
+			"status": "generated",
+			"id": "48459ea16562879a76d93aa0dc56040c0a278d6de11f99b59cb1f6a2206ba153",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps the refused read and the budget note in the final tool result"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 567,
+			"column": 68,
+			"endLine": 567,
+			"endColumn": 70,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[\"Stryker was here\"]",
+			"status": "generated",
+			"id": "05f62937afeccb3aebb25c9a1d53b2de754105ea66997d00329195b1b822c3e0",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps a policy refusal and a budget note without any read output"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 567,
+			"column": 73,
+			"endLine": 567,
+			"endColumn": 110,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "ef04e60c7014c6df530dfb7c503059a16a8674d37c42ffade348e826ffb51f05",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"keeps the refused read and the budget note in the final tool result"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/lens-tools.ts",
+			"line": 1860,
+			"column": 16,
+			"endLine": 1860,
+			"endColumn": 74,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "1f2b7b7e062bee2535bd44234fd167c6e8c261a1554b4834a136452cdd9bbb42",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/lens-tool-arguments.test.ts",
+					"path": [
+						"tells a verifier which argument was wrong, without a name it made up"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 731,
+			"column": 45,
+			"endLine": 731,
+			"endColumn": 60,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "0d8fe11dfe8bbdbe87fc792bef6b44b0f925920916fd44b36c045b0208300ea5"
+		},
+		{
+			"file": "packages/pipeline/src/review.ts",
+			"line": 1313,
+			"column": 9,
+			"endLine": 1313,
+			"endColumn": 42,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "9b7408fb2dd6e09bc45489c8291f581388ad7a4e4dee13fb27c6444b5d20be96",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/review.test.ts",
+					"path": [
+						"reviewChangeset",
+						"refuses the reads past the tools budget, lets the lens report, and ends it at its next read"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 105,
+			"column": 26,
+			"endLine": 105,
+			"endColumn": 96,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "aac49387eb7e8acb6a882f0694f52b3d939dc89c17e43acb3983eb6aee2fe3bf",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 105,
+			"column": 36,
+			"endLine": 105,
+			"endColumn": 94,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "f2c832e86b68804d00fd90ddb32fae0fb578bd29100c46996d1cb35869f3090f",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 105,
+			"column": 37,
+			"endLine": 105,
+			"endColumn": 93,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "1cc761853f16f1e1e4e484f32b5f272546fefb150da556ee1175bfea1a727dc2",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"path": [
+						"Pi contract retains the walkthrough result and stops after the tool"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 105,
+			"column": 68,
+			"endLine": 105,
+			"endColumn": 91,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "36f3e694d720a42004be7e16f57fe937979afb59e3a9be610cd8a2e57e0eadd1"
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 301,
+			"column": 41,
+			"endLine": 301,
+			"endColumn": 59,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "7db1a9330989268ec3d6f82d05d0b9df1d80f6cdec240b4ff45829b41e033fcb"
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 305,
+			"column": 8,
+			"endLine": 305,
+			"endColumn": 41,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "60f4cc484865747c8f1d8df3aa9b1745d2772224a55e37c982185959df1c54a5",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"writes nothing from a walkthrough task the index no longer names"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/summarize.ts",
+			"line": 307,
+			"column": 8,
+			"endLine": 307,
+			"endColumn": 28,
+			"mutatorName": "ArrayDeclaration",
+			"replacement": "[]",
+			"status": "generated",
+			"id": "83d4af0757a63296aa9a2a3dbbdc9002db354af3ced29d59d5f6ac06a5952779",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/summarize.test.ts",
+					"path": [
+						"walkthrough summaries",
+						"keeps a stored walkthrough and its route, writing only the note, when a rerun ends in a note because no light model is configured"
+					]
+				}
+			},
+			"survivorClasses": []
+		}
+	],
+	"total": 101,
+	"omitted": 0,
+	"unmutated": []
+}

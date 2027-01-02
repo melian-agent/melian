@@ -106,9 +106,9 @@
 			"claim": "new-test",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"file": "packages/pipeline/test/harness-docs.test.ts",
 					"path": [
-						"Pi contract keeps ordinary lens and usage changes as deltas"
+						"keeps a document's own definition, and never stores a whole copy of one"
 					]
 				}
 			},
@@ -253,9 +253,9 @@
 			"claim": "new-test",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/pi-contract.test.ts",
+					"file": "packages/pipeline/test/harness-docs.test.ts",
 					"path": [
-						"Pi contract keeps ordinary lens and usage changes as deltas"
+						"keeps a document's own definition, and never stores a whole copy of one"
 					]
 				}
 			},
