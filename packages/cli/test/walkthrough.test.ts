@@ -98,7 +98,8 @@ describe("CLI walkthrough beside the review", { timeout: 60_000 }, () => {
 		vi.spyOn(pipeline, "reviewChangeset").mockImplementation(async (request) => {
 			// This repository runs no lens, so the wrapper calls the hook as reviewChangeset does once its lenses start.
 			request.lensesStarted?.();
-			const reviewed = await actual(request);
+			// It would wait for the walkthrough before it writes its round.
+			const reviewed = await actual({ ...request, walkthroughWait: 0 });
 			order.push("review ended");
 			// Released well after the review returns, so output printed without waiting for it would come first.
 			setTimeout(released.open, 200);
@@ -166,7 +167,7 @@ describe("CLI walkthrough beside the review", { timeout: 60_000 }, () => {
 		});
 		const actual = pipeline.reviewChangeset;
 		vi.spyOn(pipeline, "reviewChangeset").mockImplementation(async (request) => {
-			const result = await actual(request);
+			const result = await actual({ ...request, walkthroughWait: 0 });
 			reviewed.open();
 			return result;
 		});
@@ -441,7 +442,8 @@ describe("CLI publish walkthrough settings", { timeout: 60_000 }, () => {
 
 	it.each([false, true])("publishes with committed base writer trust %s", async (trustedWriters) => {
 		await published(
-			`trust: { writers: ${trustedWriters} }\n`,
+			// Written out as true, the shared records decide the status, which dismiss-shared.test.ts holds.
+			trustedWriters ? "" : "trust: { writers: false }\n",
 			{},
 			trustedWriters ? undefined : "trust: { writers: true }\n",
 			{ publish: true },

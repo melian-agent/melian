@@ -15,7 +15,7 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
-import { createServer } from "node:net";
+import { type AddressInfo, connect, createServer, type Socket } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,6 +23,7 @@ import { gitIn } from "../../core/test/fixtures/repo.ts";
 import {
 	completeUtf8,
 	copyReads,
+	keylessBubblewrap,
 	nodeReads,
 	Probe,
 	ProbeError,
@@ -1798,6 +1799,7 @@ describe("RuntimeSandbox", () => {
 			warnings?: string[];
 			initialize?: () => Promise<void>;
 			reset?: () => Promise<void>;
+			socket?: string;
 		} = {},
 	) {
 		const calls: unknown[][] = [];
@@ -1813,6 +1815,13 @@ describe("RuntimeSandbox", () => {
 			initialize: async (config: unknown) => {
 				calls.push(["initialize", config]);
 				await answers.initialize?.();
+			},
+			getLinuxHttpSocketPath: () => answers.socket,
+			registerCommandNetworkLists: (...args: unknown[]) => {
+				calls.push(["registerCommandNetworkLists", ...args]);
+			},
+			unregisterCommandNetworkLists: (...args: unknown[]) => {
+				calls.push(["unregisterCommandNetworkLists", ...args]);
 			},
 			wrapWithSandboxArgv: async (...args: unknown[]) => {
 				calls.push(["wrapWithSandboxArgv", ...args]);
@@ -1923,6 +1932,30 @@ describe("RuntimeSandbox", () => {
 		}
 	});
 
+	it("gives bubblewrap its filter on Linux alone, and runs nowhere that the filter's script cannot", async () => {
+		const configured = async (name: string) => {
+			const { fake, calls } = runtime();
+			const sandbox = new RuntimeSandbox(fake, name, "/usr/bin/unshare");
+			await sandbox.open();
+			await sandbox.close();
+			return calls.find(([call]) => call === "initialize")![1];
+		};
+		const bare = {
+			network: { allowedDomains: [], deniedDomains: [] },
+			filesystem: { denyRead: [], allowRead: [], allowWrite: [], denyWrite: [] },
+		};
+		expect(await configured("linux")).toEqual({ ...bare, bwrapPath: keylessBubblewrap });
+		expect(await configured("darwin")).toEqual(bare);
+		const lacking = (name: string, script: string) =>
+			new RuntimeSandbox(runtime().fake, name, "/usr/bin/unshare", undefined, script).unavailable();
+		for (const script of ["/nowhere/bwrap", "/etc/hostname", "/usr/bin"]) {
+			expect(lacking("linux", script)).toBe(
+				`${script} is missing or cannot be run, so a probe would reach the host's kernel keyrings`,
+			);
+			expect(lacking("darwin", script)).toBeUndefined();
+		}
+	});
+
 	it("shares one session count among every wrapper of one runtime, so closing one never resets another's", async () => {
 		const { fake, names } = runtime();
 		const first = new RuntimeSandbox(fake, "linux", "/usr/bin/unshare");
@@ -1933,6 +1966,131 @@ describe("RuntimeSandbox", () => {
 		expect(names().filter((name) => name === "initialize" || name === "reset")).toEqual(["initialize"]);
 		await second.close();
 		expect(names().filter((name) => name === "initialize" || name === "reset")).toEqual(["initialize", "reset"]);
+	});
+
+	it("binds a pass's hosts to its command by 16 random bytes, and ends them alone", async () => {
+		const { fake, calls } = runtime();
+		const sandbox = new RuntimeSandbox(fake, "linux", "/usr/bin/unshare");
+		const policy = { deny: [], denyGlobs: [], read: [], write: [], denyWrite: [] };
+		const passes = [sandbox.pass(["a.example", "b.example"]), sandbox.pass(["c.example"])] as const;
+		for (const { id } of passes) expect(Buffer.from(id, "base64url")).toHaveLength(16);
+		expect(passes[0].id).not.toBe(passes[1].id);
+		await sandbox.wrap("true", policy, passes[0]);
+		await sandbox.wrap("true", policy);
+		passes[0].end();
+		expect(calls.filter(([name]) => name !== "wrapWithSandboxArgv")).toEqual([
+			["registerCommandNetworkLists", passes[0].id, { allowedDomains: ["a.example", "b.example"] }],
+			["registerCommandNetworkLists", passes[1].id, { allowedDomains: ["c.example"] }],
+			["unregisterCommandNetworkLists", passes[0].id],
+		]);
+		const wraps = calls.filter(([name]) => name === "wrapWithSandboxArgv");
+		expect(wraps.map((args) => args.at(-1))).toEqual([{ commandId: passes[0].id }, undefined]);
+		// The process's list, and the one handed to each wrap, name no host.
+		for (const [, , , config] of wraps)
+			expect(config).toMatchObject({ network: { allowedDomains: [], deniedDomains: [] } });
+	});
+
+	// sandbox-runtime's reset waits until each connection through its proxy has closed at both ends.
+	it("ends what still connects to a session's own servers before it resets, and no other connection", async () => {
+		const listening = async () => {
+			const server = createServer();
+			await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+			const reach = async () => {
+				const accepted = new Promise<Socket>((resolve) => server.once("connection", resolve));
+				const client = connect((server.address() as AddressInfo).port, "127.0.0.1");
+				client.on("error", () => {});
+				return { client, held: await accepted };
+			};
+			return { server, reach };
+		};
+		const other = await listening();
+		let own!: Awaited<ReturnType<typeof listening>>;
+		let atReset: boolean[] = [];
+		const held: Socket[] = [];
+		const sandbox = new RuntimeSandbox(
+			runtime({
+				initialize: async () => {
+					own = await listening();
+				},
+				reset: async () => {
+					atReset = held.map((each) => each.destroyed);
+				},
+			}).fake,
+			"linux",
+			"/usr/bin/unshare",
+		);
+		const clients: Socket[] = [];
+		try {
+			await sandbox.open();
+			await sandbox.open();
+			expect([own, other].map(({ server }) => server.listenerCount("connection"))).toEqual([1, 0]);
+			// One that has closed is forgotten, or a long session would hold every connection it ever had.
+			const gone = await own.reach();
+			const closed = new Promise((resolve) => gone.held.once("close", resolve));
+			gone.client.destroy();
+			gone.held.resume();
+			await closed;
+			const destroyed = vi.spyOn(gone.held, "destroy");
+			for (const each of [own, other]) {
+				const reached = await each.reach();
+				clients.push(reached.client);
+				held.push(reached.held);
+			}
+			await sandbox.close();
+			expect(held.map((each) => each.destroyed)).toEqual([false, false]);
+			await sandbox.close();
+			expect(atReset).toEqual([true, false]);
+			expect(destroyed).not.toHaveBeenCalled();
+		} finally {
+			for (const each of [...clients, ...held]) each.destroy();
+			own.server.close();
+			other.server.close();
+		}
+	});
+
+	it.each([
+		["the proxy's socket", "/t/http.sock", [{ path: "/t/http.sock", literal: true }]],
+		["nothing where there is none, as on macOS", undefined, []],
+	])("shows a command with a pass alone %s", async (_, socket, shown) => {
+		const { fake, calls } = runtime(socket === undefined ? {} : { socket });
+		const sandbox = new RuntimeSandbox(fake, "linux", "/usr/bin/unshare");
+		const policy = { deny: ["/t"], denyGlobs: ["/w/**/.env*"], read: ["/w"], write: [], denyWrite: [] };
+		await sandbox.wrap("true", policy, sandbox.pass(["a.example"]));
+		await sandbox.wrap("true", policy);
+		const reads = calls
+			.filter(([name]) => name === "wrapWithSandboxArgv")
+			.map((args) => {
+				const { allowRead, denyRead } = (args[3] as { filesystem: Record<string, unknown> }).filesystem;
+				return { allowRead, denyRead };
+			});
+		const own = { path: "/w", literal: true };
+		const denyRead = [{ path: "/t", literal: true }, "/w/**/.env*"];
+		expect(reads).toEqual([
+			{ allowRead: [own, ...shown], denyRead },
+			{ allowRead: [own], denyRead },
+		]);
+	});
+
+	it("refuses a session under another script than the one the shared runtime already starts", async () => {
+		const { fake, calls } = runtime();
+		const sandbox = (script?: string) => new RuntimeSandbox(fake, "linux", "/usr/bin/unshare", undefined, script);
+		const first = sandbox("/one");
+		await first.open();
+		await expect(sandbox("/two").open()).rejects.toThrow(
+			"sandbox-runtime already starts /one for this process, so it cannot start /two",
+		);
+		await sandbox("/one").open();
+		await first.close();
+		await first.close();
+		await sandbox("/two").open();
+		await sandbox("/two").open();
+		await expect(sandbox("/one").open()).rejects.toThrow("so it cannot start /one");
+		const starting = (bwrapPath: string) => ["initialize", expect.objectContaining({ bwrapPath })];
+		expect(calls.filter(([name]) => name === "initialize" || name === "reset")).toEqual([
+			starting("/one"),
+			["reset"],
+			starting("/two"),
+		]);
 	});
 
 	it("serialises open and close so a reset never tears down a newer session", async () => {
@@ -2037,6 +2195,9 @@ describe("RuntimeSandbox", () => {
 					},
 					credentials: { envVars: [{ name: "JAVA_TOOL_OPTIONS", mode: "deny" }] },
 				},
+				undefined,
+				undefined,
+				undefined,
 			],
 			["cleanupAfterCommand"],
 		]);

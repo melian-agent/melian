@@ -64,10 +64,6 @@
 	"packages/core/src/diff.ts": [
 		"gitQuoted"
 	],
-	"packages/core/src/models.ts": [
-		"RouteEntry",
-		"routeEntries"
-	],
 	"packages/core/src/pattern.ts": [
 		"LinearPattern",
 		"compileGlob",
@@ -465,7 +461,6 @@
 		"genericNames",
 		"listedPaths",
 		"openedDirectories",
-		"preparesUnruled",
 		"sandboxWorkspaceSettings",
 		"sandboxWorkspaceSettings.grace",
 		"sandboxWorkspaceSettings.launchText",

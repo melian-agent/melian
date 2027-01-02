@@ -1283,6 +1283,17 @@ describe("a version 4 account", () => {
 		expect(check("account", v4({ policy: commit("a"), store: { dir: [a!, a!] } }))).toBe(refusal);
 	});
 
+	it("takes the commit a version 5 account's policy came from, or none, and nothing else", () => {
+		const v5 = (policy: RecordJson) => ({ ...account, v: 5, basis: null, policy }) as RecordJson;
+		expect(check("account", v5(commit("a")))).toBeUndefined();
+		expect(check("account", v5(null))).toBeUndefined();
+		for (const policy of ["main", "", "a".repeat(39), "A".repeat(40)])
+			expect(check("account", v5(policy))).toMatch(/schema at \/policy/);
+		const { policy: _, ...unnamed } = v5(null) as Record<string, RecordJson>;
+		expect(check("account", unnamed as RecordJson)).toMatch(/^does not match its schema/);
+		expect(check("account", { ...(v5(null) as object), v: 4 } as RecordJson)).toMatch(/^does not match its schema/);
+	});
+
 	it("refuses a basis in a version 3 account", () => {
 		const v3 = { ...account, basis: null } as RecordJson;
 		expect(check("account", v3)).toMatch(/^does not match its schema/);
@@ -1318,6 +1329,25 @@ describe("a version 6 claim that names the doubts it answers", () => {
 		expect(doubts([lensRecord("2"), lensRecord("1")])).toBe(unordered);
 		expect(doubts([lensRecord("1"), lensRecord("1")])).toBe(unordered);
 		expect(doubts(["x"])).toMatch(/schema at \/claims\/0\/doubts\/0/);
+	});
+
+	it("takes what each proved report's probes do now, in order and of its own texts", () => {
+		const two = [...one, { record: lensRecord("2"), finding: hash("8") }];
+		const proofs = (named: RecordJson) => check("verification", payload({ from: two, probed: [], proofs: named }));
+		const [first, second] = two.map((pair, index) => ({
+			...pair,
+			probes: ["passed", "failed"][index]!,
+		})) as RecordJson[] as [RecordJson, RecordJson];
+		expect(proofs([first, second])).toBeUndefined();
+		for (const probes of ["unrun", "none"]) expect(proofs([{ ...two[1]!, probes }])).toBeUndefined();
+		const unordered = "lists the proofs at /claims/0/proofs out of order, or one twice";
+		expect(proofs([second, first])).toBe(unordered);
+		expect(proofs([first, first])).toBe(unordered);
+		const unshown = "names a proof at /claims/0/proofs of a report its texts at /claims/0/from do not";
+		expect(proofs([{ record: lensRecord("1"), finding: hash("8"), probes: "none" }])).toBe(unshown);
+		expect(proofs([{ record: lensRecord("3"), finding: hash("7"), probes: "none" }])).toBe(unshown);
+		expect(proofs([first, { record: lensRecord("3"), finding: hash("7"), probes: "none" }])).toBe(unshown);
+		expect(proofs([{ ...two[0]!, probes: "held" }])).toMatch(/schema at \/claims\/0\/proofs\/0/);
 	});
 
 	it("refuses a claim that names a check, which only the first fix-check design had", () => {

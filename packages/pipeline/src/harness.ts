@@ -57,6 +57,7 @@ export {
 	type Credential,
 	type CredentialInfo,
 	type CredentialStore,
+	cleanupSessionResources,
 	defaultProviderAuthContext,
 	isContextOverflow,
 	type Message,

@@ -17,7 +17,7 @@ import {
 	type WorkspaceRecipe,
 } from "./workspace.ts";
 import { type ToolText, toolText } from "./workspace-files.ts";
-import { type LeftCommand, ownedFolder, ownedName, workspaceFolders } from "./workspace-sweep.ts";
+import { type LeftCommand, ownedFolder, ownedName, ownerLabel, workspaceFolders } from "./workspace-sweep.ts";
 
 const gib = 1024 ** 3;
 
@@ -38,7 +38,7 @@ export const dockerSettings = {
 	// Each container's memory, and what the host keeps beside the containers.
 	slotBytes: 4 * gib,
 	reserveBytes: 4 * gib,
-	labels: { user: "melian.user", owner: "melian.owner" },
+	labels: { user: "melian.user", owner: ownerLabel },
 	mount: "/work",
 	home: "/tmp",
 	// How long one call to the client, such as an inspect or a kill, may take.
@@ -80,7 +80,7 @@ const dockerReasons = {
 	"runsc-no-release": "runsc --version did not name a release",
 	"limits-unenforced": "Docker cannot enforce every bound a command gets here",
 	"memory-short": "the host has less than 8 GiB of memory: 4 GiB for a container and 4 GiB in reserve",
-	"prepare-unsupported": "a recipe with prepare commands opens no Docker workspace until issue #800",
+	"prepare-unsupported": "a recipe with prepare commands opens no Docker workspace until issue #1015",
 	"check-image-missing": `Melian's kernel-check image is not on this machine; pull it with \`docker pull ${dockerSettings.checkImage}\``,
 	"image-missing": "the recipe's image is not on this machine; pull it with `docker pull` and the recipe's image",
 	"image-volumes": "the image declares a volume, which Docker would make writable on the host's disk",
@@ -332,8 +332,10 @@ function unlessEnded<T>(work: Promise<T>, ending: Promise<void>): Promise<{ valu
 // its container by name, never by a signal to the client, which would leave the container running.
 export class DockerAdapter implements WorkspaceAdapter {
 	readonly kind: string;
-	// Prepare runs nothing under Docker until issue #800, so no prepare network reaches anything.
+	// Prepare runs nothing under Docker until issue #1015, so no prepare network reaches anything.
 	readonly reach: NetworkReach = "none";
+	readonly unprepared = dockerReasons["prepare-unsupported"];
+	readonly keeps = true;
 	readonly outlives = true;
 	readonly #tool: string | undefined;
 	readonly #refusal: DockerRefusal | undefined;
@@ -454,7 +456,7 @@ export class DockerAdapter implements WorkspaceAdapter {
 	}
 
 	prepare(): Promise<PrepareScope> {
-		return Promise.reject(new WorkspaceError("unavailable", "prepare runs nothing under Docker until issue #800"));
+		return Promise.reject(new WorkspaceError("unavailable", "prepare runs nothing under Docker until issue #1015"));
 	}
 
 	start(request: AdapterRequest, output: (chunk: Buffer) => void): AdapterCommand {

@@ -33,6 +33,7 @@ import { ReviewRecords } from "../src/review-records.ts";
 import { fingerprinted } from "../src/settled-round.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 import { baseAndHead, commit, isolatedGitEnv, lines } from "./fixtures/repo.ts";
+import { verifierFailed, verifierPassed, verifierResults } from "./fixtures/verifier-results.ts";
 
 // Issue #877: a round whose account names a melian/state commit is read at it, under the policy it names.
 
@@ -229,6 +230,7 @@ type Answered = {
 	mergeBases?: "one" | "none";
 	missing?: CoverageAnswer["missing"];
 	planted?: CoverageAnswer["planted"];
+	findings?: CoverageAnswer["findings"];
 };
 
 // The coverage reader's own answer on the sightings of `envelopes`, where a round names each record of `held`, as the
@@ -268,6 +270,7 @@ async function answerOf(
 		rows: fields.rows ?? [],
 		missing: fields.missing ?? real.missing,
 		planted: fields.planted ?? real.planted,
+		findings: fields.findings ?? real.findings,
 		settled: real.settled,
 		covering: real.covering,
 	});
@@ -1292,6 +1295,57 @@ describe("a round read with every record of its changeset", () => {
 		expect(await blocks([])).toEqual(["passed", [], []]);
 	});
 
+	// Issue #845: the change's other records cannot say which of a round's two verifier results stands.
+	it("reads a round that holds two verifier results as not reviewed, whichever it names first", async () => {
+		const decided = async (...results: SharedRecord[]) => {
+			const written = await skipping(null, {
+				filled: "ran",
+				checks: ["guardrails", "verifier"],
+				counted: [
+					records().check(
+						"r",
+						{ name: "guardrails", status: "ran", version: "1.0.0", findings: 0, notes: [] },
+						[],
+					),
+					...results,
+				],
+			});
+			const { verdict } = await read(written, stateOf([]).state, { policy: policy(), pooled: true, tier: relay() });
+			return [verdict.status, reasonOf(verdict)?.replace(roundOf(written), "ID")];
+		};
+
+		expect(await decided(...verifierResults(records(), verifierPassed))).toEqual(["passed", undefined]);
+		for (const both of [
+			verifierResults(records(), verifierFailed, verifierPassed),
+			verifierResults(records(), verifierPassed, verifierFailed),
+		])
+			expect(await decided(...both)).toEqual([
+				"not-reviewed",
+				"round ID names two verifier results, and a review verifies once a round",
+			]);
+	});
+
+	// A status ignores a round that is not reviewed once another passes, and only its own round reports a static finding.
+	it("still blocks on the static finding of a round that holds two verifier results", async () => {
+		const written = await skipping(null, {
+			filled: "ran",
+			checks: ["guardrails", "verifier"],
+			counted: [
+				records().check("r", { name: "guardrails", status: "ran", version: "1.0.0", findings: 1, notes: [] }, [
+					guarded,
+				]),
+				...verifierResults(records(), verifierFailed, verifierPassed),
+			],
+			producers: named,
+			resolves: [guarded],
+		});
+		const { verdict } = await read(written, stateOf([]).state, { policy: policy(), pooled: true, tier: relay() });
+		expect([verdict.status, verdict.findings.block.map(({ id }) => id)]).toEqual([
+			"not-reviewed",
+			[guarded.properties.id],
+		]);
+	});
+
 	it("names each file still owed once, and none while no review counts", async () => {
 		const row = (key: string, lens: string, owed: boolean) =>
 			({ key, lens, version: "0123456789ab", owed, reasons: owed ? ["noRecord"] : [] }) as unknown as ReadRow;
@@ -1301,6 +1355,44 @@ describe("a round read with every record of its changeset", () => {
 				.owed;
 		expect(await owed({ rows })).toEqual(["src/a.ts"]);
 		expect(await owed({ rows, mergeBases: "none" })).toEqual([]);
+	});
+
+	it.each([
+		["person", ["src/b.ts"], ["f1"]],
+		["undo", ["src/b.ts"], ["f1"]],
+		["change", ["src/b.ts"], ["f1"]],
+		["verifier", ["src/a.ts", "src/b.ts"], undefined],
+		["read", ["src/a.ts", "src/b.ts"], undefined],
+		["planted", ["src/a.ts", "src/b.ts"], undefined],
+		[null, ["src/a.ts", "src/b.ts"], undefined],
+	])("tells a file that a finding awaiting %s holds from one a review can read", async (awaits, owed, waits) => {
+		const row = (key: string, records: object, owes = true) =>
+			({ ...{ key, lens: "x", version: "0123456789ab", owed: owes }, reasons: [], records }) as unknown as ReadRow;
+		const finding = (id: string, owes: string[], record: string, waiting = awaits) => ({
+			...{ id, awaits: waiting, owes, open: [{ record, finding: "h" }], sightings: [] },
+			...{ standing: false, candidate: false, advice: [], refuted: [], dismissed: [] },
+		});
+		const rows = [
+			row("src/a.ts", { changedFinding: ["r1"] }),
+			row("src/b.ts", { changedFinding: ["r2"] }),
+			row("src/b.ts", {}),
+			row("src/c.ts", { changedFinding: ["r1"] }, false),
+		];
+		// Another report of its own holds none of these files: one names no such file, and one no such record.
+		const findings = [
+			// Of its two open reports one alone holds the file.
+			{
+				...finding("f1", ["src/a.ts", "src/c.ts"], "r1"),
+				open: ["r0", "r1"].map((record) => ({ record, finding: "h" })),
+			},
+			finding("f2", ["src/z.ts"], "r2"),
+			finding("f3", ["src/b.ts"], "r9"),
+			finding("f4", ["src/b.ts"], "r2", null),
+		] as unknown as NonNullable<Answered["findings"]>;
+		const decided = await read(await full(named), stateOf([], { rows, findings }).state, {
+			...{ policy: policy(), pooled: true, tier: relay() },
+		});
+		expect([decided.owed, decided.waits]).toEqual([owed, waits]);
 	});
 
 	it.each<[string, () => RepositorySource | undefined, boolean]>([

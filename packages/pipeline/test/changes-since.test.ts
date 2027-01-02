@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ChangedLines, Changeset } from "@melian-agent/core";
+import { ChangedLines, Changeset, Revision } from "@melian-agent/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CarriedClaim, EarlierAnswer } from "../src/carried.ts";
 import { changesSinceLimit, comparing, lacksCommit, lostSince, withChangesSince } from "../src/changes-since.ts";
@@ -211,6 +211,26 @@ describe("what a verifier is told changed since an earlier round", () => {
 		expect(await lost({ answered: from, now: head() })).toBe(true);
 		expect(await lost({ now: head() })).toBe(false);
 		expect(await lost({ answered: from })).toBe(false);
+	});
+
+	it("says what a refutation must name against a proof at its own revision, and past a commit the clone lacks", async () => {
+		const { revision } = await Changeset.resolve(repo, "main...feature");
+		const { cited } = await answered(head(), []);
+		const proof = { report: { record: "1", finding: "2" }, rerun: { none: "kept" } as const, cited };
+		const regions = [line("a.ts", 1)];
+		const own = { ...proof, regions, head: head(), revision: Revision.key(revision) };
+		// The same head under another merge base: nothing is new there, and its verifier judged another change.
+		const other = { ...own, revision: Revision.key({ base: "0".repeat(40), head: head() }) };
+		const gone = {
+			...own,
+			head: "1".repeat(40),
+			revision: Revision.key({ base: "0".repeat(40), head: "1".repeat(40) }),
+		};
+		const read = async () =>
+			(await since({ ...claim(), proofs: [own, other, gone] }, [])).proofs!.map((each) => each.naming);
+		expect(await read()).toEqual(["nothing", "new", "unknown"]);
+		commit(repo, { "a.ts": lines("new", "two") });
+		expect(await read()).toEqual(["new", "new", "edited"]);
 	});
 
 	it("reads no file as changed in place for its base's change alone, or one the report does not cite", async () => {

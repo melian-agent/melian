@@ -26,8 +26,8 @@ describe("adding onto a tip the caller checks", { timeout: 60_000 }, () => {
 		const asked: string[][] = [];
 		await store.add([check("b")], {
 			changeset,
-			holds: (ids) => {
-				asked.push([...ids]);
+			holds: (records) => {
+				asked.push(records.map((each) => SharedRecord.parseEnvelope(each).id));
 				return true;
 			},
 		});
@@ -49,8 +49,8 @@ describe("adding onto a tip the caller checks", { timeout: 60_000 }, () => {
 		const asked: string[][] = [];
 		await store.add([check("a")], {
 			changeset,
-			holds: (ids) => {
-				asked.push([...ids]);
+			holds: (records) => {
+				asked.push(records.map((each) => SharedRecord.parseEnvelope(each).id));
 				return true;
 			},
 		});
@@ -72,9 +72,9 @@ describe("adding onto a tip the caller checks", { timeout: 60_000 }, () => {
 		const asked: string[][] = [];
 		const write = store.add([check("b")], {
 			changeset,
-			holds: (ids) => {
-				asked.push([...ids].sort());
-				return ids.length === 1;
+			holds: (records) => {
+				asked.push(records.map((each) => SharedRecord.parseEnvelope(each).id).sort());
+				return records.length === 1;
 			},
 		});
 		await expect(write).rejects.toMatchObject({ code: "ontoRefused" });
@@ -91,8 +91,8 @@ describe("adding onto a tip the caller checks", { timeout: 60_000 }, () => {
 		const asked: string[][] = [];
 		await store.add([check("a")], {
 			changeset: other,
-			holds: (ids) => {
-				asked.push([...ids]);
+			holds: (records) => {
+				asked.push(records.map((each) => SharedRecord.parseEnvelope(each).id));
 				return true;
 			},
 		});

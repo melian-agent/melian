@@ -1,6 +1,20 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { execFile } from "node:child_process";
-import { constants, existsSync, lstatSync, readdirSync, readlinkSync, realpathSync, rmSync, statSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { subscribe } from "node:diagnostics_channel";
+import {
+	accessSync,
+	constants,
+	existsSync,
+	lstatSync,
+	readdirSync,
+	readlinkSync,
+	realpathSync,
+	rmSync,
+	statSync,
+} from "node:fs";
 import { cp, lstat, mkdir, mkdtemp, open as openFile, rm, rmdir, symlink, writeFile } from "node:fs/promises";
+import type { Server, Socket } from "node:net";
 import { homedir, constants as osConstants, platform, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -155,6 +169,23 @@ export interface ProbeSandbox {
 	wrap(command: string, policy: ProbePolicy): Promise<readonly string[]>;
 	cleanup(): void;
 	close(): Promise<void>;
+}
+
+/** The hosts one command may open a connection to, until `end`. A connection it already holds stays open. */
+export interface HostPass {
+	/**
+	 * What sandbox-runtime knows the command by. The command can read it, and another that presents it reaches the hosts
+	 * too, so the hosts end with the command.
+	 */
+	readonly id: string;
+	end(): void;
+}
+
+/** A {@link ProbeSandbox} that can also let one command reach named hosts. */
+export interface HostPassSandbox extends ProbeSandbox {
+	pass(hosts: readonly string[]): HostPass;
+	/** The argv that runs `command` under `policy`, on the hosts of `pass`, or with no network where there is none. */
+	wrap(command: string, policy: ProbePolicy, pass?: HostPass): Promise<readonly string[]>;
 }
 
 /**
@@ -760,10 +791,30 @@ function environmentFor({
 	};
 }
 
+function executable(path: string): boolean {
+	try {
+		accessSync(path, constants.X_OK);
+		return statSync(path).isFile();
+	} catch {
+		return false;
+	}
+}
+
+// bubblewrap with a filter that keeps the kernel's keyrings from what it runs, as the script says.
+export const keylessBubblewrap = fileURLToPath(new URL("../bin/bwrap-without-keyrings", import.meta.url));
+
 /** The parts of sandbox-runtime's manager a probe uses. */
 export type SandboxRuntime = Pick<
 	typeof SandboxManager,
-	"isSupportedPlatform" | "checkDependencies" | "initialize" | "wrapWithSandboxArgv" | "cleanupAfterCommand" | "reset"
+	| "isSupportedPlatform"
+	| "checkDependencies"
+	| "initialize"
+	| "getLinuxHttpSocketPath"
+	| "registerCommandNetworkLists"
+	| "unregisterCommandNetworkLists"
+	| "wrapWithSandboxArgv"
+	| "cleanupAfterCommand"
+	| "reset"
 >;
 
 type ReadRules = { denyRead: FilesystemPathEntry[]; allowRead: FilesystemPathEntry[] };
@@ -783,30 +834,52 @@ export function convenienceWrites(rules?: ReadRules): string[] {
 
 // sandbox-runtime's manager is one per process, so every wrapper of one runtime shares its session count and queue; a
 // count of its own would let one wrapper's last close reset the manager under another's open probe.
-const sessionsOf = new WeakMap<SandboxRuntime, { count: number; queue: Promise<void> }>();
+type Sessions = { count: number; queue: Promise<void>; bubblewrap: string; connections: Set<Socket> };
+const sessionsOf = new WeakMap<SandboxRuntime, Sessions>();
+
+// sandbox-runtime's reset waits until every connection through its proxy has closed, at the far end too, so a host that
+// never answers would hold it, and every later session, for good. It keeps its servers to itself, so each that starts to
+// listen as it initializes is found here, and its connections are kept for the last close to end.
+const starting = new AsyncLocalStorage<Set<Socket>>();
+subscribe("tracing:net.server.listen:asyncStart", (message) => {
+	const connections = starting.getStore();
+	if (connections === undefined) return;
+	(message as { server: Server }).server.on("connection", (socket) => {
+		connections.add(socket);
+		socket.once("close", () => connections.delete(socket));
+	});
+});
 
 /** sandbox-runtime as a {@link ProbeSandbox}. Its manager is one per process, so one session serves every open probe. */
-export class RuntimeSandbox implements ProbeSandbox {
+export class RuntimeSandbox implements HostPassSandbox {
 	readonly platform: "darwin" | "linux";
 	readonly kind = "sandbox-runtime";
 	readonly #name: string;
 	readonly #runtime: SandboxRuntime;
 	readonly #unshare: string | null;
 	readonly #ask: HostAsk | undefined;
+	readonly #bubblewrap: string;
 	// open and close run one at a time on the shared manager, so a reset can never complete after a newer open tears its
 	// session down. Each call waits for the ones before it, and a thrown step does not poison the chain.
-	readonly #sessions: { count: number; queue: Promise<void> };
+	readonly #sessions: Sessions;
 
 	constructor(
 		runtime: SandboxRuntime = SandboxManager,
 		name: string = platform(),
 		unshare: string | null = unsharePaths.find((path) => existsSync(path)) ?? null,
 		ask?: HostAsk,
+		bubblewrap: string = keylessBubblewrap,
 	) {
+		this.#bubblewrap = bubblewrap;
 		this.#runtime = runtime;
 		this.#unshare = unshare;
 		this.#ask = ask;
-		this.#sessions = sessionsOf.get(runtime) ?? { count: 0, queue: Promise.resolve() };
+		this.#sessions = sessionsOf.get(runtime) ?? {
+			count: 0,
+			queue: Promise.resolve(),
+			bubblewrap,
+			connections: new Set(),
+		};
 		sessionsOf.set(runtime, this.#sessions);
 		this.#name = name;
 		this.platform = name === "darwin" ? "darwin" : "linux";
@@ -820,6 +893,9 @@ export class RuntimeSandbox implements ProbeSandbox {
 		if (!this.#runtime.isSupportedPlatform()) return "sandbox-runtime does not support this platform";
 		if (this.platform === "linux" && this.#unshare === null)
 			return "util-linux's unshare is not installed, so a probe would share the host's IPC namespace";
+		// sandbox-runtime checks the program it is given only once it is configured, and that is when a probe opens.
+		if (this.platform === "linux" && !executable(this.#bubblewrap))
+			return `${this.#bubblewrap} is missing or cannot be run, so a probe would reach the host's kernel keyrings`;
 		const { errors, warnings } = this.#runtime.checkDependencies();
 		const problems = [...errors, ...warnings];
 		return problems.length === 0 ? undefined : `sandbox-runtime cannot run here: ${problems.join("; ")}`;
@@ -840,26 +916,52 @@ export class RuntimeSandbox implements ProbeSandbox {
 
 	open(): Promise<void> {
 		return this.#enqueue(async () => {
-			if (this.#sessions.count === 0)
-				await this.#runtime.initialize({
-					network: { allowedDomains: [], deniedDomains: [] },
-					filesystem: { denyRead: [], allowRead: [], allowWrite: [], denyWrite: [] },
-				});
+			if (this.#sessions.count === 0) {
+				this.#sessions.bubblewrap = this.#bubblewrap;
+				await starting.run(this.#sessions.connections, () =>
+					this.#runtime.initialize({
+						network: { allowedDomains: [], deniedDomains: [] },
+						filesystem: { denyRead: [], allowRead: [], allowWrite: [], denyWrite: [] },
+						...(this.platform === "linux" ? { bwrapPath: this.#bubblewrap } : {}),
+					}),
+				);
+			} else if (this.#sessions.bubblewrap !== this.#bubblewrap)
+				throw new Error(
+					`sandbox-runtime already starts ${this.#sessions.bubblewrap} for this process, so it cannot start ${this.#bubblewrap}`,
+				);
 			this.#sessions.count++;
 		});
 	}
 
-	async wrap(command: string, policy: ProbePolicy): Promise<readonly string[]> {
+	// sandbox-runtime's own list of hosts is the process's, so a host there would open to every probe beside the command,
+	// and the list `wrap` hands it allows nothing. A list registered under an ID opens to whoever presents the ID.
+	pass(hosts: readonly string[]): HostPass {
+		const id = randomBytes(16).toString("base64url");
+		this.#runtime.registerCommandNetworkLists(id, { allowedDomains: [...hosts] });
+		return { id, end: () => this.#runtime.unregisterCommandNetworkLists(id) };
+	}
+
+	async wrap(command: string, policy: ProbePolicy, pass?: HostPass): Promise<readonly string[]> {
 		const literal = (path: string) => ({ path, literal: true as const });
-		const { argv } = await this.#runtime.wrapWithSandboxArgv(command, "/bin/bash", {
-			network: { allowedDomains: [], deniedDomains: [] },
-			filesystem: {
-				...readRules(policy),
-				allowWrite: policy.write.map(literal),
-				denyWrite: policy.denyWrite.map(literal),
+		// The proxy's socket lies in the temporary folder, which a policy may deny, so only a command with a pass is shown it.
+		const socket = pass === undefined ? undefined : this.#runtime.getLinuxHttpSocketPath();
+		const shown = socket === undefined ? policy : { ...policy, read: [...policy.read, socket] };
+		const { argv } = await this.#runtime.wrapWithSandboxArgv(
+			command,
+			"/bin/bash",
+			{
+				network: { allowedDomains: [], deniedDomains: [] },
+				filesystem: {
+					...readRules(shown),
+					allowWrite: policy.write.map(literal),
+					denyWrite: policy.denyWrite.map(literal),
+				},
+				credentials: { envVars: deniedEnvVars.map((name) => ({ name, mode: "deny" as const })) },
 			},
-			credentials: { envVars: deniedEnvVars.map((name) => ({ name, mode: "deny" as const })) },
-		});
+			undefined,
+			undefined,
+			pass === undefined ? undefined : { commandId: pass.id },
+		);
 		if (this.platform === "darwin") return argv;
 		// bubblewrap shares the host's IPC namespace, where a probe running as the host's user could read or remove its
 		// System V and POSIX queues, semaphores and shared memory. A user namespace of our own, keeping the uid that
@@ -877,7 +979,9 @@ export class RuntimeSandbox implements ProbeSandbox {
 		return this.#enqueue(async () => {
 			if (this.#sessions.count === 0) return;
 			this.#sessions.count--;
-			if (this.#sessions.count === 0) await this.#runtime.reset();
+			if (this.#sessions.count > 0) return;
+			for (const connection of this.#sessions.connections) connection.destroy();
+			await this.#runtime.reset();
 		});
 	}
 }

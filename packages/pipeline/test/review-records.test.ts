@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
 import {
 	canonicalHash,
+	canonicalJson,
 	Finding,
 	KeyedRequest,
+	keptProbesBytes,
+	type LensPayload,
 	type RecordEnvelope,
 	RecordError,
 	reviewPayloads,
@@ -200,6 +203,29 @@ describe("ReviewRecords", () => {
 		]);
 	});
 
+	it("keeps every probe that proved a finding, or none when core would refuse them", () => {
+		const attack = { target: "load()", reason: "it reads any path", passing: "held", failing: "LEAK" };
+		const kept = { attack, script: "process.exit(1);\n", files: [{ path: "note.txt", text: "a\n" }], exit: 1 };
+		const written = (...scripts: string[]) => {
+			const sighting = {
+				...cited(finding("lens.security", "0123456789ab@careful", "one")),
+				probes: scripts.map((script) => ({ ...kept, script })),
+			};
+			const { payload } = records().lens({ ...lensRun, probe: true }, { status: "unanswered", reason: "no reply" }, [
+				sighting,
+			]);
+			return (payload as LensPayload).sightings[0]!;
+		};
+		expect(written("one", "two").probes).toEqual([
+			{ ...kept, script: "one" },
+			{ ...kept, script: "two" },
+		]);
+		const room = keptProbesBytes - Buffer.byteLength(canonicalJson([{ ...kept, script: "" }]));
+		expect(written("x".repeat(room))).toHaveProperty("probes");
+		expect(written("x".repeat(room + 1))).not.toHaveProperty("probes");
+		expect(written("one", `ghp_${"a".repeat(36)}`)).not.toHaveProperty("probes");
+	});
+
 	it("lists a claim's probing runs in order of their IDs, whatever order the verifier was shown them", () => {
 		const severe = finding("lens.security", "0123456789ab@careful", "one");
 		const runs = ["8", "9"].map((digit) =>
@@ -240,6 +266,52 @@ describe("ReviewRecords", () => {
 			claims: { probed: unknown }[];
 		};
 		expect(payload.claims[0]?.probed).toEqual(shown.map(({ id }) => id).reverse());
+	});
+
+	it("says what the probes that proved each earlier report of a claim do now, and nothing for none", () => {
+		const severe = finding("lens.security", "0123456789ab@careful", "one");
+		const [proved, read] = ["8", "9"].map((digit) =>
+			records().lens(
+				{ ...lensRun, request: digit.repeat(64), probe: digit === "8" },
+				{ status: "unanswered", reason: "no reply" },
+				[cited(severe)],
+			),
+		) as [SharedRecord, SharedRecord];
+		const pair = ({ id }: SharedRecord) => ({ record: id, finding: canonicalHash(severe) });
+		const claimed = (proofs?: readonly (ReturnType<typeof pair> & { probes: "passed" | "none" })[]) => {
+			const source = { check: "lens.security", version: "0123456789ab@careful" };
+			const verification = {
+				verdict: "refuted" as const,
+				reason: "Traced it.",
+				executor: "llm" as const,
+				model: "openai/sol",
+				version: "0123456789abcdef",
+			};
+			const { payload } = records().verification(request, {
+				claims: [{ id: severe.properties.id, source, verification, cited: cited(severe).cited, earlier: true }],
+				dismissals: [],
+				outcomes: [],
+				shown: [],
+				carried: {
+					records: [proved, read],
+					sightings: [pair(proved), pair(read)],
+					...(proofs === undefined ? {} : { proofs }),
+				},
+			});
+			return (payload as unknown as { claims: { from: unknown[] }[] }).claims[0]!;
+		};
+		const [first, second] = [proved, read].sort((a, b) => (a.id < b.id ? -1 : 1)) as [SharedRecord, SharedRecord];
+		const said = [
+			{ ...pair(first), probes: "passed" as const },
+			{ ...pair(second), probes: "none" as const },
+		];
+		expect(claimed([...said].reverse())).toMatchObject({ proofs: said, probed: [] });
+		// One about another claim's report is not this claim's.
+		expect(claimed([said[0]!, { ...pair(second), finding: "0".repeat(64), probes: "none" }])).toMatchObject({
+			proofs: [said[0]],
+		});
+		expect(claimed([])).not.toHaveProperty("proofs");
+		expect(claimed()).not.toHaveProperty("proofs");
 	});
 
 	it("names only the texts of the claim's own source, never another level's or lens's sighting of the finding", () => {
@@ -595,7 +667,8 @@ describe("ReviewRecords", () => {
 		expect(SharedRecord.parse(account.toJSON(), reviewPayloads).id).toBe(account.id);
 		expect(account.revision).toBe(`${base}..${head}`);
 		expect(account.toJSON().payload).toEqual({
-			v: 4,
+			v: 5,
+			policy: null,
 			basis: null,
 			checks: ["static.biome", "lens.security", "decisions.triage"],
 			records: [check.id, lens.id].sort(),
@@ -639,6 +712,10 @@ describe("ReviewRecords", () => {
 		expect(records().account(reordered).bytes).toBe(account.bytes);
 		expect(records().account({ ...facts, records: [check] }).key).not.toBe(account.key);
 		expect(records().account({ ...facts, allowSkip: [] }).key).toBe(account.key);
+		// The commit a round read its policy from keys it: the same records under two policies are two accounts.
+		const under = (policy: string) => records().account({ ...facts, policy });
+		expect(under(base).payload).toMatchObject({ policy: base });
+		expect(new Set([account.key, under(base).key, under(head).key]).size).toBe(3);
 		// Two reviews of one range under two policies count the same records, and must stay two accounts.
 		const other = records().account({ ...facts, resolutionPolicy: "2:fedcba9876543210" });
 		const none = records().account({ ...facts, resolutionPolicy: null });

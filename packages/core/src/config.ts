@@ -172,6 +172,14 @@ export const workspaceRecipe = {
 	/** A directory of the host a Linux workspace's commands may read: absolute, or under the home directory by `~/`. */
 	read: /^(\/|~\/)[^\0\n\r]*$/,
 	reads: 32,
+	/**
+	 * A host prepare may reach on Linux: a lower-case name of two labels or more, in one spelling, so no list names a host
+	 * twice. An address never matches, since a last label starts with a letter; nor does a wildcard, or `localhost` and
+	 * the names under it, which are this machine.
+	 */
+	host: /^(?!(?:.*\.)?localhost$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])$/,
+	hostLength: 253,
+	hosts: 32,
 } as const;
 
 /** The JSON Schema of one `melian.yaml`. Every key is optional, and unknown keys are rejected. */
@@ -192,6 +200,12 @@ export const melianYamlSchema = Type.Object(
 						Type.Array(Type.String({ maxLength: 4096, pattern: workspaceRecipe.read.source }), {
 							maxItems: workspaceRecipe.reads,
 						}),
+					),
+					hosts: Type.Optional(
+						Type.Array(
+							Type.String({ maxLength: workspaceRecipe.hostLength, pattern: workspaceRecipe.host.source }),
+							{ maxItems: workspaceRecipe.hosts },
+						),
 					),
 				},
 				strict,
@@ -559,11 +573,13 @@ export interface MelianConfig {
 	 * `prepare`: the commands that install a workspace's dependencies before any other command runs there.
 	 * `read`: the host's directories a Linux workspace's commands may read under the home directory, which is otherwise
 	 * denied them, such as a Node install under `~/.nvm`.
+	 * `hosts`: the hosts `prepare` may reach on Linux, and nothing else there; without one, no `prepare` runs on Linux.
 	 */
 	readonly workspace: {
 		readonly image?: string;
 		readonly prepare: readonly string[];
 		readonly read: readonly string[];
+		readonly hosts: readonly string[];
 	};
 	readonly comparison: { readonly retirement: { readonly pullRequests: number; readonly recall: number } };
 	/** `emoji`: whether the terminal shows emojis, `auto` when standard output is a UTF-8 terminal. */
@@ -614,7 +630,7 @@ const forgedMutationKill: ForbiddenPatternRule = {
 export const defaultConfig: MelianConfig = {
 	trust: { writers: true },
 	probe: { read: ["node_modules"], conditions: [], tools: [] },
-	workspace: { prepare: [], read: [] },
+	workspace: { prepare: [], read: [], hosts: [] },
 	comparison: { retirement: { pullRequests: 10, recall: 0.75 } },
 	output: { emoji: "auto" },
 	publish: { emoji: "on", walkthrough: { enabled: true, collapsed: true, diagrams: true } },

@@ -7,6 +7,7 @@ import {
 	Finding,
 	Revision,
 	replyKey,
+	Verdict,
 } from "@melian-agent/core";
 import { createGitHubProvider, marker, parseMarker } from "@melian-agent/github";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +28,7 @@ import {
 } from "../src/harness.ts";
 import {
 	failedAttestations,
+	interruptedVerdict,
 	PublishedDocument,
 	PublisherDocument,
 	type PublishOptions,
@@ -169,6 +171,18 @@ describe("publication planning recovery", () => {
 			await publishReview(options);
 			expect(state.ledgers[0]!.body).toContain("Run details: 142 s");
 		}
+	});
+
+	it("publishes the verdict its host checked, and refuses any other", async () => {
+		const { verdicts } = (await harness!.snapshot(VerdictDocument, root.id, context))!;
+		const verdict = Verdict.from(structuredClone(verdicts[revision]!));
+		const manifest = ["static.tsc"];
+		const other = new Adjudication({ findings: [], manifest, checks: [], config: defaultConfig }).adjudicate();
+		for (const checked of [{ verdict: other }, { verdict: undefined }])
+			await expect(publishReview({ ...options, checked })).rejects.toMatchObject({ code: "notReviewed" });
+		expect([state.ledgers, state.reviews, state.statuses]).toEqual([[], [], []]);
+		await publishReview({ ...options, checked: { verdict } });
+		expect(state.reviews).toHaveLength(1);
 	});
 
 	it("refuses a round that advances while its bound run is being read", async () => {
@@ -1196,8 +1210,8 @@ describe("publication planning recovery", () => {
 			expect(status()).toEqual(counted("success", `0 findings, 1 dismissed, 1 inherited from ${rootB}`));
 			const ledger = state.ledgers[0]!.body.split("\n");
 			expect(ledger).not.toEqual(ledgerA.split("\n"));
-			expect(ledger.filter((line) => line.startsWith("melian/review:"))).toEqual([
-				`melian/review: success (0 findings, 1 dismissed, 1 inherited from ${rootB}).`,
+			expect(ledger.filter((line) => line.startsWith("This review alone:"))).toEqual([
+				`This review alone: success (0 findings, 1 dismissed, 1 inherited from ${rootB}).`,
 			]);
 			expect(ledger.filter((line) => line.includes("Dismissed, inherited from"))).toEqual([
 				`- ${finding.id}: Dismissed, inherited from \`${rootA}\`: Same defect.`,
@@ -1645,3 +1659,17 @@ it.each(["stale", "resumed stale", "failed", "resumed failed", "aborted", "super
 		if (mode.endsWith("stale")) expect((error as PublishError).message).not.toContain("stopped before posting");
 	},
 );
+
+it("finds no interrupted publication where nothing was published yet, nor one of another revision", async () => {
+	const verdict = new Adjudication({ findings: [], manifest: [], checks: [], config: defaultConfig })
+		.adjudicate()
+		.toJSON();
+	const pending = { revision: "a..b", verdict };
+	const at = (stored: unknown, head = "b", revision = "a..b") =>
+		interruptedVerdict({ snapshot: async () => stored } as never, 1 as never, head, revision, context);
+	expect(await at(undefined)).toBeUndefined();
+	expect(await at({ revisions: {} })).toBeUndefined();
+	expect(await at({ revisions: { b: {} } })).toBeUndefined();
+	expect(await at({ revisions: { b: { pending } } }, "b", "c..b")).toBeUndefined();
+	expect((await at({ revisions: { b: { pending } } }))?.toJSON()).toEqual(verdict);
+});

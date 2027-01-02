@@ -420,6 +420,73 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(probed).toEqual([from[0]!.record]);
 	});
 
+	describe("the probes a lens's record keeps, so a later review can run them again", () => {
+		const second = { ...attack, target: "another way in" };
+		const files = [{ path: "note.txt", text: "a fixture\n" }];
+		const other = failing.replace("? 1 : 0", "? 3 : 0");
+		const plans = () => [
+			call("record_plan", { attacks: [attack, second, attack] }),
+			fauxAssistantMessage("Planned 3 attacks."),
+		];
+		const reported: ScriptedReply = (messages) =>
+			call("report_finding", finding(/probe (p[0-9]+)/.exec(lastResults(messages))?.[1] ?? "p0"));
+		const kept = async (options: Parameters<typeof review>[1] = {}) => {
+			const records = new MemoryRecordStore({ payloads: reviewPayloads });
+			const prober = [
+				call("run_probe", { attack: 1, script: failing }),
+				reported,
+				call("run_probe", { attack: 2, script: other, files }),
+				reported,
+				call("run_probe", { attack: 3, script: passing }),
+				fauxAssistantMessage("Reported 1 finding."),
+			];
+			const { run, changeset } = await review({ planner: plans(), prober }, { ...options, records });
+			await run;
+			const lens = (await records.list(changeset.id)).filter(({ kind }) => kind === "lens").at(-1)!;
+			return (lens.payload as LensPayload).sightings.map(({ probes }) => probes);
+		};
+
+		it("are all that proved a finding, with what each exited, and not the one that passed", async () => {
+			expect(await kept()).toEqual([
+				[
+					{ attack, script: failing, files: [], exit: 1 },
+					{ attack: second, script: other, files, exit: 3 },
+				],
+			]);
+		});
+
+		it("are each once, and none beside the planner's own report of the finding", async () => {
+			const records = new MemoryRecordStore({ payloads: reviewPayloads });
+			const { probe: _, ...read } = finding("p0");
+			let id = "";
+			const { run, changeset } = await review(
+				{
+					planner: [call("report_finding", read), ...plan],
+					prober: [
+						call("run_probe", { attack: 1, script: failing }),
+						(messages) => {
+							id = /probe (p[0-9]+)/.exec(lastResults(messages))![1]!;
+							return call("report_finding", finding(id));
+						},
+						() => call("report_finding", { ...finding(id), failureScenario: "said again, more clearly" }),
+						fauxAssistantMessage("Reported 1 finding."),
+					],
+				},
+				{ records },
+			);
+			await run;
+			const lens = (await records.list(changeset.id)).filter(({ kind }) => kind === "lens").at(-1)!;
+			const { sightings } = lens.payload as LensPayload;
+			expect(sightings.map(({ probes }) => probes?.length).sort()).toEqual([1, undefined]);
+		});
+
+		it("are none where the policy lets a probe read more than the install", async () => {
+			withBasePolicy("probe:\n  read: [node_modules, local.txt]\n");
+			writeFileSync(join(repo, "local.txt"), "kept out of git\n");
+			expect(await kept()).toEqual([undefined]);
+		});
+	});
+
 	// Issue #357: a probe past the evidence budget is cut in the verifier's prompt alone. Its rerun reads the stored probe
 	// whole, so the probe fails again only because its file still holds every byte the prober wrote.
 	it("cuts a probe past the evidence budget in the verifier's prompt, and runs it again from the whole record", async () => {
@@ -6086,7 +6153,11 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 		expect(verdict.counted().map((each) => each.ruleId)).toContain("path-traversal");
 	});
 
-	it("lets the prober refute a finding a quick run carried, with a probe that passed", async () => {
+	it.each([
+		["", []],
+		// The finding the planner reports fills the budget, which no refutation spends.
+		[", at its findings budget", [{ rule: "melian/injection-attempt", severity: "P1" }]],
+	])("lets the prober refute a finding a quick run carried, with a probe that passed%s", async (_name, planned) => {
 		const fake = createFakeModels();
 		const { probe: _, ...plain } = finding("p0");
 		let probe = "p0";
@@ -6103,13 +6174,26 @@ describe("a level that probes", { timeout: 60_000 }, () => {
 				fauxAssistantMessage("Refuted 1 finding."),
 			],
 			others: [
-				{ match: planner, replies: plan },
+				{
+					match: planner,
+					replies: [...planned.map((each) => call("report_finding", { ...plain, ...each })), ...plan],
+				},
 				{ match: reviewer, replies: [call("report_finding", plain), fauxAssistantMessage("Reported 1 finding.")] },
 			],
 		};
 		const route = `${fake.ref().provider}/${fake.ref().modelId}`;
 		const careful = (lens: Lens) =>
-			Lens.from({ ...lens.toJSON(), levels: { ...lens.levels, careful: { ...lens.level("careful"), probe: {} } } });
+			Lens.from({
+				...lens.toJSON(),
+				levels: {
+					...lens.levels,
+					careful: {
+						...lens.level("careful"),
+						probe: {},
+						budget: { ...lens.level("careful").budget, findings: 1 },
+					},
+				},
+			});
 		const decider = new RecordedDecider(
 			{ triage: { version: "1", answers: { "trust-boundary": { distribution: { quick: 1 } } } } },
 			{ name: "recorded" },

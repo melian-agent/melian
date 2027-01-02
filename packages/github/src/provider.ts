@@ -81,6 +81,9 @@ async function call<T>(what: string, request: () => Promise<T>): Promise<T> {
 	}
 }
 
+// How GitHub writes a time. `Date` takes much else as one, such as "2000", or a time in no zone as this host's own.
+const timestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
 function firstLine(body: string | null | undefined): string {
 	return (body ?? "").split(/\r?\n/, 1)[0]!;
 }
@@ -248,6 +251,35 @@ export class GitHubProvider implements ReviewProvider {
 			});
 			return data.permission;
 		});
+	}
+
+	/** The newest pull request's number, or 0 where there is none, and the repository GitHub says they are in. */
+	async newestPullRequest(): Promise<{
+		readonly repository: { owner: string; name: string };
+		readonly number: number;
+	}> {
+		const { owner, repo } = this;
+		const { data: found } = await call("read the repository", () => this.octokit.rest.repos.get({ owner, repo }));
+		const { data } = await call("read the newest pull request", () =>
+			this.octokit.rest.pulls.list({ owner, repo, state: "all", sort: "created", direction: "desc", per_page: 1 }),
+		);
+		return { repository: { owner: found.owner.login, name: found.name }, number: data[0]?.number ?? 0 };
+	}
+
+	/** When pull request `number` merged, or `undefined` for one that has not. Throws where GitHub does not say. */
+	async mergedAt(number: number): Promise<Date | undefined> {
+		const what = `read pull request #${number}`;
+		const { data } = await call(what, () =>
+			this.octokit.rest.pulls.get({ owner: this.owner, repo: this.repo, pull_number: number }),
+		);
+		if (data.number === number && data.merged === false && data.merged_at === null) return undefined;
+		const given: unknown = data.merged_at;
+		const at = new Date(typeof given === "string" && timestamp.test(given) ? given : Number.NaN);
+		// `Date` moves a day no month has into the next.
+		const dated = !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 19) === (given as string).slice(0, 19);
+		if (data.number !== number || data.merged !== true || !dated)
+			throw new GitHubError("failed", `${what}: GitHub does not say whether it merged`);
+		return at;
 	}
 
 	beginPublish(): void {

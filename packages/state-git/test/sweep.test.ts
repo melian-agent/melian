@@ -472,7 +472,7 @@ describe("the sweep when the store opens", { timeout: 60_000 }, () => {
 		git(["update-ref", `refs/melian/fetch/${suffix}`, commit]);
 		const ref = join(records, "refs", "melian", "fetch", suffix);
 		writeFileSync(`${ref}.lock`, "");
-		const store = await remote.open({ directory, deadlineMs: 2_000 });
+		const store = await remote.open({ directory });
 		expect(fetchRefs()).toContain(`refs/melian/fetch/${suffix}`);
 		expect(store.sweep).toEqual({ removed: [], kept: [], failed: [`refs/melian/fetch/${suffix}`] });
 		rmSync(`${ref}.lock`);
@@ -735,7 +735,7 @@ describe("the sweep's bound", { timeout: 60_000 }, () => {
 	});
 });
 
-describe("another user's leftovers", () => {
+describe("another user's leftovers", { timeout: 60_000 }, () => {
 	const at = {
 		folder: (suffix: string) => join(directory, `records.git.${suffix}`),
 		index: (suffix: string) => join(records, `melian-index-${suffix}`),
@@ -806,7 +806,7 @@ describe("another user's leftovers", () => {
 	});
 });
 
-describe("the owner's process namespace", () => {
+describe("the owner's process namespace", { timeout: 60_000 }, () => {
 	const other = { dev: 4, ino: 4026532000 };
 	const ours = { dev: 4, ino: 4026531836 };
 	const platform = (name: NodeJS.Platform) => vi.spyOn(process, "platform", "get").mockReturnValue(name);

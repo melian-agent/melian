@@ -120,6 +120,36 @@
 			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
 		},
 		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a Melian killed mid-command"],
+			"title": "leaves during prepare a machine, its network and a folder that two opens at once clear, and a live Melian's stay",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a Melian killed mid-command"],
+			"title": "leaves during run a machine, its network and a folder that two opens at once clear, and a live Melian's stay",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a Melian killed mid-command"],
+			"title": "removes neither a machine another's label names, nor a network a machine is on",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a Melian killed mid-command"],
+			"title": "leaves a machine with an owner with a space after it",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
+			"file": "packages/pipeline/test/container-workspace-real.test.ts",
+			"ancestorTitles": ["a Melian killed mid-command"],
+			"title": "leaves a machine with a name Melian did not give",
+			"reason": "Apple's container tool runs on Apple silicon under macOS 26 with its service started, and neither runner has it; run the file on a Mac that does."
+		},
+		{
 			"file": "packages/cli/test/owed-from-usage.test.ts",
 			"ancestorTitles": ["review --owed-from, --plan and --expect-plan"],
 			"title": "refuses one store named through a bind mount, as one store",
