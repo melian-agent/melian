@@ -1,4 +1,12 @@
-import { defineTask, GenerationTask, hook, hookTask, type JsonObject, ToolResultEntry } from "./harness.ts";
+import {
+	defineTask,
+	GenerationTask,
+	hook,
+	hookTask,
+	type JsonObject,
+	ToolResultEntry,
+	type ToolResultMessage,
+} from "./harness.ts";
 
 /**
  * `result`, asking for its conversation to end. When any tool asks for the end, the conversation ends, whatever else was
@@ -38,9 +46,9 @@ export function conversationEnding(owner: string) {
 		hook: hook(GenerationTask, {
 			afterTools: async (_assistant, results, api, context) => {
 				for (const id of results) {
-					const message = (await api.entry(ToolResultEntry, id, context))?.model?.[0];
-					const details = message?.role === "toolResult" ? (message.details as JsonObject | undefined) : undefined;
-					if (details?.endsConversation === true) return { tasks: [hookTask(task, null)] };
+					const [message] = (await api.entry(ToolResultEntry, id, context))!.model as readonly ToolResultMessage[];
+					if ((message!.details as JsonObject | undefined)?.endsConversation === true)
+						return { tasks: [hookTask(task, null)] };
 				}
 				return undefined;
 			},

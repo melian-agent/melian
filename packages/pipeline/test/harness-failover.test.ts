@@ -14,6 +14,7 @@ const limits = [
 	"Codex error: The usage limit has been reached",
 	'{"error":{"code":"usage_limit_reached"}}',
 	"billing_hard_limit_reached",
+	"billing limit reached",
 	"billing not active",
 	"429 subscription_sharing_usage_limit_exceeded",
 	'429: {"code":"1308","message":"Account plan limit reached"}',

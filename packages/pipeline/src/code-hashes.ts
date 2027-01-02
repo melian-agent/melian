@@ -186,7 +186,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/container-workspace.ts": "f7566a0bbae1045500457849ca936e3220fd8ec03e6b2973ca661a82ff81e6b4",
 
-	"packages/pipeline/src/conversation-end.ts": "b6e84db50e73eb75d687c349fd746b1b72e5aa58fd4a56cd33928d7249899964",
+	"packages/pipeline/src/conversation-end.ts": "e0fa2ff01ce75085569aab6cb91d1e147f8046fdd714fae2ca78e313acf83f16",
 
 	"packages/pipeline/src/coverage-cache.ts": "51e98d40c06cb5eeaaad094d67f3d696686ad90fd498efc818e8a91fdb051fa3",
 
@@ -222,7 +222,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "663f1572be6312d5facdb623841c57c6bbfdc8681666923070ea3df4b41dc70e",
+	"packages/pipeline/src/harness.ts": "1eaa088b492a425526a7dcbff1894cc7871c87da02d8489cfdbb999a5a7fa18d",
 
 	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 
