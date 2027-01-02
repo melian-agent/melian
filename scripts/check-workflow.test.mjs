@@ -46,7 +46,7 @@ describe("the check workflow", () => {
 				.map((step) => [job, step.with["node-version"]]),
 		);
 		expect(pins).toEqual([
-			["check", "${{ matrix.node }}"],
+			["check", `\${{ ${"matrix.node"} }}`],
 			["test-macos", 26],
 			["check-macos", 26],
 		]);
