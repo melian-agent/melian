@@ -218,7 +218,7 @@ describe("reviewChangeset with a plan", () => {
 
 	it("counts both lenses when the accepted fallback answers and names both in the report", async () => {
 		const { review } = await planned(
-			{ model: heavy, fallbacks: [fake.ref("orchestrator").provider + "/orchestrator", backup] },
+			{ model: heavy, fallbacks: [`${fake.ref("orchestrator").provider}/orchestrator`, backup] },
 			undefined,
 			{ fails: "heavy", secondFailure: "orchestrator" },
 		);
