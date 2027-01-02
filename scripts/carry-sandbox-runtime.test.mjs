@@ -64,7 +64,7 @@ const lock = (manifest, files = {}, text = (written) => written) => {
 };
 
 // A root whose lockfile gives sandbox-runtime a zod that its own range refuses, as our override does.
-const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {}, manifest } = {}) => {
+const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {}, fields = {}, manifest } = {}) => {
 	const dependencies = { "@anthropic-ai/sandbox-runtime": "0.0.81", commander: "15.0.0" };
 	const pipeline = { name: "@melian-agent/pipeline", version: "1.2.3", dependencies };
 	const project = { name: "root", version: "1.0.0", workspaces: ["packages/*"] };
@@ -78,6 +78,7 @@ const create = ({ zod = "4.6.7", range = "^3.25.0", files = {}, extra = {}, mani
 		bin: { srt: "dist/cli.js" },
 		dependencies: { commander: "^12.1.0", zod: range },
 		devDependencies: { zod: "^3.25.0" },
+		...fields,
 	};
 	const commander = { name: "commander", version: "12.1.0", license: "MIT", bin: { com: "com.js" } };
 	put(join(root, "package-lock.json"), {
@@ -146,7 +147,7 @@ describe("carrySandboxRuntime", { timeout: 60_000 }, () => {
 - commander 12.1.0
 - zod 4.6.7
 
-Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's package.json asks for.
+Melian changed one thing: the version of zod that @anthropic-ai/sandbox-runtime's package.json asks for.
 `,
 		);
 		expect(json(join(shipped, "node_modules/zod/package.json")).version).toBe("4.6.7");
@@ -154,6 +155,18 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 		expect(existsSync(join(shipped, "node_modules/commander"))).toBe(false);
 		expect(statSync(join(shipped, helper)).mode & 0o111).not.toBe(0);
 	});
+
+	// What git prints, in its own order: our three changes, and the one the case makes.
+	const differs = (line) => {
+		const ours = [
+			"A\tshipped/package/NOTICE",
+			`M\tgiven/package/${runtime}/package.json`,
+			"M\tgiven/package/package.json",
+		];
+		const path = (entry) => entry.slice(entry.indexOf("package/"));
+		const lines = [...ours, line].sort((a, b) => (path(a) < path(b) ? -1 : 1));
+		return new Error(`the package differs from what npm installed:\n${lines.join("\n")}\n`);
+	};
 
 	const refuses = (reason) => {
 		const before = readFileSync(tarball);
@@ -209,7 +222,7 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 	// npm leaves such a file out of every package it packs.
 	it("refuses when npm leaves out a file of the copy", () => {
 		create({ files: { "dist/a\u001b]0;x.orig": 0o644 } });
-		refuses(`the packed copy differs from what npm installed:\nD\t"stage/package/${runtime}/dist/a\\033]0;x.orig"\n`);
+		refuses(differs(`D\t"given/package/${runtime}/dist/a\\033]0;x.orig"`));
 	});
 
 	// Puts a program of our own before the real one on the PATH, and returns the real one's path.
@@ -224,13 +237,12 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 
 	// npm packs a changed copy kept apart from the folders git compares, so git reports the change and nothing else.
 	const packsChanged = (change) => npmThat(`cp -a . '${directory}/changed' && cd '${directory}/changed' && ${change}`);
-	const differs = (line) => new Error(`the packed copy differs from what npm installed:\n${line}\n`);
 
 	it.each([
-		["other bytes", `echo >> ${helper}`, `M\tstage/package/${helper}`],
-		["a file that can no longer be run", `chmod a-x ${helper}`, `M\tstage/package/${helper}`],
+		["other bytes", `echo >> ${helper}`, `M\tgiven/package/${helper}`],
+		["a file that can no longer be run", `chmod a-x ${helper}`, `M\tgiven/package/${helper}`],
 		["a file more", `touch ${runtime}/extra.js`, `A\tshipped/package/${runtime}/extra.js`],
-		["another file of our own", "echo >> dist/index.js", "M\tstage/package/dist/index.js"],
+		["another file of our own", "echo >> dist/index.js", "M\tgiven/package/dist/index.js"],
 	])("refuses a packed copy with %s", (_, change, line) => {
 		packsChanged(change);
 		refuses(differs(line));
@@ -253,30 +265,36 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 				put(join(directory, ".git/config"), settings);
 			}
 			packsChanged(`printf '#!/bin/sh\\r\\n' > ${helper}`);
-			refuses(differs(`M\tstage/package/${helper}`));
+			refuses(differs(`M\tgiven/package/${helper}`));
 		},
 	);
 
+	it("carries a manifest laid out another way, changing zod's range alone", () => {
+		create({ manifest: (text) => text.replaceAll("  ", "\t") });
+		carry();
+		expect(json(join(unpacked(), runtime, "package.json")).dependencies).toEqual({
+			commander: "^12.1.0",
+			zod: "4.6.7",
+		});
+	});
+
 	it.each([
-		["is laid out another way", (text) => text.replaceAll("  ", "\t")],
-		[
-			"names zod elsewhere first",
-			(text) => text.replace("{", '{\n  "peerDependencies": {\n    "zod": "^3.25.0"\n  },'),
-		],
-		[
-			"asks for zod as a peer alone",
-			(text) => text.replace(/"zod": "\^3\.25\.0"/, '"left": "1"').replace("devDependencies", "peerDependencies"),
-		],
-	])("refuses a manifest that %s, where more than one line would change", (_, change) => {
-		create({ manifest: change });
-		refuses(
-			"changing the zod that @anthropic-ai/sandbox-runtime's package.json asks for would change more than one line",
-		);
+		["as a peer alone", { peerDependencies: { zod: "^3.25.0" }, dependencies: { commander: "^12.1.0" } }],
+		["with no dependencies", { peerDependencies: { zod: "^3.25.0", commander: "^12.1.0" }, dependencies: undefined }],
+		["by a range semver cannot read", { dependencies: { commander: "^12.1.0", zod: "latest" } }],
+	])("refuses a manifest that asks for zod %s", (_, fields) => {
+		create({ fields });
+		refuses("@anthropic-ai/sandbox-runtime names no range for zod in its dependencies");
+	});
+
+	it("refuses a packed manifest that differs in more than zod's range", () => {
+		packsChanged(`sed -i.bak 's/Apache-2.0/MIT/' ${runtime}/package.json && rm ${runtime}/package.json.bak`);
+		refuses("@anthropic-ai/sandbox-runtime's package.json differs from what npm installed in more than zod's range");
 	});
 
 	it("refuses when the git on the PATH cannot compare", () => {
 		program("git", () => "echo no git here >&2; exit 2");
-		refuses("the packed copy differs from what npm installed:\nno git here\n");
+		refuses("the package differs from what npm installed:\nno git here\n");
 	});
 
 	it("asks for the copy's removal once sandbox-runtime accepts the locked zod", () => {

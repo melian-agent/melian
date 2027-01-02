@@ -8,17 +8,15 @@ Melian's probes run under `@anthropic-ai/sandbox-runtime`, which asks for zod `^
 
 ## Decision
 
-`npm run pack` puts a copy of sandbox-runtime, and of the four packages it needs, inside the pipeline package's tarball, as npm's `bundleDependencies` does. One line of the copy changes: the version of zod that sandbox-runtime's `package.json` asks for. A NOTICE in the package names the five packages, whose licences lie in their folders, and the change.
+`npm run pack` puts a copy of sandbox-runtime, and of the four packages it needs, inside the pipeline package's tarball, as npm's `bundleDependencies` does. One thing in the copy changes: the version of zod that sandbox-runtime's `package.json` asks for. A NOTICE in the package names the five packages, whose licences lie in their folders, and the change.
 
 **The copy comes from a fresh install.** The script takes our manifests, our `.npmrc` and the lockfile to a temporary folder, and runs `npm ci --ignore-scripts` there. npm checks each package against the lockfile's hash as it installs it. The checkout's own `node_modules` is never read.
 
-**One line changes, or the pack fails.** The script changes zod's range and checks that the manifest then differs from the installed one by that text alone. So a sandbox-runtime that lays its manifest out another way, or asks for zod elsewhere, is refused.
-
-**Git compares the finished tarball with the folder it was packed from,** each file's bytes and whether it can be run. That folder is the install, that line, our own manifest and the NOTICE. Any difference fails the pack. Git reads no settings but its own defaults, since one could hide a changed line ending.
+**Git compares the finished tarball with what went in:** the install, and the pipeline package our own build packed, before either is edited. It compares each file's bytes and whether it can be run. Three differences are allowed, by an exact list: the NOTICE, our own `package.json`, and sandbox-runtime's, which must be equal once parsed but for the zod it asks for. Anything else fails the pack. Git reads no settings but its own defaults, since one could hide a changed line ending.
 
 **A release appears whole or not at all.** Every tarball is made in a folder beside the release's, which then takes its name. That fails when the release folder holds anything.
 
-Packing also fails once sandbox-runtime accepts the locked zod, since the copy then has no purpose.
+Packing also fails once sandbox-runtime accepts the locked zod, since the copy then has no purpose, and when it no longer names a range for zod among its dependencies, since a person must then look again.
 
 CI installs the tarballs into an empty project and runs `npm audit --audit-level=high` there.
 
