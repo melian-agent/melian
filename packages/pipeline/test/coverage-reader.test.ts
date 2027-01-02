@@ -550,6 +550,7 @@ const present = (now: Now) => {
 		cited: pairs(now.world, Object.keys(now.world)),
 		hunks: now.hunks ?? [],
 		holds: () => false,
+		touchedAt: () => [],
 		code: (at, regions) => {
 			const then = citedIn.get(canonicalJson([at, regions]))!;
 			return DismissedCode.mapped(regions, ({ path, side }) =>
@@ -1169,6 +1170,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			moved: {},
 			hunks: [],
 			holds: () => false,
+			touchedAt: () => [],
 			code: () => DismissedCode.atRevision([]),
 			...sameLines,
 		});
@@ -1194,6 +1196,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			moved: {},
 			hunks: [],
 			holds: () => false,
+			touchedAt: () => [],
 			code: () => DismissedCode.atRevision([]),
 			...sameLines,
 		});
@@ -3810,6 +3813,10 @@ describe("on real git", () => {
 			);
 
 			it("compares no line without a letter or digit, and asks about a finding on nothing else", async () => {
+				const beside = { text: fault, evidence: ["src/price.ts"], evidenceText: "}", role: "cause" as const };
+				expect(await waits(start, held, { ...gone, "src/price.ts": "p1\n", "src/else.ts": "}\n" }, beside)).toBe(
+					false,
+				);
 				const text = `${fault}\n}`;
 				expect(await waits(start, held, moved("}\n"), { text })).toBe(false);
 				expect(await waits(start, held, moved("other();\n"), { text: "}" })).toBe(true);
