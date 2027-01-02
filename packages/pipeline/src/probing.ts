@@ -858,6 +858,10 @@ export const rerunWording = Object.freeze({
 	nothing:
 		"That is the very change you judge, so no line can be new since. To refute the claim, show in the code why what ran is not the problem the claim states.",
 	lost: "That counts as an earlier answer that it was there. A line the report cites was deleted since, so you need name no new one: to refute the claim, show in the code what ends the failure.",
+	edited:
+		"That counts as an earlier answer that it was there. This clone cannot compare that commit with the head, but a file the report cites was edited since, so you need name no new line: to refute the claim, show in the code what ends the failure.",
+	unknown:
+		"That counts as an earlier answer that it was there. This clone cannot compare that commit with the head, and no file the report cites was edited since, so nothing shows what changed: answer confirmed or plausible.",
 	new: "That counts as an earlier answer that it was there. To refute the claim, name with the role cause a line at the head that is new since then and ends the failure.",
 	unnamed: "a commit its record does not name",
 	kept: "The probe that failed then was not kept, so judge the fix by reading.",

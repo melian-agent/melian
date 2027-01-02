@@ -10,6 +10,7 @@ import type {
 import { canonicalJson, KeyedRequest, type RecordJson, Revision, requestJson } from "@melian-agent/core";
 import { builtBy, builtHere } from "./built-by.ts";
 import { type CarriedClaim, CarriedVerdicts, type Proof } from "./carried.ts";
+import { needsNoNewLine } from "./changes-since.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { clearVerifications, FindingsDocument, sightingIn, sightingVerification } from "./findings.ts";
 import {
@@ -228,7 +229,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 											...earlier.answers.map(({ head, lapsed }) => ({ head, lapsed: lapsed === true })),
 											...(earlier.proofs ?? []).map(({ head, naming }) => ({
 												head,
-												lapsed: naming !== "new",
+												lapsed: needsNoNewLine(naming),
 											})),
 										].map(({ head = task.input.revision.head, lapsed }) => ({ head, lapsed })),
 									}),
@@ -695,7 +696,7 @@ type Shown = {
 	readonly texts: readonly unknown[];
 	readonly changes?: string;
 	readonly answers: readonly { readonly head?: string; readonly verdict: string; readonly reason: string }[];
-	readonly proofs?: readonly Pick<Proof, "head" | "rerun">[];
+	readonly proofs?: readonly Pick<Proof, "head" | "rerun" | "naming">[];
 };
 
 // What a claim's earlier rounds gave it, a block each: its further texts, what changed since, and each answer it had.

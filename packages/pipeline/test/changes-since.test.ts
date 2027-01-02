@@ -228,9 +228,9 @@ describe("what a verifier is told changed since an earlier round", () => {
 		};
 		const read = async () =>
 			(await since({ ...claim(), proofs: [own, other, gone] }, [])).proofs!.map((each) => each.naming);
-		expect(await read()).toEqual(["nothing", "new", "new"]);
+		expect(await read()).toEqual(["nothing", "new", "unknown"]);
 		commit(repo, { "a.ts": lines("new", "two") });
-		expect(await read()).toEqual(["new", "new", "lost"]);
+		expect(await read()).toEqual(["new", "new", "edited"]);
 	});
 
 	it("reads no file as changed in place for its base's change alone, or one the report does not cite", async () => {

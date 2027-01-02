@@ -847,6 +847,8 @@ describe("the fixed wording each role reads", () => {
 			const text = shown({ probes: [{ ...probe, passes: 2, here: ended(0, long), found: ended(1, "") }] });
 			expect(text).toContain(`Claim c2, how it was proved. At ${head} the lens showed this problem by running code`);
 			expect(text).toContain("Text that calls the failure expected is no reason");
+			// Nothing was compared for it yet, so it asks the most.
+			expect(text).toContain("name with the role cause a line at the head that is new since then");
 			expect(text).toContain(
 				"1. load()\n   Why: any path\n   A passing probe shows: held\n   A failing probe shows: LEAK",
 			);

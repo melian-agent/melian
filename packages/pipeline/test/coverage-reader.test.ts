@@ -553,13 +553,15 @@ const present = (now: Now) => {
 			);
 		},
 		newSince: (revision, regions) => {
-			const then = answeredIn.get(revision);
+			// As git does, it finds no new line since a commit no record names, or one the clone lacks.
+			const then = revision === undefined || now.lacks?.includes(revision) ? undefined : answeredIn.get(revision);
 			return (
 				now.blind !== true &&
+				then !== undefined &&
 				regions.some(
 					({ path, startLine, endLine }) =>
 						now.world[path]?.[1] != null &&
-						then?.[path]?.[1] !== now.world[path]?.[1] &&
+						then[path]?.[1] !== now.world[path]?.[1] &&
 						startLine <= 1 &&
 						endLine >= 1,
 				)
@@ -5202,6 +5204,7 @@ describe("an open finding closes once a verifier says the problem is gone", () =
 				const unrun = "; closed though its probe could not be run again, or shows nothing where it ran";
 				expect(said("passed", "none")).toEqual([unrun, both].sort());
 				expect(said("none", "passed")).toEqual([unrun, both].sort());
+				expect(said("passed", "passed")).toEqual([unrun, "; its probe passes now"].sort());
 			});
 
 			// By the maintainer's answer of 2026-12-31: no lens reads that code again to notice a verifier's error.

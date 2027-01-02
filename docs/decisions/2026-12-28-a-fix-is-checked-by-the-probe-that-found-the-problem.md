@@ -22,7 +22,7 @@ On 28 December 2026, 56 of the 131 changes with shared records had a finding fro
 ## The rule
 
 1. **The lens record keeps every probe that proved a finding**: the attack, the script, its files and the exit code.
-2. **A later review runs each again**, up to three times at the present commit, stopping at the first run that does not pass. When it passed each time, it runs once at the commit it was found on, if this change's history holds that commit. The policy of now applies to every run. No run is stored, since a stored one would have to name everything it ran in. So a review that restarts runs its scripts again. That asks no model, and takes about ten seconds a script: 34 runs of the 17 scripts below took 2.6 seconds each at the median, and 8.7 at most.
+2. **A later review runs each again**, up to three times at the present commit, stopping at the first run that does not pass. When it passed each time, it runs once at the commit it was found on, if this change's history holds that commit. The policy of now applies to every run. No run is stored, since a stored one would have to name everything it ran in. So a review that restarts runs its scripts again. Running them asks no model, and takes about ten seconds a script: 34 runs of the 17 scripts below took 2.6 seconds each at the median, and 8.7 at most. Where a script prints something else each time, such as a folder's name, its verifier is then asked once more.
 3. **The verifier is asked, whatever they did.** It is shown each script and what it printed, or told why there is none. It may say the problem is gone in any case. Where a script did not pass, it must say which code makes that harmless, or where the script no longer reaches the problem.
 4. **A proof counts as an earlier answer that the problem was there.** So a "gone" must name a line that is new since the report, in any file, or a line the finding cites must have been deleted. Melian checks that itself, when the verifier answers and when the records are read. A verifier at the report's own commit may refute it without that, as before. `refutationNames` in `src/changes-since.ts` works this out, and `report_verdict`, the words the verifier reads and the coverage reader all go by it.
 5. **The lens must also have read the changed code again and not reported it**, by the ruling ["Checker plus reread"](https://github.com/melian-agent/melian/issues/895#issuecomment-8072842044).
@@ -33,7 +33,7 @@ The verifier's claim says in `proofs`, for each report a probe proved, what its 
 
 A script can also pass at the commit it was found at, on a host that cannot show the problem. Its pass here then shows nothing, so the claim says `unrun`, and the verifier is told so.
 
-What these scripts show a verifier, their output included, takes at most 96 KiB over one review, of the 128 KiB of probe evidence a verifier is shown. This round's own evidence is cut to fit the rest. A report past that share is `failed`, as one past the 48 runs is.
+What these scripts show a verifier, their output included, takes about 96 KiB at most over one review, of the 128 KiB of probe evidence a verifier is shown. This round's own evidence is cut to fit the rest. A report past that share is `failed`, as one past the 48 runs is.
 
 ## When the finding's own code did not change
 

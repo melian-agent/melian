@@ -37,7 +37,7 @@ import {
 	type TakenBack,
 	type UnansweredDismissal,
 } from "./answered-reports.ts";
-import { comparing, editedInPlace, lacksCommit, lostSince, refutationNames } from "./changes-since.ts";
+import { comparing, editedInPlace, lacksCommit, lostSince, needsNoNewLine, refutationNames } from "./changes-since.ts";
 import { DismissedCode, namingDismissal, RegionMaps, type SharedDismissalRecord } from "./dismissed-code.ts";
 import { coverageVersion, FindingCitation, TreePairs } from "./file-coverage.ts";
 import { acceptedTrigger, sharedDismissalHolds, type VerificationClaim } from "./findings.ts";
@@ -506,7 +506,7 @@ export class PresentChange {
 	/** Where regions seen at a revision are now, asked only of those an injection attempt or a standing dismissal's reports cite. */
 	readonly code: CodeNow;
 	/** Whether one of `regions` holds a line that is new since `revision`: those a refutation names, since each answer it outweighs. */
-	readonly newSince: (revision: string, regions: readonly CitedRegion[]) => boolean;
+	readonly newSince: (revision: string | undefined, regions: readonly CitedRegion[]) => boolean;
 	/** Whether a line a report made at `reported` cites was there at the revision `answered` and is gone now, not moved. */
 	readonly lostSince: (answered: string, reported: string, regions: readonly CitedRegion[]) => boolean;
 	/** Whether the clone lacks the head of an earlier answer's revision, so nothing can be compared with it. */
@@ -692,7 +692,7 @@ export class PresentChange {
 		for (const [key, [at, regions]] of seen) {
 			code.set(key, left() > 0 ? await DismissedCode.read(maps, at, regions) : DismissedCode.atRevision([]));
 		}
-		const since = new Map<string, ChangedLines | undefined>();
+		const since = new Map<string | undefined, ChangedLines | undefined>();
 		const lost = new Set<string>();
 		const lacking = new Set<string>();
 		// Past the deadline no line is known to be new or deleted, so a refutation that needs one counts for nothing.
@@ -1411,12 +1411,15 @@ class Judgements {
 	#outweighs({ revision, claim }: Judged, sighting: Sighting): boolean {
 		if (!sighting.proved()) return true;
 		const { revision: reported } = sighting.record;
-		const naming = refutationNames(reported, revision ?? "", this.#lost(reported, sighting.cited, sighting));
+		const naming = refutationNames(reported, revision ?? "", {
+			lacks: reported === undefined || this.#present.lacks(reported),
+			lost: this.#lost(reported, sighting.cited, sighting),
+		});
 		return (
 			naming === "nothing" ||
 			(sighting.proofIn(claim) !== undefined &&
 				!this.#contradicts(claim, sighting) &&
-				(naming === "lost" || this.#gained(reported, claim)))
+				(needsNoNewLine(naming) || this.#present.newSince(reported, namedLines(claim))))
 		);
 	}
 
@@ -1440,7 +1443,7 @@ class Judgements {
 	// Whether `claim` names a line new since `at`, or a line `sighting` cites was deleted since. Against a commit the clone
 	// lacks no line can be compared, so a file the sighting cites, among those `rested` states, must be edited in place.
 	#since(at: string | undefined, rested: readonly FileEntries[], claim: CountedClaim, sighting: Sighting): boolean {
-		return this.#lost(at, rested, sighting) || this.#gained(at, claim);
+		return this.#lost(at, rested, sighting) || this.#present.newSince(at, namedLines(claim));
 	}
 
 	#lost(at: string | undefined, rested: readonly FileEntries[], sighting: Sighting): boolean {
@@ -1451,10 +1454,6 @@ class Judgements {
 						editedInPlace(entry, this.#present.cited(entry.path)),
 				)
 			: this.#present.lostSince(at, sighting.record.revision, sighting.finding.regions());
-	}
-
-	#gained(at: string | undefined, claim: CountedClaim): boolean {
-		return at !== undefined && !this.#present.lacks(at) && this.#present.newSince(at, namedLines(claim));
 	}
 
 	// A claim judges a sighting its `from` names, by record and hash, under the sighting's own source, when it cites every

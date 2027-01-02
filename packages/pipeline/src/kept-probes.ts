@@ -48,17 +48,20 @@ export async function rerunReports(
 		if (probes === undefined) reports.push({ none: "kept" });
 		else if (typeof runs === "string") reports.push({ none: runs });
 		else {
-			left -= probes.length * (rerunPasses + 1);
-			if (left < 0 || room < 0) {
+			const runsAsked = probes.length * (rerunPasses + 1);
+			if (runsAsked > left) {
 				reports.push({ none: "left" });
 				continue;
 			}
+			left -= runsAsked;
 			// Only code this change's history holds is run: nobody vouched for a commit a record alone names.
 			const found = head !== undefined && (await within(revision, head)) ? head : undefined;
 			const ran: RerunProbe[] = [];
 			for (const probe of probes) ran.push({ ...probe, ...(await rerun(probe, revision.head, found, runs)) });
-			room -= Buffer.byteLength(renderProof("c1", { head, rerun: { probes: ran } }, nonce));
-			reports.push(room < 0 ? { none: "left" } : { probes: ran });
+			const bytes = Buffer.byteLength(renderProof("c1", { head, rerun: { probes: ran } }, nonce));
+			const fits = bytes <= room;
+			if (fits) room -= bytes;
+			reports.push(fits ? { probes: ran } : { none: "left" });
 		}
 	}
 	return reports;

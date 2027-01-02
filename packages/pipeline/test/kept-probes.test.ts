@@ -345,8 +345,9 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 		});
 		const { outcomes, calls } = await rerunning([of(5), of(7), of(1)], fixed);
 		expect([outcomes.map((each) => "none" in each), calls.length]).toEqual([[false, false, true], 48]);
-		const many = await rerunning([of(13)], fixed);
-		expect([many.outcomes, many.calls]).toEqual([[{ none: "left" }], []]);
+		// One that asks for too many runs none, and takes nothing from the next.
+		const many = await rerunning([of(13), of(1)], fixed);
+		expect([many.outcomes.map((each) => "none" in each), many.calls.length]).toEqual([[true, false], 4]);
 	});
 
 	it("show a verifier no more than their share of its evidence, and the reports past it are left", async () => {
@@ -356,12 +357,14 @@ describe("the runs a review may spend on earlier reports' probes", () => {
 			return Buffer.byteLength(renderProof("c1", { head: parent(), rerun: outcomes[0]! }, "n".repeat(24)));
 		};
 		const room = rerunEvidenceBudget - (await size(""));
-		expect((await rerunning([of("x".repeat(room))], fixed)).outcomes).toMatchObject([{ probes: [{ passes: 2 }] }]);
-		expect((await rerunning([of("x".repeat(room + 1))], fixed)).outcomes).toEqual([{ none: "left" }]);
-		// The next report past it is left too, however short, and nothing of it is run.
-		const both = await rerunning([of("x".repeat(room)), of("y"), of("z")], fixed);
-		expect(both.outcomes.slice(1)).toEqual([{ none: "left" }, { none: "left" }]);
-		expect(both.calls).toHaveLength(8);
+		// Of the letter a test's boundary is named by, which would render shorter under that name and pass for less.
+		expect((await rerunning([of("n".repeat(room))], fixed)).outcomes).toMatchObject([{ probes: [{ passes: 2 }] }]);
+		expect((await rerunning([of("n".repeat(room + 1))], fixed)).outcomes).toEqual([{ none: "left" }]);
+		// One that fills it leaves none for the next.
+		expect((await rerunning([of("x".repeat(room)), of("y")], fixed)).outcomes[1]).toEqual({ none: "left" });
+		// One too long is left, and takes nothing from the next.
+		const both = await rerunning([of("x".repeat(room + 1)), of("y")], fixed);
+		expect(both.outcomes).toMatchObject([{ none: "left" }, { probes: [{ script: "y" }] }]);
 	});
 
 	it("show nothing where the probe passes at the commit it was found at too, as on a host that cannot show the problem", async () => {
@@ -673,6 +676,19 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		return { store, first, id: findings[0]!.id, carried: await carry(first.stored) };
 	}
 
+	it("asks for no refutation after a rebase that left its file alone, which none could be taken for", async () => {
+		const { store, first, id } = await proved(["../secret"], open);
+		commit(repo, { "src/other.mjs": "export const guard = 1;\n" });
+		gitIn(repo, "reset", "--quiet", "--soft", "main");
+		gitIn(repo, "commit", "--quiet", "-m", "squashed");
+		gitIn(repo, "reflog", "expire", "--expire=now", "--all");
+		gitIn(repo, "gc", "--quiet", "--prune=now");
+		const second = await round(store, { carried: await carry(first.stored), verifier: gone(id) });
+		expect(second.shown[0]).toContain("so nothing shows what changed: answer confirmed or plausible.");
+		expect((second.claims ?? []).some(({ verification }) => verification.verdict === "refuted")).toBe(false);
+		expect((await answerOf(second.stored)).findings[0]!.refuted).toEqual([]);
+	});
+
 	// Whether a refutation must name a line new since the report is worked out once, in `refutationNames`. Each case fails
 	// for one of the three if that one stops asking it.
 	it.each([
@@ -766,6 +782,9 @@ describe("a finding a probe proved, once its code changes", { timeout: 60_000 },
 		const second = await round(store, { carried: await carry(first.stored), verifier: gone(id) });
 		expect(second.ran).toEqual(["here", "here", "here"]);
 		expect(second.shown[0]).toContain(`it was not run again at ${first.head}, where it was found`);
+		expect(second.shown[0]).toContain(
+			"This clone cannot compare that commit with the head, but a file the report cites",
+		);
 		expect(await openIn(second.stored)).toBe(0);
 	});
 });
