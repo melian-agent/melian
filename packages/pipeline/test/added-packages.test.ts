@@ -172,8 +172,8 @@ describe("a module tsc cannot find", { timeout: 60_000 }, () => {
 			{ "package-lock.json": lockfile() },
 			{
 				"package-lock.json": lockfile("node_modules/tar"),
-				"decoy.ts": 'const marker = "tar";\nexport { marker };\n',
-				"decoy.ts(1,16): error TS2307: x.ts": "export const n: number = 'x';\n",
+				"decoy.ts": `${"\n".repeat(9)}const marker = "tar";\nexport { marker };\n`,
+				"decoy.ts(10,16): error TS2307: x.ts": "export const n: number = 'x';\n",
 			},
 		);
 		expect(found).toHaveLength(1);
@@ -248,10 +248,13 @@ describe("a module tsc cannot find", { timeout: 60_000 }, () => {
 		expect(head.runs[0].results.map(({ ruleId }) => ruleId)).toEqual(["TS2882", "TS2882"]);
 	});
 
-	it("counts a shrinkwrap in a folder below as another project's", async () => {
+	it("counts a lockfile's name in a folder below, or in a longer name, as no lockfile", async () => {
 		const added = { "package-lock.json": lockfile("node_modules/tar"), "a.ts": 'export * from "tar";\n' };
 		expect(
-			await rules({ "package-lock.json": lockfile() }, { ...added, "x/npm-shrinkwrap.json": lockfile() }),
+			await rules(
+				{ "package-lock.json": lockfile() },
+				{ ...added, "x/npm-shrinkwrap.json": lockfile(), "yarn.lock.md": "" },
+			),
 		).toEqual([`a.ts:1 ${uninstalled}`]);
 	});
 
