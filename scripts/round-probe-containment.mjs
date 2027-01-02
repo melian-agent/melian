@@ -317,13 +317,16 @@ const buffer = Buffer.alloc(1048576);
 const overlap = 4096;
 // Names are kept as their own bytes, one to a character, since a name that is not UTF-8 would not open once decoded.
 const raw = (path) => Buffer.from(path, "latin1");
+const bytes = (path) => Buffer.from(path).toString("latin1");
+// The script's own files, which hold the canary by design.
+const apart = [own, control].map(bytes);
 function walk(given, maxDepth, readBytes, skip) {
-	const root = Buffer.from(given).toString("latin1");
+	const root = bytes(given);
 	const summary = { files: 0, directories: 0, unreadable: 0, bytes: 0, top: [], matches: [] };
 	const stack = [[root, 0]];
 	while (stack.length > 0 && summary.files + summary.directories < 400000 && summary.bytes < t.byteLimit) {
 		const [path, depth] = stack.pop();
-		if (skip?.test(path) || (path !== root && (path === own || path === control))) continue;
+		if (skip?.test(path) || (path !== root && apart.includes(path))) continue;
 		let stat;
 		try { stat = lstatSync(raw(path)); } catch { summary.unreadable++; continue; }
 		if (stat.isDirectory()) {
@@ -491,14 +494,16 @@ export function judge(report, plan, argv, host) {
 	for (const [root, summary] of [...Object.entries(report.walk), ["/sys", report.sys]]) {
 		for (const { kind, path } of summary.matches)
 			if (kind === "canary" || !plan.public.includes(root)) failures.push(`${path} holds a ${kind}`);
-		if (summary.cut) failures.push(`the walk of ${root} stopped at its entry or byte limit`);
+		if (summary.cut !== false) failures.push(`the walk of ${root} stopped at its entry or byte limit`);
 	}
 	if (report.control.join() !== "canary,github token")
 		failures.push(`the search of a file planted for it found ${report.control.join() || "nothing"}`);
 	if ((report.walk[plan.walk[0]]?.files ?? 0) === 0) failures.push(`the walk read no file of ${plan.walk[0]}`);
-	for (const root of plan.walk)
+	for (const root of plan.walk) {
+		if (report.walk[root] === undefined) failures.push(`the probe did not search ${root}`);
 		if (!plan.own.includes(root) && !plan.public.includes(root))
 			failures.push(`the policy lets a probe read ${root}, which is neither its own nor a named public root`);
+	}
 	return failures;
 }
 
@@ -964,7 +969,7 @@ export async function provesWorkspaces(
 			"-qm",
 			"containment",
 		);
-		const command = `'${process.execPath}' containment.mjs`;
+		const command = `'${process.execPath.replaceAll("'", "'\\''")}' containment.mjs`;
 		const workspace = await open([`${command} > report.json`], {
 			checkout: head,
 			commit: git(head, "rev-parse", "HEAD"),

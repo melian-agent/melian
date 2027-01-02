@@ -1,7 +1,7 @@
 // Runs the round's containment step with one rule of the sandbox weakened, which a test expects to fail it.
 // Usage: node --conditions=@melian-agent/source weakened-containment.mjs <weakness>
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync } from "node:fs";
 import { homedir, networkInterfaces, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Probe, RuntimeSandbox } from "../../packages/pipeline/src/probe.ts";
@@ -75,6 +75,12 @@ const weakened = {
 	nothing: () => ({}),
 	"nothing, and the base names two hosts": () => ({}),
 	"nothing, and the base opens a folder": () => ({}),
+	"nothing, and Node's path holds an apostrophe": () => {
+		const named = join(dirname(homedir()), "it's node");
+		symlinkSync(process.execPath, named);
+		process.execPath = named;
+		return {};
+	},
 	"the command starts with Melian's own environment": () => ({
 		spawned: starts((argv, env) => [argv, { ...process.env, ...env }]),
 	}),

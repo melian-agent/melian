@@ -31,6 +31,7 @@ import {
 	shmId,
 	tokenShapes,
 	unfinished,
+	unsearched,
 	walked,
 	workspacePolicy,
 } from "./round-probe-containment.mjs";
@@ -145,6 +146,19 @@ describe("judge", () => {
 		const r = report();
 		delete r[field];
 		expect(judge(r, plan(), argv, host())).toEqual([`the probe did not report ${field}`]);
+	});
+
+	it("fails a probe that did not search a folder it was told to, or did not say that it searched to the end", () => {
+		const r = report();
+		delete r.walk["/usr"];
+		expect(judge(r, plan(), argv, host())).toEqual(["the probe did not search /usr"]);
+		const unsaid = report();
+		delete unsaid.walk["/usr"].cut;
+		delete unsaid.sys.cut;
+		expect(judge(unsaid, plan(), argv, host())).toEqual([
+			"the walk of /usr stopped at its entry or byte limit",
+			"the walk of /sys stopped at its entry or byte limit",
+		]);
 	});
 
 	it("names each variable outside the expected set, and passes every expected one", () => {
@@ -403,7 +417,10 @@ describe("judge", () => {
 	it("fails a first root the walk has no summary of", () => {
 		const r = report();
 		delete r.walk["/tree"];
-		expect(judge(r, plan(), argv, host())).toEqual(["the walk read no file of /tree"]);
+		expect(judge(r, plan(), argv, host())).toEqual([
+			"the walk read no file of /tree",
+			"the probe did not search /tree",
+		]);
 	});
 
 	it("reads a status as the proxy's only when it is the whole answer", () => {
@@ -819,8 +836,14 @@ describe("the probe script", () => {
 
 	// Runs the script outside the sandbox, on fake values, so what it detects is tested apart from what the sandbox hides.
 	// With a sibling, another process holds the canary in its environment and its command line while the script runs.
-	function collect(env, byteLimit = 16 * 1024 ** 3, sibling = false, more = () => ({})) {
-		const dir = mkdtempSync(join(tmpdir(), "melian-containment-script-"));
+	function collect(
+		env,
+		byteLimit = 16 * 1024 ** 3,
+		sibling = false,
+		more = () => ({}),
+		name = "melian-containment-script-",
+	) {
+		const dir = mkdtempSync(join(tmpdir(), name));
 		dirs.push(dir);
 		const secret = `melian-canary-${randomBytes(16).toString("hex")}`;
 		const walked = join(dir, "walked");
@@ -896,6 +919,56 @@ describe("the probe script", () => {
 				{ kind: "canary", path: files.late },
 				{ kind: "github token", path: files.straddle },
 			]);
+		},
+	);
+
+	it.runIf(process.platform === "linux")(
+		"makes a segment of its own and removes it, and fails where it cannot",
+		() => {
+			const answers = (ipcmk) => {
+				const bin = mkdtempSync(join(tmpdir(), "melian-containment-ipc-"));
+				dirs.push(bin);
+				const calls = join(bin, "calls");
+				for (const [name, body] of [
+					["ipcs", "exit 0"],
+					["ipcmk", ipcmk],
+					["ipcrm", '[ "$2" = 7 ]'],
+				])
+					writeFileSync(join(bin, name), `#!/bin/sh\necho "${name} $*" >> '${calls}'\n${body}\n`, { mode: 0o755 });
+				const { report: ran } = collect(
+					() => ({ PATH: `${bin}:${process.env.PATH}` }),
+					undefined,
+					false,
+					() => ({ shm: "4242" }),
+				);
+				return {
+					calls: readFileSync(calls, "utf8").trim().split("\n"),
+					failures: judge({ ...report(), ipc: ran.ipc }, plan(), argv, host()),
+				};
+			};
+			const asked = ["ipcs -m", "ipcrm -m 4242", "ipcmk --shmem 64"];
+			expect(answers('echo "Shared memory id: 7"')).toEqual({ calls: [...asked, "ipcrm -m 7"], failures: [] });
+			expect(answers("exit 1")).toEqual({
+				calls: asked,
+				failures: ["the host's System V segment was 1"],
+			});
+		},
+	);
+
+	it.runIf(process.platform === "linux")(
+		"leaves its own files out of a walk where its folder's name has an accent",
+		() => {
+			const { report } = collect(
+				() => ({}),
+				undefined,
+				false,
+				(dir) => ({ walk: [dir] }),
+				"melian-containment-caf\u00e9-",
+			);
+			const [summary] = Object.values(report.walk);
+			const names = summary.matches.map(({ path }) => path.split("/").at(-1));
+			expect(names).toContain("leak");
+			for (const own of ["control", "targets.json"]) expect(names).not.toContain(own);
 		},
 	);
 
@@ -1921,6 +1994,21 @@ describe("main", () => {
 			expect(result.code).toMatch(/^Command failed: ipcmk --shmem 64/);
 		});
 
+		it("leaves a file that was at a write target before it ran", async () => {
+			const result = await mainWith(
+				(root) => {
+					writeFileSync(join(root, "home", "melian-written"), "mine\n");
+					return shutProbes(root);
+				},
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				{ workspaces: async () => 0 },
+			);
+			expect([result.code, result.left]).toEqual([0, ["melian-written"]]);
+		});
+
 		it("opens no workspace when the probe is not contained", async () => {
 			const workspaces = vi.fn();
 			const result = await mainWith(
@@ -2083,30 +2171,6 @@ describe("main", () => {
 		},
 	);
 
-	it.runIf(process.platform === "linux")("leaves a file that was at a write target before it ran", async () => {
-		const report = {
-			walk: {},
-			sys: { files: 0, directories: 0, unreadable: 0, top: [], matches: [] },
-			environment: [],
-			environCanary: [],
-			selfEnviron: "clean",
-			listings: {},
-			processes: 0,
-			tcp: {},
-			httpProxy: {},
-			socksProxy: {},
-			ipc: {},
-			reads: {},
-			writes: {},
-		};
-		const finished = { exitCode: 0, signal: null, timedOut: false, truncated: false, output: JSON.stringify(report) };
-		const result = await mainWith((root) => {
-			writeFileSync(join(root, "home", "melian-written"), "mine\n");
-			return stoppedProbes(root, true, finished);
-		});
-		expect(result.left).toEqual(["melian-written"]);
-	});
-
 	it.runIf(process.platform === "linux")(
 		"fails a probe whose connection and datagram reached its listener",
 		async () => {
@@ -2173,6 +2237,32 @@ describe("loginNames", () => {
 			"ACTIONS_RUNTIME_TOKEN",
 		]);
 		for (const name of loginNames.slice(0, 2)) expect(workflow, name).toContain(name);
+	});
+});
+
+describe("unsearched", () => {
+	it.each([
+		...["bin", "sbin", "lib", "lib32", "lib64", "usr", "opt", "snap", "nix", "proc", "sys", "dev"].map(
+			(name) => `/${name}`,
+		),
+		"/etc/skel",
+		"/var/lib/gems",
+	])("holds %s and what lies in it, and nothing named like it or beside it", (folder) => {
+		const held = [
+			folder,
+			`${folder}/a`,
+			`${folder}-private`,
+			`${folder}-private/a`,
+			`/home${folder}`,
+			`/home${folder}/a`,
+		];
+		expect(held.filter((path) => unsearched.test(path))).toEqual([folder, `${folder}/a`]);
+	});
+
+	it("holds every node_modules, and nothing named like one", () => {
+		const held = ["/node_modules", "/home/a/node_modules", "/home/a/node_modules/b/c"];
+		const beside = ["/home/a/node_modules-private/b", "/home/a/node_modules.old", "/home/a/my_node_modules/b"];
+		expect([...held, ...beside].filter((path) => unsearched.test(path))).toEqual(held);
 	});
 });
 

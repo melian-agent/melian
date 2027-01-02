@@ -124,6 +124,11 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 			expect([status, open, left]).toEqual([0, [], []]);
 		});
 
+		it("starts a workspace's commands where Node's own path holds an apostrophe", () => {
+			const { status, open } = weakened("nothing, and Node's path holds an apostrophe");
+			expect([status, open]).toEqual([0, []]);
+		});
+
 		it("gives a set-up command each host the base names in place of its own, and a reviewer's command none", () => {
 			const { status, open, lines } = weakened("nothing, and the base names two hosts");
 			expect([status, open]).toEqual([0, []]);
