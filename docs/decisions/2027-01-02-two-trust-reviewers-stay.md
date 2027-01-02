@@ -3,7 +3,7 @@
 Amends: [Probing is on for Melian's own rounds, in a lens of its own](2026-11-16-probing-on-for-melians-own-rounds.md), "the second lens goes"
 Amends: [The trust floor covers Melian's probing lens](2026-11-16-trust-floor-covers-the-probing-lens.md), its "Retirement"
 
-Status: DRAFT. The coordinator put this to the maintainer on 2027-01-02, and he has not answered. The coordinator and the builder both recommend it, [on issue #497](https://github.com/melian-agent/melian/issues/497#issuecomment-8299553676). His ruling of 2026-12-04, for one reviewer, stands until he says otherwise.
+Status: ruled by the maintainer on 2027-01-02, in the coordinator's session, as [the coordinator recorded](https://github.com/melian-agent/melian/issues/497#issuecomment-8299945840): "All as recommended", to a list that held "Keep both trust reviewers". It takes the place of his ruling of 2026-12-04 that the two become one.
 
 It changes how Melian reviews its own repository, and nothing it does for another.
 
@@ -51,4 +51,4 @@ So the gain is a second look at code where a miss costs most. Reviewers sample w
 
 ## When to look again
 
-When two runs of one reviewer can be compared with one run of each of these two.
+Once [the reviewer with a shell](https://github.com/melian-agent/melian/issues/781) has been measured, as the coordinator recorded with the ruling. Two runs of one reviewer, compared with one run of each of these two, would also settle what chance gives.
