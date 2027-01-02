@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync 
 import { join } from "node:path";
 import { Changeset } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
-import type * as Pipeline from "@melian-agent/pipeline";
+import * as Pipeline from "@melian-agent/pipeline";
 import { NpmSource, ToolCache, ToolProvisioning } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
@@ -564,6 +564,46 @@ describe("separate static job", { timeout: 60000 }, () => {
 		expect(writers).toEqual([]);
 		expect(await receive()).toBe(0);
 		expect(writers).toHaveLength(1);
+	});
+	it("uses the selected files on the producer and restores advisory callers without querying on the receiver", async () => {
+		const { send, receive, directory } = await split("static.enola, lens.correctness");
+		const head = gitIn(repo, "rev-parse", "feature").trim();
+		const base = gitIn(repo, "rev-parse", "main").trim();
+		const callers = Pipeline.CallerContext.unavailable("advisory");
+		const query = vi.spyOn(Pipeline.CallerContext, "open").mockResolvedValue(callers);
+		const write = vi.spyOn(callers, "writeTo").mockRejectedValue(new Error("no graph"));
+		const restore = vi.spyOn(Pipeline.CallerContext, "readFrom").mockRejectedValue(new Error("damaged"));
+		const checks = vi.spyOn(Pipeline, "runChecks").mockResolvedValue({
+			identity: { base, head, tier: "full", task: 1, policy: "policy" },
+			request: "a".repeat(64),
+			records: [
+				{ name: "static.enola", status: "ran", notes: [], findings: 0 },
+				{ name: "guardrails", status: "ran", notes: [], findings: 0 },
+			],
+		});
+		vi.spyOn(Pipeline, "exportStatic").mockResolvedValue(undefined);
+		const decide = vi.spyOn(Pipeline, "reviewChangeset").mockRejectedValue(new Error("at decision"));
+		expect(await send()).toBe(0);
+		expect(checks.mock.calls[0]?.[1]).toMatchObject({ tier: "full", writer: { trusted: true } });
+		expect(write).toHaveBeenCalledOnce();
+		expect(query.mock.calls[0]?.[0]).toMatchObject({
+			repoRoot: repo,
+			commit: head,
+			base,
+			policyCommit: base,
+			environment: {},
+		});
+		expect(query.mock.calls[0]?.[1].map((file) => file.path)).toEqual(["src/a.ts"]);
+		expect(query.mock.calls[0]?.[3]).toEqual(["src/a.ts"]);
+		await expect(receive()).rejects.toThrow("at decision");
+		expect(query).toHaveBeenCalledOnce();
+		expect(restore).toHaveBeenCalledWith(directory, {
+			repoRoot: repo,
+			commit: head,
+			policyCommit: base,
+			tools: expect.any(ToolProvisioning),
+		});
+		expect(decide.mock.calls[0]?.[0].callers?.caveat()).toContain("no verified caller data");
 	});
 	it("judges a guardrail violation on the receiver", async () => {
 		const { send, receive, output } = await split("guardrails, static.tsc", true, "write", forged);
