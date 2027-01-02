@@ -1441,7 +1441,8 @@ export async function dismiss(
 	for (const id of ids) {
 		if (refusals.has(id) || read(id)) continue;
 		if (!reviewed) refusals.set(id, stored.missing().message);
-		else if (options.kind === "removed" && shared?.each.has(id) !== true)
+		// One these records do report, and that is no planted text, they have refused already.
+		else if (options.kind === "removed")
 			refusals.set(id, `the records on this machine report no planted text as finding ${id}`);
 	}
 	if (refusals.size > 0) throw noneDismissed(io, ids, refusals);

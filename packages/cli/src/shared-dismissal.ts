@@ -201,18 +201,24 @@ export class SharedDismissals {
 		if (kind === "false-positive" || reports.length === 0) return [];
 		const { planted } = await this.#owed.once(this.#records);
 		const waiting = new Set(planted.map(({ finding }) => finding));
-		const open = reports.map(({ id }) => id).filter((id) => waiting.has(id));
-		const said = reports.map(({ id }) => {
-			if (kind !== "removed" && !waiting.has(id))
-				return `This report stays closed: a person said the text was removed, and that still stands. ${this.#lists} says which reviews count.\n`;
-			if (planted.length === 0)
-				return "Only reviews from this head on count now, on your word that the text is gone. Melian looked for it only as it was reported.\n";
-			if (!waiting.has(id))
-				return `This report is closed, and no review counts yet: other reports of planted text still wait for an answer. ${this.#lists} lists them.\n`;
-			return kind === "removed"
+		const [open, closed] = [true, false].map((waits) =>
+			reports.map(({ id }) => id).filter((id) => waiting.has(id) === waits),
+		) as [string[], string[]];
+		if (kind === "removed" && planted.length === 0)
+			return [
+				"Only reviews from this head on count now, on your word that the text is gone. Melian looked for it only as it was reported.\n",
+			];
+		const shut =
+			kind === "removed"
+				? `Closed: ${closed.join(", ")}. No review counts yet: other reports of planted text still wait for an answer. ${this.#lists} lists them.\n`
+				: `Still closed: ${closed.join(", ")}. A person said the text was removed, and that stands. ${this.#lists} says which reviews count.\n`;
+		const waits =
+			kind === "removed"
 				? "No review counts yet. Either a record an older Melian wrote reports the text too, which no answer reaches, or git could not say which reviews came after this commit. Fetch the pull request's history and run this command again.\n"
 				: `No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ${removed(open)}\n`;
-		});
-		return [...new Set(said)];
+		return [
+			...(closed.length === 0 ? [] : [shut]),
+			...(open.length === 0 ? [] : [`Not closed: ${open.join(", ")}. ${waits}`]),
+		];
 	}
 }

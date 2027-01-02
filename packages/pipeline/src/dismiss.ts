@@ -85,7 +85,7 @@ export interface DismissalsOptions extends Omit<DismissalOptions, "id" | "record
 		readonly id: string;
 		/** The findings a store's own merge answers with it, by {@link StoreFindings.dismiss}, in place of the verdict's. */
 		readonly answers?: readonly string[];
-		/** Whether a store answers it alone where this review holds no such finding, in place of a refusal. */
+		/** Whether its store answers it alone where this review holds no such finding, in place of a refusal. */
 		readonly elsewhere?: boolean;
 	}[];
 	/** Adds the dismissals' records to their store, called once. Without it, no record is written. */
@@ -264,7 +264,7 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 			return defect === undefined ? [] : [{ ...each, defect }];
 		});
 		const unknown = named
-			.filter((each) => verdict.defect(each.id) === undefined && !(each.elsewhere ?? false))
+			.filter((each) => verdict.defect(each.id) === undefined && each.elsewhere !== true)
 			.map(({ id }) => {
 				const why = `the review of ${revision} has no finding ${id}`;
 				return new DismissError("unknownFinding", why, { revision, finding: id });
@@ -355,19 +355,21 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 				],
 			),
 		);
-		const before = new Map<string, Dismissal>();
+		const before = new Map<string, Dismissal | undefined>();
 		for (const report of dismissed) {
-			const was = await dismissFinding(
-				tx,
-				root.id,
+			before.set(
 				report,
-				dismissal,
-				revision,
-				shown.get(report),
-				previous.producers,
-				lookup,
+				await dismissFinding(
+					tx,
+					root.id,
+					report,
+					dismissal,
+					revision,
+					shown.get(report),
+					previous.producers,
+					lookup,
+				),
 			);
-			if (was !== undefined) before.set(report, was);
 		}
 		await write?.().catch((cause: unknown) => {
 			const why = cause instanceof Error ? cause.message : String(cause);
@@ -383,7 +385,7 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 			return {
 				id,
 				also: defect.members
-					.filter((other) => other.id !== own && rest.includes(other.id) && dismissed.includes(other.id))
+					.filter((other) => rest.includes(other.id) && dismissed.includes(other.id))
 					.map((other) => ({ ...other })),
 				live: [defect.speaker.report(), ...defect.members]
 					.filter((other) => !all.has(other.id))
@@ -461,7 +463,7 @@ export async function recordDismissals(options: DismissalsOptions): Promise<Reco
 	}
 	const verdict = await readVerdict(harness, root.id, revision, context);
 	// The store can dismiss others with it, or in its place, that this machine never reported.
-	const own = named.filter(({ id, answers }) => answers === undefined && recorded.some((each) => each.id === id));
+	const own = named.filter(({ answers }) => answers === undefined);
 	if (
 		outcome.status !== "completed" ||
 		outcome.result !== "recorded" ||

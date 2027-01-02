@@ -1124,8 +1124,36 @@ describe("one command that dismisses several findings", { timeout: 60_000 }, () 
 
 		const { stdout } = await accept(named, "--records", team());
 
-		expect(stdout.match(/^No review counts yet, since the text was real\./gm)).toHaveLength(1);
+		expect(stdout.match(/^Not closed: .*$/gm)).toEqual([
+			expect.stringContaining(`Not closed: ${named.join(", ")}. No review counts yet, since the text was real.`),
+		]);
 		expect(stdout).toContain(`melian dismiss ${range} ${named.join(" ")} --kind removed --head ${head()} `);
+	});
+
+	it("says which report of planted text is closed, and which still waits", async () => {
+		const other = { ...planted, line: 9, evidence: [{ file: "a.ts", line: 9, role: "cause" }] };
+		const [first, second] = await reviewed([planted, other], "--records", team());
+		push({ "a.ts": thirty("a", { 5: "a five", 9: "a different nine" }) });
+		const gone = ["--kind", "removed", "--head", head(), "--records", team()];
+		expect((await answer([first!], ...gone)).stdout).toContain(`\nClosed: ${first}. No review counts yet: `);
+
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+		const { stdout } = await accept([first!, second!], "--records", team());
+
+		expect(stdout).toContain(`\nStill closed: ${first}. A person said the text was removed, and that stands.`);
+		expect(stdout).toContain(`\nNot closed: ${second}. No review counts yet, since the text was real.`);
+		expect(stdout).toContain(`melian dismiss ${range} ${second} --kind removed --head ${head()} `);
+	});
+
+	it("refuses them all where this machine has no review of the version, though it could answer one", async () => {
+		const [text, other] = await reviewed([{ ...planted }, on(12)]);
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+
+		const { code, stdout, stderr } = await accept([text!, other!]);
+
+		expect([code, stdout, stderr]).toEqual([1, "", expect.stringContaining("Melian has no review of")]);
+		expect(await answered(mine())).toEqual([]);
+		expect((await accept([text!])).code).toBe(0);
 	});
 
 	it.each([

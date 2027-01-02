@@ -43,7 +43,7 @@ import {
 	scriptConversations,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AdjudicationTask, type AdjudicationTaskInput } from "../src/adjudication.ts";
+import { AdjudicationTask, type AdjudicationTaskInput, VerdictDocument } from "../src/adjudication.ts";
 import * as codeVersionModule from "../src/code-version.ts";
 import { ComparisonDocument } from "../src/compare.ts";
 import { configsFor } from "../src/configurations.ts";
@@ -1024,7 +1024,7 @@ describe("recording a dismissal", () => {
 		it("leaves to another store a finding it lacks, unless it lacks them all", async () => {
 			const { harness, ids } = await two();
 			const write = vi.fn(async () => {});
-			const elsewhere = { id: unknown[0]!, elsewhere: true };
+			const elsewhere = { id: unknown[0]!, answers: [unknown[0]!], elsewhere: true };
 
 			await expect(dismissAll(harness, [], { findings: [elsewhere], write })).rejects.toMatchObject({
 				code: "unknownFinding",
@@ -1039,6 +1039,87 @@ describe("recording a dismissal", () => {
 
 			expect([...recorded.dismissed.keys()]).toEqual([ids[0]]);
 			expect(write).toHaveBeenCalledOnce();
+		});
+
+		it("names the finding and the version in each refusal of one a verifier refuted", async () => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const key = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[key]!;
+				const all = Object.values(stored.findings).flat();
+				stored.refuted = [JSON.parse(JSON.stringify(all.find(({ properties }) => properties.id === ids[1])))];
+			}, context);
+
+			await expect(dismissAll(harness, [...ids, unknown[0]!])).rejects.toMatchObject({
+				code: "noneDismissed",
+				refusals: [
+					{ code: "unknownFinding", finding: unknown[0], revision: key },
+					{ code: "refutedFinding", finding: ids[1], revision: key },
+				],
+			});
+		});
+
+		it("takes what a store's own merge answers in place of the verdict's", async () => {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptFinding(true);
+			const [shown] = (await reviewed(harness)).verdict.findings.block;
+			const id = shown!.properties.id;
+			const member = shown!.properties.alsoReportedAs![0]!.id;
+
+			const { dismissed, verdict } = await dismissAll(harness, [], { findings: [{ id, answers: [member] }] });
+
+			expect(dismissed.get(id)).toMatchObject({ also: [], live: [{ id }] });
+			expect(verdict.counted().map(({ properties }) => properties.id)).toEqual([id]);
+		});
+
+		it.each([
+			["neither", []],
+			["one of two", [0]],
+		] as const)("says the verdict was not decided again when it lacks %s of them by then", async (_, kept) => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const key = Revision.key(await revision());
+			const wait = harness.waitForTask.bind(harness);
+			vi.spyOn(harness, "waitForTask").mockImplementation(async (...given) => {
+				const done = await wait(...given);
+				await root.commit(async (tx) => {
+					const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[key]!;
+					for (const [name, each] of Object.entries(stored.findings))
+						(stored.findings as Record<string, typeof each>)[name] = each.filter(({ properties }) =>
+							kept.some((index) => ids[index] === properties.id),
+						);
+				}, context);
+				return done;
+			});
+			const findings = ids.map((id) => ({ id, answers: [] }));
+
+			await expect(dismissAll(harness, [], { findings })).rejects.toMatchObject({ code: "adjudicationFailed" });
+		});
+
+		it.each([
+			["a store answers one", [[], undefined], 1],
+			["no store answers any", [undefined, undefined], 0],
+		] as const)("marks a verdict the store decided as out of date where %s", async (_, answers, bumped) => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const key = Revision.key(await revision());
+			await dismissAll(harness, ids);
+			await root.commit(async (tx) => {
+				const known = (await tx.doc(ReviewIndex, root.id)).reviews[key]!.adjudication!;
+				known.input = JSON.stringify({ ...JSON.parse(known.input), settled: [] });
+			}, context);
+			const version = async () => (await harness.snapshot(FindingsDocument, root.id, context))!.versions[key] ?? 0;
+			const before = await version();
+			const findings = ids.map((id, index) => {
+				const given = answers[index];
+				return { id, ...(given === undefined ? {} : { answers: given }) };
+			});
+
+			// The same words again, which change nothing of their own.
+			expect((await dismissAll(harness, [], { findings })).decided).toBe(false);
+
+			expect((await version()) - before).toBe(bumped);
 		});
 
 		it("lists no report as live that another finding of the command dismisses", async () => {

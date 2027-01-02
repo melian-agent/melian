@@ -1886,6 +1886,11 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 			"is not a finding ID",
 		],
 		[
+			"a malformed ID after a good one",
+			["dismiss", "main", "0123456789abcdef", "null-dereference", "--kind", "false-positive", "--reason", reason],
+			"null-dereference is not a finding ID",
+		],
+		[
 			"no ID",
 			["dismiss", "main", "--kind", "false-positive", "--reason", reason],
 			"dismiss takes a range or pull request and one finding ID or more",

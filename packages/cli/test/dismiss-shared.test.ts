@@ -416,10 +416,10 @@ async function plantedRange(gone: boolean, cut = false) {
 describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () => {
 	const counts = "Only reviews from this head on count now, on your word that the text is gone.";
 	const others =
-		"This report is closed, and no review counts yet: other reports of planted text still wait for an answer. melian coverage lists them.";
+		". No review counts yet: other reports of planted text still wait for an answer. melian coverage lists them.";
 	const waits =
 		"No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ";
-	const stays = "This report stays closed: a person said the text was removed, and that still stands.";
+	const stays = ". A person said the text was removed, and that stands. melian coverage says which reviews count.";
 	const only = (out: string, said: string) => {
 		expect(out).toContain(said);
 		for (const line of [counts, others, waits, stays]) if (line !== said) expect(out).not.toContain(line);
