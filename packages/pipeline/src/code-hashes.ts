@@ -60,7 +60,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/guardrails.ts": "2770627aa7b5495a6ab3d9a57058e6d00c477247d7cb701a3ebfd829aacdd323",
 
-	"packages/core/src/host.ts": "7eed1ca2eddcc8d68d60c069c2b22b55e76b7966664e6b2f41d2942fc5e793a4",
+	"packages/core/src/host.ts": "967dc7f38ab05d78a35f4a260604a495ddc13d6f7d0c0e3666318917cad7a9a2",
 
 	"packages/core/src/index.ts": "476a3513d892e4f2325b59b802dca50549b92e3881e3138691e090f5d1319e03",
 
@@ -266,7 +266,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe-tools.ts": "da15d96e43e7260c4fefa61530e6c99601cc3452811ed73399b3fb5108b09afa",
 
-	"packages/pipeline/src/probe.ts": "e3ac3d495b873a8abd03dc4727328fe288b13cf9066fd1c91ebe966046ee76c7",
+	"packages/pipeline/src/probe.ts": "6f6b61dba537fefe5a673ca148a60f0f6611ed855b657576d48e888b3cf4107d",
 
 	"packages/pipeline/src/probing.ts": "3dbba8bb2e25d8382f75d68e89a8a06d6934def926250a128e6835c780259e3d",
 
@@ -290,7 +290,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
-	"packages/pipeline/src/sandbox-workspace.ts": "79b33f65881c24d7cf763e568e52af8d85268cbdee64c45a85ad914ebab5363a",
+	"packages/pipeline/src/sandbox-refusal.ts": "62f129230d0162f935bcdb103b7e429440f114f84fbbcba4272864b4191d1fd3",
+
+	"packages/pipeline/src/sandbox-workspace.ts": "a4b333cdcc981ed3f9c4e7fe0ed3725bedb09fc5e32271885f16ea45fe1946f7",
 
 	"packages/pipeline/src/settled-round.ts": "3cab98515fa650e9e34156a9eb1bfc8530dce2f86092beb7a2d78a6a5c9eb1c4",
 
@@ -308,7 +310,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/token-usage.ts": "8531ae32190f96c869eda095f1c0258e32dfbba1d6e90cc40cf3a46a3886e2fd",
 
-	"packages/pipeline/src/tool-cache.ts": "45ceb601fd4cd17a27eb7a124300307c3ddf889841298986f0990eb8f7f83118",
+	"packages/pipeline/src/tool-cache.ts": "4312ab47bf334a1eeaf3dfea853989a70af47dde5501ed7a7d99d493e55df25f",
 
 	"packages/pipeline/src/tool-provisioning.ts": "c86abe61037146070a7c0167ac835665168d3240e436486dbce99802870850c5",
 
@@ -594,6 +596,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/rounds.ts",
 
+		"packages/pipeline/src/sandbox-refusal.ts",
+
 		"packages/pipeline/src/settled-round.ts",
 
 		"packages/pipeline/src/spans.ts",
@@ -863,6 +867,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/review-records.ts",
 
 		"packages/pipeline/src/round-account.ts",
+
+		"packages/pipeline/src/sandbox-refusal.ts",
 
 		"packages/pipeline/src/spans.ts",
 
@@ -1166,6 +1172,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/rounds.ts",
 
+		"packages/pipeline/src/sandbox-refusal.ts",
+
 		"packages/pipeline/src/settled-round.ts",
 
 		"packages/pipeline/src/spans.ts",
@@ -1461,6 +1469,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/round-account.ts",
 
 		"packages/pipeline/src/rounds.ts",
+
+		"packages/pipeline/src/sandbox-refusal.ts",
 
 		"packages/pipeline/src/settled-round.ts",
 
@@ -1770,6 +1780,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/rounds.ts",
 
+		"packages/pipeline/src/sandbox-refusal.ts",
+
 		"packages/pipeline/src/settled-round.ts",
 
 		"packages/pipeline/src/spans.ts",
@@ -2064,6 +2076,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/rounds.ts",
 
+		"packages/pipeline/src/sandbox-refusal.ts",
+
 		"packages/pipeline/src/settled-round.ts",
 
 		"packages/pipeline/src/spans.ts",
@@ -2341,6 +2355,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/review-records.ts",
 
 		"packages/pipeline/src/round-account.ts",
+
+		"packages/pipeline/src/sandbox-refusal.ts",
 
 		"packages/pipeline/src/sandbox-workspace.ts",
 

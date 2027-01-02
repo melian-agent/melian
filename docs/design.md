@@ -494,7 +494,7 @@ Solution: a lens may write a probe, a short Node script with its fixture files, 
 - A writer's head only, by the `WriterTrust` that `static.mutation` takes: a fork's head is refused, and so is a writer's under `trust.writers: false`.
 - Fail closed. Where sandbox-runtime does not support the platform, lacks a dependency or fails to start, a probe is refused with its reason and never runs unconfined. `melian doctor` runs an empty probe and one that runs `git init`, and prints whether each ran, and `melian probe <dir> --trust-head` runs one from the command line.
 
-What it gives up: the probe shares the reviewer's kernel, so an escape from sandbox-runtime or a kernel bug is an escape. On macOS a child that detaches between two scans of the process table outlives the probe, still confined. Linux needs unprivileged user namespaces, which Ubuntu 24.04 restricts by default. A microVM would give the probe its own kernel; it was deferred because it needs a VM runtime and nested virtualisation, which builders' VMs and Actions runners may lack. [The decision](decisions/2026-11-07-probes-run-under-sandbox-runtime.md) records the ruling and each limit.
+What it gives up: the probe shares the reviewer's kernel, so an escape from sandbox-runtime or a kernel bug is an escape. On macOS a child that detaches between two scans of the process table outlives the probe, still confined. Linux needs unprivileged user namespaces, which Ubuntu restricts by default, with a kernel setting from 24.04 and a bubblewrap profile in 26.04. Where the sandbox's own words show that one of them stopped it, the refusal of a probe or a workspace's command names each defence Melian finds on the machine and the command that lifts it. Melian runs neither command, since each weakens the whole machine, and [the setup guide](first-review.md#let-the-sandbox-start-on-ubuntu) gives both. A microVM would give the probe its own kernel; it was deferred because it needs a VM runtime and nested virtualisation, which builders' VMs and Actions runners may lack. [The decision](decisions/2026-11-07-probes-run-under-sandbox-runtime.md) records the ruling and each limit.
 
 The published pipeline package carries its own copy of sandbox-runtime, with zod 4 where sandbox-runtime asks for zod 3, so that installing Melian passes `npm audit`. The copy runs the same code either way: sandbox-runtime imports `zod/v3`, which zod 4 still ships with the audited flaw, and Melian never has it check data. [The decision](decisions/2027-01-01-the-published-package-carries-sandbox-runtime.md) says why, and when the copy goes.
 
@@ -543,6 +543,8 @@ A lens that reads a dependency gets the package's files as text, quoted as untru
 ## Interaction model
 
 On a pull request, Melian posts one review per revision with inline comments, a summary, and a check status; this section covers the ledger and the commands a reader can give.
+
+The [round comment](decisions/2027-01-02-round-comments-show-reach-and-reviewer-spend.md) tells the reader what limited the review and how much each lens spent. Neither decides the verdict.
 
 Details: [docs/design/interaction-model.md](design/interaction-model.md).
 
@@ -615,7 +617,7 @@ Match Pi's conventions unless there is a reason not to.
 
 | Concern | Choice |
 |---|---|
-| Runtime | Node 22.22.2 or a later 22, 24.15.0 or a later 24, or 26 and later; ESM only, TypeScript |
+| Runtime | Node 26.13.0 or later; ESM only, TypeScript |
 | Repository | npm workspaces, Biome, tsc project references, Vitest; the CLI's committed bin shim runs the source in a checkout and `dist` in the published package, and `dist` is built only to publish |
 | Schemas | TypeBox, pinned to pi-durable's version; JSON Schema for editor validation (planned) |
 | Config | YAML for `melian.yaml`, Markdown with front matter for lenses, plain Markdown for standards |
@@ -635,7 +637,7 @@ Match Pi's conventions unless there is a reason not to.
 
 Laid out in milestone 1. `pi-extension/` is a skeleton that exports only its package name. Milestone 2 filled `decisions/` with the recorded and LLM fallback adapters behind core's `Decider` port, and `state-git/` with the state branch, since rebuilt as the record store's git adapter, and milestone 4 adds the Jev and Clef adapters. The Pi extension is not yet scheduled.
 
-Packages publish under the `@melian-agent` npm scope. Melian runs on `^22.22.2 || ^24.15.0 || >=26.0.0`, by the maintainer's ruling of 2026-12-05: the npm libraries a dependency read uses, `@npmcli/config` and `npm-registry-fetch` among them, need it. Pi Durable alone would need only 22.19.0, for default type stripping and the built-in SQLite module. [The decision](decisions/2026-12-05-node-floor-follows-the-npm-libraries.md) says why.
+Packages publish under the `@melian-agent` npm scope. Melian runs on Node `>=26.13.0`, the first long-term-support release of the one Node line CI tests. [The decision](decisions/2027-01-02-melian-requires-node-26.md) says why.
 
 ```text
 packages/
