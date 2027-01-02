@@ -1999,10 +1999,14 @@ export class CoverageReader {
 					counted.missing.length > 0 ||
 					present.mergeBases === "several";
 				const owed = covering.length === 0 || whole;
-				if (!owed) stopped += covering.filter(stoppedShort).length;
 				const reasons = owed ? ([...given.keys()].sort() as ReadReason[]) : [];
 				const read = owed && !whole ? [...versions.values()].flatMap(({ at }) => at) : [];
 				const through = covering.length === 0 ? [] : versions.get(entryKey(now.head))!.runs;
+				// A read of new lines rests on each read behind it, so one of those that stopped short counts too.
+				if (!owed)
+					stopped += usable.filter(
+						({ read: run }) => stoppedShort(run) && versions.get(entryKey(now.head))!.runs.has(run.id),
+					).length;
 				return [
 					{
 						key,

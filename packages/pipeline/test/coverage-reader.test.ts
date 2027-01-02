@@ -2603,6 +2603,14 @@ describe("rule 8: a run its budget ended covers, and is counted", () => {
 		const runs = reviewed(run({ world: W1, budgetEnded: true }), run({ world: W1, budgetEnded: true }));
 		expect(read(runs, { world: W1 }).stoppedShort).toBe(2);
 	});
+
+	it("counts a read that stopped short behind a later one of the new lines alone", () => {
+		const first = reviewed(run({ world: W1, budgetEnded: true }));
+		const stopped = (budgetEnded: boolean) =>
+			read([...first, ...reviewed(run({ world: W2, sides: R2, since: W1, budgetEnded }))], { world: W2, sides: R2 })
+				.stoppedShort;
+		expect([stopped(false), stopped(true)]).toEqual([1, 2]);
+	});
 });
 
 describe("the answer whole", () => {
