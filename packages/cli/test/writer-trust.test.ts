@@ -1,9 +1,9 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Changeset } from "@melian-agent/core";
 import { createGitHubProvider } from "@melian-agent/github";
 import type * as Pipeline from "@melian-agent/pipeline";
-import { NpmSource } from "@melian-agent/pipeline";
+import { NpmSource, ToolCache, ToolProvisioning } from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeGitHub } from "../../github/test/fixtures/fake-github.ts";
 import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts";
@@ -535,6 +535,8 @@ describe("separate static job", { timeout: 60000 }, () => {
 		const opts = { rerun: false, walkthrough: false, expect };
 		return {
 			directory,
+			io,
+			trustHead: () => review(io, "#7", { ...opts, staticOut: directory, trustHead: true }),
 			unapproved: () => review(io, "#7", { rerun: false, walkthrough: false, staticOut: directory }),
 			cli: (...flags: string[]) =>
 				main(
@@ -578,6 +580,25 @@ describe("separate static job", { timeout: 60000 }, () => {
 		expect(existsSync(directory)).toBe(false);
 		expect(await send()).toBe(0);
 		expect(await receive()).toBe(0);
+	});
+	it("passes the read token only to the downloader and keeps it out of the upload", async () => {
+		const { send, directory, io } = await split("static.enola, static.tsc");
+		const token = "dummy-downloader-canary";
+		io.env.GITHUB_TOKEN = token;
+		const opened = vi.spyOn(ToolCache, "open");
+		vi.spyOn(ToolProvisioning.prototype, "binary").mockRejectedValue(new Error(token));
+		vi.spyOn(ToolCache.prototype, "materialise").mockRejectedValue(new Error(token));
+		expect(await send()).toBe(0);
+		expect(opened.mock.calls.some(([, options]) => options?.token === token)).toBe(true);
+		const files = readdirSync(directory, { recursive: true, encoding: "utf8" })
+			.map((name) => join(directory, name))
+			.filter((path) => statSync(path).isFile());
+		expect(files.length).toBeGreaterThanOrEqual(2);
+		for (const file of files) expect(readFileSync(file, "utf8")).not.toContain(token);
+	});
+	it("refuses reviewer trust in place of a writer", async () => {
+		const { trustHead } = await split();
+		await expect(trustHead()).rejects.toThrow("writer");
 	});
 	it("requires an approved pair on a writer pull request", async () => {
 		const { unapproved } = await split();

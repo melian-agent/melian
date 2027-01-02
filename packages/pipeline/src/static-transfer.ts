@@ -83,5 +83,19 @@ export async function transferred(
 		findings.map((f) => f.toJSON()),
 	);
 	if (record.id !== rebuilt.id) throw new Error("Unexpected static result");
-	return { record: stored, findings };
+	// The producing runner is discarded. Tell the reader how to recover the diagnostic on their own checkout.
+	const displayed = findings.map((finding) => {
+		const data = finding.toJSON();
+		const what = `${check} reports ${data.ruleId} here.`;
+		const whatToDo = `Run ${check.slice("static.".length)} at this commit to see the diagnostic.`;
+		return Finding.from({
+			...data,
+			message: { text: `${what} ${whatToDo}` },
+			properties: {
+				...data.properties,
+				explanation: { what, whyHere: "The static job withheld tool output.", whatToDo },
+			},
+		});
+	});
+	return { record: stored, findings: displayed };
 }

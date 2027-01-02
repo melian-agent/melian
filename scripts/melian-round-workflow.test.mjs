@@ -944,7 +944,9 @@ describe("the melian round workflow", () => {
 			"!cancelled() && needs.gate.result == 'success' && needs.pending.result == 'success'",
 			["gate", "pending", "static"],
 		]);
-		expect(workflow.jobs.record.if).toBe("needs.round.outputs.records != ''");
+		expect(workflow.jobs.record.if).toBe(
+			"!cancelled() && needs.round.result == 'success' && needs.round.outputs.records != ''",
+		);
 		// The comment follows the status, and is posted though deciding it failed, or the round it paid for is lost.
 		const report = workflow.jobs.report.steps;
 		const at = (find) => report.findIndex(find);
@@ -1444,7 +1446,7 @@ describe("the melian round workflow", () => {
 		const { record } = workflow.jobs;
 		expect([record.needs, record.if, record.environment]).toEqual([
 			["gate", "round"],
-			"needs.round.outputs.records != ''",
+			"!cancelled() && needs.round.result == 'success' && needs.round.outputs.records != ''",
 			undefined,
 		]);
 		expect(record.permissions).toEqual({ contents: "write", "pull-requests": "read" });
@@ -1661,6 +1663,7 @@ describe("the melian round workflow", () => {
 describe("the static job holds no model login", () => {
 	it("runs first without an Environment and the review cannot start static tools after a crash", () => {
 		const { static: producer, round } = workflow.jobs;
+		expect(JSON.stringify(workflow.jobs.report.steps)).toContain("Merge the base first");
 		expect(producer.needs).toEqual(["gate", "pending"]);
 		expect(producer.permissions).toEqual({ contents: "read", "pull-requests": "read" });
 		expect(producer.environment).toBeUndefined();

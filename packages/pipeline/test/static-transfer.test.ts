@@ -122,6 +122,8 @@ it("carries a real tsc finding from one harness into the next with its own stamp
 	expect(first.sightings).toHaveLength(1);
 	const second = await run(dir);
 	expect(second.executed).toEqual([]);
+	expect(second.sightings[0]?.message.text).toContain("Run tsc");
+	expect(JSON.stringify(second.sightings)).not.toContain("reviewing host's store");
 	expect(second.proven).toBe(true);
 	expect(second.sightings.map((f) => f.properties.id)).toEqual(first.sightings.map((f) => f.properties.id));
 	expect(second.result.records[0]).toMatchObject({ status: "ran", findings: 1 });

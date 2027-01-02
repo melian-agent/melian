@@ -42,7 +42,7 @@ import {
 	type Closing,
 	type CoverageAnswer,
 	CoverageReader,
-	checksExtension,
+	checksExtensionFor,
 	backgroundContext as context,
 	createMemoryStorage,
 	createModels,
@@ -472,7 +472,8 @@ export async function review(
 	if (options.staticOut !== undefined) {
 		const out = resolve(io.cwd, options.staticOut);
 		const registry = createReviewRegistry();
-		registry.install(checksExtension);
+		// Only the release downloader needs these. Static processes start with their own allowlisted environment.
+		registry.install(checksExtensionFor({ GITHUB_TOKEN: io.env.GITHUB_TOKEN, GH_TOKEN: io.env.GH_TOKEN }));
 		const harness = await openHarness(createMemoryStorage(), {
 			models: createModels(),
 			registry,

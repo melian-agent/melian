@@ -398,7 +398,7 @@ it("restores caller answers and the head graph in another cache and refuses dama
 				truncated: false,
 			},
 		],
-		issues: [],
+		issues: [{ file: "main.ts", reason: "private tool output" }],
 		notes: [],
 	};
 	const before = CallerContext.from(data, original.cache.root);
@@ -411,6 +411,8 @@ it("restores caller answers and the head graph in another cache and refuses dama
 	expect((await GraphCache.openReadOnly(second.cache.root).read(parts))?.files()).toEqual(snapshot.files());
 	const path = join(dir, "callers.json");
 	const text = readFileSync(path, "utf8");
+	expect(text).not.toContain("private tool output");
+	expect(after.notes(["main.ts"])).toEqual(["Callers unavailable for main.ts: no caller result"]);
 	writeFileSync(path, JSON.stringify({ ...data, parts: { ...parts, tree: "a".repeat(parts.tree.length) } }));
 	await expect(read()).rejects.toThrow("another graph");
 	writeFileSync(path, JSON.stringify({ ...data, groups: Array(128).fill(data.groups[0]) }));

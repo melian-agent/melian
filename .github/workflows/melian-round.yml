@@ -443,7 +443,7 @@ jobs:
   record:
     needs: [gate, round]
     # An empty ID would download every artefact of the run.
-    if: needs.round.outputs.records != ''
+    if: "!cancelled() && needs.round.result == 'success' && needs.round.outputs.records != ''"
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
     permissions:
@@ -670,7 +670,11 @@ jobs:
             --merge-base "$(cat "$out/merge-base" 2>/dev/null || echo none)" --probe-gaps "$out/probe-gaps.json" --decided "$RUNNER_TEMP/status.json" \
             ${current_head:+--current-base "$current_base" --current-head "$current_head"} > "$RUNNER_TEMP/comment.md"
           if [ -f "$out/missing-static" ]; then
-            printf '\nThe static job left no results. Rerun all jobs, including static.\n' >> "$RUNNER_TEMP/comment.md"
+            if [ "$(jq -r '.merge // empty' "$out/verdict.json")" = "$BASE" ]; then
+              printf '\nMerge the base first.\n' >> "$RUNNER_TEMP/comment.md"
+            else
+              printf '\nThe static job left no results. Rerun all jobs, including static.\n' >> "$RUNNER_TEMP/comment.md"
+            fi
           fi
           # A rerun of this job alone finds the comment this run already posted, by its marker and by melian-status-bot's
           # login and account ID, 353727783, since a login can pass to another account. It updates that comment, so a post
