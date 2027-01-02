@@ -385,9 +385,10 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 		["a file more", "touch dist/x.js", "dist/x.js"],
 		["a file less", "rm LICENSE", "LICENSE"],
 		["another file of our own", "echo >> dist/index.js", "dist/index.js"],
-	])("refuses a packed copy with %s", (_, change, name) => {
+		["a file under another name", "mv dist/index.js dist/a.js", 'dist/a.js","dist/index.js'],
+	])("refuses a packed copy with %s", (_, change, names) => {
 		packsChanged(change);
-		refuses(`the package differs from what went in: ["${name}"]\n`);
+		refuses(`the package differs from what went in: ["${names}"]\n`);
 	});
 
 	it("packs when npm's copy is the same", () => {

@@ -117,7 +117,7 @@ function contents(folder) {
 				const path = join(entry.parentPath, entry.name);
 				const { mode } = lstatSync(path);
 				const hash = createHash("sha256").update(readFileSync(path)).digest("hex");
-				return [relative(folder, path), `${hash} ${(mode & 0o111) !== 0}`];
+				return [relative(folder, path), `${hash} ${Boolean(mode & 0o111)}`];
 			}),
 	);
 }
