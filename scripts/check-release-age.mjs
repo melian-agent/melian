@@ -30,7 +30,7 @@ export function readWindowDays(npmrc) {
 
 // Melian's own tools follow the copy, since npm packs no .npmrc and a sandbox hides every one.
 export function policyProblem(npmrc, shipped) {
-	return npmrc === shipped
+	return shipped !== undefined && npmrc === shipped
 		? undefined
 		: `${shippedPolicy} is not .npmrc, whose release window Melian's own tools follow: copy it over`;
 }

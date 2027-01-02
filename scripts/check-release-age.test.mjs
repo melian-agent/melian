@@ -74,6 +74,8 @@ describe("policyProblem", () => {
 			expect(policyProblem("min-release-age=2\n", copy)).toBe(
 				"packages/pipeline/release-policy.npmrc is not .npmrc, whose release window Melian's own tools follow: copy it over",
 			);
+		// Two files that are not there are equal, and no tool could then read its window.
+		expect(policyProblem(undefined, undefined)).toBe(policyProblem("a", "b"));
 	});
 });
 
@@ -99,6 +101,7 @@ describe("the gate step", () => {
 		expect(checked("min-release-age=2\n", "min-release-age=1\n")).toEqual([1, differs]);
 		expect(checked("min-release-age=2\n", undefined)).toEqual([1, differs]);
 		expect(checked(undefined, "min-release-age=2\n")).toEqual([1, differs]);
+		expect(checked(undefined, undefined)).toEqual([1, differs]);
 		expect(checked("min-release-age=2\n", "min-release-age=2\n")).toEqual([0, ""]);
 	});
 });
