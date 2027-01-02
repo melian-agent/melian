@@ -1,0 +1,2488 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "9f8b7be9cbcf2c61a1fb0ad600060553bcf5786f",
+    "head": "6b601773aa58a26b25df0e9f7ebad5caeaf19b58"
+  },
+  "claimsIn": [
+    "scripts/round.mjs"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "9c4252f39f4447ce4fd4d48edaddf4fb5bc6a1d479cf639e8c63c47f82b88bb8",
+  "mutants": [
+    {
+      "file": "scripts/round.mjs",
+      "line": 288,
+      "column": 21,
+      "endLine": 288,
+      "endColumn": 113,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "03aee853ee48084eec3ef1373bb305c81a1802d965ef6e5dfbe70c8d4c84d274"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 289,
+      "column": 22,
+      "endLine": 293,
+      "endColumn": 1,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "c96fd97e2fcd8a5ba969bb26669c5295ee46e32c8ce090ca026dea5edbff02da",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 291,
+      "column": 1,
+      "endLine": 291,
+      "endColumn": 107,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "052850430a64f23bd825b48807b0f8c767cbfd13aebb45b4de1456e991e141c9"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 292,
+      "column": 1,
+      "endLine": 292,
+      "endColumn": 71,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "64ef3f6f025a86a5bc85a217367c3b6baa7af77d242d8c8899de2e260b1efef4"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 295,
+      "column": 30,
+      "endLine": 304,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "2fabee630d585a60c9edabe493b5cc2525661e61b97e9aff843c3f814ade5980",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 297,
+      "column": 5,
+      "endLine": 297,
+      "endColumn": 25,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "74b45486cad9b3c5f0084d3e030b4d718fa112d15c2baf9bd2799e3e4e4f178b",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 297,
+      "column": 5,
+      "endLine": 297,
+      "endColumn": 25,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "ee3778d8ae1e2bdff7874a4a073a7e71f96c978d45cc70dc0d93d6c6885ad988",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 297,
+      "column": 27,
+      "endLine": 302,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "9204b06d0055d59aa4a32ee42ff732d53e4fc173aef4de5b672fb6567ec100d0",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 298,
+      "column": 28,
+      "endLine": 301,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "50d83869002265fb7cb99e2ea86cbc02d12222a4563027fa7e93fe9c7fc5c236",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 299,
+      "column": 7,
+      "endLine": 299,
+      "endColumn": 22,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "c4b54b4da084f3cf503da05602e11ce207be3d6e38ece7e2f30a30d2bb04d5f9",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 299,
+      "column": 7,
+      "endLine": 299,
+      "endColumn": 22,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "ccfc8bfa0312bfd3bb7f46fca5a9a5ab60309812f4386154a41172461e2ed7ad",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 299,
+      "column": 24,
+      "endLine": 299,
+      "endColumn": 42,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "c7e732284ca7b754361efb86dcb7dad1da2a9f09fc6ab62dd411ba3b9cdfb62e",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 300,
+      "column": 12,
+      "endLine": 300,
+      "endColumn": 76,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "a2a81f8e076591b7fa505055984c1289fcdcd50108d614240219edb2ff029861",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "recognises caller detail only after the separator and drops every unknown caveat"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 300,
+      "column": 12,
+      "endLine": 300,
+      "endColumn": 76,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "f35c73a98abea81e23342d6d268f9b5d3c3547cedaa61eea5ffda7cee35be4b9",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "recognises caller detail only after the separator and drops every unknown caveat"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 300,
+      "column": 12,
+      "endLine": 300,
+      "endColumn": 76,
+      "mutatorName": "LogicalOperator",
+      "replacement": "typeof note === \"string\" || note.startsWith(`${blindCallers}: `)",
+      "status": "generated",
+      "id": "79eb0274229b661aa9d96cdf5ff315751331facef8d017e80be9ea4574a932f4",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "recognises caller detail only after the separator and drops every unknown caveat"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 300,
+      "column": 12,
+      "endLine": 300,
+      "endColumn": 36,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "4ea8c85a4b4f91c1cd4d27788f71e2c537d15c7d1c8567ee802fba88262da138",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "recognises caller detail only after the separator and drops every unknown caveat"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 300,
+      "column": 12,
+      "endLine": 300,
+      "endColumn": 36,
+      "mutatorName": "EqualityOperator",
+      "replacement": "typeof note !== \"string\"",
+      "status": "generated",
+      "id": "a52394c81be1ecb9f3eb7c6381ce6fda9c83dc713ca1162fa686696d015c83b6",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "recognises caller detail only after the separator and drops every unknown caveat"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 300,
+      "column": 28,
+      "endLine": 300,
+      "endColumn": 36,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "0fd45d0be08396a9db6f42d806f3f885df24dc48ea1c32a4e82a860ec82e3da7"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 300,
+      "column": 40,
+      "endLine": 300,
+      "endColumn": 76,
+      "mutatorName": "MethodExpression",
+      "replacement": "note.endsWith(`${blindCallers}: `)",
+      "status": "generated",
+      "id": "a918da64afb73fba8d8f64c0d2e003b896c26ce05d6ef3e61f531bcc1054ab28",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "recognises caller detail only after the separator and drops every unknown caveat"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 300,
+      "column": 56,
+      "endLine": 300,
+      "endColumn": 75,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "7aaa86f11cd0163a9453eadcd9d3c5e7ae9c0814a2a68c594e6e7a6e35d30916"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 300,
+      "column": 78,
+      "endLine": 300,
+      "endColumn": 104,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "22d7bcbf6b55c0da441b45b768d38401f4846481a94d18224eed76599c630b8e",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "recognises caller detail only after the separator and drops every unknown caveat"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 303,
+      "column": 23,
+      "endLine": 303,
+      "endColumn": 48,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "7920b6a3495049adbe6dfd18878178b246d3d6a5c9e7d42be8a3f55bc13fa90a",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 303,
+      "column": 34,
+      "endLine": 303,
+      "endColumn": 46,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "1eaa55185186e9409caa4f5453ee75a84b17ee1745c10eb741106242d4acbeb1",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 308,
+      "column": 42,
+      "endLine": 327,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "a1c7b96673f2b0b40011b2ff7471a804fde868fc18d6bf4639580e802a3a1756",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 309,
+      "column": 15,
+      "endLine": 309,
+      "endColumn": 51,
+      "mutatorName": "LogicalOperator",
+      "replacement": "check.level && check.reviewer?.level",
+      "status": "generated",
+      "id": "63985bdcc9b3ff973f4cbcebb6bf1c4691b52ec4ef08d962b748dc57cbc9062d",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 309,
+      "column": 30,
+      "endLine": 309,
+      "endColumn": 51,
+      "mutatorName": "OptionalChaining",
+      "replacement": "check.reviewer.level",
+      "status": "generated",
+      "id": "9dcd0fa1bcff07a6cb611f0b406800600cbf6001edb3243008bfbf438de6149f",
+      "survivorClasses": [
+        "optional-chain"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 310,
+      "column": 5,
+      "endLine": 310,
+      "endColumn": 76,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "0e9f006faa9810103038c05bf7fc7fabbd08fa3d0c5e56d1690ace7139ceaf02",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 310,
+      "column": 5,
+      "endLine": 310,
+      "endColumn": 76,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "03e1b77701ecade962b0b3b585130b967c3f0bdd9582998207a0b780a0fd50dd",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 310,
+      "column": 5,
+      "endLine": 310,
+      "endColumn": 76,
+      "mutatorName": "LogicalOperator",
+      "replacement": "!names.has(check.name) && ![\"quick\", \"careful\", \"deep\"].includes(level)",
+      "status": "generated",
+      "id": "2e0c73c065b245a049ac779ee127e31895ada98a81daa4fb6e6ac6cee708ca9b",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 310,
+      "column": 5,
+      "endLine": 310,
+      "endColumn": 27,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "names.has(check.name)",
+      "status": "generated",
+      "id": "1bc710e4913a12426c057ad0fba81d4d17ed6ef4f06ae818a7f8b91fac86a45d",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 310,
+      "column": 31,
+      "endLine": 310,
+      "endColumn": 76,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "[\"quick\", \"careful\", \"deep\"].includes(level)",
+      "status": "generated",
+      "id": "87f6a57aba2bc84b087fac38c83d77c0234e30365b2fcbb90e6edcca9e8e02b1",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 310,
+      "column": 32,
+      "endLine": 310,
+      "endColumn": 60,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "1020842aeb88a2214e2d8ef090565854d378a3558cd3d67ea66a13b80af37956",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 310,
+      "column": 33,
+      "endLine": 310,
+      "endColumn": 40,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3660bd392ae17ba2516d23f366d826e5623e05ad0899a8bf3c5c3b8a64239b79"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 310,
+      "column": 42,
+      "endLine": 310,
+      "endColumn": 51,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f204ba9c0f290623edd489946faccfc7b307e37fe6dab643ee51d8ecd474c522"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 310,
+      "column": 53,
+      "endLine": 310,
+      "endColumn": 59,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "7abb1e2358de52d66e6580976459ce275d33720e9fc3e19ead901d8f5a2b74bd"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 311,
+      "column": 14,
+      "endLine": 311,
+      "endColumn": 43,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8e1852b69a9b9df3dfb82fdbee1eabc5527030c7ff6c3670422e0aabbc101b42"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 311,
+      "column": 22,
+      "endLine": 311,
+      "endColumn": 41,
+      "mutatorName": "MethodExpression",
+      "replacement": "check.name",
+      "status": "generated",
+      "id": "6e70ea09b687916735bc4f4587c4197ea9fa6ae842c227673dc99866f327b0c0",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 312,
+      "column": 23,
+      "endLine": 312,
+      "endColumn": 66,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "1809a86fde77e1e8589310aad75ccdf042992fa4a6c572a02686a33a5fa042ab",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 312,
+      "column": 30,
+      "endLine": 312,
+      "endColumn": 47,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "caad5efef894f75f8953feaab2710431d4d59d119168918157909c15574f3b28"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 312,
+      "column": 49,
+      "endLine": 312,
+      "endColumn": 65,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "657843047ebb194bb0734ec9076d768328228f0931dd38dd9853b4504e025bd5"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 314,
+      "column": 4,
+      "endLine": 314,
+      "endColumn": 71,
+      "mutatorName": "MethodExpression",
+      "replacement": "stages",
+      "status": "generated",
+      "id": "32ec49d23db6033159c8c013b4e17da4281039eea4cf63c113b4a3c1473406a9",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 314,
+      "column": 18,
+      "endLine": 314,
+      "endColumn": 70,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "6521259ed02452008a9cad1bb56bf734338d204f12e4492d17db3dae12201da9",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 314,
+      "column": 27,
+      "endLine": 314,
+      "endColumn": 70,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "650b72be63f646d26b7c8f1e7bc878a51b02014f0b0e6ed60358bbacf28f922c",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 314,
+      "column": 27,
+      "endLine": 314,
+      "endColumn": 70,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "bf21c076eb6aa6c04bfbbf66ae0ae4db7f57a2f9155f42b9aafe2f6dd9a25443",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 314,
+      "column": 27,
+      "endLine": 314,
+      "endColumn": 70,
+      "mutatorName": "LogicalOperator",
+      "replacement": "roles.has(row?.name) || row.level === level",
+      "status": "generated",
+      "id": "c0be1d5d1a2c6ee1e6379d1e55abcf664ae9be6a2553c23441869a43cdfd2646",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 314,
+      "column": 37,
+      "endLine": 314,
+      "endColumn": 46,
+      "mutatorName": "OptionalChaining",
+      "replacement": "row.name",
+      "status": "generated",
+      "id": "d824e898e6db49325693316432ec498e8adb35ce5223daaa6b429660b0b30c26",
+      "survivorClasses": [
+        "optional-chain"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "says not known for missing, malformed or incomplete reviewer figures on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 314,
+      "column": 51,
+      "endLine": 314,
+      "endColumn": 70,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "991b582c25cbeecc194b2363a45c123df3ba4294416174f966a039f90ac749b9",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 314,
+      "column": 51,
+      "endLine": 314,
+      "endColumn": 70,
+      "mutatorName": "EqualityOperator",
+      "replacement": "row.level !== level",
+      "status": "generated",
+      "id": "f56c5158a673eea6e209325197090fa51916894ae74d91459990c409c1899695",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 315,
+      "column": 4,
+      "endLine": 315,
+      "endColumn": 20,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "d9f5bd043eed9942bc73cb6fb0dceabb192c5bf2aab49dccb4b2dae7191d4f5c",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 316,
+      "column": 18,
+      "endLine": 316,
+      "endColumn": 27,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "f0a2ccf8ef32d08f32eaed1a8b9bb3bfc436b36d57d281657c437fd17c2844ad",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 317,
+      "column": 5,
+      "endLine": 317,
+      "endColumn": 68,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "fa83b714ca61409ff479d11cea54ea49777bbd6a0c8868da51092bfe536f5fbf",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "says not known for missing, malformed or incomplete reviewer figures on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 317,
+      "column": 5,
+      "endLine": 317,
+      "endColumn": 68,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b034478f806492c472558b90d594b1eb126d96a802af7345c9a3abf0c0c3361b",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 317,
+      "column": 5,
+      "endLine": 317,
+      "endColumn": 68,
+      "mutatorName": "LogicalOperator",
+      "replacement": "rows.length || rows.every(row => row && !row.usageIncomplete)",
+      "status": "generated",
+      "id": "ee5349bfcb90ab95baee6af3dde0ca58b7a676f2d144dbbf55da2264f30584c8",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "says not known for missing, malformed or incomplete reviewer figures on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 317,
+      "column": 20,
+      "endLine": 317,
+      "endColumn": 68,
+      "mutatorName": "MethodExpression",
+      "replacement": "rows.some(row => row && !row.usageIncomplete)",
+      "status": "generated",
+      "id": "8910e44b18fd2ccee6c97a349297d45aee175067cfa69fffacee718248139afe",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "says not known for missing, malformed or incomplete reviewer figures on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 317,
+      "column": 31,
+      "endLine": 317,
+      "endColumn": 67,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "7318374eb80b249d07052c453e4afdc072dda732e8f2973af64764c22b63f541",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 317,
+      "column": 40,
+      "endLine": 317,
+      "endColumn": 67,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "169a43c1f50d5d018ed5ae694f51f3fa28cab78046e2e62fa7c59d8f70e894e4",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "says not known for missing, malformed or incomplete reviewer figures on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 317,
+      "column": 40,
+      "endLine": 317,
+      "endColumn": 67,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "0beef2d5d135d4c414e4aaf6d287e762de988937a8065c817e8734b7a5476689",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 317,
+      "column": 40,
+      "endLine": 317,
+      "endColumn": 67,
+      "mutatorName": "LogicalOperator",
+      "replacement": "row || !row.usageIncomplete",
+      "status": "generated",
+      "id": "0884b16b55882ea05e8d182fea358d977dbf856410ebfafd8ee986a269957849",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "says not known for missing, malformed or incomplete reviewer figures on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 317,
+      "column": 47,
+      "endLine": 317,
+      "endColumn": 67,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "row.usageIncomplete",
+      "status": "generated",
+      "id": "05509f4eb57c01583ca17bb97207f2604c4a97c7b54a92d619f471e51ee47850",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 317,
+      "column": 70,
+      "endLine": 325,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "52b3cbc6fcd2a187c6c7224cc4dbcbc756062be4e704f66bbc398592366c74bd",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 319,
+      "column": 3,
+      "endLine": 319,
+      "endColumn": 91,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "e3bc72eb4746c603ebad37fed650bfc29170fc28e4a03d3da8e971a8c5834288",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 319,
+      "column": 17,
+      "endLine": 319,
+      "endColumn": 91,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "sum - (Number.isSafeInteger(row.tokens) ? amount(row.tokens) : Number.NaN)",
+      "status": "generated",
+      "id": "71dfb0f10b8e632f181c03360baafea759f964b1465d6e573398f63b450f9764",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 322,
+      "column": 34,
+      "endLine": 322,
+      "endColumn": 70,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "9f6a47e77131624fd687b9e0ea69bbf8d76857c781fc7ba467c762f62d514310",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 322,
+      "column": 48,
+      "endLine": 322,
+      "endColumn": 70,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "sum - amount(row.cost)",
+      "status": "generated",
+      "id": "8dd92272a10cfa9049b2c96141e19f9f9d636dd31e6e6dd737c8d91f0233dbad",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 323,
+      "column": 6,
+      "endLine": 323,
+      "endColumn": 34,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "5869a886139a19723c757c1d4bf50fb0bbc1a726bc9fdc5affe13a15d08903a8",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "says not known for missing, malformed or incomplete reviewer figures on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 323,
+      "column": 6,
+      "endLine": 323,
+      "endColumn": 34,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "5c24f81cb4355eae7f7b8d093cfd0ade1d8ace859309c548dfd593dc8e734a72",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 324,
+      "column": 6,
+      "endLine": 324,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "45818b919ac23888b752ecbd8ab272cc59aeffd52d94164eb382794e54edebf3",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "says not known for missing, malformed or incomplete reviewer figures on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 324,
+      "column": 6,
+      "endLine": 324,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "7f314303449178e86f70e9c45d6ef43f02b330f9a868a33c8e42ad7635f65095",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 324,
+      "column": 6,
+      "endLine": 324,
+      "endColumn": 24,
+      "mutatorName": "EqualityOperator",
+      "replacement": "cost === undefined",
+      "status": "generated",
+      "id": "2997e1b4dbb94571b11545e1d4897269308cf392047d9d6926d9eda1a62cd726",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 326,
+      "column": 8,
+      "endLine": 326,
+      "endColumn": 20,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "151de97f6d38f5ea651daa89e8ceee95497e9a76797885bc773ca6e4c2c5538b",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 329,
+      "column": 42,
+      "endLine": 334,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "562d86b001a27017903a79b176abc525310dd9cc08b149a0d368fd24fe055521",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 331,
+      "column": 15,
+      "endLine": 331,
+      "endColumn": 35,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "4c1480bb11d7304b3d1d4b86d8f82535e2c7ea80d96056d950c5ae65377c36fd",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "drops reviewer spend before cutting any finding even one character over the limit"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 331,
+      "column": 15,
+      "endLine": 331,
+      "endColumn": 35,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "2856255d8166fd6bf707af786530a2a6344983161b4951e0b32e9ad15f23e37e",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 331,
+      "column": 15,
+      "endLine": 331,
+      "endColumn": 35,
+      "mutatorName": "EqualityOperator",
+      "replacement": "tokens !== undefined",
+      "status": "generated",
+      "id": "4427b431f8155653afe373b758d20e44cf639623bdad98d85433129d0b0fd4af",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 331,
+      "column": 38,
+      "endLine": 331,
+      "endColumn": 56,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "539e3777e77c95a05d8c55284e44aa0d1591d1477fcab687ba59b6ee16618405"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 331,
+      "column": 59,
+      "endLine": 331,
+      "endColumn": 77,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "9dfc0b95517b2af70db3afecf4fb319cc99dddf84045db57599e7a9a0f7e3a71"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 332,
+      "column": 15,
+      "endLine": 332,
+      "endColumn": 33,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e5500ab6fe2c4e4bf97323c283daa3a9f578400328aad208823523890f6ddeee",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "drops reviewer spend before cutting any finding even one character over the limit"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 332,
+      "column": 15,
+      "endLine": 332,
+      "endColumn": 33,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "e0ffc7786a0c31cab5ef0f05c26c2a22112a1507266748a993d769b3f76f1a1d",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 332,
+      "column": 15,
+      "endLine": 332,
+      "endColumn": 33,
+      "mutatorName": "EqualityOperator",
+      "replacement": "cost !== undefined",
+      "status": "generated",
+      "id": "415a1b0f87f5a234adcf1b9b101a9c6e87c9764feb189e19a10071af98ea6f68",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 332,
+      "column": 36,
+      "endLine": 332,
+      "endColumn": 52,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "6fe00df1b7863944e17d4f432fca1b60fe34e815973f1452ac89b75adfc20232"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 332,
+      "column": 55,
+      "endLine": 332,
+      "endColumn": 76,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "35279c1c617b6ca7ae8a0d2fbda0031ea32d97dff40059a8e27d7a7afbc54fa6"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 333,
+      "column": 8,
+      "endLine": 333,
+      "endColumn": 60,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "eb3be8ffd0ffa5fb81ab534f5d3d9f664f6370b1e05b1100a16e799e5eb86e75"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 333,
+      "column": 13,
+      "endLine": 333,
+      "endColumn": 26,
+      "mutatorName": "MethodExpression",
+      "replacement": "name",
+      "status": "generated",
+      "id": "32befcb284a48a9144d0a761307bbdb3a66fa642ec3076b5b0494d2e592d6ed9",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 386,
+      "column": 44,
+      "endLine": 386,
+      "endColumn": 64,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3197e3810f04d26623270b87e188726bb13cf4d97d58946e6a36f03d9dfb2651"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 386,
+      "column": 88,
+      "endLine": 386,
+      "endColumn": 112,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "3e4d3a73d2f78079879c4d4f395b381c409c9ff692e51ab6c6d260e58f2d9cf3",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 386,
+      "column": 98,
+      "endLine": 386,
+      "endColumn": 112,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "ae45ce14067aba87df4b3d5d690a30da0d70d69ac0f38dc37770deb3d5dce962"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 387,
+      "column": 14,
+      "endLine": 387,
+      "endColumn": 110,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "8cfc0237e8fcd950660eca1965ccddec252e0de1efdf05119a1c1a6a594c88ca",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 387,
+      "column": 27,
+      "endLine": 387,
+      "endColumn": 109,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "d9183c27c06f42355e5343fc9f0973036063a123495830a868676b233c742ca7",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 387,
+      "column": 69,
+      "endLine": 387,
+      "endColumn": 99,
+      "mutatorName": "OptionalChaining",
+      "replacement": "verdict.telemetry?.run.stages",
+      "status": "generated",
+      "id": "eecef1872a84dfa4ceff39671275f0d1d3e62f3c83c50c6952751fa3d4ddb216",
+      "survivorClasses": [
+        "optional-chain"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "says not known for missing, malformed or incomplete reviewer figures on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 387,
+      "column": 69,
+      "endLine": 387,
+      "endColumn": 91,
+      "mutatorName": "OptionalChaining",
+      "replacement": "verdict.telemetry.run",
+      "status": "generated",
+      "id": "99b45530cb5c7aca7a8ae4845846533cd0e05cf0b3b8522287afbae971289d54",
+      "survivorClasses": [
+        "optional-chain"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 398,
+      "column": 36,
+      "endLine": 398,
+      "endColumn": 65,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "9fc66d1bfa99b91b64ef869e99f3bba56618a78a266c12c9dc886525f372b19a",
+      "survivorClasses": [
+        "dropped-value"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "counts a reviewer's run once across roles and keeps only committed names and levels"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 590,
+      "column": 17,
+      "endLine": 590,
+      "endColumn": 60,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "30a121af7155aa8be97b7ed4f239d8186f8fdc37cf4883c6538ec1955c1ce559",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "lists every check that ran or did not run off the committed routes"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 590,
+      "column": 22,
+      "endLine": 590,
+      "endColumn": 39,
+      "mutatorName": "LogicalOperator",
+      "replacement": "verdict.ran && []",
+      "status": "generated",
+      "id": "9d848636b2a726761fec813433575dda09363061238bb6588c21a8fb1ee788b3",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "reports a not-reviewed verdict as not reviewed, whatever else the run printed"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 590,
+      "column": 37,
+      "endLine": 590,
+      "endColumn": 39,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "4731d2d1d769dd14a582c4cf41572da4941e68cfeeb558ee9a51057b1468e009",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "The extra string in the fallback for absent ran has neither caveats nor lineage. Both readers discard it."
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 591,
+      "column": 41,
+      "endLine": 591,
+      "endColumn": 71,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "501cebbe5d12b9a0dc03f86ded42ff9a04cff5fbae8e4d9f004556e3225bd819",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 591,
+      "column": 52,
+      "endLine": 591,
+      "endColumn": 71,
+      "mutatorName": "LogicalOperator",
+      "replacement": "check.caveats && []",
+      "status": "generated",
+      "id": "7659616d59315674c790f606d93717c388c66656f507680f1897a0c479d88f50",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 591,
+      "column": 69,
+      "endLine": 591,
+      "endColumn": 71,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "995abbe639f3b9d63f28d3373cdd1916acbb15b33ca2d0d8b7766c49e77f565a",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "recognises caller detail only after the separator and drops every unknown caveat"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 595,
+      "column": 6,
+      "endLine": 595,
+      "endColumn": 18,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "8135b066866fb051390206a4ae55b14f70fc71550566500f4740a77bc9c53b30",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 595,
+      "column": 23,
+      "endLine": 595,
+      "endColumn": 50,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "0e9f975e81009ca7daa5198380eae864bdd8aaace84ae8b4ae6031d8638639da",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-public.test.mjs",
+          "path": [
+            "a round's spend in the public verdict",
+            "prints each known reach caveat once without its private detail"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 595,
+      "column": 33,
+      "endLine": 595,
+      "endColumn": 50,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "e4efaeecd5cc2dd10687c2e12ec9701a5a082c05f3f74ea8bddecd654db1d7ab"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 623,
+      "column": 18,
+      "endLine": 623,
+      "endColumn": 71,
+      "mutatorName": "MethodExpression",
+      "replacement": "checks",
+      "status": "generated",
+      "id": "9ea81cfaa3a0f84620ce779ac71aabe9b3644b484012d0297be1ed46ca69ecbc",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 623,
+      "column": 32,
+      "endLine": 623,
+      "endColumn": 70,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "681d7579e1bd37ca911b8f47b552efc0e4402c6deeb07c18bf04ba8635717496",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "lists every check that ran or did not run off the committed routes"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 623,
+      "column": 43,
+      "endLine": 623,
+      "endColumn": 70,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "492c1512e65bd1a18e3e5d5f30a672b958055658c45cbc1e87f4b400a5383f23",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 623,
+      "column": 43,
+      "endLine": 623,
+      "endColumn": 70,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "34057afea1a902c18a255d5499ce14ded3b82288da4c0ba7b90189d51ac224fd",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "lists every check that ran or did not run off the committed routes"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 623,
+      "column": 43,
+      "endLine": 623,
+      "endColumn": 70,
+      "mutatorName": "EqualityOperator",
+      "replacement": "check.lineage === undefined",
+      "status": "generated",
+      "id": "e626035f5ce9eaa2ab5c4d8dae3ee675ccb0c5b73df5f299e79718c6c1189402",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 642,
+      "column": 20,
+      "endLine": 642,
+      "endColumn": 73,
+      "mutatorName": "MethodExpression",
+      "replacement": "verdict.ran ?? []",
+      "status": "generated",
+      "id": "445816352ce4e81a0bbeca0093e6a0e146280713a42a8c096bf884a4ec2cc13b",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 642,
+      "column": 21,
+      "endLine": 642,
+      "endColumn": 38,
+      "mutatorName": "LogicalOperator",
+      "replacement": "verdict.ran && []",
+      "status": "generated",
+      "id": "0cdc1c5379689eefba8204b51d1ae51dae3acd411441132bf84ce4a8ba230622",
+      "survivorClasses": [
+        "compound-condition"
+      ],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 642,
+      "column": 36,
+      "endLine": 642,
+      "endColumn": 38,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "ff00bb611ba5656dbff1518bc25da5815a7ce809925aff2613e10adbe89e10b6",
+      "survivorClasses": [
+        "seeded-default"
+      ],
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "The extra string in the fallback for absent ran has no reviewer property, so the filter drops it."
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 642,
+      "column": 47,
+      "endLine": 642,
+      "endColumn": 72,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "8ce64b8907907d4ec58211aede3d2c65660588fb639ea163a526755fd1adc20d",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 643,
+      "column": 6,
+      "endLine": 643,
+      "endColumn": 22,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "8b608153eb8ddbf18e9c9839f6cfc785138aa5977e9ecde0c0b3e9d21e0269a2",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "reports a not-reviewed verdict as not reviewed, whatever else the run printed"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 643,
+      "column": 6,
+      "endLine": 643,
+      "endColumn": 22,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "885c7340f83ba8ef31a69e556e6b5a74e2a42026c4576b25949902b44bc30a9e",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 643,
+      "column": 24,
+      "endLine": 646,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "367c48a43e4e4dcd86e3c96a8eca99933bdc2222601c2d4607326ff8f82be53b",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 644,
+      "column": 52,
+      "endLine": 644,
+      "endColumn": 54,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "c718e23b54e43aadbefc665e5ed179546fdcc113e752634e3233c4c4530492e3"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 644,
+      "column": 56,
+      "endLine": 644,
+      "endColumn": 67,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "95b7e4c9de627983a26a9b0e486f2e974ddcf1e1c467f59bc65bba0639041977"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 645,
+      "column": 7,
+      "endLine": 645,
+      "endColumn": 40,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "11498a94c31137bbe5f8eba5ff51d8fe8b811d7be1953f061b3b684c43c4b0c2",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "drops reviewer spend before cutting any finding even one character over the limit"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 645,
+      "column": 7,
+      "endLine": 645,
+      "endColumn": 40,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "0f4cbac5ec808205eeef74665ec49f95c62270da190103f8cce5967740b5f787",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 645,
+      "column": 7,
+      "endLine": 645,
+      "endColumn": 40,
+      "mutatorName": "EqualityOperator",
+      "replacement": "fenced(detailed).length < budget",
+      "status": "generated",
+      "id": "54cb0679959d95d37d1f5aa1de7c4804663816c5b830c836b4a865cc58cf66a0",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "drops reviewer spend before cutting any finding even one character over the limit"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 645,
+      "column": 7,
+      "endLine": 645,
+      "endColumn": 40,
+      "mutatorName": "EqualityOperator",
+      "replacement": "fenced(detailed).length > budget",
+      "status": "generated",
+      "id": "6b35aabc7f0bc02c3aa4cd2199b8bb66b660bf0d2ca19f5c7dfb515c0ea221e0",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-comment.test.mjs",
+          "path": [
+            "RoundComment",
+            "renders the verdict, the checks that did not run, and every block and acknowledge finding from the JSON"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 645,
+      "column": 49,
+      "endLine": 645,
+      "endColumn": 83,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "2f63b3df680c1506925d5ca82ae3bf24c90f07e8a83ae63f9c0e69bb15167c2d"
+    }
+  ],
+  "total": 119,
+  "omitted": 0,
+  "unmutated": []
+}
