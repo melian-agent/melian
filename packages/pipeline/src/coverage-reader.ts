@@ -494,7 +494,8 @@ async function mitigates(
 // Code as it is compared across a move: white space and characters that show nothing change nothing.
 const plain = (text: string): string => normaliseSnippet(text.replace(/(?!\s)\p{Default_Ignorable_Code_Point}/gu, ""));
 
-const times = (text: string, line: string): number => text.split(line).length - 1;
+// How many parts `line` cuts `text` into, which is more the more often it stands there.
+const partsOf = (text: string, line: string): number => text.split(line).length;
 
 // A changed file's code as the base and the head have it, each as {@link plain} gives it, and empty where there is none.
 // `head` is absent for a submodule, and a file whose bytes are not text or hold a NUL, which could hide code from a search.
@@ -545,12 +546,13 @@ function holdsCode(
 	const find = (finding: Finding, revision: string) => {
 		const { parts, whole } = finding.blamedText();
 		const lines = parts.flatMap((part) => part.split("\n").map(plain)).filter((line) => /[\p{L}\p{N}]/u.test(line));
-		if (sides === undefined || lines.length === 0 || !whole) return true;
+		if (sides === undefined || !whole) return true;
 		return (
 			sides.some(({ path, head }) => head === undefined && !unchanged(revision, path)) ||
 			// Each file counts by itself, so a line taken out of one hides none put into another.
-			lines.some((line) => sides.some(({ base, head = "" }) => times(head, line) > times(base, line))) ||
-			// Code that takes the place of other code with the same line leaves the count as it was.
+			lines.some((line) => sides.some(({ base, head = "" }) => partsOf(head, line) > partsOf(base, line))) ||
+			// Code that takes the place of other code with the same line leaves the count as it was. With no line to look for,
+			// this holds too, and nothing says that the code is gone.
 			lines.every((line) => sides.some(({ head = "" }) => head.includes(line)))
 		);
 	};

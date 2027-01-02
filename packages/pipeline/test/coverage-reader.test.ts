@@ -3796,6 +3796,7 @@ describe("on real git", () => {
 			it.each([
 				["whatever else the change gains", { ...gone, "src/else.ts": "other();\n" }],
 				["with nothing else changed", { ...gone, "src/price.ts": "p3\n" }],
+				["though the change now deletes a file", { ...gone, "src/utils.ts": null }],
 				[
 					"though the base holds the same line elsewhere",
 					{ ...gone, "src/price.ts": "p3\n" },
@@ -3834,6 +3835,7 @@ describe("on real git", () => {
 				["each letter in two bytes", (text: string) => Buffer.from(`\ufeff${big}${text}`, "utf16le")],
 			])("asks when a file with %s could hold the code, unless it is as it was at the report", async (_, bytes) => {
 				expect(await waits(start, held, { ...gone, "src/utils.ts": bytes(faulty) })).toBe(true);
+				expect(await waits(start, held, { ...gone, "src/utils.ts": bytes("other();\n") })).toBe(true);
 				const early = { ...held, "src/utils.ts": bytes("") };
 				expect(await waits(start, early, { ...gone, "src/utils.ts": bytes(faulty) })).toBe(true);
 				expect(await waits(start, early, { ...gone, "src/price.ts": "p3\n" })).toBe(false);
