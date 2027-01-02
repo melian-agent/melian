@@ -49,10 +49,10 @@ import { countedVersions, verifierVersion } from "../src/verification-instructio
 import { copiedDismissal as copied } from "./fixtures/dismissal-records.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
 
-// The rename lookup, spied on and run as it is, so a test can see what each lookup was asked.
+// Git and the rename lookup, spied on and run as they are, so a test can see what each was asked.
 vi.mock("@melian-agent/core", async (original) => {
 	const actual = await original<typeof core>();
-	return { ...actual, movedPaths: vi.fn(actual.movedPaths) };
+	return { ...actual, git: vi.fn(actual.git), movedPaths: vi.fn(actual.movedPaths) };
 });
 
 // Each file's object at the base and the head, by one hex digit, `null` where the side holds no such path.
@@ -3949,7 +3949,18 @@ describe("on real git", () => {
 					const now = await PresentChange.read(changeset, set, { clock: () => times.shift() ?? late });
 					return CoverageReader.of(set, changeset.id).read(now, lenses()).findings[0]!.open.length > 0;
 				};
-				expect([await open(0), await open(60_000)]).toEqual([false, true]);
+				const read = async (late: number) => {
+					vi.mocked(core.git).mockClear();
+					const waiting = await open(late);
+					return [
+						waiting,
+						vi.mocked(core.git).mock.calls.filter(([, [command]]) => command === "cat-file").length,
+					];
+				};
+				expect([await read(0), await read(60_000)]).toEqual([
+					[false, 1],
+					[true, 0],
+				]);
 				// Git prints each file the change holds, at each side, after a line that names it.
 				const sizes = ["main:src/price.ts", "HEAD:src/price.ts"].map(
 					(name) => `${gitIn(repo, "rev-parse", name)} blob 3\np0\n\n`.length,

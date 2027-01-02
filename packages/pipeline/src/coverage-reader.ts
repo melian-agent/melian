@@ -521,15 +521,14 @@ async function sidesOf(
 	const texts = new Map<string, string>();
 	let at = 0;
 	for (const oid of oids) {
-		// Git prints "<id> blob <size>", the file and a line end, or "<id> missing" of one the clone lacks.
-		const end = stdoutBytes.indexOf("\n", at);
-		const [, type, size] = stdoutBytes.toString("latin1", at, end).split(" ");
-		if (type !== "blob") return undefined;
-		at = end + 1 + Number(size);
-		texts.set(oid, plain(stdoutBytes.toString("utf8", end + 1, at)));
+		// Git prints "<id> blob <size>", the file and a line end.
+		const start = stdoutBytes.indexOf("\n", at) + 1;
+		const [, , size] = stdoutBytes.toString("latin1", at, start).split(" ");
+		at = start + Number(size);
+		texts.set(oid, plain(stdoutBytes.toString("utf8", start, at)));
 		at++;
 	}
-	// A git that was stopped printed less than it said it would.
+	// A git that was stopped printed less than it said it would, and "<id> missing" of a file the clone lacks says no size.
 	if (at !== stdoutBytes.length) return undefined;
 	const text = (entry: { readonly oid: string } | null) => (entry === null ? "" : texts.get(entry.oid)!);
 	return pairs.map(({ path, base, head }) => ({ path, base: text(base), head: text(head) }));
