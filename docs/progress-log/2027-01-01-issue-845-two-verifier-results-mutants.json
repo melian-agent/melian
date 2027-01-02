@@ -2,7 +2,7 @@
 	"melianMutants": 2,
 	"range": {
 		"base": "58f38bb69487a60afdb61fc1f4788a7d2aa360fc",
-		"head": "e9be5eb9128615f837002cc9b0c9482aa08ad471"
+		"head": "1b9389f4f8130ca96928fa75c7cc8937058c741b"
 	},
 	"claimsIn": [
 		"packages/pipeline/src/recorded-round.ts"
@@ -19,21 +19,21 @@
 	"mutants": [
 		{
 			"file": "packages/pipeline/src/recorded-round.ts",
-			"line": 564,
-			"column": 7,
-			"endLine": 564,
-			"endColumn": 29,
+			"line": 583,
+			"column": 5,
+			"endLine": 583,
+			"endColumn": 67,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "true",
 			"status": "generated",
-			"id": "34e4245d2eeff29c0de61ee30dd7ff9776720b984fd76ffea29d3b973f77f454",
+			"id": "206d185e2b6c66fdb7d1f5dacf10ea44e71eb26d10083aea59a4958d5d0f1577",
 			"claim": "killed",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
 					"path": [
-						"RecordedRound.verdict checks the account against its tier",
-						"reads a round whose account names the verifier's check with no record of it as not reviewed"
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
 					]
 				}
 			},
@@ -41,22 +41,43 @@
 		},
 		{
 			"file": "packages/pipeline/src/recorded-round.ts",
-			"line": 564,
-			"column": 7,
-			"endLine": 564,
-			"endColumn": 29,
+			"line": 583,
+			"column": 5,
+			"endLine": 583,
+			"endColumn": 67,
 			"mutatorName": "ConditionalExpression",
 			"replacement": "false",
 			"status": "generated",
-			"id": "903762122a211d99dadee754d6aaaf2c1c04d2a9ded117fbe6b99cb25142ef75",
+			"id": "e94d5d307f3b5bf77f4bb14b528be8f81286020c73e8126e4cb4da5beba0c2c5",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
 					"path": [
-						"RecordedRound.verdict checks the account against its tier",
-						"with verifier results",
-						"reads a round that holds two as not reviewed when the first failed"
+						"a round read with every record of its changeset",
+						"reads a round that holds two verifier results as not reviewed, whichever it names first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 583,
+			"column": 5,
+			"endLine": 583,
+			"endColumn": 67,
+			"mutatorName": "EqualityOperator",
+			"replacement": "named.filter(({\n  kind\n}) => kind === \"verification\").length >= 1",
+			"status": "generated",
+			"id": "8bec4c2ca544a6e6f391f3cb4ba92d0f1ba1890f1fa8a9e54a07c5ee517c5c90",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a finding one lens sighted more than once",
+						"keeps an earlier confirmed P1 when the round's own run reports it again as a refuted P3"
 					]
 				}
 			},
@@ -66,21 +87,45 @@
 		},
 		{
 			"file": "packages/pipeline/src/recorded-round.ts",
-			"line": 564,
-			"column": 7,
-			"endLine": 564,
-			"endColumn": 29,
+			"line": 583,
+			"column": 5,
+			"endLine": 583,
+			"endColumn": 67,
 			"mutatorName": "EqualityOperator",
-			"replacement": "verifier === undefined",
+			"replacement": "named.filter(({\n  kind\n}) => kind === \"verification\").length <= 1",
 			"status": "generated",
-			"id": "356af2b258ac39a471f0c7433f2081f4894ab8acde773bda6d672b771bab0e0b",
+			"id": "042215334b0c633a9c336ada732aa72e13631540e96f308bf7f1fcd1b62dc084",
 			"claim": "killed",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
 					"path": [
-						"RecordedRound.verdict checks the account against its tier",
-						"reads a round whose account names the verifier's check with no record of it as not reviewed"
+						"RecordedRound.read at a round's basis",
+						"decides a skip as covered that the answer at the basis backs, under the basis policy"
+					]
+				}
+			},
+			"survivorClasses": [
+				"numeric-bound"
+			]
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 583,
+			"column": 5,
+			"endLine": 583,
+			"endColumn": 56,
+			"mutatorName": "MethodExpression",
+			"replacement": "named",
+			"status": "generated",
+			"id": "289f2a56b8bd77e5cd0eb72bb263f1f4e215a16b10ab56847d0daf1111167e7e",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a finding one lens sighted more than once",
+						"keeps an earlier confirmed P1 when the round's own run reports it again as a refuted P3"
 					]
 				}
 			},
@@ -88,22 +133,21 @@
 		},
 		{
 			"file": "packages/pipeline/src/recorded-round.ts",
-			"line": 565,
-			"column": 11,
-			"endLine": 565,
-			"endColumn": 88,
-			"mutatorName": "ObjectLiteral",
-			"replacement": "{}",
+			"line": 583,
+			"column": 18,
+			"endLine": 583,
+			"endColumn": 55,
+			"mutatorName": "ArrowFunction",
+			"replacement": "() => undefined",
 			"status": "generated",
-			"id": "3b9e4853bcddccf4ee14f5fb4ea784bc95fb95561e30a2488ba9f462c0804104",
+			"id": "1ba20de2296181f8b686e4b9671d2770ccee0b7d7f6b138a76ea188746903c42",
 			"claim": "new-test",
 			"evidence": {
 				"test": {
-					"file": "packages/pipeline/test/recorded-round-tier.test.ts",
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
 					"path": [
-						"RecordedRound.verdict checks the account against its tier",
-						"with verifier results",
-						"reads a round that holds two as not reviewed when the first failed"
+						"a round read with every record of its changeset",
+						"reads a round that holds two verifier results as not reviewed, whichever it names first"
 					]
 				}
 			},
@@ -111,19 +155,146 @@
 		},
 		{
 			"file": "packages/pipeline/src/recorded-round.ts",
-			"line": 565,
-			"column": 22,
-			"endLine": 565,
-			"endColumn": 86,
+			"line": 583,
+			"column": 32,
+			"endLine": 583,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "true",
+			"status": "generated",
+			"id": "067106f29714bc985624e6184321f12b67ff4b75dc22c32eece54a2344bacf61",
+			"claim": "killed",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a finding one lens sighted more than once",
+						"keeps an earlier confirmed P1 when the round's own run reports it again as a refuted P3"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 583,
+			"column": 32,
+			"endLine": 583,
+			"endColumn": 55,
+			"mutatorName": "ConditionalExpression",
+			"replacement": "false",
+			"status": "generated",
+			"id": "a04bf53183bd67ec444691e39dc4c556bc197f9abb2111fbb2d817c6b5426f0e",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"reads a round that holds two verifier results as not reviewed, whichever it names first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 583,
+			"column": 32,
+			"endLine": 583,
+			"endColumn": 55,
+			"mutatorName": "EqualityOperator",
+			"replacement": "kind !== \"verification\"",
+			"status": "generated",
+			"id": "e9bb772262169f8497e87c5a6ee26697d6116e31cbcfa4367093c8843aae2e80",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"reads a round that holds two verifier results as not reviewed, whichever it names first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 583,
+			"column": 41,
+			"endLine": 583,
+			"endColumn": 55,
 			"mutatorName": "StringLiteral",
 			"replacement": "\"\"",
 			"status": "ignored",
 			"ignoredBy": "config",
 			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-			"id": "deb56399b6005ffcd5ef727d83cc687eaa9ac00ec10bf81e4ea291418a101cfa"
+			"id": "108dc077eed3824b1b05d244e4471b718bff048f0fa6011f06c0dfcd04c706be"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 584,
+			"column": 14,
+			"endLine": 588,
+			"endColumn": 3,
+			"mutatorName": "ObjectLiteral",
+			"replacement": "{}",
+			"status": "generated",
+			"id": "fd04efaa225fed58073411570c21f8c3facaa93fb57e2f24097826330db1cb1f",
+			"claim": "new-test",
+			"evidence": {
+				"test": {
+					"file": "packages/pipeline/test/recorded-round-basis.test.ts",
+					"path": [
+						"a round read with every record of its changeset",
+						"reads a round that holds two verifier results as not reviewed, whichever it names first"
+					]
+				}
+			},
+			"survivorClasses": []
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 585,
+			"column": 9,
+			"endLine": 585,
+			"endColumn": 18,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "96551c8913444f756beec772858b17f02f10088f8e6d16b23d67fd56fb51c7ff"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 586,
+			"column": 11,
+			"endLine": 586,
+			"endColumn": 19,
+			"mutatorName": "StringLiteral",
+			"replacement": "\"\"",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "00155090453c549d45fa3cec17005514f1bf17d7119928a320312c85ed714160"
+		},
+		{
+			"file": "packages/pipeline/src/recorded-round.ts",
+			"line": 587,
+			"column": 11,
+			"endLine": 587,
+			"endColumn": 87,
+			"mutatorName": "StringLiteral",
+			"replacement": "``",
+			"status": "ignored",
+			"ignoredBy": "config",
+			"statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+			"id": "d4ac8b7ea19255a1cd9cb29582145456a3bf0767c1269a44da8e6ab23976463d"
 		}
 	],
-	"total": 5,
+	"total": 14,
 	"omitted": 0,
 	"unmutated": []
 }
