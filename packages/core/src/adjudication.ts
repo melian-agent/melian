@@ -992,10 +992,39 @@ export class Verdict {
 			);
 			parts.push([`${plural(lineage.length, "check")} left the committed routes:`, ...checks].join("\n"));
 		}
+		parts.push(...this.#findingGroups(rendering));
+		const hidden = [
+			...(this.findings.silent.length > 0 ? [`${plural(this.findings.silent.length, "silent finding")}`] : []),
+			...(this.dismissed.length > 0 ? [`${plural(this.dismissed.length, "dismissed finding")}`] : []),
+			...((this.refuted?.length ?? 0) > 0 ? [plural(this.refuted!.length, "refuted finding")] : []),
+		];
+		if (hidden.length > 0 && !rendering.all) parts.push(`${capitalised(hidden.join(" and "))} not shown.`);
+		const shown = this.attention();
+		parts.push(shown.length === 0 ? "No findings." : FindingsLog.of(shown).summary());
+		return `${parts.join("\n\n")}\n`;
+	}
+
+	#findingGroups(rendering: Rendering): string[] {
+		const parts: string[] = [];
 		const important = new Map((this.preExistingImportant ?? []).map((member) => [member.id, member]));
+		const oldNotes = new Map<string, number>();
 		const groups = shownResolutions.map((resolution): [string, readonly Finding[]] => [
 			resolution,
-			this.findings[resolution].filter((finding) => !important.has(finding.id)),
+			this.findings[resolution].filter((finding) => {
+				if (important.has(finding.id)) return false;
+				const { source, cause, path, reportedBy, alsoReportedAs } = finding.properties;
+				if (
+					resolution !== "advisory" ||
+					cause !== "pre-existing" ||
+					rendering.changedPaths?.has(path) !== false ||
+					!source.check.startsWith("static.") ||
+					reportedBy?.some((producer) => producer.check !== source.check) ||
+					alsoReportedAs?.length
+				)
+					return true;
+				oldNotes.set(source.check, (oldNotes.get(source.check) ?? 0) + 1);
+				return false;
+			}),
 		]);
 		if (rendering.all)
 			groups.push(["silent", this.findings.silent], ["dismissed", this.dismissed], ["refuted", this.refuted ?? []]);
@@ -1003,6 +1032,11 @@ export class Verdict {
 			if (findings.length === 0) continue;
 			parts.push(rendering.paint("1", `${capitalised(name)}: ${plural(findings.length, "finding")}`));
 			parts.push(...FindingsLog.of(findings).files(rendering));
+		}
+		if (oldNotes.size > 0) {
+			const counts = [...oldNotes].map(([check, count]) => `${count} ${visibleText(check)}`);
+			const target = visibleText(rendering.target ?? "<range or #N>").replaceAll("'", "'\\''");
+			parts.push(`Old notes in unchanged files (${counts.join(", ")}). List them with melian findings '${target}'.`);
 		}
 		const members = this.attention().filter((finding) => important.has(finding.id));
 		if (members.length > 0) {
@@ -1014,15 +1048,7 @@ export class Verdict {
 			);
 			parts.push(...FindingsLog.of(members).files(rendering));
 		}
-		const hidden = [
-			...(this.findings.silent.length > 0 ? [`${plural(this.findings.silent.length, "silent finding")}`] : []),
-			...(this.dismissed.length > 0 ? [`${plural(this.dismissed.length, "dismissed finding")}`] : []),
-			...((this.refuted?.length ?? 0) > 0 ? [plural(this.refuted!.length, "refuted finding")] : []),
-		];
-		if (hidden.length > 0 && !rendering.all) parts.push(`${capitalised(hidden.join(" and "))} not shown.`);
-		const shown = this.attention();
-		parts.push(shown.length === 0 ? "No findings." : FindingsLog.of(shown).summary());
-		return `${parts.join("\n\n")}\n`;
+		return parts;
 	}
 
 	/** The verdict as JSON text, indented by two spaces and ending in a newline. Its findings are SARIF results. */

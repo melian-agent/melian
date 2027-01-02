@@ -64,10 +64,6 @@
 	"packages/core/src/diff.ts": [
 		"gitQuoted"
 	],
-	"packages/core/src/models.ts": [
-		"RouteEntry",
-		"routeEntries"
-	],
 	"packages/core/src/pattern.ts": [
 		"LinearPattern",
 		"compileGlob",

@@ -25,7 +25,13 @@ import { modelsOf, type ReviewModels, wrapModels } from "./models.ts";
 import type { ProbePolicy, ProbeSandbox } from "./probe.ts";
 import { verifierMarker } from "./verification-instructions.ts";
 
-export { type FauxProviderHandle, fauxAssistantMessage, fauxToolCall, normalizeContext } from "@earendil-works/pi-ai";
+export {
+	type FauxProviderHandle,
+	fauxAssistantMessage,
+	fauxToolCall,
+	normalizeContext,
+	registerSessionResourceCleanup,
+} from "@earendil-works/pi-ai";
 export { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 export { createSession } from "@earendil-works/pi-durable";
 export { registerStorageConformance } from "@earendil-works/pi-durable/testing";
