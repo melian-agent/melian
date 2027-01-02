@@ -201,6 +201,15 @@ describe("a person who vouches for one version that still shows planted text", {
 		await expect(dismiss(await met(wrong), wrong, vouched)).rejects.toEqual(refused("notPlanted"));
 	});
 
+	it("does not call text removed that the change deletes, though the lines in its place changed since the report", async () => {
+		const early = await met(planted());
+		edit({ 5: "another five" });
+
+		await expect(dismiss(early, planted(), { kind: "removed", reason: "Gone." })).rejects.toEqual(
+			refused("stillThere", "the change still shows the reported text in a.ts line 5, as the base has it"),
+		);
+	});
+
 	it("names a file it cannot read, which the person vouches for too", async () => {
 		onMain({ "big.ts": `${"x".repeat(16 * 1024 * 1024)}\n` });
 		commit(repo, { "big.ts": `${"y".repeat(16 * 1024 * 1024)}\n` });

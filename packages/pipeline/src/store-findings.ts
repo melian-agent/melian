@@ -277,9 +277,10 @@ export class StoreFindings {
 	}
 
 	async #removed(reports: readonly NamedReport[], where: Where): Promise<void> {
-		// Every report of one finding is of the same text.
-		const said = asNew(reports[0]!.sighting).reportedText();
-		const touched = await this.#touched(asNew(reports[0]!.sighting).properties.path);
+		// Every report of one finding is of the same lines, and each can blame others the change deletes.
+		const findings = reports.map(({ sighting }) => asNew(sighting));
+		const texts = new Set([...findings.flatMap((each) => each.deletedTexts()), findings[0]!.reportedText()]);
+		const touched = await this.#touched(findings[0]!.properties.path);
 		const refuse = async (why: string) => {
 			const vouched = await this.#vouched(reports, where).catch(() => undefined);
 			throw new DismissError("stillThere", why, { ...where, ...(vouched === undefined ? {} : { vouched }) });
@@ -288,13 +289,14 @@ export class StoreFindings {
 			await refuse(
 				"the files this change touches come to more than 64 MiB, or one to more than 16 MiB, or git could not read one, so nothing says the text is gone from them",
 			);
-		for (const { path, side, text } of touched) {
-			const line = snippetLine(text!, said);
-			if (line !== undefined)
-				await refuse(
-					`the change still shows the reported text in ${path} line ${line}${side === "base" ? ", as the base has it" : ""}`,
-				);
-		}
+		for (const said of texts)
+			for (const { path, side, text } of touched) {
+				const line = snippetLine(text!, said);
+				if (line !== undefined)
+					await refuse(
+						`the change still shows the reported text in ${path} line ${line}${side === "base" ? ", as the base has it" : ""}`,
+					);
+			}
 	}
 
 	// What a person who vouches for this one version is shown: each place the planted text still is, and the lines around it.

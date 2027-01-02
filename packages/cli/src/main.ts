@@ -94,14 +94,17 @@ Commands:
                          It runs nothing. --json prints JSON. Exits 0, or 2 when the head shares no history with
                          its base.
   dismiss <range|#pr> <id>... --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
-          [--records dir:<path>|git:<remote>] [--head <sha>]
+          [--records dir:<path>|git:<remote>] [--head <sha>] [--base <sha>]
                          Dismiss findings of the stored review for one reason, and decide its verdict again once.
                          If one cannot be dismissed, none is, and it says which. With --head, it refuses a head
                          other than the commit you read. The
                          kind says why: false-positive, wont-fix, or mitigated-elsewhere, which names each file
                          that handles it with --mitigated-by. A fourth, removed, is for planted text alone, and
                          needs --head: it was real, and is gone at that commit, so reviews count from
-                         there on. The dismissal keeps the tree entries of the files
+                         there on. Where the change still shows the text, such as a line it deletes, removed
+                         prints each place. Read the change, then vouch for that one version with a fifth,
+                         vouched, which needs --head and --base: its reviews count until the next push. The
+                         dismissal keeps the tree entries of the files
                          the finding cites and of those, at the review's base and head. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
                          alone; a report merged only through a hunk stays live, and the ID of a merged report
@@ -166,6 +169,7 @@ Commands:
 Options:
   --head, --base <sha>   Confirm the merge_group event SHAs (status merge-group). For dismiss, --head is the full
                          ID of the commit you read, and --kind removed needs it, since you vouch for that commit.
+                         --kind vouched needs --base too, the full ID of the commit the change starts from.
   --expect-base, --expect-head <sha>
                          Review the pull request only at this base and head, as the pull request reports them;
                          refuse before reading a model credential if it moved (review).
@@ -205,8 +209,8 @@ Options:
                          per round; only a GitHub thread a later round compares replaces its earlier miss. Read
                          the misses and enter each one's lines by hand before a measurement uses them.
   --only                 Dismiss the report the ID names alone, leaving the reports merged with it live (dismiss).
-  --kind <kind>          Why a finding does not stand: false-positive, wont-fix, mitigated-elsewhere, or removed,
-                         for planted text (dismiss).
+  --kind <kind>          Why a finding does not stand: false-positive, wont-fix, mitigated-elsewhere, or, for planted
+                         text, removed or vouched (dismiss).
   --mitigated-by <path>  A file at the head that handles the finding; repeat it for several (dismiss).
   --from <source>        Where to import external findings from; repeat it for several (compare). records relay
                          takes one, the directory store its round wrote.
@@ -585,9 +589,13 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 						"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
 					);
 				// A short ID would do for an author, who can make a commit that shares it.
-				if (values.head === undefined ? kind === "removed" : !isCommitId(values.head))
+				if (values.head === undefined ? kind === "removed" || kind === "vouched" : !isCommitId(values.head))
 					throw new UsageError(
-						"dismiss takes --head <full commit ID>, the commit you read, and --kind removed needs it",
+						"dismiss takes --head <full commit ID>, the commit you read, and --kind removed and --kind vouched need it",
+					);
+				if (values.base === undefined ? kind === "vouched" : kind !== "vouched" || !isCommitId(values.base))
+					throw new UsageError(
+						"dismiss takes --base <full commit ID>, the commit the change starts from, with --kind vouched, and only then",
 					);
 				return await dismiss(scoped, target, [...new Set(named)], readableReason(reason), {
 					kind,
@@ -595,6 +603,7 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					only: values.only,
 					...(values.records === undefined ? {} : { records: values.records }),
 					...(values.head === undefined ? {} : { head: values.head }),
+					...(values.base === undefined ? {} : { base: values.base }),
 				});
 			}
 			case "compare": {
