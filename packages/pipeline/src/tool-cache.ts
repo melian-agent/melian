@@ -294,7 +294,7 @@ export class ToolCache {
 	async #download(response: Response, target: string, expected: string): Promise<void> {
 		if (!response.ok || !response.body)
 			throw new ToolCacheError("toolFailed", `Download failed: HTTP ${response.status}`);
-		// Nothing is awaited between chunks: Node 22's and 24's undici crashes when a connection closes on a paused body.
+		// Read whole, so nothing is written of a download whose digest does not match.
 		// Chunks are copied into slabs because a body of one-byte chunks costs hundreds of bytes for each one kept.
 		const slabs: Buffer[] = [];
 		let slab = Buffer.allocUnsafe(slabSize);

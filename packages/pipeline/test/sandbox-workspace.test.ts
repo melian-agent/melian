@@ -9,6 +9,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
+	readFileSync,
 	realpathSync,
 	rmSync,
 	symlinkSync,
@@ -46,7 +47,13 @@ import { WorkspaceTree } from "../src/workspace-files.ts";
 
 vi.mock("node:fs", async (importOriginal) => {
 	const fs = await importOriginal<typeof nodeFs>();
-	return { ...fs, lstatSync: vi.fn(fs.lstatSync), mkdirSync: vi.fn(fs.mkdirSync) };
+	return {
+		...fs,
+		existsSync: vi.fn(fs.existsSync),
+		lstatSync: vi.fn(fs.lstatSync),
+		mkdirSync: vi.fn(fs.mkdirSync),
+		readFileSync: vi.fn(fs.readFileSync),
+	};
 });
 
 vi.mock("node:fs/promises", async (importOriginal) => {
@@ -1963,6 +1970,33 @@ describe("SandboxAdapter.start", () => {
 		expect(await rejection(quiet.command.wait(), WorkspaceError)).toMatchObject({
 			message: "the command never started",
 		});
+	});
+
+	it("names the Ubuntu defences that stopped a command, with the commands that lift them", async () => {
+		const fs = await vi.importActual<typeof nodeFs>("node:fs");
+		vi.mocked(readFileSync).mockImplementation(((path: string, ...rest: [never]) =>
+			path === "/proc/sys/kernel/apparmor_restrict_unprivileged_userns"
+				? "0\n"
+				: fs.readFileSync(path, ...rest)) as typeof readFileSync);
+		vi.mocked(existsSync).mockImplementation(
+			(path) => path === "/etc/apparmor.d/bwrap-userns-restrict" || fs.existsSync(path),
+		);
+		try {
+			const { child, command } = await started();
+			const text =
+				"apply-seccomp: write /proc/self/setgroups (nested userns is capability-restricted; caller must provide CAP_SYS_ADMIN): Permission denied";
+			child.err.write(`${text}\n`);
+			await tick();
+			child.exit(1);
+			const error = await rejection(command.wait(), WorkspaceError);
+			expect(error.plain).toMatch(
+				/^the command never started: apply-seccomp: .* `sudo apparmor_parser -R \/etc\/apparmor\.d\/bwrap-userns-restrict` unloads it\. /,
+			);
+			expect(error.plain).not.toContain("sysctl");
+		} finally {
+			vi.mocked(readFileSync).mockImplementation(fs.readFileSync);
+			vi.mocked(existsSync).mockImplementation(fs.existsSync);
+		}
 	});
 
 	it("waits a grace period for a marker whose pipe never closes, then reads the command as never started", async () => {

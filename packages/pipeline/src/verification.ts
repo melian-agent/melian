@@ -9,7 +9,8 @@ import type {
 } from "@melian-agent/core";
 import { canonicalJson, KeyedRequest, type RecordJson, Revision, requestJson } from "@melian-agent/core";
 import { builtBy, builtHere } from "./built-by.ts";
-import { type CarriedClaim, CarriedVerdicts } from "./carried.ts";
+import { type CarriedClaim, CarriedVerdicts, type Proof } from "./carried.ts";
+import { needsNoNewLine } from "./changes-since.ts";
 import { codeVersion, melianInstall } from "./code-version.ts";
 import { clearVerifications, FindingsDocument, sightingIn, sightingVerification } from "./findings.ts";
 import {
@@ -46,7 +47,9 @@ import {
 	probeFailed,
 	probingWording,
 	renderProbeEvidence,
+	renderProof,
 	rerunKey,
+	rerunWording,
 	type StoredProbeResult,
 } from "./probing.ts";
 import { lensExtension } from "./review.ts";
@@ -221,10 +224,14 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 											answers: earlier.answers.length,
 										},
 										// One whose record names no commit is compared with the head itself, where nothing is new.
-										answers: earlier.answers.map(({ head = task.input.revision.head, lapsed }) => ({
-											head,
-											lapsed: lapsed === true,
-										})),
+										// A refutation must outweigh a probe's proof as it must an answer that the problem was there.
+										answers: [
+											...earlier.answers.map(({ head, lapsed }) => ({ head, lapsed: lapsed === true })),
+											...(earlier.proofs ?? []).map(({ head, naming }) => ({
+												head,
+												lapsed: needsNoNewLine(naming),
+											})),
+										].map(({ head = task.input.revision.head, lapsed }) => ({ head, lapsed })),
 									}),
 							...(candidate.fence === undefined ? {} : { fence: structuredClone(candidate.fence) }),
 							// Confirmed only when the probe failed again, so a claim stands on what its probe shows now.
@@ -245,7 +252,7 @@ export const VerificationTask = defineTask<VerificationInput, Checkpoint, Verifi
 						candidate,
 						claims,
 						dismissed,
-						candidateEvidence(candidate, reruns),
+						shownEvidence(candidate, reruns, task.input.revision.nonce),
 						task.input.revision.nonce,
 					);
 					// A candidate with no conversation is one whose evidence no verifier may be shown; it ends unasked.
@@ -425,9 +432,7 @@ export async function startVerification(
 	const asking = input.candidates.filter((candidate) => input.reused?.[candidate.key] === undefined);
 	// A candidate whose evidence no verifier may be shown is asked nothing, so its route needs no credential.
 	const providers = asking
-		.filter(
-			(candidate) => boundProbeEvidence(candidateEvidence(candidate, reruns), input.revision.nonce) !== undefined,
-		)
+		.filter((candidate) => shownEvidence(candidate, reruns, input.revision.nonce) !== undefined)
 		.flatMap((candidate) => candidate.route.map((model) => model.provider));
 	// The task the read below found to attach to without unlocking. The commit acts on that alone: any other outcome
 	// writes nothing, and the commit runs again with every asking candidate's route unlocked, since another review can
@@ -605,10 +610,9 @@ function verifierPrompt(
 	{ decisionsAtBase, designAtBase }: Pick<VerificationCandidate, "decisionsAtBase" | "designAtBase">,
 	claims: readonly { label: string; id: string; severity: Severity | undefined; earlier?: Origin }[],
 	dismissed: readonly { label: string; id: string }[],
-	evidence: readonly ProbeEvidence[],
+	bound: readonly string[] | undefined,
 	nonce: string,
 ): string | undefined {
-	const bound = boundProbeEvidence(evidence, nonce);
 	if (bound === undefined) return undefined;
 	return [
 		verifierInstructions,
@@ -644,6 +648,21 @@ function candidateEvidence(candidate: VerificationCandidate, reruns: Record<stri
 	});
 }
 
+// What a candidate's verifier is shown of its own probes, or nothing where no cut fits and it is asked nothing. The probes
+// of its earlier reports, which the verifier's first input shows, come out of the same budget. The prompt, the request's
+// key and the choice of routes to unlock all read this.
+function shownEvidence(
+	candidate: VerificationCandidate,
+	reruns: Record<string, ProbeRun>,
+	nonce: string,
+): string[] | undefined {
+	const proofs = candidate.state.claims.flatMap((claim, index) =>
+		(candidate.carried?.[claimKey(claim)]?.proofs ?? []).map((each) => renderProof(`c${index + 1}`, each, nonce)),
+	);
+	const room = probeEvidenceBudget - Buffer.byteLength(proofs.join("\n\n"));
+	return boundProbeEvidence(candidateEvidence(candidate, reruns), nonce, room);
+}
+
 // What a cut candidate's verifier is shown, or why it is asked nothing; nothing for evidence that fits, which its probes
 // and the reruns already key. It cuts under the review's nonce, as the prompt does, since quoting replaces the nonce in
 // the head's text and so changes its size, and then names the boundary by the key's fixed nonce.
@@ -653,7 +672,7 @@ function cutEvidence(
 	nonce: string,
 ): string | undefined {
 	const evidence = candidateEvidence(candidate, reruns);
-	const shown = boundProbeEvidence(evidence, nonce);
+	const shown = shownEvidence(candidate, reruns, nonce);
 	if (shown === undefined) return unshown(candidate);
 	const whole = evidence.map(({ label, wording, probe, again }) =>
 		renderProbeEvidence(wording, label, probe, again, nonce),
@@ -664,7 +683,9 @@ function cutEvidence(
 
 function unshown(candidate: VerificationCandidate): string {
 	const probing = candidate.state.claims.filter(
-		(claim) => candidate.probes?.[probeClaimKey(claim)] !== undefined,
+		(claim) =>
+			candidate.probes?.[probeClaimKey(claim)] !== undefined ||
+			candidate.carried?.[claimKey(claim)]?.proofs !== undefined,
 	).length;
 	return `Melian did not ask the verifier: the probe evidence of the candidate's ${probing} probing claim${probing === 1 ? "" : "s"} passes the ${probeEvidenceBudget} bytes a verifier is shown even with every part cut, so judge fewer claims of one defect together or raise the budget`;
 }
@@ -675,6 +696,7 @@ type Shown = {
 	readonly texts: readonly unknown[];
 	readonly changes?: string;
 	readonly answers: readonly { readonly head?: string; readonly verdict: string; readonly reason: string }[];
+	readonly proofs?: readonly Pick<Proof, "head" | "rerun" | "naming">[];
 };
 
 // What a claim's earlier rounds gave it, a block each: its further texts, what changed since, and each answer it had.
@@ -695,6 +717,7 @@ function earlierBlocks(label: string, shown: Shown | undefined, nonce: string): 
 				JSON.stringify({ verdict, reason }),
 			),
 		),
+		...(shown.proofs ?? []).map((each) => renderProof(label, each, nonce)),
 	];
 }
 
@@ -771,16 +794,19 @@ function verifierText(): unknown {
 				{ label: "<label>", id: "<id>", severity: "P1", earlier: { alone: false, texts: 0, answers: 1 } },
 			],
 			[{ label: "d1", id: "<id>" }],
-			[
-				{ label: "c1", wording, probe: placeholderProbe(1), again: undefined },
-				{ label: "c2", wording, probe: placeholderProbe(1), again: { refused: "<refused>" } },
-				{
-					label: "c3",
-					wording,
-					probe: placeholderProbe(0),
-					again: { result: placeholderResult(1), milliseconds: 0 },
-				},
-			],
+			boundProbeEvidence(
+				[
+					{ label: "c1", wording, probe: placeholderProbe(1), again: undefined },
+					{ label: "c2", wording, probe: placeholderProbe(1), again: { refused: "<refused>" } },
+					{
+						label: "c3",
+						wording,
+						probe: placeholderProbe(0),
+						again: { result: placeholderResult(1), milliseconds: 0 },
+					},
+				],
+				nonce,
+			),
 			nonce,
 		)!,
 		wording,
@@ -860,6 +886,10 @@ export function verificationRequest(
 			...(judged.length === 0
 				? {}
 				: { judges: Object.fromEntries(judged.map((lens) => [lens, evidenceWordingOf(lens).judge])) }),
+			// A request with no earlier report a probe proved keeps the key it had before Melian ran such probes again.
+			...(candidates.some(({ carried }) => Object.values(carried ?? {}).some(({ proofs }) => proofs !== undefined))
+				? { rerunWording }
+				: {}),
 			// A request with no cut candidate keeps the key it had before cuts.
 			...(Object.keys(cuts).length === 0 ? {} : { cuts }),
 			reruns,

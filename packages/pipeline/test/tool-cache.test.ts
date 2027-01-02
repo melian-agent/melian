@@ -864,9 +864,7 @@ it("refuses a publication changed before its final verification", async () => {
 	}
 });
 
-// Node 22 and 24 bundle an undici that crashes when a server closes the connection while a body is paused
-// (nodejs/undici#5360), which a write awaited between chunks causes. No fake response can reproduce that, so these pin
-// what avoids it: nothing is written until the whole body is read, and then only when its digest matches.
+// Nothing is written until the whole body is read, and then only when its digest matches.
 it("reads a download whole, in many chunks, before writing any of it", async () => {
 	const bytes = toolArchive([{ name: "enola", text: "trusted" }]);
 	const chunks = Array.from({ length: 64 }, (_, index) =>
