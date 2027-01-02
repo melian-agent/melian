@@ -1820,8 +1820,8 @@ describe("Lens.renderInstructions", () => {
 		const scale = {
 			P0: "in ordinary use, it loses or corrupts stored data, leaks a secret, or runs code an outside party supplied.",
 			P1: "in ordinary use, merged code does the wrong thing for its users: a wrong result, a failure to compile, start or finish, or something approved or passed that must be refused.",
-			P2: "merged code does the wrong thing only in a rare case, such as a crash between two steps, two runs at once or an unusual input, or the change weakens a safeguard: a check, a limit, or a test or document of code that guards trust or stored data.",
-			P3: "nothing that runs is wrong: any other missing or weak test, an outdated document, the wording of a message or comment, a case that fails safely, or a design or maintenance concern.",
+			P2: "merged code does the wrong thing only in a rare case, such as a crash between two steps, two runs at once or an unusual input; or a message it gives would lead someone who believes it to do the wrong thing; or the change weakens a safeguard: a check, a limit, or a test or document of code that guards trust or stored data.",
+			P3: "nothing that runs is wrong: any other missing or weak test, an outdated document, the wording of any other message or of a comment, a case that fails safely, or a design or maintenance concern.",
 		};
 		for (const lens of await Lens.load(repo, { kind: "worktree" }, [])) {
 			const levels = { conventions: ["P2", "P3"], tests: ["P1", "P2", "P3"] }[lens.name] ?? ["P0", "P1", "P2", "P3"];

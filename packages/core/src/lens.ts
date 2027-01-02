@@ -856,11 +856,11 @@ export const severityScale: readonly (readonly [Severity, string])[] = [
 	],
 	[
 		"P2",
-		"merged code does the wrong thing only in a rare case, such as a crash between two steps, two runs at once or an unusual input, or the change weakens a safeguard: a check, a limit, or a test or document of code that guards trust or stored data.",
+		"merged code does the wrong thing only in a rare case, such as a crash between two steps, two runs at once or an unusual input; or a message it gives would lead someone who believes it to do the wrong thing; or the change weakens a safeguard: a check, a limit, or a test or document of code that guards trust or stored data.",
 	],
 	[
 		"P3",
-		"nothing that runs is wrong: any other missing or weak test, an outdated document, the wording of a message or comment, a case that fails safely, or a design or maintenance concern.",
+		"nothing that runs is wrong: any other missing or weak test, an outdated document, the wording of any other message or of a comment, a case that fails safely, or a design or maintenance concern.",
 	],
 ];
 

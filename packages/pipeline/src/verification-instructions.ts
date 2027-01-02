@@ -95,5 +95,5 @@ export const countedVersions: ReadonlyMap<
 > = new Map([
 	["b6e9bef5c5d8c3b4", { standing: "rerated", superseded: narrowerScale }],
 	["b3fa6a7d097c02a3", { standing: "rerated", superseded: narrowerScale }],
-	["b0f54e570c78276d", { standing: "counts" }],
+	["c4fed2ffacb2d44c", { standing: "counts" }],
 ]);

@@ -245,7 +245,7 @@ describe("verificationRequest", () => {
 describe("a verification no probe evidence reaches", () => {
 	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
-		expect(verifierVersion).toBe("b0f54e570c78276d");
+		expect(verifierVersion).toBe("c4fed2ffacb2d44c");
 		const { code, packages, identified, ...rest } = verificationRequest({ ...sample, candidates: [undismissed] })
 			.request as { [key: string]: RecordJson };
 		expect({ code, packages, identified }).toEqual({
@@ -254,7 +254,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"bedddbb4b793424b6b08dd397cb8eb01f6a7a0db9e75a93757742f91c0bc3074",
+			"c398fbf9e32dc163dfed62fb67c040d1adadffc1fca57bc401cc5334df0e0eb4",
 		);
 	});
 });

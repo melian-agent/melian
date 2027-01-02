@@ -6,6 +6,6 @@ describe("the verifier's version, as its module loads", () => {
 	it("is the version issue #688's instructions and the trust-boundary lens's own evidence wording give it", async () => {
 		vi.resetModules();
 		const { verifierVersion } = await import("../src/verification-instructions.ts");
-		expect(verifierVersion).toBe("b0f54e570c78276d");
+		expect(verifierVersion).toBe("c4fed2ffacb2d44c");
 	});
 });

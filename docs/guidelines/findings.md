@@ -75,8 +75,8 @@ There is one scale. Every lens, the verifier and [the review of record](../revie
 
 - **P0.** In ordinary use, it loses or corrupts stored data, leaks a secret, or runs code an outside party supplied.
 - **P1.** In ordinary use, merged code does the wrong thing for its users: a wrong result, a failure to compile, start or finish, or something approved or passed that must be refused.
-- **P2.** Merged code does the wrong thing only in a rare case, such as a crash between two steps, two runs at once or an unusual input, or the change weakens a safeguard: a check, a limit, or a test or document of code that guards trust or stored data.
-- **P3.** Nothing that runs is wrong: any other missing or weak test, an outdated document, the wording of a message or comment, a case that fails safely, or a design or maintenance concern.
+- **P2.** Merged code does the wrong thing only in a rare case, such as a crash between two steps, two runs at once or an unusual input; or a message it gives would lead someone who believes it to do the wrong thing; or the change weakens a safeguard: a check, a limit, or a test or document of code that guards trust or stored data.
+- **P3.** Nothing that runs is wrong: any other missing or weak test, an outdated document, the wording of any other message or of a comment, a case that fails safely, or a design or maintenance concern.
 
 No lens Melian ships carries a list of its own. What one kind of defect needs said about its severity sits in that rule's description. A repository's lens may still define a level in its own text, on a `- P<n>:` line, and reads the rest from this scale. The verifier lowers by one step a finding whose own scenario does not meet its level, as [the decision of 2026-11-28](../decisions/2026-11-28-lenses-report-every-real-defect.md) sets out.
 

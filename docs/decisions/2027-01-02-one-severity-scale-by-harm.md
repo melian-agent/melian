@@ -8,7 +8,7 @@ Amends: [2026-12-04-trust-floor-holds-the-trust-lenses-catch-alls.md](2026-12-04
 
 Amends: [2026-12-27-a-verifiers-answer-outlives-its-instructions.md](2026-12-27-a-verifiers-answer-outlives-its-instructions.md), the standings a listed version can have: `rerated` loses its lowerings alone
 
-Status: the scale was ruled by the maintainer on 2027-01-02, in the coordinator's session, [recorded on issue #691](https://github.com/melian-agent/melian/issues/691#issuecomment-8296864952): "All as recommended". The rule `untested-safeguard` is [the coordinator's choice](https://github.com/melian-agent/melian/issues/691#issuecomment-8301196726), from the builder's proposal. It goes live only after both scales are compared on the same changes.
+Status: the scale was ruled by the maintainer on 2027-01-02, in the coordinator's session, [recorded on issue #691](https://github.com/melian-agent/melian/issues/691#issuecomment-8296864952): "All as recommended". When a misleading message is P2 is his ruling of 2027-01-03 (UTC+11), in the same session, [recorded there too](https://github.com/melian-agent/melian/issues/691#issuecomment-8313021631): "Serious if acting on it goes wrong". The rule `untested-safeguard` is [the coordinator's choice](https://github.com/melian-agent/melian/issues/691#issuecomment-8301196726), from the builder's proposal. It goes live only after both scales are compared on the same changes.
 
 ## Problem
 
@@ -22,7 +22,7 @@ Reviewers also rated too high. Of 48 P1s since 1 January, the verifier lowered 4
 
 ## Choice
 
-1. **One scale, by harm, for an input or state that could really happen.** P0: in ordinary use, it loses or corrupts stored data, leaks a secret, or runs an outside party's code. P1: in ordinary use, merged code does the wrong thing for its users. P2: it does so only in a rare case, such as a crash between two steps or two runs at once, or the change weakens a safeguard. P3: nothing that runs is wrong. What an outside party can send on purpose counts as ordinary use.
+1. **One scale, by harm, for an input or state that could really happen.** P0: in ordinary use, it loses or corrupts stored data, leaks a secret, or runs an outside party's code. P1: in ordinary use, merged code does the wrong thing for its users. P2: it does so only in a rare case, such as a crash between two steps or two runs at once; or a message it gives would lead someone who believes it to do the wrong thing; or the change weakens a safeguard. P3: nothing that runs is wrong. What an outside party can send on purpose counts as ordinary use.
 2. **No shipped lens carries a list.** What one kind of defect needs said sits in its rule's description. The lenses that stopped at P2 may now report P3.
 3. **An ordinary missing or weak test, and an outdated document, are P3.** Each is P2 when it covers code that guards trust or stored data.
 4. **`untested-safeguard` is the tests lens's rule for that second kind,** whatever shape the gap takes, and when the lens cannot tell. The trust floor protects it. It no longer protects the tests lens's other rules, except its catch-all, `melian/other-defect:tests`.

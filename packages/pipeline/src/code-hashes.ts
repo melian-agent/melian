@@ -66,7 +66,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
-	"packages/core/src/lens.ts": "629d6cc34333d6ba28cb82f524182160a926f1baa3b031179678a378c6837634",
+	"packages/core/src/lens.ts": "b39ffb80140f4eb51800f84d5f7b2d4c5d1edf383ef64d146eb08d47cbb0c2c2",
 
 	"packages/core/src/line-map.ts": "edb1fb2f791e84461bc174e7b2d5b4e73db90d6b035e3f0c3a69769034aa146f",
 
@@ -319,7 +319,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 	"packages/pipeline/src/untrusted.ts": "cbd76a901cf86be5d8deeb39e20b3584593f92fa709f5b9e4a00e760a8c1aae1",
 
 	"packages/pipeline/src/verification-instructions.ts":
-		"f494faefacdb7f968392a275ae81f57f4633ae0154e714a04d35eb0f6d648f38",
+		"a348d468ef12593bf7d113679e7053b9329ba6c1055fe3075ca846f21fd67fdf",
 
 	"packages/pipeline/src/verification-waves.ts": "142aefe6d45e35e8bf273c0ee7ea675128e7a8bb68fd452579c2b85baa80176f",
 
