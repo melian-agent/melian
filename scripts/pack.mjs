@@ -14,6 +14,10 @@ if (destination === undefined) {
 }
 const directory = resolve(process.env.INIT_CWD ?? process.cwd(), destination);
 mkdirSync(directory, { recursive: true });
+if (readdirSync(directory).length > 0) {
+	console.error(`${directory} is not empty`);
+	process.exit(64);
+}
 const npm = (...args) => execFileSync("npm", args, { stdio: "inherit" });
 npm("run", "build");
 copyFileSync(new URL("../tools.yaml", import.meta.url), new URL("../packages/pipeline/tools.yaml", import.meta.url));

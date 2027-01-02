@@ -4,9 +4,11 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+	constants,
 	copyFileSync,
 	cpSync,
 	existsSync,
+	lstatSync,
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
@@ -21,17 +23,26 @@ import { isDeepStrictEqual } from "node:util";
 import { satisfies } from "semver";
 
 const runtime = "@anthropic-ai/sandbox-runtime";
-const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 // A package's author names its files, so a refusal shows every character but printable ASCII as its code.
 const shown = (path) =>
 	JSON.stringify(path).replace(
 		/[^ -~]/g,
 		(character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
 	);
+// JSON.parse would quote the file, whose text its author chose too.
+function readJson(path) {
+	const text = readFileSync(path, "utf8");
+	try {
+		return JSON.parse(text);
+	} catch {
+		throw new Error(`${shown(path)} is not JSON`);
+	}
+}
 const digest = (content) => createHash("sha256").update(content).digest("hex");
 
 // Each file under `directory` by its path there, and what makes two alike: its bytes and whether it can be run.
 function contents(directory, skip) {
+	if (!lstatSync(directory).isDirectory()) throw new Error(`${shown(directory)} is not a directory`);
 	const found = new Map();
 	const walk = (folder) => {
 		for (const entry of readdirSync(folder, { withFileTypes: true })) {
@@ -137,7 +148,7 @@ export function carrySandboxRuntime({ root, tarball, destination }) {
 		);
 		if (differs.length > 0)
 			throw new Error(`the packed copy differs from what npm installed: ${differs.map(shown).join(", ")}`);
-		copyFileSync(result, join(destination, filename));
+		copyFileSync(result, join(destination, filename), constants.COPYFILE_EXCL);
 	} finally {
 		rmSync(scratch, { recursive: true });
 	}

@@ -6,6 +6,7 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
+	renameSync,
 	rmSync,
 	statSync,
 	symlinkSync,
@@ -33,7 +34,7 @@ const put = (path, content) => {
 	writeFileSync(path, typeof content === "string" ? content : JSON.stringify(content, null, 2));
 };
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
-const packed = () => join(destination, "melian-agent-pipeline-0.0.0.tgz");
+const packed = () => join(destination, "melian-agent-pipeline-1.2.3.tgz");
 const unpacked = () => {
 	const to = mkdtempSync(join(directory, "unpacked-"));
 	execFileSync("tar", ["xzf", packed(), "-C", to]);
@@ -98,13 +99,13 @@ beforeEach(() => {
 	const source = join(directory, "pipeline");
 	put(join(source, "package.json"), {
 		name: "@melian-agent/pipeline",
-		version: "0.0.0",
+		version: "1.2.3",
 		files: ["dist"],
 		dependencies: { "@anthropic-ai/sandbox-runtime": "0.0.81" },
 	});
 	put(join(source, "dist/index.js"), "export {};\n");
 	execFileSync("npm", ["pack", "--ignore-scripts", "--pack-destination", directory], { cwd: source, stdio: "ignore" });
-	tarball = join(directory, "melian-agent-pipeline-0.0.0.tgz");
+	tarball = join(directory, "melian-agent-pipeline-1.2.3.tgz");
 	install();
 });
 afterEach(() => {
@@ -118,7 +119,7 @@ describe("carrySandboxRuntime", { timeout: 60_000 }, () => {
 		const shipped = unpacked();
 		expect(json(join(shipped, "package.json"))).toEqual({
 			name: "@melian-agent/pipeline",
-			version: "0.0.0",
+			version: "1.2.3",
 			files: ["dist", "NOTICE"],
 			dependencies: { "@anthropic-ai/sandbox-runtime": "0.0.81" },
 			bundleDependencies: ["@anthropic-ai/sandbox-runtime"],
@@ -239,6 +240,35 @@ Melian changed one line: the version of zod that @anthropic-ai/sandbox-runtime's
 		refuses(`"${join(root, runtime, "link")}" is neither a file nor a directory`);
 	});
 
+	it("refuses an installed package that is a link", () => {
+		const elsewhere = join(directory, "elsewhere");
+		renameSync(join(root, "node_modules/zod"), elsewhere);
+		symlinkSync(elsewhere, join(root, "node_modules/zod"));
+		refuses(`"${join(root, "node_modules/zod")}" is not a directory`);
+	});
+
+	it("writes nothing through a tarball whose package is a link", () => {
+		const elsewhere = join(directory, "elsewhere");
+		mkdirSync(elsewhere);
+		symlinkSync(elsewhere, join(directory, "package"));
+		execFileSync("tar", ["czf", tarball, "-C", directory, "package"]);
+		refuses("is not a directory");
+		expect(readdirSync(elsewhere)).toEqual([]);
+	});
+
+	it("writes over nothing already in the release folder", () => {
+		const other = join(directory, "other");
+		put(other, "other");
+		symlinkSync(other, packed());
+		expect(carry).toThrow("EEXIST");
+		expect(readFileSync(other, "utf8")).toBe("other");
+	});
+
+	it("quotes none of a manifest it cannot read", () => {
+		put(join(root, "node_modules/zod/package.json"), "{\u001b]0;x\u0007");
+		refuses(new Error(`"${join(root, "node_modules/zod/package.json")}" is not JSON`));
+	});
+
 	it("asks for the copy's removal once sandbox-runtime accepts the installed zod", () => {
 		install({ range: "^3.25.0 || ^4.0.0" });
 		refuses("@anthropic-ai/sandbox-runtime now accepts zod 4.6.7, so Melian need not carry it: remove the copy");
@@ -291,7 +321,7 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 			put(join(root, "scripts", name), readFileSync(new URL(name, import.meta.url), "utf8"));
 		put(join(root, "tools.yaml"), "");
 		put(join(root, ".npmrc"), "");
-		put(join(root, "packages/pipeline/package.json"), { name: "@melian-agent/pipeline", version: "0.0.0" });
+		put(join(root, "packages/pipeline/package.json"), { name: "@melian-agent/pipeline", version: "1.2.3" });
 		symlinkSync(fileURLToPath(new URL("../node_modules/semver", import.meta.url)), join(root, "node_modules/semver"));
 		const env = { ...process.env, PATH: `${join(directory, "bin")}:${process.env.PATH}`, INIT_CWD: directory };
 		return spawnSync(process.execPath, [join(root, "scripts/pack.mjs"), "release"], { env, encoding: "utf8" });
@@ -299,8 +329,14 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 
 	it("writes every tarball, the pipeline's with its copy", () => {
 		expect(pack()).toMatchObject({ status: 0, stderr: "" });
-		expect(readdirSync(destination).sort()).toEqual(["melian-agent-pipeline-0.0.0.tgz", "other-0.0.0.tgz"]);
+		expect(readdirSync(destination).sort()).toEqual(["melian-agent-pipeline-1.2.3.tgz", "other-0.0.0.tgz"]);
 		expect(json(join(unpacked(), "package.json")).bundleDependencies).toEqual(["@anthropic-ai/sandbox-runtime"]);
+	});
+
+	it("refuses a release folder that holds something, such as an older release", () => {
+		put(join(destination, "old.tgz"), "old");
+		expect(pack()).toMatchObject({ status: 64, stderr: `${destination} is not empty\n` });
+		expect(readdirSync(destination)).toEqual(["old.tgz"]);
 	});
 
 	it("writes no tarball when the copy is refused", () => {
