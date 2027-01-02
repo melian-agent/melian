@@ -1610,13 +1610,13 @@ export class ChangePrompt {
 		const functions = () =>
 			options.functions === undefined
 				? []
-				: [
+				: EnclosingFunctions.joined([
 						{
 							functions: options.functions,
 							paths: files.map((file) => file.path).filter((path) => !news.has(path)),
 						},
 						...(options.news?.functions ?? []),
-					].flatMap(({ functions, paths }) => (paths.length === 0 ? [] : functions.blocks(paths, nonce)));
+					]).blocks(undefined, nonce);
 		// A file on one side alone shows its mode only when it is not a plain file's, so an empty executable is told apart.
 		const mode = ({ oldMode, newMode }: (typeof files)[number]) =>
 			oldMode === newMode

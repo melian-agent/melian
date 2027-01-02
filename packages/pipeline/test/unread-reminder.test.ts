@@ -412,7 +412,11 @@ it("gives a lens with tools its files to read, and one without tools their diffs
 
 it("marks a file read before with its new lines, explains the mark, and shows the functions around those alone", async () => {
 	const functions = (name: string) =>
-		({ blocks: (paths: string[]) => [`${name}: ${paths.join(" ")}`] }) as unknown as EnclosingFunctions;
+		({
+			functions: ["src/a.ts", "src/b.ts"].map((path) => ({ path, name, startLine: 1, endLine: 1, lines: [name] })),
+			capped: [],
+		}) as unknown as EnclosingFunctions;
+	const named = (text: string) => text.match(/^src\/[ab]\.ts:1-1 \w+$/gm);
 	const changeset = await Changeset.resolve(repo, "main...feature");
 	const prompt = new ChangePrompt(changeset, "nonce");
 	const file = {
@@ -430,12 +434,12 @@ it("marks a file read before with its new lines, explains the mark, and shows th
 	expect(render(true)).toMatch(/modified src\/a\.ts \+\d+ -\d+, and since you last read it \+2 -0\n/);
 	expect(render(true)).toMatch(/modified src\/b\.ts \+\d+ -\d+\n/);
 	expect(render(true)).toContain("read_diff returns only the lines changed since");
-	expect(render(true)).toMatch(/whole: src\/b\.ts\n\nnew: src\/a\.ts$/);
+	expect(named(render(true))).toEqual(["src/b.ts:1-1 whole", "src/a.ts:1-1 new"]);
 	const every = changeset.revision.files.map(({ path }) => ({ file: { ...(file as object), path } as never, since }));
 	const all = prompt.render(undefined, { functions: functions("whole"), news: { files: every, functions: [] } });
 	expect(all.endsWith("read any lines with read_file.")).toBe(true);
 	expect(render(false)).not.toContain("last read it");
-	expect(render(false)).toMatch(/whole: src\/a\.ts src\/b\.ts$/);
+	expect(named(render(false))).toEqual(["src/a.ts:1-1 whole", "src/b.ts:1-1 whole"]);
 });
 
 describe("what the reminder says", () => {

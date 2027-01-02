@@ -68,7 +68,9 @@ export class NewLines {
 	readonly #read = new Map<Changeset, Promise<EnclosingFunctions>>();
 
 	#functionsOf(changes: Changeset): Promise<EnclosingFunctions> {
-		const reading = this.#read.get(changes) ?? EnclosingFunctions.read(changes);
+		// The diff since a version holds every file that came in, such as by a merge of the base, and most are no lens's here.
+		const paths = [...this.#steps.values()].filter((step) => step.changes === changes).map(({ file }) => file.path);
+		const reading = this.#read.get(changes) ?? EnclosingFunctions.read(changes, new Set(paths));
 		this.#read.set(changes, reading);
 		return reading;
 	}

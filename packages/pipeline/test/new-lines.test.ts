@@ -1,7 +1,9 @@
 import { Changeset, TreeEntries } from "@melian-agent/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OwedRow } from "../src/change-lenses.ts";
+import { EnclosingFunctions, enclosingLimits } from "../src/enclosing-functions.ts";
 import { NewLines } from "../src/new-lines.ts";
+import { ChangePrompt } from "../src/review.ts";
 import { baseAndHead, commit, gitIn, removeRepository } from "./fixtures/repo.ts";
 
 const lens = { name: "correctness", version: "1" };
@@ -113,6 +115,13 @@ describe("NewLines", () => {
 		expect((await step([first], "gone.ts")).step).toBeUndefined();
 	});
 
+	it("leaves out a file that was binary when read, though its whole diff is long text now", async () => {
+		repo = baseAndHead({ "b.ts": "b\n" }, { "a.ts": "\u0000one" });
+		const first = head();
+		commit(repo, { "a.ts": lines() });
+		expect((await step([first])).step).toBeUndefined();
+	});
+
 	it("gives the functions around the new lines alone", async () => {
 		const body = (second: string) =>
 			`export function one() {\n\treturn 1;\n}\n\nexport function two() {\n\treturn ${second};\n}\n${lines({}, 20).replaceAll("line", "// line")}`;
@@ -126,5 +135,55 @@ describe("NewLines", () => {
 		expect(around!.functions.functions.map(({ name }) => name)).toEqual(["two"]);
 		// Parsed once, however many lenses ask.
 		expect((await news.functions(lens, ["a.ts"]))[0]!.functions).toBe(around!.functions);
+	});
+
+	// A merge of main brings files no reader of this change is given.
+	it("reads functions in its own files alone, whatever else came in since", async () => {
+		const body = (value: number) =>
+			`export function one() {\n\treturn ${value};\n}\n${lines().replaceAll("line", "// line")}`;
+		repo = baseAndHead({ "b.ts": "b\n" }, { "a.ts": body(1) });
+		const first = head();
+		gitIn(repo, "checkout", "--quiet", "main");
+		commit(
+			repo,
+			Object.fromEntries(
+				Array.from({ length: enclosingLimits.files + 1 }, (_, at) => [`0/${at}.ts`, `export const a = ${at};\n`]),
+			),
+		);
+		gitIn(repo, "checkout", "--quiet", "feature");
+		gitIn(repo, "merge", "--quiet", "--no-edit", "main");
+		commit(repo, { "a.ts": body(2) });
+		const { news } = await step([first]);
+		const [around] = await news.functions(lens, ["a.ts"]);
+		expect(around!.functions.functions.map(({ name }) => name)).toEqual(["one"]);
+		expect(around!.functions.capped).toEqual([]);
+	});
+
+	it("holds the functions of every version read, and of the files read whole, to one prompt's limit", async () => {
+		// Each function fits the limit alone, and no two do together.
+		const big = (value: number) =>
+			`export function big() {\n${`\t// ${"x".repeat(200)}\n`.repeat(180)}\treturn ${value};\n}\n`;
+		repo = baseAndHead({ "z.ts": "z\n" }, { "a.ts": big(1), "b.ts": big(1), "c.ts": big(1) });
+		const first = head();
+		commit(repo, { "a.ts": big(2) });
+		const second = head();
+		commit(repo, { "b.ts": big(2) });
+		const changeset = await Changeset.resolve(repo, "main...feature");
+		const at = async (commit: string, path: string) => ({
+			...{ key: path, lens: lens.name, version: lens.version, owed: true },
+			read: [{ commit, head: (await TreeEntries.at(repo, commit, [path])).get(path)! }],
+		});
+		const news = await NewLines.read(changeset, [await at(first, "a.ts"), await at(second, "b.ts")]);
+		const paths = ["a.ts", "b.ts", "c.ts"];
+		const functions = await news.functions(lens, paths);
+		expect(functions).toHaveLength(2);
+		const text = new ChangePrompt(changeset, "n".repeat(64)).render(paths, {
+			functions: await EnclosingFunctions.read(changeset),
+			news: { files: news.of(lens, paths), functions },
+		});
+		expect(text.match(/label="function"/g)).toHaveLength(1);
+		expect(Buffer.byteLength(text)).toBeLessThan(enclosingLimits.promptBytes + 4096);
+		expect(text).toContain("Functions not shown, because they are long or the limit was reached");
+		expect(text.match(/^[abc]\.ts:1-\d+ big$/gm)).toHaveLength(3);
 	});
 });
