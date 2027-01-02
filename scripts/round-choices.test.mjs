@@ -45,6 +45,7 @@ it("prints a missing login near the verdict, naming only the reviewers that move
 	expect(text).not.toContain("walkthrough");
 });
 it("rejects every unknown field value on either read and drops walkthroughs", () => {
+	expect(review(stage({ ...choice, check: "triage", role: "verifier" }))).toStrictEqual(read(verdict));
 	for (const key of Object.keys(choice)) {
 		for (const value of ["secret", null, [choice[key]], { secret: true }]) {
 			const bad = { ...choice, [key]: value };

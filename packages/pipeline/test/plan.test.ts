@@ -92,6 +92,7 @@ async function planned(
 		light?: string;
 		lightFallbacks?: string[];
 		fails?: string;
+		noLogin?: boolean;
 		reports?: string;
 		rerun?: boolean;
 		contractsPaths?: string[];
@@ -126,7 +127,7 @@ async function planned(
 			lensTiers: {},
 			retiered: Object.fromEntries(Object.keys(moved).map((name) => [name, "melian.local.yaml"])),
 		},
-		catalog,
+		catalog: options.noLogin ? [...catalog, { ...catalog[0]!, provider: "other", id: "first" }] : catalog,
 		credentials,
 		lenses,
 		checks: ["lens.correctness", "lens.contracts"],
@@ -171,6 +172,22 @@ async function planned(
 }
 
 describe("reviewChangeset with a plan", () => {
+	it.each([
+		[true, "no login"],
+		[false, "not in the catalogue"],
+	] as const)("explains why the first model was skipped (%s)", async (noLogin, cause) => {
+		const { review, plan } = await planned({ model: "other/first", fallbacks: [backup] }, undefined, { noLogin });
+		expect(review.verdict.status).toBe("passed");
+		expect(plan.warnings()).toContain(
+			`heavy runs ${backup}, which the committed route accepts, since other/first ${noLogin ? "has no credentials" : "is not in the catalogue"}`,
+		);
+		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+		const telemetry = await TelemetryReader.open(storage).read(revision);
+		expect(telemetry.modelLines()).toEqual([
+			`Heavy fallback for contracts, correctness. other/first (${cause}), finished on ${backup}.`,
+		]);
+	});
+
 	it("counts both lenses when the accepted fallback answers and names both in the report", async () => {
 		const { review } = await planned({ model: heavy, fallbacks: [backup] }, undefined, { fails: "heavy" });
 		expect(review.verdict.status).toBe("passed");
