@@ -284,6 +284,25 @@ function routeOf({ model, wanted, by, outside, moved, thinking, answeredAt }) {
 	};
 }
 
+// The gate imports this module before npm ci. The public verdict tests check these sentences against core.
+const blindCallers = "callers were unavailable for every changed site, so no lens saw who calls the changed code";
+const reach = new Set([
+	blindCallers,
+	"triage chose quick for every lens, so the whole review looked lightly, at a change that can steer triage",
+	"triage gave no decision, so every lens was left at its default level",
+]);
+
+function publicCaveats(notes) {
+	const caveats = new Set();
+	if (Array.isArray(notes)) {
+		for (const note of notes) {
+			if (reach.has(note)) caveats.add(note);
+			else if (typeof note === "string" && note.startsWith(`${blindCallers}: `)) caveats.add(blindCallers);
+		}
+	}
+	return caveats.size ? { caveats: [...caveats] } : {};
+}
+
 // What of a verdict may leave the job: the fields the comment renders, and nothing a static tool printed. A head's
 // tool configuration can reach outside the checkout, as a biome.json that extends /proc/<pid>/environ does, and the
 // tool's error then quotes that file. So a check keeps its name, status and route, a lens its budget's end, cap and
@@ -304,6 +323,7 @@ export function publicVerdict(text) {
 			status,
 			lineage: lineage && routeOf(lineage),
 			...stoppedShort(rest),
+			...publicCaveats(rest.caveats),
 		});
 		const finding = ({ ruleId, message, locations, properties }) => {
 			const { id, severity, resolution, path, source, explanation, failureScenario } = properties;
@@ -535,9 +555,12 @@ export class RoundComment {
 		if (problem !== undefined) {
 			return `${header}\n\n${fenced([...decided, "Verdict: not reviewed", ...spent, "", `${problem}; a local run of melian review says why.`])}`;
 		}
+		const checks = [...(verdict.ran ?? []), ...verdict.notRun];
+		const caveats = new Set(checks.flatMap((check) => check.caveats ?? []));
 		const quoted = [
 			...decided,
 			`Verdict: ${statuses[verdict.status]}${verdict.blocking ? ", blocking" : ""}`,
+			...[...caveats].map((note) => `Reach: ${note}.`),
 			...spent,
 		];
 		const provisional = verdict.notRun.filter((check) => check.status === "provisional");
@@ -564,7 +587,7 @@ export class RoundComment {
 				`${short.length} ${short.length === 1 ? "lens" : "lenses"} stopped short, counted with what ${short.length === 1 ? "it" : "they"} found:`,
 				...short,
 			);
-		const lineage = [...(verdict.ran ?? []), ...verdict.notRun].filter((check) => check.lineage !== undefined);
+		const lineage = checks.filter((check) => check.lineage !== undefined);
 		if (lineage.length > 0)
 			quoted.push("", `${plural(lineage.length, "check")} left the committed routes:`, ...lineage.map(lineageLine));
 		const findings = aboveAdvisory.flatMap((resolution) => verdict.findings[resolution]);

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { blindCallers, lightTriage, noTriage } from "../packages/core/src/record-payloads.ts";
 import { StageTelemetry } from "../packages/pipeline/src/telemetry.ts";
 import { RoundComment } from "./round.mjs";
 
@@ -508,6 +509,37 @@ describe("a round's spend in the public verdict", () => {
 		expect([result.status, result.stderr]).toEqual([0, ""]);
 		return result.stdout;
 	};
+
+	it("prints each known reach caveat once without its private detail", () => {
+		const ran = { name: "lens.tests", status: "ran" };
+		const skipped = { name: "lens.design", status: "skipped" };
+		const copy = JSON.parse(
+			published({
+				...passed,
+				ran: [{ ...ran, caveats: [noTriage, lightTriage, noTriage] }],
+				notRun: [{ ...skipped, caveats: [noTriage, blindCallers, `${blindCallers}: ${token}`] }],
+			}),
+		);
+		expect(copy.ran).toEqual([{ ...ran, caveats: [noTriage, lightTriage] }]);
+		expect(copy.notRun).toEqual([{ ...skipped, caveats: [noTriage, blindCallers] }]);
+		expect(
+			outcome(copy)
+				.split("\n")
+				.filter((line) => line.startsWith("Reach:")),
+		).toEqual([`Reach: ${noTriage}.`, `Reach: ${lightTriage}.`, `Reach: ${blindCallers}.`]);
+	});
+
+	it("recognises caller detail only after the separator and drops every unknown caveat", () => {
+		const check = { name: "lens.tests", status: "ran" };
+		const withNotes = (caveats) => ({ ...passed, ran: [{ ...check, caveats }] });
+		expect(JSON.parse(published(withNotes([`${blindCallers}: ${token}`]))).ran).toEqual([
+			{ ...check, caveats: [blindCallers] },
+		]);
+		for (const value of [[token, null, `${blindCallers}x`, `${noTriage}: ${token}`, `${lightTriage}x`], noTriage]) {
+			expect(JSON.parse(published(withNotes(value))).ran).toEqual([check]);
+			expect(outcome(withNotes(value))).not.toContain("Reach:");
+		}
+	});
 
 	it("keeps a round's duration, tokens and cost as three numbers, and nothing else of its telemetry", () => {
 		const stdout = published({ ...passed, telemetry: telemetry() });
