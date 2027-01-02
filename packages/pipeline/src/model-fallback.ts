@@ -2,12 +2,25 @@ import type { ModelFallback, PlannedRoute, StoredDecision, StoredPlan } from "@m
 import { failoverCause } from "./harness.ts";
 import type { Stage } from "./telemetry.ts";
 
+function missingCause(route: PlannedRoute) {
+	if (
+		route.by !== undefined ||
+		route.status !== "routed" ||
+		!route.wanted ||
+		route.models.some((m) => m.model === route.wanted) ||
+		(route.acceptOverridden === false && !route.accept?.includes(route.wanted))
+	)
+		return;
+	return route.unknown?.some((m) => m.model === route.wanted)
+		? ("not in the catalogue" as const)
+		: ("no login" as const);
+}
+
 // Only the first failed submission explains why the route moved. Later requests can be tool turns on the same model.
 export function fallback(
 	stage: Stage,
 	plan: StoredPlan | undefined,
-	failure?: string,
-	decision?: StoredDecision,
+	{ failure, decision }: { failure?: string | undefined; decision?: StoredDecision | undefined } = {},
 ): ModelFallback | undefined {
 	if (stage.outcome !== "completed" && stage.outcome !== "ended") return;
 	const requests = stage.usage?.requests;
@@ -17,26 +30,22 @@ export function fallback(
 	if (!first || !finished) return;
 	let role: ModelFallback["role"];
 	let check: string;
-	let tier: string;
 	let route: PlannedRoute | undefined;
 	switch (stage.name) {
 		case "melian.verification.candidate":
 			// Verification puts the finder's model last deliberately.
-			role = check = tier = "verifier";
+			role = check = "verifier";
 			break;
 		case "melian.triage": {
 			role = check = "triage";
-			const chosen = ["light", "medium", "heavy"]
+			route = ["light", "medium", "heavy"]
 				.map((name) => plan?.tiers.find((t) => t.tier === name))
 				.find((t) => t?.status === "routed" && t.models.length);
-			tier = chosen?.tier ?? "triage";
-			route = chosen;
 			break;
 		}
 		case "melian.walkthrough":
 			role = check = "walkthrough";
-			tier = "light";
-			route = plan?.tiers.find((t) => t.tier === tier);
+			route = plan?.tiers.find((t) => t.tier === "light");
 			break;
 		case "melian.lens": {
 			const [name, , level] = stage.subject.split("@");
@@ -45,31 +54,20 @@ export function fallback(
 			const at = lens?.levels.find((l) => l.level === level);
 			role = stage.role ?? "lens";
 			check = `lens.${name}`;
-			tier = at?.route ? "lens" : (at?.tier ?? "lens");
+			// A prober can have a route of its own. The plan only identifies the planner's.
+			if (role === "prober") break;
 			route = at?.route
 				? plan?.lensRoutes?.find((l) => l.lens === name && l.scope === scope)
-				: plan?.tiers.find((t) => t.tier === tier);
+				: plan?.tiers.find((t) => t.tier === at?.tier);
 			break;
 		}
 		default:
 			return;
 	}
-	const wanted = route?.wanted;
-	if (
-		route &&
-		wanted &&
-		wanted !== finished &&
-		route.status === "routed" &&
-		!(route.acceptOverridden === false && !route.accept?.includes(wanted)) &&
-		route.by === undefined &&
-		route.models[0]?.model === first &&
-		first !== wanted &&
-		!route.models.some((m) => m.model === wanted)
-	) {
-		const cause = route.unknown?.some((m) => m.model === wanted) ? "not in the catalogue" : "no login";
-		return { check, role, tier, wanted, finished, cause };
-	}
+	const cause = route && missingCause(route);
+	if (cause && route?.wanted && route.wanted !== finished && route.models[0]?.model === first)
+		return { check, role, wanted: route.wanted, finished, cause };
 	const detail = refused?.reason ?? failure;
 	if (first === finished || detail === undefined) return;
-	return { check, role, tier, wanted: first, finished, cause: failoverCause(detail) ?? "unknown" };
+	return { check, role, wanted: first, finished, cause: failoverCause(detail) ?? "unknown" };
 }

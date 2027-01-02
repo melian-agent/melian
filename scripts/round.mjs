@@ -380,17 +380,16 @@ function publicChoices(verdict) {
 	const fallbacks = [];
 	for (const item of Array.isArray(raw) ? raw : []) {
 		if (!item) continue;
-		const { check, role, tier, wanted, finished, cause } = item;
+		const { check, role, wanted, finished, cause } = item;
 		if (
 			checks.has(check)
 				? !["lens", "planner", "prober"].includes(role)
 				: !["triage", "verifier"].includes(check) || check !== role
 		)
 			continue;
-		if (!["light", "medium", "heavy", "lens", "verifier", "triage"].includes(tier) || !fallbackCauses.includes(cause))
-			continue;
+		if (!fallbackCauses.includes(cause)) continue;
 		if (!roundModels.has(wanted) || !roundModels.has(finished)) continue;
-		fallbacks.push({ check, role, tier, wanted, finished, cause });
+		fallbacks.push({ check, role, wanted, finished, cause });
 	}
 	return { ...(fallbacks.length ? { fallbacks } : {}), ...(failed ? { triageFailed: true } : {}) };
 }

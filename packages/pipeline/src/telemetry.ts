@@ -674,7 +674,7 @@ export class TelemetryReader {
 				context,
 				entry.failure === undefined ? undefined : { outcome: "failed", error: entry.failure },
 			);
-			const change = fallback(stage, plan, undefined, entry.decision);
+			const change = fallback(stage, plan, { decision: entry.decision });
 			if (change) stage.fallback = change;
 			rows.push(stage);
 		}
@@ -1014,11 +1014,9 @@ export class TelemetryReader {
 		const failed = submissions.find(
 			(item) => item.status === "unanswered" && (item.reason === "model_error" || item.reason === "no_model"),
 		);
-		const change = fallback(
-			stage,
-			plan,
-			failed === undefined ? undefined : typeof failed.detail === "string" ? failed.detail : "",
-		);
+		const change = fallback(stage, plan, {
+			failure: failed === undefined ? undefined : typeof failed.detail === "string" ? failed.detail : "",
+		});
 		if (change) stage.fallback = change;
 		return stage;
 	}

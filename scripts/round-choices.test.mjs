@@ -8,7 +8,6 @@ const read = (value) => publicVerdict(JSON.stringify(value));
 const choice = {
 	check: "lens.tests",
 	role: "lens",
-	tier: "medium",
 	wanted: "openai-codex/gpt-5.6-terra",
 	finished: "anthropic/claude-sonnet-5-5",
 	cause: "no login",
@@ -40,7 +39,7 @@ it("prints a missing login near the verdict, naming only the reviewers that move
 	expect(read(value)).toStrictEqual(value);
 	const text = body(read(value));
 	expect(text).toContain(
-		"Verdict: passed\nMedium fallback for contracts, tests. openai-codex/gpt-5.6-terra (no login), finished on anthropic/claude-sonnet-5-5.\nTriage failed. The review used the default levels.\n",
+		"Verdict: passed\nFallback for contracts, tests. openai-codex/gpt-5.6-terra (no login), finished on anthropic/claude-sonnet-5-5.\nTriage failed. The review used the default levels.\n",
 	);
 	expect(text).not.toContain("walkthrough");
 });
@@ -57,12 +56,12 @@ it("rejects every unknown field value on either read and drops walkthroughs", ()
 		expect(read({ ...verdict, fallbacks, triageFailed: "secret" })).toStrictEqual(read(verdict));
 	}
 });
-it("keeps each route, role and cause separate", () => {
+it("groups roles only when the models and cause match", () => {
 	const values = [
 		{ ...choice, role: "planner", cause: "withdrawn" },
 		{ ...choice, role: "prober", cause: "withdrawn" },
-		{ ...choice, check: "triage", role: "triage", tier: "light", cause: "login refused" },
-		{ ...choice, check: "verifier", role: "verifier", tier: "verifier", cause: "limit reached" },
+		{ ...choice, check: "triage", role: "triage", cause: "login refused" },
+		{ ...choice, check: "verifier", role: "verifier", cause: "limit reached" },
 	];
 	const report = review(...values.map(stage));
 	expect(report.fallbacks).toStrictEqual(values);
@@ -70,12 +69,11 @@ it("keeps each route, role and cause separate", () => {
 	expect(
 		body(report)
 			.split("\n")
-			.filter((line) => line.includes("fallback for")),
+			.filter((line) => line.includes("Fallback for")),
 	).toEqual([
-		"Medium fallback for tests planner. openai-codex/gpt-5.6-terra (withdrawn), finished on anthropic/claude-sonnet-5-5.",
-		"Medium fallback for tests prober. openai-codex/gpt-5.6-terra (withdrawn), finished on anthropic/claude-sonnet-5-5.",
-		"Light fallback for triage. openai-codex/gpt-5.6-terra (login refused), finished on anthropic/claude-sonnet-5-5.",
-		"Verifier fallback for verifier. openai-codex/gpt-5.6-terra (limit reached), finished on anthropic/claude-sonnet-5-5.",
+		"Fallback for tests planner, tests prober. openai-codex/gpt-5.6-terra (withdrawn), finished on anthropic/claude-sonnet-5-5.",
+		"Fallback for triage. openai-codex/gpt-5.6-terra (login refused), finished on anthropic/claude-sonnet-5-5.",
+		"Fallback for verifier. openai-codex/gpt-5.6-terra (limit reached), finished on anthropic/claude-sonnet-5-5.",
 	]);
 });
 

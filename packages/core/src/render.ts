@@ -283,7 +283,6 @@ export const fallbackCauses = [
 export type ModelFallback = {
 	check: string;
 	role: "lens" | "planner" | "prober" | "verifier" | "triage" | "walkthrough";
-	tier: string;
 	wanted: string;
 	finished: string;
 	cause: (typeof fallbackCauses)[number];
@@ -297,15 +296,15 @@ export function modelLines(
 ): string[] {
 	const groups = new Map<string, { change: ModelFallback; names: Set<string> }>();
 	for (const change of fallbacks) {
-		const { check, role, tier, wanted, finished, cause } = change;
-		const key = JSON.stringify([role, tier, wanted, finished, cause]);
+		const { check, role, wanted, finished, cause } = change;
+		const key = JSON.stringify([wanted, finished, cause]);
 		const group = groups.get(key) ?? { change, names: new Set<string>() };
 		group.names.add(check.replace(/^lens\./, "") + (role === "planner" || role === "prober" ? ` ${role}` : ""));
 		groups.set(key, group);
 	}
-	const lines = [...groups.values()].map(({ change: { tier, wanted, finished, cause }, names }) => {
+	const lines = [...groups.values()].map(({ change: { wanted, finished, cause }, names }) => {
 		return visibleText(
-			`${tier[0].toUpperCase()}${tier.slice(1)} fallback for ${[...names].sort().join(", ")}. ${wanted} (${cause}), finished on ${finished}.`,
+			`Fallback for ${[...names].sort().join(", ")}. ${wanted} (${cause}), finished on ${finished}.`,
 		);
 	});
 	if (triageFailed) lines.push("Triage failed. The review used the default levels.");

@@ -269,7 +269,6 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		const fallback = {
 			check: "lens.tests",
 			role: "lens",
-			tier: "heavy",
 			wanted: "faux/one",
 			finished: "faux/two",
 			cause: "limit reached",
@@ -294,7 +293,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 			});
 			expect(result).toBe(0);
 			expect(stdout).toContain(
-				"Heavy fallback for tests. faux/one (limit reached), finished on faux/two.\nTriage failed. The review used the default levels.\nThe walkthrough failed. The review continued without it.\n",
+				"Fallback for tests. faux/one (limit reached), finished on faux/two.\nTriage failed. The review used the default levels.\nThe walkthrough failed. The review continued without it.\n",
 			);
 			expect(stdout).not.toContain("private");
 		}

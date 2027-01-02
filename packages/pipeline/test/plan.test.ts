@@ -184,7 +184,7 @@ describe("reviewChangeset with a plan", () => {
 		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
 		const telemetry = await TelemetryReader.open(storage).read(revision);
 		expect(telemetry.modelLines()).toEqual([
-			`Heavy fallback for contracts, correctness. other/first (${cause}), finished on ${backup}.`,
+			`Fallback for contracts, correctness. other/first (${cause}), finished on ${backup}.`,
 		]);
 	});
 
@@ -197,14 +197,13 @@ describe("reviewChangeset with a plan", () => {
 			["contracts", "correctness"].map((name) => ({
 				check: `lens.${name}`,
 				role: "lens",
-				tier: "heavy",
 				wanted: heavy,
 				finished: backup,
 				cause: "temporary",
 			})),
 		);
 		expect(telemetry.modelLines()).toEqual([
-			`Heavy fallback for contracts, correctness. ${heavy} (temporary), finished on ${backup}.`,
+			`Fallback for contracts, correctness. ${heavy} (temporary), finished on ${backup}.`,
 		]);
 	});
 
