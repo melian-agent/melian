@@ -3698,6 +3698,28 @@ describe("on real git", () => {
 			});
 		});
 
+		// The named limit, by the decision that a rewritten move can read as an undone change: git sees no move here, so the
+		// finding ends with no one asked.
+		it.each([
+			[
+				"renames a file the change added and rewrites most of it",
+				{ "src/price.ts": "p1\n" },
+				{ "src/basket.ts": body("cart", 30) },
+			],
+			[
+				"copies the code over a similar file and puts the old one back",
+				{ ...cart, "src/basket.ts": `basket first\n${body("cart").split("\n").slice(1).join("\n")}` },
+				{ "src/basket.ts": h1["src/cart.ts"], "src/cart.ts": body("cart") },
+			],
+		])("ends a finding unasked when its author %s", async (_, before, after) => {
+			const repo = baseAndHead(before, h1);
+			const { set, changeset } = await rows(repo, "src/cart.ts", () => {
+				gitIn(repo, "rm", "--quiet", "src/cart.ts");
+				commit(repo, after as Record<string, string>);
+			});
+			expect((await answer(changeset, set)).findings).toMatchObject([{ open: [], candidate: false, awaits: null }]);
+		});
+
 		// The named limit: git pairs content only into an added file or a rewrite past -B's threshold. Past 50% similarity a
 		// rename reads as a deletion and an addition, the debt stays on the deleted path, and the new file is owed one read.
 		it("leaves the debt on the deleted path when the rewrite passes git's rename threshold", async () => {

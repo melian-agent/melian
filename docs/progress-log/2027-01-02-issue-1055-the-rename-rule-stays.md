@@ -8,6 +8,6 @@ For a file the base already holds, the finding stays open either way.
 
 Six tests on a real repository now hold this. They passed on the rule as it was, so nothing in the code changed.
 
-The lookup serves two rules, and only one of them needs it. Without the other, which asks the file's own lens to read it again under its new name, every case still stays open and goes to a verifier.
+A simpler rule was tried in its place: ask a verifier whenever the change has gained a new file. It kept all six open, and a rewritten rename too. It would also have asked about 50 of the 52 findings that an honest undo ended in the shared records, and it missed code moved into a file already in the change. It was dropped.
 
-One gap was found and not fixed. Git calls a file moved only while half of it is unchanged. Rename a file the change added, rewrite more than half of it, and the finding ends with nobody asked, though its lens does read the new file.
+One gap remains, in two forms. [The decision](../decisions/2027-01-02-a-rewritten-move-can-read-as-an-undone-change.md) names it as a limit, and two tests pin it.
