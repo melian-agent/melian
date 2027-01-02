@@ -10,10 +10,10 @@ The first rule looked for the finding's lines among those the change adds. An in
 
 Then the reviews of the built code beat it again. Codex and two of Melian's reviewers each used a file that already held half of the line. The review of record put the code in the place of other code with the same line. Three reports of one weakness made it a question of design. The rule now reads whole files, and that took away its special case for binary files.
 
-Reading whole files also says where the code went. So the finding's own lens reads that file, and a person is asked where it does not. Before, one verifier's word was enough there, which the maintainer was to be asked to accept.
+The builder then went too far. Reading whole files also says which file holds the line, so that file was taken for the place the code went, and three more rules were hung on it: which file the finding's lens reads again, whether a person is asked, and whether a dismissal still holds. The gate found one fault in that, and the next round seven more. A change can plant the line in a file of its choice.
 
-The whole gate then found a fault in that. A person's dismissal holds only while every place the code can be is as they saw it. The builder had put the files the rule finds in the place of the one git finds, and a dismissal stood over a file nobody had seen. Which lens covers the code, and where the code can be, are now two questions.
+So the rule now says that the code is there, and never where. Melian then does what it already did where git cannot say where a file went, and every changed file is in doubt. Most of the code of the second try is gone.
 
-Each rule was first counted on the shared records, over 65 honest undos. This one keeps two open, and at most one more for a cut text.
+Each rule was first counted on the shared records, over 65 honest undos. This one keeps three open at most.
 
 The mutation proof is in [the inventory](2027-01-02-issue-1055-mutants.json): 190 mutants in `packages/core/src/findings.ts` and `packages/pipeline/src/coverage-reader.ts`, 184 killed and six equivalent, each run against its one named test. An earlier pass over the same code left 28 alive, and most of those pointed at checks that did nothing. They were taken out, and not tested.

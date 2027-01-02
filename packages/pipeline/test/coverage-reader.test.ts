@@ -549,7 +549,7 @@ const present = (now: Now) => {
 		rows: Object.fromEntries(keys.map((key) => [key, rowsOf(now.world, key)])),
 		cited: pairs(now.world, Object.keys(now.world)),
 		hunks: now.hunks ?? [],
-		holding: () => [],
+		holds: () => false,
 		code: (at, regions) => {
 			const then = citedIn.get(canonicalJson([at, regions]))!;
 			return DismissedCode.mapped(regions, ({ path, side }) =>
@@ -1168,7 +1168,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			cited: pairs(W1, ["a.ts"]),
 			moved: {},
 			hunks: [],
-			holding: () => [],
+			holds: () => false,
 			code: () => DismissedCode.atRevision([]),
 			...sameLines,
 		});
@@ -1193,7 +1193,7 @@ describe("rule 3: a read covers only at the file's present state, under the poli
 			cited: pairs(W1, ["a.ts"]),
 			moved: {},
 			hunks: [],
-			holding: () => [],
+			holds: () => false,
 			code: () => DismissedCode.atRevision([]),
 			...sameLines,
 		});
@@ -3719,8 +3719,8 @@ describe("on real git", () => {
 
 			// Whether a finding on `src/cart.ts` waits once `next` follows a review of `first` over `before`.
 			async function waits(
-				before: Readonly<Record<string, string>>,
-				first: Readonly<Record<string, string>>,
+				before: Readonly<Record<string, string | Buffer>>,
+				first: Readonly<Record<string, string | Buffer>>,
 				next: Files,
 				options: Parameters<typeof finding>[1] = { text: fault },
 				file = "src/cart.ts",
@@ -3830,17 +3830,17 @@ describe("on real git", () => {
 
 			it.each([
 				["a NUL byte before it", (text: string) => Buffer.from(`\0${big}${text}`)],
-				[
-					"an image's bytes before it",
-					(text: string) => Buffer.concat([Buffer.from([0x89, 0xff, 0, 0xfe]), Buffer.from(text)]),
-				],
-				[
-					"each letter in two bytes",
-					(text: string) => Buffer.from(`${String.fromCharCode(0xfeff)}${big}${text}`, "utf16le"),
-				],
-			])("asks when the code goes into a file git calls binary, with %s", async (_, bytes) => {
+				["bytes that are no text before it", (text: string) => Buffer.from(`\u00ff${big}${text}`, "latin1")],
+				["each letter in two bytes", (text: string) => Buffer.from(`\ufeff${big}${text}`, "utf16le")],
+			])("asks when a file with %s could hold the code, unless it is as it was at the report", async (_, bytes) => {
 				expect(await waits(start, held, { ...gone, "src/utils.ts": bytes(faulty) })).toBe(true);
-				expect(await waits(start, held, { ...gone, "src/utils.ts": bytes("other();\n") })).toBe(false);
+				const early = { ...held, "src/utils.ts": bytes("") };
+				expect(await waits(start, early, { ...gone, "src/utils.ts": bytes(faulty) })).toBe(true);
+				expect(await waits(start, early, { ...gone, "src/price.ts": "p3\n" })).toBe(false);
+				// What the base held in such a file is no part of the change.
+				expect(await waits({ ...start, "src/old.ts": bytes("") }, held, { ...gone, "src/old.ts": "t\n" })).toBe(
+					false,
+				);
 			});
 
 			it("asks when only part of a split line is new, beside a part the file already held", async () => {
@@ -3882,7 +3882,7 @@ describe("on real git", () => {
 				expect(await waits(before, first, { ...before, "src/price.ts": "p3\n" }, on)).toBe(false);
 			});
 
-			it("has the file that holds what was kept of a cut text read again, and every file where none does", async () => {
+			it("has every changed file read again, whichever holds the code, or where a cut text leaves that unknown", async () => {
 				const note = `// ${"note ".repeat(600)}`;
 				const wide = numbered("util", 900);
 				const owed = async (text: string) => {
@@ -3897,7 +3897,7 @@ describe("on real git", () => {
 					commit(repo, { "src/utils.ts": wide + text });
 					return (await answer(await Changeset.resolve(repo, "main...feature"), set)).findings[0]!.owes;
 				};
-				expect(await owed(`${note}\n`)).toEqual(["src/utils.ts"]);
+				expect(await owed(`${note}\n`)).toEqual(["src/price.ts", "src/utils.ts"]);
 				// The line at fault was past the cut, so nothing stored says that it went there.
 				expect(await owed(faulty)).toEqual(["src/price.ts", "src/utils.ts"]);
 			});
@@ -3961,6 +3961,13 @@ describe("on real git", () => {
 					[false, 1],
 					[true, 0],
 				]);
+				// A read that started is stopped at what was left.
+				const left = async (late: number) => {
+					await read(late);
+					const [call] = vi.mocked(core.git).mock.calls.filter(([, [command]]) => command === "cat-file");
+					return call![2]!.deadlineMs;
+				};
+				expect([await left(0), await left(59_999)]).toEqual([60_000, 1]);
 				// Git prints each file the change holds, at each side, after a line that names it.
 				const sizes = ["main:src/price.ts", "HEAD:src/price.ts"].map(
 					(name) => `${gitIn(repo, "rev-parse", name)} blob 3\np0\n\n`.length,
@@ -4061,28 +4068,74 @@ describe("on real git", () => {
 				expect((await answer(changeset, set)).findings[0]!.open).toHaveLength(0);
 			});
 
-			it("has the finding's own lens read the file the code went to, or a person where that lens reads it not", async () => {
+			describe("says who is asked by the files its lens reads", () => {
 				const own = { ...lenses(), lenses: (key: string) => (key.startsWith("src/") ? [correctness] : []) };
-				const went = async (path: string) => {
-					const before = { ...start, [path]: big };
+				const line = fault.trim();
+				const asked = async (
+					next: Files,
+					before: Readonly<Record<string, string>> = { ...start, "lib/utils.ts": big },
+				) => {
 					const repo = baseAndHead(before, held);
 					repos.push(repo);
 					const report = finding("src/cart.ts", { text: fault });
 					const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [report]);
 					gitIn(repo, "rm", "--quiet", "src/cart.ts");
-					commit(repo, { [path]: big + faulty });
+					commit(repo, next as Record<string, string>);
 					const changeset = await Changeset.resolve(repo, "main...feature");
 					const got = CoverageReader.of(set, changeset.id).read(await PresentChange.read(changeset, set), own);
 					const [{ candidate, awaits, owes, open }] = got.findings as [ReadFinding];
-					return { candidate, awaits, owes, open: open.length };
+					expect(open).toHaveLength(1);
+					return { candidate, awaits, owes };
 				};
-				expect(await went("src/utils.ts")).toEqual({
-					candidate: true,
-					awaits: "verifier",
-					owes: ["src/utils.ts"],
-					open: 1,
+				const verifier = (owes: string[]) => ({ candidate: true, awaits: "verifier", owes });
+				const person = { candidate: false, awaits: "undo", owes: [] };
+
+				it("a verifier and that lens, where it reads a file that holds the code", async () => {
+					expect(await asked({ "src/utils.ts": big + faulty })).toEqual(
+						verifier(["src/price.ts", "src/utils.ts"]),
+					);
 				});
-				expect(await went("lib/utils.ts")).toEqual({ candidate: false, awaits: "undo", owes: [], open: 1 });
+
+				// The named limit, by the same decision: text does not say where the code went, so the lens reads what it can.
+				it("a verifier and that lens, where only a file outside its folders holds the code", async () => {
+					expect(await asked({ "lib/utils.ts": big + faulty })).toEqual(verifier(["src/price.ts"]));
+				});
+
+				it("a person, where git says the file left its folders, though another inside them holds the line", async () => {
+					const renamed = { "lib/cart.ts": faulty.replaceAll("items", "rows") };
+					expect(await asked(renamed)).toEqual(person);
+					expect(await asked({ ...renamed, "src/utils.ts": `${big}// ${line}\n` })).toEqual(person);
+				});
+			});
+
+			it("asks when the code takes the place of a submodule", async () => {
+				const repo = baseAndHead(start, {});
+				repos.push(repo);
+				const entry = (message: string) =>
+					gitIn(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "-m", message);
+				gitIn(repo, "checkout", "--quiet", "main");
+				gitIn(repo, "update-index", "--add", "--cacheinfo", `160000,${"1".repeat(40)},src/vendor`);
+				entry("entry");
+				gitIn(repo, "checkout", "--quiet", "-B", "feature");
+				writeFileSync(join(repo, "src/cart.ts"), faulty);
+				gitIn(repo, "add", "src/cart.ts");
+				entry("cart");
+				const set = await reviewedNow(await Changeset.resolve(repo, "main...feature"), [
+					finding("src/cart.ts", { text: fault }),
+				]);
+				gitIn(repo, "rm", "--quiet", "src/cart.ts");
+				rmSync(join(repo, "src/vendor"), { recursive: true, force: true });
+				gitIn(repo, "rm", "--quiet", "--cached", "src/vendor");
+				writeFileSync(join(repo, "src/vendor"), big + faulty);
+				gitIn(repo, "add", "src/vendor");
+				entry("moved");
+				const open = async () =>
+					(await answer(await Changeset.resolve(repo, "main...feature"), set)).findings[0]!.open;
+				expect(await open()).toHaveLength(1);
+				writeFileSync(join(repo, "src/vendor"), `${big}other();\n`);
+				gitIn(repo, "add", "src/vendor");
+				entry("other");
+				expect(await open()).toHaveLength(0);
 			});
 
 			// The named limit, by the decision that an undone change adds the code nowhere: every line compared was edited.

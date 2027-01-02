@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import {
 	type ChangedLines,
 	type Changeset,
@@ -490,72 +491,73 @@ async function mitigates(
 	});
 }
 
-// Code as it is compared across a move: white space and characters that show nothing change nothing. A NUL is left out
-// too, which in UTF-16 stands beside every letter.
-const plain = (text: string): string =>
-	normaliseSnippet(text.replace(/(?!\s)[\p{Default_Ignorable_Code_Point}\0]/gu, ""));
+// Code as it is compared across a move: white space and characters that show nothing change nothing.
+const plain = (text: string): string => normaliseSnippet(text.replace(/(?!\s)\p{Default_Ignorable_Code_Point}/gu, ""));
 
 const times = (text: string, line: string): number => text.split(line).length - 1;
 
-// A changed file's code as the base and the head have it, each as {@link plain} gives it.
-type Sides = { readonly path: string; readonly base: string; readonly head: string };
+// A changed file's code as the base and the head have it, each as {@link plain} gives it, and empty where there is none.
+// `head` is absent for a submodule, and a file whose bytes are not text or hold a NUL, which could hide code from a search.
+type Sides = { readonly path: string; readonly base: string; readonly head: string | undefined };
 
-// Each of `paths` whose code git holds, by its entries in `changed`, or `undefined` where git could not say in time. Files
-// are read whole, as bytes: a diff would leave out the unchanged half of a split line, and all of a file with a NUL in it.
+// The code of each of `paths`, by its entries in `changed`, or `undefined` where git could not say in time. Files are read
+// whole: a diff would leave out the unchanged half of a split line.
 async function sidesOf(
 	repoRoot: string,
 	changed: TreePairs,
 	paths: readonly string[],
 	{ deadlineMs, maxBytes }: { readonly deadlineMs: number; readonly maxBytes: number },
 ): Promise<Sides[] | undefined> {
-	const pairs = paths.flatMap((path) => {
-		const pair = changed.get(path);
-		return pair === undefined || [pair.base, pair.head].some((entry) => entry?.mode === submoduleMode)
-			? []
-			: [{ path, ...pair }];
-	});
-	const oids = [...new Set(pairs.flatMap(({ base, head }) => [base, head].flatMap((entry) => entry?.oid ?? [])))];
+	const entries = paths.flatMap((path) => [changed.get(path)?.base, changed.get(path)?.head]);
+	const oids = [
+		...new Set(entries.flatMap((entry) => (entry == null || entry.mode === submoduleMode ? [] : entry.oid))),
+	];
 	const input = oids.map((oid) => `${oid}\n`).join("");
 	if (deadlineMs <= 0) return undefined;
 	const { stdoutBytes } = await git(repoRoot, ["cat-file", "--batch"], { input, maxBytes, deadlineMs });
-	const texts = new Map<string, string>();
+	const texts = new Map<string | undefined, string | undefined>([[undefined, ""]]);
 	let at = 0;
 	for (const oid of oids) {
 		// Git prints "<id> blob <size>", the file and a line end.
 		const start = stdoutBytes.indexOf("\n", at) + 1;
 		const [, , size] = stdoutBytes.toString("latin1", at, start).split(" ");
 		at = start + Number(size);
-		texts.set(oid, plain(stdoutBytes.toString("utf8", start, at)));
+		const bytes = stdoutBytes.subarray(start, at);
+		if (isUtf8(bytes) && !bytes.includes(0)) texts.set(oid, plain(bytes.toString("utf8")));
 		at++;
 	}
 	// A git that was stopped printed less than it said it would, and "<id> missing" of a file the clone lacks says no size.
 	if (at !== stdoutBytes.length) return undefined;
-	const text = (entry: { readonly oid: string } | null) => (entry === null ? "" : texts.get(entry.oid)!);
-	return pairs.map(({ path, base, head }) => ({ path, base: text(base), head: text(head) }));
+	return paths.map((path) => ({
+		path,
+		base: texts.get(changed.get(path)?.base?.oid) ?? "",
+		head: texts.get(changed.get(path)?.head?.oid),
+	}));
 }
 
-// For {@link PresentChange.holding}: each file counts by itself, so a line taken out of one hides none put into another. `sides` is
-// absent where the files were not read, and `opaque` says whether a submodule could hold the code.
-function holdingCode(
+// For {@link PresentChange.holds}. `sides` is absent where the files were not read, and `unchanged` says whether a path is as
+// it was at a revision, which alone clears a file with no text to search.
+function holdsCode(
 	sides: readonly Sides[] | undefined,
-	opaque: (revision: string) => boolean,
-): PresentChange["holding"] {
-	const known = new WeakMap<Finding, { readonly files: readonly string[] | undefined }>();
+	unchanged: (revision: string, path: string) => boolean,
+): PresentChange["holds"] {
+	const known = new WeakMap<Finding, boolean>();
 	const find = (finding: Finding, revision: string) => {
 		const { parts, whole } = finding.blamedText();
 		const lines = parts.flatMap((part) => part.split("\n").map(plain)).filter((line) => /[\p{L}\p{N}]/u.test(line));
-		// Code that takes the place of other code with the same line leaves the count as it was, so all of it standing is enough.
-		const all = lines.every((line) => sides?.some(({ head }) => head.includes(line)));
-		const files = (sides ?? []).flatMap(({ path, base, head }) =>
-			lines.some((line) => times(head, line) > (all ? 0 : times(base, line))) ? [path] : [],
+		if (sides === undefined || lines.length === 0 || !whole) return true;
+		return (
+			sides.some(({ path, head }) => head === undefined && !unchanged(revision, path)) ||
+			// Each file counts by itself, so a line taken out of one hides none put into another.
+			lines.some((line) => sides.some(({ base, head = "" }) => times(head, line) > times(base, line))) ||
+			// Code that takes the place of other code with the same line leaves the count as it was.
+			lines.every((line) => sides.some(({ head = "" }) => head.includes(line)))
 		);
-		const sure = sides !== undefined && lines.length > 0 && whole && !opaque(revision);
-		return { files: files.length > 0 || sure ? files : undefined };
 	};
 	return (finding, revision) => {
 		const found = known.get(finding) ?? find(finding, revision);
 		known.set(finding, found);
-		return found.files;
+		return found;
 	};
 }
 
@@ -579,10 +581,10 @@ export class PresentChange {
 	/** The change's hunks, as a lens cites one as proof, which a dismissal's trigger is met against. */
 	readonly hunks: readonly ProvingHunk[];
 	/**
-	 * The changed files that hold code `finding`, made at `revision`, blames more often than the base has it there, or
-	 * `undefined` where that cannot be told.
+	 * Whether the change may still hold code that `finding`, made at `revision`, blames, beyond what the base has of it. It
+	 * says nothing of where, since a change can plant the same line in a file of its choice.
 	 */
-	readonly holding: (finding: Finding, revision: string) => readonly string[] | undefined;
+	readonly holds: (finding: Finding, revision: string) => boolean;
 	/** Where regions seen at a revision are now, asked only of those an injection attempt or a standing dismissal's reports cite. */
 	readonly code: CodeNow;
 	/** Whether one of `regions` holds a line that is new since `revision`: those a refutation names, since each answer it outweighs. */
@@ -616,7 +618,7 @@ export class PresentChange {
 		cited: TreePairs;
 		moved: ReadonlyMap<string, ReadonlyMap<string, string> | undefined>;
 		hunks: readonly ProvingHunk[];
-		holding: PresentChange["holding"];
+		holds: PresentChange["holds"];
 		code: CodeNow;
 		newSince: PresentChange["newSince"];
 		lostSince: PresentChange["lostSince"];
@@ -635,7 +637,7 @@ export class PresentChange {
 		this.#cited = fields.cited;
 		this.#moved = fields.moved;
 		this.hunks = fields.hunks;
-		this.holding = fields.holding;
+		this.holds = fields.holds;
 		this.code = fields.code;
 		this.newSince = fields.newSince;
 		this.lostSince = fields.lostSince;
@@ -821,11 +823,8 @@ export class PresentChange {
 		const sides = restored
 			? await sidesOf(repoRoot, changed, revision.paths(), { deadlineMs: left(), maxBytes })
 			: undefined;
-		const opaque = (made: string) =>
-			revision.paths().some((path) => {
-				const now = changed.get(path)?.head;
-				return now?.mode === submoduleMode && now.oid !== then.get(made)?.entries(path).head?.oid;
-			});
+		const unchanged = (made: string, path: string) =>
+			then.get(made)?.entries(path).head?.oid === changed.get(path)?.head?.oid;
 		return new PresentChange({
 			revision: Revision.key(revision),
 			keys: revision.files.map(({ path }) => path),
@@ -836,7 +835,7 @@ export class PresentChange {
 			cited,
 			moved,
 			hunks: hunksOf(revision.files),
-			holding: holdingCode(sides, opaque),
+			holds: holdsCode(sides, unchanged),
 			newSince: (at, regions) => regions.some(({ path, ...span }) => since.get(at)?.gained(path, span).length),
 			lostSince: (answered, made, regions) => lost.has(canonicalJson([answered, made, regions])),
 			lacks: (at) => lacking.has(at),
@@ -867,7 +866,7 @@ export class PresentChange {
 		readonly cited: TreePairs;
 		readonly moved: Readonly<Record<string, Readonly<Record<string, string>> | null>>;
 		readonly hunks: readonly ProvingHunk[];
-		readonly holding: PresentChange["holding"];
+		readonly holds: PresentChange["holds"];
 		readonly code: CodeNow;
 		readonly newSince: PresentChange["newSince"];
 		readonly lostSince: PresentChange["lostSince"];
@@ -1046,7 +1045,7 @@ class Sighting {
 		if (outcome.status === "done" && outcome.escalation !== null && outcome.escalation.to !== null) return false;
 		const settings = (paths: readonly string[]) =>
 			paths.flatMap(covering).flatMap((lens) => (lens.name === name ? (lens.levels[level] ?? []) : []));
-		const own = settings(this.homes(present));
+		const own = settings(this.paths(present));
 		if (own.length === 0 && level !== "quick") return false;
 		return ![...own, ...settings(present.keys)].some(({ verify }) => verify);
 	}
@@ -1056,31 +1055,27 @@ class Sighting {
 		return this.cited.every((entry) => same(entry, present.cited(entry.path)));
 	}
 
-	// Whether every file it cites is as the base has it again, its own once having held a change.
+	// Whether every file it cites is as the base has it again, its own once having held a change. A file that moved leaves
+	// its old path so too, so git must say that none did.
 	#restored(present: PresentChange): boolean {
 		return (
 			this.cited.some((entry) => entry.path === this.citation.path && held(entry)) &&
 			this.cited.every(({ path }) => {
 				const now = present.cited(path);
-				return now !== undefined && !held(now);
+				return now !== undefined && !held(now) && present.now(this.record.head, path) === path;
 			})
 		);
 	}
 
-	// The changed files its code is in once the files it cites were restored, every one where that cannot be told.
-	#went(present: PresentChange): readonly string[] {
-		return this.#restored(present) ? (present.holding(this.finding, this.record.revision) ?? present.keys) : [];
+	// Whether the change it was reported on is undone, which ends it with no one asked: each file it cites is restored, and
+	// the change holds its code no more.
+	undone(present: PresentChange): boolean {
+		return this.#restored(present) && !this.#astray(present);
 	}
 
-	// Whether the change it was reported on is undone, which ends it with no one asked: each file it cites is restored, and
-	// its code is in no other. Git must say that none moved, too: a file renamed with the line itself edited holds that line
-	// nowhere.
-	undone(present: PresentChange): boolean {
-		return (
-			this.#restored(present) &&
-			this.cited.every(({ path }) => present.now(this.record.head, path) === path) &&
-			this.#went(present).length === 0
-		);
+	// Whether its code is in the change still, at a place git does not give: every changed file is then in doubt.
+	#astray(present: PresentChange): boolean {
+		return this.#restored(present) && present.holds(this.finding, this.record.revision);
 	}
 
 	// The lines it cites as they are now, or `undefined` once one is touched: a standing sighting's are where it cites
@@ -1090,28 +1085,20 @@ class Sighting {
 		return this.stands(present) ? cited : present.code(this.record.revision, cited).now();
 	}
 
-	// Every path its code can be at now: a standing sighting's file is where it cites it, and a fallen one's is followed
-	// through renames and to each changed file that holds the code. Where git cannot say, it is every changed file and none
-	// outside the change.
+	// The paths whose policy says whether its lens still applies: a standing sighting's file is where it cites it, and a
+	// fallen one's is followed through renames. Where git cannot say, it is every changed file and none outside the change.
 	paths(present: PresentChange): string[] {
 		const { path } = this.citation;
 		if (this.stands(present)) return [path];
-		const now = present.now(this.record.head, path);
+		const now = this.#astray(present) ? undefined : present.now(this.record.head, path);
 		const keys = present.keys.filter((key) => this.fallenAt(present, key));
 		return now === undefined ? keys : [...keys, now];
-	}
-
-	// The paths whose policy says whether its lens still applies: those of the files its code went to, once the files it
-	// cites were restored, and not the path it left.
-	homes(present: PresentChange): readonly string[] {
-		const went = this.#went(present);
-		return went.length > 0 ? went : this.paths(present);
 	}
 
 	// Whether the sighting has fallen and its file, followed through renames from the run's head, is `key` now.
 	fallenAt(present: PresentChange, key: string): boolean {
 		if (this.stands(present)) return false;
-		return present.reaches(this.record.head, this.citation.path, key) || this.#went(present).includes(key);
+		return present.reaches(this.record.head, this.citation.path, key) || this.#astray(present);
 	}
 }
 
@@ -1793,7 +1780,7 @@ export class CoverageReader {
 		const covering = (path: string) => (changed.has(path) ? lenses.lenses(path) : lenses.unchanged(path));
 		const left = (sighting: Sighting) =>
 			!sighting
-				.homes(present)
+				.paths(present)
 				.some((path) => covering(path).some(({ name }) => name === sighting.record.payload.name));
 		// A removed lens's report advises too, by the maintainer's ruling "Removed lens advises", unless it is an injection
 		// attempt, which waits for a person. A lens that only left the file never makes advice of a report a verifier judged,

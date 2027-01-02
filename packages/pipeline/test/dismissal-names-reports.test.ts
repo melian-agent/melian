@@ -1259,6 +1259,24 @@ describe("what a second attack found in the built reader", slow, () => {
 		const again = await round([await run([], { shown: ["b.ts"] })]);
 		expect(await status([...S, ...read, ...again], { naming: [d] })).toBe("not-reviewed");
 	});
+	it("lapses once the code is edited where it went, though a file nobody touched holds the same line", async () => {
+		const S = await sighted();
+		const moved = (line: string) =>
+			commit(repo, {
+				"a.ts": thirty("a"),
+				"b.ts": `${thirty("b", { 5: "b five" })}${line}\n`,
+				"c.ts": `${thirty("c")}// a five\n`,
+			});
+		moved("a five");
+		const shown = { shown: ["b.ts", "c.ts"] };
+		const read = await round([await run([], shown)]);
+		const d = (await dismiss([...S, ...read], finding()))!;
+		expect(await status([...S, ...read], { naming: [d] })).toBe("success");
+		moved("still five");
+		expect(await status([...S, ...read, ...(await round([await run([], shown)]))], { naming: [d] })).toBe(
+			"not-reviewed",
+		);
+	});
 	it("closes nothing after an edit to any changed file, where no time was left to say where the report's file went", async () => {
 		const S = await sighted();
 		edit({ 20: "a twenty" });

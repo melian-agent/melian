@@ -23,7 +23,7 @@ export function writeFiles(root: string, files: Record<string, string | Buffer>)
 }
 
 // A repository with a `main` commit holding `base` and a `feature` commit on top holding `head`.
-export function baseAndHead(base: Record<string, string>, head: Record<string, string>): string {
+export function baseAndHead(base: Record<string, string | Buffer>, head: Record<string, string | Buffer>): string {
 	const repo = realpathSync(mkdtempSync(join(tmpdir(), "melian-review-")));
 	gitIn(repo, "init", "--quiet", "--initial-branch=main");
 	writeFiles(repo, base);

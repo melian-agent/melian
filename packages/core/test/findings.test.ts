@@ -116,6 +116,10 @@ describe("Finding.blamedText", () => {
 			parts: [evalInput.snippet, "limit = 0;", kept, "merged();"],
 			whole: false,
 		});
+		const short = Finding.create(evalInput).toJSON();
+		const cutClaim = { ...claim, evidence: [at("cause", "head", cut)] };
+		const other = Finding.from({ ...short, properties: { ...short.properties, otherClaims: [cutClaim] } });
+		expect(other.blamedText()).toEqual({ parts: [evalInput.snippet, kept], whole: false });
 		expect(Finding.create(minimalInput).blamedText()).toEqual({ parts: [minimalInput.snippet ?? ""], whole: true });
 	});
 });
