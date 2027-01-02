@@ -297,6 +297,10 @@ The builder marks its own pull request ready and queues it with `gh pr merge --m
 
 A blocking finding needs a fix, or a dismissal, which `melian dismiss "#N" <id> --kind <kind> --reason <text> --records git:origin` makes from any machine. A policy notice blocks on a workflow or configuration file, and there only the maintainer's own read answers it, but for the macOS test list. The coordinator dismisses the notice with `--kind wont-fix`, and quotes his words with their date, their place and the commit he read. It first checks that the file is the same at the head as at that commit, and names that head with `--head`, so the command refuses any other. Any later change to the file ends the dismissal. A cloud session queues through the REST routes in Working in a cloud session.
 
+### Releases
+
+An agent starts a promotion, or changes what `latest` names, only when the maintainer has said so for that version. It records where he said it. [Releasing Melian](docs/releasing.md) says how.
+
 ### Timeouts
 
 Parallel gates load the machine, and five-second test timeouts are common. Rerun a timed-out test alone before you draw a conclusion.

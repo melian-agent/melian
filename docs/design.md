@@ -500,6 +500,8 @@ What it gives up: the probe shares the reviewer's kernel, so an escape from sand
 
 Melian is published as one package, `melian`, with the other packages it needs inside, as [the decision](decisions/2027-01-02-one-published-package.md) says. sandbox-runtime travels inside too, so that it gets zod 4 where it asks for zod 3, and installing Melian passes `npm audit`. It runs the same code either way: it imports `zod/v3`, which zod 4 still ships with the audited flaw, and Melian never has it check data. [The decision](decisions/2027-01-01-the-published-package-carries-sandbox-runtime.md) says why, and when the copy goes.
 
+A workflow publishes it, on two channels. `next` gets `main` once a day, when its checks passed. `latest`, which is what everyone gets, moves only when a person starts a promotion, which gives a version of `next` a plain number and changes nothing else in it. One job alone can publish, and it runs none of our code. [The decision](decisions/2027-01-02-releases-by-channel.md) says why, and [Releasing Melian](releasing.md) how.
+
 ### A level that probes
 
 Built in milestone 2 by [issue #288](https://github.com/melian-agent/melian/issues/288)'s first pull request; its goldens and live measurement follow.
