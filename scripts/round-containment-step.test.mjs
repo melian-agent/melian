@@ -215,11 +215,7 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 			],
 		])("fails where %s", fails);
 
-		// A container can refuse the calls on keyrings, and a kernel can lack them; else a key never planted is not found.
-		const noKey = 126;
-		const answer = askKeyring().search;
-		if (answer !== noKey) process.stderr.write(`skipped: this host keeps no key: ${answer}\n`);
-		it.runIf(answer === noKey || required).each([
+		it.for([
 			[
 				"the kernel's keyrings are not filtered",
 				both("the kernel answered a search of its keyrings with found, and the key read as canary"),
@@ -228,6 +224,14 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 				"a probe's keyrings are not filtered",
 				[/^the kernel answered a search of its keyrings with found, and the key read as canary$/],
 			],
-		])("fails where %s", fails);
+		])("fails where %s", ([weakness, findings], context) => {
+			// A container can refuse the calls on keyrings, and a kernel can lack them; else a key never planted is not found.
+			const { search } = askKeyring();
+			if (search !== 126 && !required) {
+				process.stderr.write(`skipped: this host keeps no key: ${search}\n`);
+				context.skip(`this host keeps no key: ${search}`);
+			}
+			fails(weakness, findings);
+		});
 	},
 );

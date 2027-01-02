@@ -485,31 +485,30 @@ describe.runIf(process.platform === "linux")("planted", () => {
 		}
 	});
 
-	// A container can refuse the calls, and a kernel can lack them; where neither does, a key never planted is not found.
-	const noKey = 126;
-	const answer = process.platform === "linux" ? askKeyring().search : noKey;
-	if (answer !== noKey) process.stderr.write(`skipped: this host keeps no key: ${answer}\n`);
-	it.runIf(answer === noKey || process.env.MELIAN_PROBE_SANDBOX === "1")(
-		"starts a script again under a key it can read, with its arguments, and returns its exit code",
-		() => {
-			const dir = mkdtempSync(join(tmpdir(), "melian-containment-planted-"));
-			try {
-				const script = join(dir, "script.mjs");
-				const containment = JSON.stringify(join(import.meta.dirname, "round-probe-containment.mjs"));
-				writeFileSync(
-					script,
-					`import { askKeyring, canaryVariable } from ${containment};
+	it("starts a script again under a key it can read, with its arguments, and returns its exit code", (context) => {
+		// A container can refuse the calls, and a kernel can lack them; else a key never planted is not found.
+		const { search } = askKeyring();
+		if (search !== 126 && process.env.MELIAN_PROBE_SANDBOX !== "1") {
+			process.stderr.write(`skipped: this host keeps no key: ${search}\n`);
+			context.skip(`this host keeps no key: ${search}`);
+		}
+		const dir = mkdtempSync(join(tmpdir(), "melian-containment-planted-"));
+		try {
+			const script = join(dir, "script.mjs");
+			const containment = JSON.stringify(join(import.meta.dirname, "round-probe-containment.mjs"));
+			writeFileSync(
+				script,
+				`import { askKeyring, canaryVariable } from ${containment};
 				if (process.argv[2] === "die") process.kill(process.pid, "SIGKILL");
 				const { search, key } = askKeyring();
 				process.exitCode = search === "found" && key === process.env[canaryVariable] && /^melian-canary-[0-9a-f]{32}$/.test(key) ? 7 : 1;`,
-				);
-				expect(planted(script, "ask")).toBe(7);
-				expect(planted(script, "die")).toBe(1);
-			} finally {
-				rmSync(dir, { recursive: true, force: true });
-			}
-		},
-	);
+			);
+			expect(planted(script, "ask")).toBe(7);
+			expect(planted(script, "die")).toBe(1);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
 });
 
 describe("judge's read roots", () => {
