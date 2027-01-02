@@ -262,7 +262,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/probe-tools.ts": "da15d96e43e7260c4fefa61530e6c99601cc3452811ed73399b3fb5108b09afa",
 
-	"packages/pipeline/src/probe.ts": "e3ac3d495b873a8abd03dc4727328fe288b13cf9066fd1c91ebe966046ee76c7",
+	"packages/pipeline/src/probe.ts": "eb526ff0234bd09a49790ca33d1785f749c8b6e265c9d262e51e1112979807f8",
 
 	"packages/pipeline/src/probing.ts": "e2f821c4fb9ef4e9ccd1ff9ce99e13edfe8100580a74243b5b9d4dfc0a814ff2",
 
@@ -286,7 +286,9 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/rounds.ts": "1e301ae88ee1b6305aaffc4baf10d408a9e4bdb274222f5d1fed01abe73792ab",
 
-	"packages/pipeline/src/sandbox-workspace.ts": "79b33f65881c24d7cf763e568e52af8d85268cbdee64c45a85ad914ebab5363a",
+	"packages/pipeline/src/sandbox-refusal.ts": "dd1ada19c33557e50bc1c398c91be401da404f164af7f22cceddbd7371f232c3",
+
+	"packages/pipeline/src/sandbox-workspace.ts": "a4b333cdcc981ed3f9c4e7fe0ed3725bedb09fc5e32271885f16ea45fe1946f7",
 
 	"packages/pipeline/src/settled-round.ts": "3cab98515fa650e9e34156a9eb1bfc8530dce2f86092beb7a2d78a6a5c9eb1c4",
 
@@ -586,6 +588,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/rounds.ts",
 
+		"packages/pipeline/src/sandbox-refusal.ts",
+
 		"packages/pipeline/src/settled-round.ts",
 
 		"packages/pipeline/src/spans.ts",
@@ -851,6 +855,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/review-records.ts",
 
 		"packages/pipeline/src/round-account.ts",
+
+		"packages/pipeline/src/sandbox-refusal.ts",
 
 		"packages/pipeline/src/spans.ts",
 
@@ -1150,6 +1156,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/rounds.ts",
 
+		"packages/pipeline/src/sandbox-refusal.ts",
+
 		"packages/pipeline/src/settled-round.ts",
 
 		"packages/pipeline/src/spans.ts",
@@ -1441,6 +1449,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/round-account.ts",
 
 		"packages/pipeline/src/rounds.ts",
+
+		"packages/pipeline/src/sandbox-refusal.ts",
 
 		"packages/pipeline/src/settled-round.ts",
 
@@ -1746,6 +1756,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/rounds.ts",
 
+		"packages/pipeline/src/sandbox-refusal.ts",
+
 		"packages/pipeline/src/settled-round.ts",
 
 		"packages/pipeline/src/spans.ts",
@@ -2036,6 +2048,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 
 		"packages/pipeline/src/rounds.ts",
 
+		"packages/pipeline/src/sandbox-refusal.ts",
+
 		"packages/pipeline/src/settled-round.ts",
 
 		"packages/pipeline/src/spans.ts",
@@ -2309,6 +2323,8 @@ export const producerModules: Readonly<Record<string, readonly string[]>> = {
 		"packages/pipeline/src/review-records.ts",
 
 		"packages/pipeline/src/round-account.ts",
+
+		"packages/pipeline/src/sandbox-refusal.ts",
 
 		"packages/pipeline/src/sandbox-workspace.ts",
 
