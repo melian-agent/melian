@@ -11,6 +11,7 @@ import {
 	type FindingSource,
 	type FindingStatus,
 	type FindingTrigger,
+	injectionAttemptRuleId,
 	type PastDismissal,
 	type ProvingHunk,
 	type Severity,
@@ -1425,7 +1426,10 @@ export type Restating = {
 
 // Claims the trust floor protects: the verifier alone must not silence them, so a match only proposes.
 function floored(claim: Restating["claims"][number]): boolean {
-	return trustFloorChecks.has(claim.source.check) || claim.ruleId === "untested-behaviour";
+	return (
+		trustFloorProtects(claim.source.check, claim.ruleId) &&
+		(claim.ruleId !== injectionAttemptRuleId || trustFloorChecks.has(claim.source.check))
+	);
 }
 
 /**

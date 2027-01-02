@@ -125,7 +125,7 @@ describe("Defect.decision", () => {
 		} as const;
 		const ordinary = finding({ severity: "P1", failureScenario: "The request runs unchecked input.", verification });
 		const protectedReport = finding({
-			rule: "untested-behaviour",
+			rule: "untested-safeguard",
 			severity: "P3",
 			source: { check: "lens.tests" },
 			failureScenario: "A test never exercises unchecked input.",

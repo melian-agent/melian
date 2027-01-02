@@ -73,6 +73,8 @@ vi.mock("../../pipeline/src/verification-instructions.ts", async (original) => {
 		get verifierVersion() {
 			return build.verifier ?? actual.verifierVersion;
 		},
+		// An earlier version whose mild answers count, which the list may hold none of.
+		countedVersions: new Map([...actual.countedVersions, ["b6e9bef5c5d8c3b4", { standing: "counts" }]]),
 	};
 });
 
@@ -966,7 +968,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 	it("names what stands of a finding whose own report was refuted, and leaves a verdict that lacks it", async () => {
 		rebased({ "melian.yaml": policy.replace("[lens.correctness]", "[lens.correctness, lens.tests]") });
-		const beside = [{ ...report, rule: "untested-behaviour", severity: "P2" }];
+		const beside = [{ ...report, rule: "untested-safeguard", severity: "P2" }];
 		const [f] = shown((await onDisk({ reports: [report], beside: [], owedFrom: null })).verdict);
 		const evidence = [{ file: "a.ts", line: 5, role: "cause" as const }];
 		const elsewhere = await review({
@@ -980,7 +982,7 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 
 		expect([err, code, keys.length]).toEqual(["", 0, 1]);
 		expect(keys).not.toContain(f);
-		expect(out).toMatch(new RegExp(`^Dismissed untested-behaviour in a.ts line 5 \\(${keys[0]}\\)`));
+		expect(out).toMatch(new RegExp(`^Dismissed untested-safeguard in a.ts line 5 \\(${keys[0]}\\)`));
 		expect(out).not.toContain("Still live");
 	});
 

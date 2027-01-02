@@ -141,7 +141,7 @@ describe("a finding in the terminal, in the register", () => {
 		const finding = decided(
 			{
 				...retriedCharge,
-				rule: "untested-behaviour",
+				rule: "untested-safeguard",
 				message: "The test passes when the charge is sent twice.",
 				severity: "P2",
 				source: { check: "lens.tests" },
@@ -204,7 +204,7 @@ describe("a finding in the terminal, in the register", () => {
 describe("a refuted protected finding in the terminal", () => {
 	const gap: FindingInput = {
 		...retriedCharge,
-		rule: "untested-behaviour",
+		rule: "untested-safeguard",
 		message: "The test passes when the charge is sent twice.",
 		source: { check: "lens.tests" },
 	};
@@ -343,7 +343,7 @@ describe("the register keeps every element the terminal printed", () => {
 
 	it("lowering: protected, reason once, inside the floor note", () => {
 		const finding = decided(
-			{ ...retriedCharge, rule: "untested-behaviour", source: { check: "lens.tests" } },
+			{ ...retriedCharge, rule: "untested-safeguard", source: { check: "lens.tests" } },
 			lowering,
 		);
 		const text = finding.render(plain);
@@ -452,7 +452,7 @@ describe("the register keeps every element the terminal printed", () => {
 
 	it("trust floor: a note's later lines sit inside the finding", () => {
 		const finding = decided(
-			{ ...retriedCharge, rule: "untested-behaviour", source: { check: "lens.tests" } },
+			{ ...retriedCharge, rule: "untested-safeguard", source: { check: "lens.tests" } },
 			{ ...lowering, lowered: { ...lowering.lowered, reason: "Only the admin path.\nNothing else." } },
 		);
 		expect(finding.render(plain)).toContain("Only the admin path.\n      Nothing else.");

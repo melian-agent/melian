@@ -218,7 +218,7 @@ it("lets a refuted report a trust floor holds speak over a live one that asks fo
 		return one!.map((finding) => [finding.properties.severity, finding.refuted()]);
 	};
 
-	expect(spoken("untested-behaviour")).toEqual([["P1", true]]);
+	expect(spoken("untested-safeguard")).toEqual([["P1", true]]);
 	expect(spoken("wrong-result")).toEqual([["P3", false]]);
 });
 

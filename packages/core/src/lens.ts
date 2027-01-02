@@ -843,22 +843,24 @@ function unquoted(): never {
 const suspicions =
 	"Report a suspicion too: a failure you believe the code permits but could not trace to its end. Give it the same concrete failure scenario, and say in the explanation which step you could not trace and what would settle it. A verifier judges every finding after you and can read all the code, so never hold a finding back for want of proof, or because it is outside your focus.";
 
-const severityScale: readonly (readonly [Severity, string])[] = [
-	[
-		"P0",
-		"it loses or corrupts stored data, leaks a secret, or runs code an outside party supplied, on an input the code meets in ordinary use.",
-	],
+/** What every severity answers. A lens and the verifier read it, and {@link severityScale}, in the same words. */
+export const severityQuestion =
+	"Rate each finding by the harm it does once the change is merged, for an input or state that could really happen, never by how sure you are or how much the code matters. What an outside party can send on purpose counts as ordinary use.";
+
+/** The one severity scale, highest first: each level with what earns it. */
+export const severityScale: readonly (readonly [Severity, string])[] = [
+	["P0", "in ordinary use, it loses or corrupts stored data, leaks a secret, or runs code an outside party supplied."],
 	[
 		"P1",
-		"a concrete input makes merged code lose data, expose what it must protect, approve or pass what it must refuse, or stop working for its users.",
+		"in ordinary use, merged code does the wrong thing for its users: a wrong result, a failure to compile, start or finish, or something approved or passed that must be refused.",
 	],
 	[
 		"P2",
-		"a real wrong result that is narrower: it needs an unusual input or state, has a workaround, or misleads without losing anything; and a missing test for a guard on trust or stored data.",
+		"merged code does the wrong thing only in a rare case, such as a crash between two steps, two runs at once or an unusual input, or the change weakens a safeguard: a check, a limit, or a test or document of code that guards trust or stored data.",
 	],
 	[
 		"P3",
-		"any other missing test, a wrong message, comment or document, an unhandled case that fails safely, and a design or maintenance concern.",
+		"nothing that runs is wrong: any other missing or weak test, an outdated document, the wording of a message or comment, a case that fails safely, or a design or maintenance concern.",
 	],
 ];
 
@@ -1357,7 +1359,7 @@ export class Lens {
 				? `: a later reader holds a merge for P1, so P1 on a small defect costs more than ${lowest} on it.`
 				: ".";
 		return [
-			"Rate each finding by what happens once the change is merged, never by how sure you are or how much the code matters.",
+			severityQuestion,
 			...rated.map(([severity, meaning]) => `${severity}: ${meaning}`),
 			`When two levels fit, choose the lower${lower}`,
 			...(below

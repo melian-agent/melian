@@ -29,7 +29,7 @@ import {
 	snippetHash,
 	type Verification,
 } from "@melian-agent/core";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	CoverageAnswer,
 	CoverageReader,
@@ -4305,7 +4305,7 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 		const earlier = "b6e9bef5c5d8c3b4";
 		const lowered = { from: "P1", to: "P2", reason: "One caller." } as const;
 		const strictly = <T>(use: () => T): T => {
-			const versions = countedVersions as Map<string, { standing: "counts" | "strict" }>;
+			const versions = countedVersions as Map<string, { standing: "counts" | "rerated" | "strict" }>;
 			const kept = versions.get(earlier)!;
 			versions.set(earlier, { standing: "strict" });
 			try {
@@ -4314,9 +4314,16 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 				versions.set(earlier, kept);
 			}
 		};
+		// No earlier version's mild answers count now, so the cases lend one a standing.
+		const listed = countedVersions as Map<string, { standing: "counts" | "rerated" | "strict" }>;
+		const own = listed.get(earlier)!;
 		let first: SharedRecord;
 		beforeEach(() => {
 			first = run({ world: W1, sightings: [P0()] });
+			listed.set(earlier, { standing: "counts" });
+		});
+		afterEach(() => {
+			listed.set(earlier, own);
 		});
 		const answered = (outcome: "confirmed" | "plausible" | "refuted", says?: Partial<Verification>) =>
 			judged([first], P0(), W1, outcome, { version: earlier, ...(says === undefined ? {} : { says }) });
@@ -4405,6 +4412,15 @@ describe("one rule for every sighting: each open sighting is closed on its own",
 				expect(state(answer)).toEqual({ ...open(), verified: 1, candidate: false, open: [] });
 			},
 		);
+
+		it("counts a version's refutation and its answer at the lens's severity once the scale changed, and no lowering", () => {
+			listed.set(earlier, { standing: "rerated" });
+			const now = (...args: Parameters<typeof answered>) =>
+				state(read(reviewed(first, answered(...args)), { world: W1 }));
+			expect(now("refuted")).toMatchObject({ refuted: 1, candidate: false, open: [] });
+			expect(now("confirmed", { choice: "none" })).toMatchObject({ verified: 1, candidate: false, open: [] });
+			expect(now("confirmed", { lowered, choice: "lowered" })).toEqual(open());
+		});
 
 		it("takes a present lowering beside a strict version's, and the strictest of two that count", () => {
 			const says = { lowered, choice: "lowered" as const };

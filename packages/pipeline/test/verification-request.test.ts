@@ -241,10 +241,11 @@ describe("verificationRequest", () => {
 // key again, by offering the verifier's read tools a dependency argument. Issue #901 moved it by adding the words that
 // say a claim's report, or a further text of it, came from an earlier round. Issue #635 moved it by the bound on a
 // verdict's text, and left the version alone. Issue #895 moved both, by asking about a finding again after its code changed.
+// Issue #691 moved both, by giving the verifier the reviewers' severity scale.
 describe("a verification no probe evidence reaches", () => {
 	it("keeps, less the build, the key and the verifier's version main gave it", () => {
 		const { dismissed: _dismissed, dismissals: _dismissals, ...undismissed } = candidate;
-		expect(verifierVersion).toBe("b3fa6a7d097c02a3");
+		expect(verifierVersion).toBe("b0f54e570c78276d");
 		const { code, packages, identified, ...rest } = verificationRequest({ ...sample, candidates: [undismissed] })
 			.request as { [key: string]: RecordJson };
 		expect({ code, packages, identified }).toEqual({
@@ -253,7 +254,7 @@ describe("a verification no probe evidence reaches", () => {
 			identified: melianInstall().identified,
 		});
 		expect(KeyedRequest.of("verification", rest).key).toBe(
-			"7ff6b423662c19bbc70aa9b1254385172c0205de5f498731b2950bacfee0cae7",
+			"bedddbb4b793424b6b08dd397cb8eb01f6a7a0db9e75a93757742f91c0bc3074",
 		);
 	});
 });

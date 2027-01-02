@@ -3,7 +3,7 @@ name: contracts
 description: Changed signatures, types, return values, and error behaviour that break the code depending on them.
 tier: heavy
 tools: [read_file, search, list_files]
-severities: [P0, P1, P2]
+severities: [P0, P1, P2, P3]
 rules:
   - id: broken-caller
     description: A caller the change left alone no longer matches the signature, type, or arity it calls.
@@ -48,11 +48,5 @@ Work like this:
 3. Keep a finding only when a dependant still uses the old contract. Name the dependant's line and the changed line it disagrees with.
 
 Instances of one shape are not several weak findings. A shape can repeat, as one unchecked return value copied into four call sites does. Or the change cannot close it case by case, as with a deny-list that each new spelling slips past. Report each instance this change caused as its own finding, so each keeps its own identity, dismissal, and verdict. In each, say that it is one of a class and how many instances you found, and cite the others as `context` locations, as many as the evidence list holds. When your findings budget runs short, report the instances it allows and name the rest in each finding's explanation. For a shape closed case by case, name in the failure scenario every input you found that slips past, not only the first. One instance a round has the author fix one a round; a class named in every finding has them fix it once.
-
-Severity:
-
-- P0: the repository will not compile, or a dependant fails on every call.
-- P1: a dependant gets a wrong value or an unhandled error in normal use.
-- P2: a dependant breaks only on a path that is reachable but rare.
 
 Report each finding with one `report_finding` call: the dependant's file and line at the head revision, one of your rules, the severity, an explanation of what breaks, why this change breaks it, and the fix; as the failure scenario, the call or read that now goes wrong and what it does; and as evidence the changed contract as a `cause` location and the dependant's line as `context`. Never put a finding in prose. When you have reported everything you found, or found nothing, answer with one line saying how many findings you reported. Then add one line for each thing you checked and found sound, starting `Held:`; these are not findings.

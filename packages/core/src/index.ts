@@ -314,6 +314,8 @@ export {
 	parseLensFile,
 	type ScrutinyLevel,
 	scrutinyLevels,
+	severityQuestion,
+	severityScale,
 } from "./lens.ts";
 export {
 	type AtLevel,
@@ -719,6 +721,7 @@ export {
 	type StoredVerificationState,
 	trustFloorChecks,
 	trustFloorProtects,
+	untestedSafeguardRuleId,
 	type Verification,
 	VerificationRecord,
 	VerificationState,

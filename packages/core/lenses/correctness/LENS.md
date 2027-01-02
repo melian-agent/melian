@@ -3,7 +3,7 @@ name: correctness
 description: Logic that is wrong for some input the change lets in, state and ordering mistakes, unhandled failure paths.
 tier: heavy
 tools: [read_file, search, list_files]
-severities: [P0, P1, P2]
+severities: [P0, P1, P2, P3]
 rules:
   - id: null-dereference
     description: A value the change makes possibly null or undefined is used without a check.
@@ -56,11 +56,5 @@ Read a dependency when the change matches, parses, catches or branches on someth
 Code that refuses an input it does not recognise reads nothing wrong for that input. A wrong result needs an input the code accepts and then gets wrong.
 
 Instances of one shape are not several weak findings. A shape can repeat, as one unchecked return value copied into four call sites does. Or the change cannot close it case by case, as with a deny-list that each new spelling slips past. Report each instance this change caused as its own finding, so each keeps its own identity, dismissal, and verdict. In each, say that it is one of a class and how many instances you found, and cite the others as `context` locations, as many as the evidence list holds. When your findings budget runs short, report the instances it allows and name the rest in each finding's explanation. For a shape closed case by case, name in the failure scenario every input you found that slips past, not only the first. One instance a round has the author fix one a round; a class named in every finding has them fix it once.
-
-Severity:
-
-- P0: fails for every input, or will not compile or run.
-- P1: wrong under realistic inputs; would bite in normal use.
-- P2: wrong under an unusual but reachable input.
 
 Report each finding with one `report_finding` call: the file and line at the head revision, one of your rules, the severity, an explanation of what is wrong, why this change causes it, and the fix; the failure scenario; and as evidence the changed line that causes the failure, with any line the claim reads as `context`. Never put a finding in prose. When you have reported everything you found, or found nothing, answer with one line saying how many findings you reported. Then add one line for each thing you checked and found sound, starting `Held:`; these are not findings.

@@ -119,15 +119,16 @@ export function otherDefectRuleOf(lens: string): string {
  * The checks whose every claim the trust floor protects: a verifier that lowers or refutes one leaves it held at
  * acknowledgement. `lens.trust-boundary-probes` is Melian's own second trust lens, which reads and probes.
  */
-export const trustFloorChecks: ReadonlySet<string> = new Set([
-	"lens.trust-boundary",
-	"lens.trust-boundary-probes",
-	"lens.tests",
-]);
+export const trustFloorChecks: ReadonlySet<string> = new Set(["lens.trust-boundary", "lens.trust-boundary-probes"]);
+
+/** The rule for a missing or weak test of code that guards trust or stored data, the only test gap the trust floor protects. */
+export const untestedSafeguardRuleId = "untested-safeguard";
 
 /** Whether the trust floor protects a claim that `check` makes under `ruleId`, so one a verifier refuted may still need a person. */
 export const trustFloorProtects = (check: string, ruleId: string): boolean =>
-	trustFloorChecks.has(check) || ruleId === "untested-behaviour" || ruleId === injectionAttemptRuleId;
+	trustFloorChecks.has(check) ||
+	// What the tests lens finds beside test gaps, which the maintainer ruled stays protected.
+	[untestedSafeguardRuleId, otherDefectRuleOf("tests"), injectionAttemptRuleId].includes(ruleId);
 
 /** A verifier's proposal to lower one claim's severity, held against the fence. */
 export class Lowering {

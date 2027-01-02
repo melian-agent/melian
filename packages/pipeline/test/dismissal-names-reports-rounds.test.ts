@@ -203,14 +203,14 @@ beforeEach(async () => {
 const last = (r: readonly SharedRecord[]) => r.at(-1)!.id;
 
 describe("a dismissal in a round with no basis", slow, () => {
-	const two = ["correctness", "tests"];
+	const two = ["correctness", "trust-boundary"];
 	const live = () => finding();
-	const floored = () => finding({ lens: "tests", at: 20, cites: [["lib/x.ts", 20, 21]], why: "Untested" });
+	const floored = () => finding({ lens: "trust-boundary", at: 20, cites: [["lib/x.ts", 20, 21]], why: "Untested" });
 	it("N2 the same made by a later round the dismissal's writer never met", async () => {
-		const [r, s] = [await run([live()]), await run([], { lens: "tests" })];
+		const [r, s] = [await run([live()]), await run([], { lens: "trust-boundary" })];
 		const N = await made([r, s, await verify([r], [{ of: live() }])], two);
 		const d = (await dismiss(N, live(), {}, { applies: () => two }))!;
-		const [r2, s2] = [await run([]), await run([floored()], { lens: "tests" })];
+		const [r2, s2] = [await run([]), await run([floored()], { lens: "trust-boundary" })];
 		const M = await made([r2, s2, await verify([s2], [{ of: floored(), verdict: "refuted" }])], two);
 		const all = [...N, ...M];
 		const plain = await readRound(all, last(M), two);

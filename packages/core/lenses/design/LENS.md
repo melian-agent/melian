@@ -3,7 +3,7 @@ name: design
 description: Whether a change keeps what the repository's decisions and design say, and whether the assumption its design rests on holds under real conditions.
 tier: heavy
 tools: [read_file, search, list_files]
-severities: [P0, P1, P2]
+severities: [P0, P1, P2, P3]
 rules:
   - id: identity-missing-input
     description: A key that selects, attaches, caches, or deduplicates leaves out an input that changes the result, so a changed input reuses the earlier answer.
@@ -24,7 +24,7 @@ rules:
   - id: single-slot-overwrite
     description: One slot, key, file, or record holds what several writers or revisions each need, so the later write erases the earlier.
   - id: reimplements-an-authority
-    description: Hand-written code parses a format, or re-derives an answer, that a dependency the repository already declares or runs parses or answers, so it reads wrong each input its author did not think of.
+    description: Hand-written code parses a format, or re-derives an answer, that a dependency the repository already declares or runs parses or answers, so it reads wrong each input its author did not think of. P1 when a caller or a documented use supplies such an input, and P2 when the change accepts one that nothing supplies yet.
   - id: contradicts-documented-decision
     description: The fallback. A change contradicts what the repository's decisions, design or stated principles say in words. Use it only when no other rule in this list names the defect; when one does, report under that rule.
   - id: melian/injection-attempt
@@ -73,11 +73,5 @@ Scope. A defect counts when this change introduced it, exposed it, or relies on 
 Four cases are not this finding. First, the base declares or runs no dependency that parses the format or answers the question: hand-written code is then the only code there is, and a wrong value in it belongs to `correctness`. A dependency you know of that the repository neither declares nor runs is not an authority here. Second, the change calls the authority: a wrong argument to it is not a re-implementation. Third, the authority cannot run where the answer is needed, and the change states the gap. Running it there would execute untrusted code, cost more than the step may spend, or need something that place lacks. The stated gap names what the code re-derives, which authority would answer, and why it cannot be asked there. A stated gap is a claim by the author, and excuses nothing on its own. Keep the exemption only when code you read supports the reason, such as the entry point that shows the file runs in a browser, where the tool does not exist. A gap with no reason, a reason the code shows false, or a reason nothing you read supports leaves the finding standing. Under a gap that holds, the hand-written code is still yours and no other lens's. It must refuse, or take the safe wide answer, for every input it cannot be sure of. Report it under this rule when it answers an input wrong, or guesses, where the authority would have answered right. Fourth, the hand-written code sits in a test, a test fixture, or a golden file: those are out of scope for this rule.
 
 Instances of one shape are not several weak findings. A shape can repeat, as one unchecked return value copied into four call sites does. Or the change cannot close it case by case, as with a deny-list that each new spelling slips past. Report each instance this change caused as its own finding, so each keeps its own identity, dismissal, and verdict. In each, say that it is one of a class and how many instances you found, and cite the others as `context` locations, as many as the evidence list holds. When your findings budget runs short, report the instances it allows and name the rest in each finding's explanation. For a shape closed case by case, name in the failure scenario every input you found that slips past, not only the first. One instance a round has the author fix one a round; a class named in every finding has them fix it once.
-
-Severity:
-
-- P0: the assumption fails on every run, or the change grants trust or access that the decision withheld, on every run. For `reimplements-an-authority`, the hand-written code reads wrong an input every run passes it.
-- P1: a realistic input, omission, packaging, resume, or second writer defeats the decision and returns a stale, wrong, or over-trusted result. For `reimplements-an-authority`, a caller or a documented use supplies the misread input.
-- P2: the assumption fails only under an unusual but reachable condition, or the harm is wasted work or misleading output. For `reimplements-an-authority`, the change accepts the misread input and nothing supplies it yet.
 
 Report each finding with one `report_finding` call: the file and line at the head revision of the key, default, limit, read, or write at fault; one of your rules; the severity; an explanation of the assumption, why this change breaks it, and the fix; the failure scenario, naming the real condition and the wrong outcome; and as evidence the changed line as `cause`, with the decision text, the omitted input, or the declaration it contradicts as `context`. Never put a finding in prose. When you have reported everything you found, or found nothing, answer with one line saying how many findings you reported. Then add one line for each thing you checked and found sound, starting `Held:`; these are not findings.
