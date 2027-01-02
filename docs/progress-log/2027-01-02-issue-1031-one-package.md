@@ -14,4 +14,4 @@ The first of two pull requests for [issue #1031](https://github.com/melian-agent
 
 Issue #1050's entry counts nine tests that delete a git object. There are ten, and an eleventh moves one.
 
-**Files that guard trust:** `scripts/pack.mjs`. [The inventory](2027-01-02-issue-1031-one-package-mutants.json) lists 120 mutants, and each was run by hand against its named test, which failed. Two survived a first run, and showed code that did nothing, which is gone. `scripts/try-package.sh` is a shell script, which the enumerator does not read: its tests run it on a stand-in package for each way it can fail.
+**Files that guard trust:** `scripts/pack.mjs`. [The inventory](2027-01-02-issue-1031-one-package-mutants.json) lists 127 mutants, and each was run by hand against its named test, which failed. Two survived a first run, and showed code that did nothing, which is gone. `scripts/try-package.sh` is a shell script, which the enumerator does not read: its tests run it on a stand-in package for each way it can fail.
