@@ -335,6 +335,9 @@ describe("the gate's command", () => {
 		const result = run();
 		expect(result.stderr).toContain(`lists ${name}, but it differs from main's copy`);
 		expect(result.status).toBe(1);
+		// Reading the inventory at HEAD excuses the edit as soon as the branch commits it.
+		expect(git("commit", "-am", "edit the listed inventory").status).toBe(0);
+		expect(run().stderr).toBe(result.stderr);
 	});
 
 	it("exits 0 when main has the listed inventory but no list yet, as when the list first lands", () => {
