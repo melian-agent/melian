@@ -226,10 +226,10 @@ describe("the store a relay writes to", { timeout: 60_000 }, () => {
 	it("takes no round of another repository's pull request, by the changeset its records name", async () => {
 		const { repo, check, account, round, relay, onState, err, remote, changeset, state } = await pullRequest({
 			origin: "git@github.com:someone/else.git",
+			env: { GITHUB_TOKEN: "test-token" },
 		});
 		vi.mocked(targets.gitHubFor).mockRestore();
 		vi.mocked(targets.fetchedPullRequest).mockRestore();
-		vi.stubEnv("GITHUB_TOKEN", "test-token");
 		const { base, head } = changeset.revision;
 		const push = (commit: string, ref: string) =>
 			execFileSync("git", ["push", "--quiet", remote, `${commit}:${ref}`], {

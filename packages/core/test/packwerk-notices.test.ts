@@ -382,8 +382,9 @@ describe("packwerkNotices", () => {
 				(error: unknown) => error,
 			);
 			expect(failure).toBeInstanceOf(CheckError);
-			expect((failure as CheckError).message).toBe(
-				`${input.revision.base}: fatal: not a git repository (or any of the parent directories): .git`,
+			// Git ends the line with its own words for where it stopped looking, such as at a mount.
+			expect((failure as CheckError).message).toMatch(
+				new RegExp(`^${input.revision.base}: fatal: not a git repository `),
 			);
 		} finally {
 			removeDirectory(elsewhere);
