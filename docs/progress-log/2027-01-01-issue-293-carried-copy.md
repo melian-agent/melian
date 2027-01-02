@@ -5,7 +5,7 @@ For [issue #293](https://github.com/melian-agent/melian/issues/293), as [the dec
 - **Before,** an empty project that installed our tarballs got zod 3.25.76 and failed `npm audit --audit-level=high`. **After,** it gets zod 4.6.7 alone and passes.
 - `npm run pack` puts the copy in, through `scripts/carry-sandbox-runtime.mjs`, and CI's packing step audits the install. That step also checks that the installed CLI runs a real probe, which starts the copy.
 - A test runs the audit line of `check.yml` over an install that carries zod 3, and it fails.
-- `scripts/carry-sandbox-runtime.mjs` and `scripts/pack.mjs` guard trust: they decide which sandbox a user's probes run under. [The inventory](2027-01-01-issue-293-carried-copy-mutants.json) holds their 64 mutants, each killed by a named test run alone at 1b676eac8.
+- `scripts/carry-sandbox-runtime.mjs` and `scripts/pack.mjs` guard trust: they decide which sandbox a user's probes run under. [The inventory](2027-01-01-issue-293-carried-copy-mutants.json) holds their 66 mutants, each killed by a named test run alone at 334da84e3.
 
 ## The first reviews
 
@@ -32,3 +32,5 @@ A first proof run of the new script ran `npm ci` in the checkout, through a muta
 The round of that change, at c1131b0ad, found two faults in the new code and two promises with no test. 3c549ddb8 answers them. The copy dropped any file or folder named `.bin`, where it meant npm's links alone; npm now makes no such links, so nothing is dropped, and sandbox-runtime's `dist/cli.js` keeps the mode it was published with. A stray file beside the packages stopped the pack. And tests now hold that the install runs no package's script, and that it runs under our `.npmrc`.
 
 The round after that, at 89b49868f, found that six of the tests proved nothing. Each changed a copy that lay inside the folder git compares, so git always reported it, whatever the script did. They now change a copy kept apart, and each expects git's exact lines. It also found that git compared the finished package with the folder the script had edited, so a fault in the edit itself went unseen. 1b676eac8 compares it with what npm installed, by an exact list of differences. Git also no longer finds a repository around the temporary folder, whose settings could hide a changed line ending, and the NOTICE names each package without the licence its manifest claims.
+
+The round of that, at 976b1c1b4, again found no fault in the package. 334da84e3 closes its three points: the script took the first zod npm listed, which another package could bring, and now asks npm for the one sandbox-runtime resolves; git's exit status is read as well as what it prints; and a test holds that the system's git settings are not read.
