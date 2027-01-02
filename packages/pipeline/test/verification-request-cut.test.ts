@@ -132,9 +132,16 @@ describe("verificationRequest's cut of probe evidence", () => {
 		expect(sized(room).bytes).toBe(left);
 		expect(cutsOf(sized(room).candidate)).toBeUndefined();
 		expect(cutsOf(sized(room + 1).candidate)).toBeDefined();
-		// A report with no probe to show takes none of it, however many there are.
+		// A report with no probe to show takes its few words of it, and enough of them leave no room to ask anything.
 		const none = { ...proof(""), rerun: { none: "kept" } as const };
-		expect(cutsOf(carrying(...Array(400).fill(none)))).toBeUndefined();
+		const words = Buffer.byteLength(`${renderProof("c1", none, nonce)}\n\n`);
+		const most = Math.floor((probeEvidenceBudget + 2) / words);
+		const asking = (count: number) => {
+			const { probes: _, ...bare } = carrying(...Array(count).fill(none));
+			return cutsOf(bare);
+		};
+		expect(asking(most)).toBeUndefined();
+		expect(asking(most + 1)).toMatch(/^Melian did not ask the verifier: .* 1 probing claim passes/);
 	});
 
 	// Round 2's design finding on this pull request: a key that held a cut over fixed samples missed a change the samples

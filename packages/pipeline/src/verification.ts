@@ -657,9 +657,7 @@ function candidateEvidence(candidate: VerificationCandidate, reruns: Record<stri
 // input shows, leave of the budget.
 function evidenceRoom({ state, carried }: VerificationCandidate, nonce: string): number {
 	const shown = state.claims.flatMap((claim, index) =>
-		(carried?.[claimKey(claim)]?.proofs ?? [])
-			.filter(({ rerun }) => "probes" in rerun)
-			.map((each) => renderProof(`c${index + 1}`, each, nonce)),
+		(carried?.[claimKey(claim)]?.proofs ?? []).map((each) => renderProof(`c${index + 1}`, each, nonce)),
 	);
 	return probeEvidenceBudget - Buffer.byteLength(shown.join("\n\n"));
 }
@@ -684,7 +682,9 @@ function cutEvidence(
 
 function unshown(candidate: VerificationCandidate): string {
 	const probing = candidate.state.claims.filter(
-		(claim) => candidate.probes?.[probeClaimKey(claim)] !== undefined,
+		(claim) =>
+			candidate.probes?.[probeClaimKey(claim)] !== undefined ||
+			candidate.carried?.[claimKey(claim)]?.proofs !== undefined,
 	).length;
 	return `Melian did not ask the verifier: the probe evidence of the candidate's ${probing} probing claim${probing === 1 ? "" : "s"} passes the ${probeEvidenceBudget} bytes a verifier is shown even with every part cut, so judge fewer claims of one defect together or raise the budget`;
 }
