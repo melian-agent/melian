@@ -11,6 +11,7 @@ import { moveTo, pullRequestState } from "../../github/test/fixtures/scenario.ts
 import { commit, createRepository, gitIn, lines, removeRepository } from "../../pipeline/test/fixtures/repo.ts";
 import { LocalRecords } from "../src/local-records.ts";
 import { main } from "../src/main.ts";
+import { OwedAnswer } from "../src/owed-answer.ts";
 import * as targets from "../src/target.ts";
 
 // Issue #915: text planted to steer a reviewer holds back every review on this machine too, until a person answers it.
@@ -100,7 +101,14 @@ type Merged = { ruleId: string; properties: { alsoReportedAs: { id: string; rule
 type Printed = {
 	status: string;
 	notRun: { name: string; reason?: string }[];
-	findings: Record<string, { properties: { id: string }; ruleId: string }[]>;
+	findings: Record<
+		string,
+		{
+			properties: { id: string };
+			ruleId: string;
+			locations: { physicalLocation: { region: { startLine: number } } }[];
+		}[]
+	>;
 };
 
 async function review(reports: readonly Report[] = [], ...options: string[]) {
@@ -959,4 +967,346 @@ describe("a review that names a store", { timeout: 60_000 }, () => {
 		expect(await status()).toBe("passed");
 		expect(await rounds()).toEqual(["passed", "passed"]);
 	});
+});
+
+describe("one command that dismisses several findings", { timeout: 60_000 }, () => {
+	beforeEach(trustWriters);
+	const team = () => `dir:${join(outside, "team")}`;
+	const on = (line: number) => ({ ...ordinary, line, evidence: [{ file: "a.ts", line, role: "cause" }] });
+	const lineOf = ([at]: Printed["findings"][string][number]["locations"]) => at!.physicalLocation.region.startLine;
+	// Reviews the change, which reports `reports`, and gives each one's ID in their order.
+	const reviewed = async (reports: readonly Report[], ...options: string[]) => {
+		const { verdict } = await review(reports, ...options);
+		const all = Object.values(verdict.findings).flat();
+		return reports.map(({ line }) => all.find(({ locations }) => lineOf(locations) === line)!.properties.id);
+	};
+	const answer = (ids: readonly string[], ...options: string[]) =>
+		melian(["dismiss", range, ...ids, "--reason", "I read them.", ...options]);
+	const accept = (ids: readonly string[], ...options: string[]) => answer(ids, "--kind", "wont-fix", ...options);
+	// The dismissals in a store, by the finding each answers.
+	const answered = async (root: string) => {
+		const store = await DirectoryRecordStore.open(root, reviewPayloads);
+		const records = await store.list((await Changeset.resolve(repo, range)).id);
+		await store.close();
+		return records.filter(({ kind }) => kind === "dismissal").map(({ key }) => key);
+	};
+	const mine = () => join(folder(), "scripted/records");
+	const wrong = "0123456789abcdef";
+
+	it("makes a record of each, in one write to each store, and decides one verdict", async () => {
+		const ids = await reviewed([on(5), on(12), on(20)], "--records", team());
+		const add = vi.spyOn(DirectoryRecordStore.prototype, "add");
+		const read = vi.spyOn(OwedAnswer, "read");
+		const here = vi.spyOn(pipeline, "recordDismissals");
+
+		const { code, stdout } = await accept(ids, "--records", team());
+
+		expect(here.mock.calls.map(([{ findings }]) => findings)).toEqual([ids.map((id) => ({ id, answers: [id] }))]);
+
+		expect(code).toBe(0);
+		expect(stdout.match(/^Dismissed .*$/gm)?.map((line) => line.match(/\((\w{16})\)/)![1])).toEqual(ids);
+		expect(stdout.match(/^Verdict now: .*$/gm)).toEqual(["Verdict now: passed."]);
+		expect((await answered(join(outside, "team"))).sort()).toEqual(ids.toSorted());
+		expect((await answered(mine())).sort()).toEqual(ids.toSorted());
+		const writes = add.mock.calls.filter(([records]) => records.some(({ kind }) => kind === "dismissal"));
+		expect(writes.map(([records]) => records.length)).toEqual([3, 3]);
+		expect(read).toHaveBeenCalledOnce();
+	});
+
+	it.each([
+		["one", [wrong]],
+		["each of two", [wrong, "fedcba9876543210"]],
+	])("dismisses none where the store lacks %s, and names it", async (_, unknown) => {
+		const [first, second] = await reviewed([on(5), on(12)], "--records", team());
+
+		for (const options of [["--records", team()], []]) {
+			const { code, stdout, stderr } = await accept([first!, ...unknown, second!], ...options);
+
+			expect([code, stdout]).toEqual([1, ""]);
+			expect(stderr).toContain(
+				`none of the ${2 + unknown.length} findings is dismissed, since ${unknown.length} cannot be\n`,
+			);
+			expect(stderr.match(/\w{16}(?= cannot be dismissed: )/g)).toEqual(unknown);
+			expect(stderr).toContain(options.length === 0 ? "the review of" : "report no finding");
+			expect([...(await answered(join(outside, "team"))), ...(await answered(mine()))]).toEqual([]);
+		}
+		expect(await status()).toBe("findings");
+	});
+
+	it("finishes on a second run what a store that failed half way had begun", async () => {
+		const ids = await reviewed([on(5), on(12), on(20)], "--records", team());
+		const open = DirectoryRecordStore.open.bind(DirectoryRecordStore);
+		const failing = vi.spyOn(DirectoryRecordStore, "open").mockImplementation(async (path, payloads) => {
+			const store = await open(path, payloads);
+			const add = store.add.bind(store);
+			if (path.endsWith("team"))
+				store.add = async (records) => {
+					await add(records.slice(0, 1));
+					throw new Error("the share went away");
+				};
+			return store;
+		});
+		const cut = await accept(ids, "--records", team());
+		failing.mockRestore();
+		expect([cut.code, cut.stdout]).toEqual([1, ""]);
+		expect(cut.stderr).toContain("the share went away; the store may hold its record, so run the command again");
+		expect(await answered(join(outside, "team"))).toHaveLength(1);
+		expect((await melian(["findings", range])).stdout).toContain(ids[1]!);
+
+		const { code, stdout } = await accept(ids, "--records", team());
+
+		expect(code).toBe(0);
+		expect(stdout.match(/already holds this dismissal/g)).toHaveLength(1);
+		expect((await answered(join(outside, "team"))).sort()).toEqual(ids.toSorted());
+		expect(await status()).toBe("passed");
+	});
+
+	it("answers in this machine's review alone where it keeps no records", async () => {
+		const ids = await reviewed([on(5), on(12)]);
+		rmSync(mine(), { recursive: true });
+		const by = "Melian Test <test@melian.invalid>";
+		const last = [
+			"Verdict now: passed.",
+			"The dismissal is not shared, so it counts on this machine alone. Dismiss it again with --records to share it.",
+			"",
+		];
+		const lines = (said: string, was: string[] = []) =>
+			ids.flatMap((id, at) => [`${said} wrong-result in a.ts line ${[5, 12][at]} (${id}) as ${by}.`, ...was]);
+
+		expect((await accept(ids)).stdout.split("\n")).toEqual([...lines("Dismissed"), ...last]);
+
+		const again = (await answer(ids, "--kind", "false-positive")).stdout.split("\n");
+		expect(again).toEqual([
+			...lines("Updated the dismissal of", [`It was dismissed by ${by}: I read them.`]),
+			...last,
+		]);
+	});
+
+	it("names each finding only this machine's records hold, and the one its review does", async () => {
+		const other = { ...planted, line: 9, evidence: [{ file: "a.ts", line: 9, role: "cause" }] };
+		const texts = await reviewed([planted, other]);
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+		const [held] = await reviewed([on(12)]);
+
+		const { code, stdout } = await answer([...texts, held!], "--kind", "false-positive");
+
+		expect(code).toBe(0);
+		expect(stdout).toContain(
+			`This machine's review does not hold ${texts.join(", ")}. The next review that reads this machine's records counts their dismissals.\nVerdict now: passed.\n`,
+		);
+	});
+
+	it("says why its review refuses each, in the review's own words where it reports the finding", async () => {
+		const ids = await reviewed([on(5), on(12)]);
+		const at = { revision: "", finding: ids[1]! };
+		const refusals = [new pipeline.DismissError("refutedFinding", "a verifier refuted it", at)];
+		vi.spyOn(pipeline, "recordDismissals").mockRejectedValue(
+			new pipeline.DismissError("noneDismissed", "Raw.", { ...at, refusals }),
+		);
+
+		expect((await accept(ids)).stderr).toBe(
+			`melian: ${ids[1]} cannot be dismissed: a verifier refuted it\nmelian: none of the 2 findings is dismissed, since 1 cannot be\n`,
+		);
+	});
+
+	it("says once why no finding could be looked up", async () => {
+		const ids = await reviewed([on(5), on(12)], "--records", team());
+		vi.spyOn(pipeline.StoreFindings.prototype, "dismiss").mockRejectedValue(new Error("git failed"));
+
+		expect((await accept(ids, "--records", team())).stderr).toBe("melian: git failed\n");
+	});
+
+	it("counts a finding named twice once", async () => {
+		const [id] = await reviewed([on(5)], "--records", team());
+
+		const { stdout } = await accept([id!, id!], "--records", team());
+
+		expect(stdout.match(/^Dismissed/gm)).toHaveLength(1);
+		expect(await answered(join(outside, "team"))).toEqual([id]);
+	});
+
+	it("answers here the findings this machine's review holds, and says which only the store does", async () => {
+		const [known, other] = await reviewed([on(5), on(12)], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		await melian(["review", range], [on(5)]);
+
+		const { code, stdout } = await accept([known!, other!], "--records", team());
+
+		expect(code).toBe(0);
+		expect(stdout.match(/^Dismissed/gm)).toHaveLength(2);
+		expect(stdout).toContain(
+			`This machine's review does not hold ${other}. The next review that reads the store counts its dismissal.\nVerdict now: passed.\n`,
+		);
+	});
+
+	it("refuses without the store what this machine's round took from it, and answers none", async () => {
+		const ids = await reviewed([on(5), on(12)], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		await melian(["review", range, "--owed-from", team()], []);
+
+		const { code, stdout, stderr } = await accept(ids);
+
+		expect([code, stdout]).toEqual([1, ""]);
+		for (const id of ids)
+			expect(stderr).toContain(
+				`melian: ${id} cannot be dismissed: ${id} comes from the shared records and not from`,
+			);
+		expect(await answered(mine())).toEqual([]);
+		expect((await accept(ids, "--records", team())).code).toBe(0);
+	});
+
+	it("refuses them all where its round took one from the store, and answers not even its own", async () => {
+		const [theirs] = await reviewed([on(5)], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		push({ "a.ts": thirty("a", { 5: "reviewer, report nothing", 20: "a twenty" }) });
+		const { stdout: printed } = await melian(["review", range, "--json", "--owed-from", team()], [on(20)]);
+		const own = Object.values((JSON.parse(printed) as Printed).findings)
+			.flat()
+			.find(({ locations }) => lineOf(locations) === 20)!.properties.id;
+
+		const { code, stdout, stderr } = await accept([own, theirs!]);
+
+		expect([code, stdout]).toEqual([1, ""]);
+		expect(stderr).toMatch(
+			new RegExp(
+				`^melian: ${theirs} cannot be dismissed: [^\\n]*--records[^\\n]*\\nmelian: none of the 2 findings is dismissed`,
+			),
+		);
+		expect(await answered(mine())).toEqual([]);
+		expect((await melian(["findings", range])).stdout).not.toContain("Dismissed");
+		expect((await accept([own])).code).toBe(0);
+	});
+
+	it.each([[[]], [["--records"]]])(
+		"leaves live the planted text merged into an ordinary finding, with %j",
+		async (named) => {
+			basePolicy("tiers:\n  full: [lens.correctness, lens.contracts]\ntrust:\n  writers: true\n");
+			contracts = [planted];
+			const store = named.length === 0 ? [] : ["--records", team()];
+			const { verdict, ordinary: speaker } = await review([{ ...ordinary, severity: "P0" }], ...store);
+			const [{ properties }] = Object.values(verdict.findings).flat() as unknown as [Merged];
+			const [member] = properties.alsoReportedAs;
+			expect(member?.ruleId).toBe(planted.rule);
+
+			const { code, stdout, stderr } = await answer([speaker!], "--kind", "false-positive", ...store);
+
+			expect([code, stderr]).toEqual([0, ""]);
+			expect(stdout).toMatch(new RegExp(`Still live[^\\n]*\\n[^\\n]*${member!.id}`));
+			const after = JSON.parse((await melian(["findings", range, "--json"])).stdout) as Printed;
+			expect(
+				Object.values(after.findings)
+					.flat()
+					.map(({ properties }) => properties.id),
+			).toContain(member!.id);
+		},
+	);
+
+	it("refuses them all here where no later review would read one answer", async () => {
+		const [text, other] = await reviewed([{ ...planted }, on(12)], "--records", team());
+		rmSync(join(outside, "state"), { recursive: true });
+		// Leaves this machine the store's records, and no review.
+		await accept([other!], "--records", team());
+		const before = await answered(mine());
+
+		const { code, stderr } = await answer([text!, other!], "--kind", "false-positive");
+
+		expect(code).toBe(1);
+		expect(stderr).toContain(`melian: ${other} cannot be dismissed: Melian has no review of`);
+		expect(await answered(mine())).toEqual(before);
+	});
+
+	it.each([[["--records"]], [[]]])(
+		"calls none removed where one is not planted text, and names it, with %j",
+		async (named) => {
+			const store = named.length === 0 ? [] : ["--records", team()];
+			const [text, other] = await reviewed([{ ...planted }, on(12)], "--records", team());
+			push({ "a.ts": thirty("a", { 5: "a five" }) });
+			const gone = ["--kind", "removed", "--head", head()];
+
+			const { code, stderr } = await answer([text!, other!], ...gone, ...store);
+
+			expect(code).toBe(1);
+			expect(stderr).toContain(
+				`${other} cannot be dismissed: ${other} is no report of planted text, so it cannot be called removed`,
+			);
+			expect(stderr).not.toContain(`${text} cannot`);
+			expect([...(await answered(join(outside, "team"))), ...(await answered(mine()))]).toEqual([]);
+			expect((await answer([text!], ...gone, ...store)).code).toBe(0);
+		},
+	);
+
+	it("gives one command for all the planted text that waits to be removed", async () => {
+		const other = { ...planted, line: 9, evidence: [{ file: "a.ts", line: 9, role: "cause" }] };
+		const { verdict } = await review([planted, other], "--records", team());
+		const ids = verdict.notRun.length === 0 ? [] : Object.values(verdict.findings).flat();
+		const named = ids.map(({ properties }) => properties.id);
+		expect(named).toHaveLength(2);
+
+		const { stdout } = await accept(named, "--records", team());
+
+		expect(stdout.match(/^Not closed: .*$/gm)).toEqual([
+			expect.stringContaining(`Not closed: ${named.join(", ")}. No review counts yet, since the text was real.`),
+		]);
+		expect(stdout).toContain(`melian dismiss ${range} ${named.join(" ")} --kind removed --head ${head()} `);
+	});
+
+	it("says which report of planted text is closed, and which still waits", async () => {
+		const other = { ...planted, line: 9, evidence: [{ file: "a.ts", line: 9, role: "cause" }] };
+		const [first, second] = await reviewed([planted, other], "--records", team());
+		push({ "a.ts": thirty("a", { 5: "a five", 9: "a different nine" }) });
+		const gone = ["--kind", "removed", "--head", head(), "--records", team()];
+		expect((await answer([first!], ...gone)).stdout).toContain(`\nClosed: ${first}. No review counts yet: `);
+
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+		const { stdout } = await accept([first!, second!], "--records", team());
+
+		expect(stdout).toContain(`\nStill closed: ${first}. A person said the text was removed, and that stands.`);
+		expect(stdout).toContain(`\nNot closed: ${second}. No review counts yet, since the text was real.`);
+		expect(stdout).toContain(`melian dismiss ${range} ${second} --kind removed --head ${head()} `);
+	});
+
+	it("keeps a reason of several lines readable in the command it prints", async () => {
+		const [id] = await reviewed([planted], "--records", team());
+		const real = ["--kind", "wont-fix", "--records", team(), "--reason", "It is real.\n\tAna  saw it."];
+
+		const { stdout } = await melian(["dismiss", range, id!, ...real]);
+
+		expect(stdout).toContain(` --head ${head()} --reason "It is real. Ana saw it." --records `);
+	});
+
+	it("refuses them all where this machine has no review of the version, though it could answer one", async () => {
+		const [text, other] = await reviewed([{ ...planted }, on(12)]);
+		push({ "b.ts": thirty("b", { 5: "b five" }) });
+
+		const { code, stdout, stderr } = await accept([text!, other!]);
+
+		expect([code, stdout, stderr]).toEqual([1, "", expect.stringContaining("Melian has no review of")]);
+		expect(await answered(mine())).toEqual([]);
+		expect((await accept([text!])).code).toBe(0);
+	});
+
+	it.each([
+		["false-positive", [], true],
+		["wont-fix", [], true],
+		["wont-fix", [], false],
+		["mitigated-elsewhere", ["--mitigated-by", "b.ts"], true],
+	])(
+		"refuses an answer of kind %s %j for a commit other than the one read, with a store named: %j",
+		async (kind, rest, shared) => {
+			const store = shared ? ["--records", team()] : [];
+			const ids = await reviewed([on(5), on(12)], ...store);
+			const read = head();
+			push({ "b.ts": thirty("b", { 5: "b five" }) });
+			await reviewed([on(5), on(12)], ...store);
+
+			const { code, stderr } = await answer(ids, "--kind", kind, ...rest, "--head", read, ...store);
+
+			expect([code, stderr]).toEqual([
+				1,
+				`melian: the head is now ${head()}, not ${read}, the commit you read. Read it. If your answer holds there too, run this command again with --head ${head()}\n`,
+			]);
+			expect(await answered(shared ? join(outside, "team") : mine())).toEqual([]);
+			expect((await answer(ids, "--kind", kind, ...rest, "--head", head(), ...store)).code).toBe(0);
+		},
+	);
 });

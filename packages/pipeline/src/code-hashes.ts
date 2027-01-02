@@ -62,7 +62,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/host.ts": "967dc7f38ab05d78a35f4a260604a495ddc13d6f7d0c0e3666318917cad7a9a2",
 
-	"packages/core/src/index.ts": "476a3513d892e4f2325b59b802dca50549b92e3881e3138691e090f5d1319e03",
+	"packages/core/src/index.ts": "820e0c950ca3823d03664e94b098c5e0b01fcb5cfc6902e5929e12c8758e1e68",
 
 	"packages/core/src/lease.ts": "1cb397fc53982d08fad19e8ec54a8032bb30e3c7d7720e9582b0458a2f1bfa4a",
 
@@ -86,7 +86,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/pattern.ts": "71f8a503d7ee9b25beed602d7c832a0fc26dcc0ca4159d1173a2008422d6f122",
 
-	"packages/core/src/plan.ts": "37105642089221ac4768e9fdd3b49abd23010a9cba10786ba9430575cdc2781f",
+	"packages/core/src/plan.ts": "35720c984bc89243506c0a6ce34d16c45ac3e81269089d518e335a75e311e26c",
 
 	"packages/core/src/probing-wording.ts": "ed03a72a3b16b0952b5d6aa4da436630d15be75be2b188fd17fcaa7ad63f7eb8",
 
@@ -102,7 +102,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/core/src/record.ts": "87c4d0d05a250c6c315f7a8d67bec1473e18128bfad02859122964990bb1c26b",
 
-	"packages/core/src/render.ts": "aac006a2a845e44d9fe67bf86d908a6b8aafeec46a9390239802911222fbf006",
+	"packages/core/src/render.ts": "9e2518a338617a6bdafab125b26ff7bc419ccc3101b4224da22dd162b9728636",
 
 	"packages/core/src/request-key.ts": "f6f5073c852eed5b34a06395ac898cadb231f0af31ce116315d272ade8eb827e",
 
@@ -192,7 +192,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/coverage-reader.ts": "be28c036ff5ce19ac268029566b46f600b857cb80ff13ef8644b44a6e622abd5",
 
-	"packages/pipeline/src/credentials.ts": "6c2e84358b4f90ae4454bf819b79bf8bd4e018f894dadbc9efdb31415b0d0595",
+	"packages/pipeline/src/credentials.ts": "39eabd80015754d51af5d8c294195ee1a2d9d3c7feafc3bc7c76f11894526eb3",
 
 	"packages/pipeline/src/decisions.ts": "f2f405b1f34f48f0c143f13e9b9646ded3695b75d9301f6347cbf3b72f30214b",
 
@@ -210,7 +210,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/enola-static.ts": "31e3dfd8090c4045e8f66fe629ef8b67fa82d09e2d5ab88511427d488c21d901",
 
-	"packages/pipeline/src/errors.ts": "261d4b2aefec7481fff502f88c7e77a7ba670bfb8d20e2e9d82b1f0eab44cb52",
+	"packages/pipeline/src/errors.ts": "36abdaf85a0329d6429bebfdeff440fe967c1aa583ba83bab6b16c6c898ecfc9",
 
 	"packages/pipeline/src/file-coverage.ts": "749318a35aedbfabc0d841478b5ddb6b207ced8455071137118951da83491b61",
 
@@ -220,7 +220,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "9bb8d907c19d3ca61b8c4a597057ddb1e0758217e6c303ae500676ff44d40711",
+	"packages/pipeline/src/harness.ts": "5f2e1cc02e9a54186d1c78a159d37a9d942f47f68dfa75cf08a61ef28a86e7aa",
 
 	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 
@@ -300,7 +300,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/static-proof.ts": "b11736926ea35ab59ebb4917688f18c3bc97909e247d0b084c60e3efb340bdc6",
 
-	"packages/pipeline/src/static.ts": "d26a1edf123b4631eeba72eaf19354f9ec0734380fbe2d07c851864bbbcf8c68",
+	"packages/pipeline/src/static.ts": "3ed299dde2ae4e2b64e7586c9a2630ad6d35f2b5b011a2ae9d50c7f8cbafa871",
 
 	"packages/pipeline/src/summarize.ts": "05e0c3b1835247e1439b00eaa87e5da25ea95d0a558f5b67cad4db48a9fd8fe6",
 

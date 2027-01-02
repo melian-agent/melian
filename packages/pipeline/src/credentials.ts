@@ -72,6 +72,29 @@ export class PiCredentialStore implements CredentialStore {
 		this.path = path;
 	}
 
+	/** Expiry claims for doctor, including lapsed logins. Never runs a command or refreshes a login. */
+	async codexExpiries(named: readonly NamedCredential[], env: NodeJS.ProcessEnv) {
+		const logins: { source: string; expiry: number | string }[] = [];
+		for (const { provider, name, value, file } of named) {
+			if (provider !== "openai-codex") continue;
+			const source = visibleText(`${name} in ${file}`);
+			if (value.kind === "command") {
+				logins.push({ source, expiry: "doctor does not run login commands" });
+				continue;
+			}
+			const token = value.kind === "literal" ? value.key : Object.hasOwn(env, value.variable) && env[value.variable];
+			logins.push({ source, expiry: token ? codexExpiry(token) : "environment variable unset or empty" });
+		}
+		try {
+			// read() omits expired logins, precisely the ones doctor must warn about.
+			const login = (await this.load())["openai-codex"];
+			if (login?.type === "oauth") logins.push({ source: "Pi", expiry: codexExpiry(login.access) });
+		} catch {
+			logins.push({ source: "Pi", expiry: "unreadable login store" });
+		}
+		return logins;
+	}
+
 	async read(provider: string, options?: AuthOperationOptions): Promise<Credential | undefined> {
 		options?.signal?.throwIfAborted();
 		const credential = (await this.load())[provider];
@@ -175,22 +198,33 @@ function runCommand(credential: NamedCredential, command: string): Promise<strin
 	});
 }
 
+function expiryClaim(payload: string): number | string {
+	try {
+		const claims: unknown = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+		if (typeof claims !== "object" || claims === null || !("exp" in claims) || typeof claims.exp !== "number")
+			return "no numeric expiry";
+		return claims.exp * 1000;
+	} catch {
+		return "unreadable token";
+	}
+}
+
+// Display only. The one-hour default and thirty-day cap for routing would invent an expiry here.
+function codexExpiry(token: string): number | string {
+	const parts = token.trim().split(".");
+	if (parts.length !== 3 || !parts.every((part) => /^[A-Za-z0-9_-]+$/.test(part))) return "unreadable token";
+	const expiry = expiryClaim(parts[1]!);
+	if (typeof expiry === "string") return expiry;
+	return Number.isFinite(new Date(expiry).getTime()) ? expiry : "invalid date";
+}
+
 function bearerExpiry(value: string): number {
 	const now = Date.now();
 	const parts = value.split(".");
 	if (parts.length === 3) {
-		try {
-			const claims: unknown = JSON.parse(Buffer.from(parts[1]!, "base64url").toString("utf8"));
-			if (typeof claims === "object" && claims !== null && "exp" in claims) {
-				const expires = claims.exp;
-				if (
-					typeof expires === "number" &&
-					Number.isFinite(expires * 1000) &&
-					expires * 1000 <= now + 30 * 24 * 60 * 60_000
-				)
-					return expires * 1000;
-			}
-		} catch {}
+		const expires = expiryClaim(parts[1]!);
+		if (typeof expires === "number" && Number.isFinite(expires) && expires <= now + 30 * 24 * 60 * 60_000)
+			return expires;
 	}
 	return now + 60 * 60_000;
 }

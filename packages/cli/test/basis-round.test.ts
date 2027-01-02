@@ -61,7 +61,7 @@ import { OwedAnswer } from "../src/owed-answer.ts";
 import { RecordSource } from "../src/record-source.ts";
 import { openStorage, pullRequestRefs, storagePath } from "../src/repository.ts";
 import { pooled } from "../src/review-status.ts";
-import { SharedDismissal } from "../src/shared-dismissal.ts";
+import { SharedDismissals } from "../src/shared-dismissal.ts";
 import { pullRequestChangeset } from "../src/target.ts";
 
 // The version of the verifier's instructions a review runs under, while it is not this checkout's own.
@@ -364,15 +364,16 @@ async function dismiss(
 		id,
 		dismissal: said,
 		repoRoot: repo,
-		...(shared === undefined ? {} : { records: shared.here }),
+		...(shared === undefined ? {} : { records: { findings: shared.each.get(id)!.answers, write: shared.write } }),
 	});
 }
 
 // The dismissal of `id` as the store's records alone make it, on a machine that need hold no review.
-async function sharedBy(changeset: Changeset, id: string, said: ReasonedDismissal): Promise<SharedDismissal> {
+async function sharedBy(changeset: Changeset, id: string, said: ReasonedDismissal): Promise<SharedDismissals> {
 	const base = { kind: "revision", commit: changeset.revision.base } as const;
 	const remote = await RecordSource.resolve("git:shared", repo, repo);
-	return SharedDismissal.in(remote, ReviewSource.of(changeset, base), env, id, said, false);
+	const unknown = async () => "unknown";
+	return SharedDismissals.in(remote, ReviewSource.of(changeset, base), env, [id], said, false, unknown);
 }
 
 const second: Report = {
@@ -1379,6 +1380,35 @@ describe("a review that acts on the answer of melian/state", { timeout: 60_000 }
 		await publish(again);
 
 		await dismiss(again, found!);
+
+		await expect(publish(again)).rejects.toMatchObject({ code: "notReviewed" });
+	});
+
+	it("publishes no verdict older than the store's answer to a finding it lacks, beside one said again", async () => {
+		await (await review({ owedFrom: null })).relay();
+		push({ "a.ts": thirty("a", { 5: "a six" }) });
+		const { machine, publish } = await publisher();
+		const round = await review({ on: machine, pull: true, reports: [report] });
+		const [found] = shown(round.verdict);
+		await dismiss(round, found!, { local: true });
+		const again = await review({ on: machine, pull: true, reports: [report] });
+		await again.relay();
+		await publish(again);
+		const lacks = "0123456789abcdef";
+
+		await pipeline.recordDismissals({
+			harness: machine.harness.harness,
+			revision: again.changeset.revision,
+			findings: [{ id: found! }, { id: lacks, answers: [lacks] }],
+			dismissal: {
+				by: "Ana <ana@melian.invalid>",
+				reason: "Handled.",
+				at: new Date().toISOString(),
+				kind: "false-positive",
+			},
+			repoRoot: repo,
+			write: async () => {},
+		});
 
 		await expect(publish(again)).rejects.toMatchObject({ code: "notReviewed" });
 	});

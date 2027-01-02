@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isContentRefusal, isFailoverError, isProviderLimit } from "../src/harness.ts";
+import { failoverCause, isContentRefusal, isFailoverError, isProviderLimit } from "../src/harness.ts";
 
 const limits = [
 	"GoUsageLimitError",
@@ -120,4 +120,15 @@ describe("isProviderLimit", () => {
 		expect(isProviderLimit("401 unauthorized")).toBe(false);
 		expect(isProviderLimit("400 invalid_request_error: billing must be an object")).toBe(false);
 	});
+});
+
+it.each([
+	["The 'gpt-5.6-terra' model is not supported when using Codex with a ChatGPT account.", "withdrawn"],
+	["503 overloaded_error", "temporary"],
+	["401 unauthorized", "login refused"],
+	["usage limit reached", "limit reached"],
+	["Provider finish_reason: content_filter", "content refused"],
+	["prompt is malformed", undefined],
+])("names the cause of %s without passing the message on", (message, cause) => {
+	expect(failoverCause(message!)).toBe(cause);
 });

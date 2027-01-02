@@ -3,7 +3,13 @@
 // round-codex-token.mjs, round-comment.mjs, round-own-comment.mjs and round-record.mjs are its commands.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { describeLineage, describeStoppedShort, visibleText } from "../packages/core/src/render.ts";
+import {
+	describeLineage,
+	describeStoppedShort,
+	fallbackCauses,
+	modelLines,
+	visibleText,
+} from "../packages/core/src/render.ts";
 
 // The access token of a Codex login, `~/.codex/auth.json` base64-encoded as this repository's `CODEX_AUTH_B64` holds
 // it. Only the access token leaves: a refresh would rotate the refresh token and break the login's other copies. Each
@@ -204,7 +210,7 @@ const maxOwed = 20;
 
 // What melian/review now says and what it rests on, from the JSON `melian status review` printed: the lines a comment opens
 // with, none when it cannot be read. A reason can name a path in the head, so they sit inside the fence.
-function decidedLines(text) {
+function decidedLines(text, head) {
 	let status;
 	try {
 		status = JSON.parse(text);
@@ -222,11 +228,17 @@ function decidedLines(text) {
 	const [owed, waits] = [status.owed, status.waits].map((given) =>
 		Array.isArray(given) ? given.filter((each) => typeof each === "string") : [],
 	);
-	const person = waits.map((each) =>
-		oneLine(
-			`Another round cannot close finding ${each}. Its code must change, or a person must answer it: melian dismiss "#N" ${each} --kind <kind> --reason <text> --records git:origin`,
-		),
-	);
+	const ids = waits.join(" ");
+	const person =
+		waits.length === 0
+			? []
+			: [
+					oneLine(
+						waits.length === 1
+							? `Another round cannot close finding ${ids}. Its code must change, or a person must answer it: melian dismiss "#N" ${ids} --kind <kind> --reason <text> --head ${head} --records git:origin`
+							: `Another round cannot close ${waits.length} findings. The code of each must change, or a person must answer it. One command answers all that one reason fits: melian dismiss "#N" ${ids} --kind <kind> --reason <text> --head ${head} --records git:origin`,
+					),
+				];
 	const left =
 		owed.length === 0
 			? []
@@ -235,11 +247,13 @@ function decidedLines(text) {
 					...owed.slice(0, maxOwed).map((each) => oneLine(`  ${each}`)),
 					...(owed.length > maxOwed ? [`  and ${owed.length - maxOwed} more`] : []),
 				];
+	// Half a comment at most, so what this round found always follows.
+	const waiting = [...person, ...left];
+	const fits = fenced(waiting).length <= maxLength / 2;
 	return [
 		oneLine(`Decided: ${status.state}. ${status.description}`),
 		...files,
-		...person,
-		...left,
+		...(fits ? waiting : ["What still waits is too long to list here. A local run of melian coverage lists it."]),
 		"",
 		"This round alone:",
 	];
@@ -354,6 +368,37 @@ function reviewerLine({ name, levels, tokens, cost }) {
 	return `  ${label} — ${count}, ${price}`;
 }
 
+// The report job has no YAML parser. Keep the model names in the base's melian.yaml explicit here,
+// with a test against that file, so a provider's responseModel cannot become a label.
+const roundModels = new Set([
+	"openai-codex/gpt-5.6-terra",
+	"openai-codex/gpt-6.1-sol",
+	"anthropic/claude-sonnet-5-5",
+	"anthropic/claude-opus-5-5",
+	"openai/gpt-5.5",
+]);
+
+function publicChoices(verdict) {
+	const stages = verdict.telemetry?.stages;
+	const raw = Array.isArray(stages) ? stages.map((stage) => stage?.fallback) : verdict.fallbacks;
+	const checks = new Set(readdirSync(new URL("../.melian/lenses/", import.meta.url)).map((name) => `lens.${name}`));
+	const fallbacks = [];
+	for (const item of Array.isArray(raw) ? raw : []) {
+		if (!item) continue;
+		const { check, role, wanted, finished, cause } = item;
+		if (
+			checks.has(check)
+				? !["lens", "planner", "prober"].includes(role)
+				: !["triage", "verifier"].includes(check) || check !== role
+		)
+			continue;
+		if (!fallbackCauses.includes(cause)) continue;
+		if (!roundModels.has(wanted) || !roundModels.has(finished)) continue;
+		fallbacks.push({ check, role, wanted, finished, cause });
+	}
+	return fallbacks.length ? { fallbacks } : {};
+}
+
 // What of a verdict may leave the job: the fields the comment renders, and nothing a static tool printed. A head's
 // tool configuration can reach outside the checkout, as a biome.json that extends /proc/<pid>/environ does, and the
 // tool's error then quotes that file. So a check keeps its name, status and route, a lens its budget's end, cap and
@@ -416,6 +461,7 @@ export function publicVerdict(text) {
 			notRun: Array.isArray(verdict.notRun) ? verdict.notRun.map(check) : undefined,
 			...(Array.isArray(verdict.ran) ? { ran: verdict.ran.map(check) } : {}),
 			...reviewerSpend(verdict),
+			...publicChoices(verdict),
 			...(spend === undefined ? {} : { spend }),
 		};
 	} catch {
@@ -556,7 +602,7 @@ export class RoundComment {
 			reviewed,
 			current,
 			unprobed: probeGapChecks(readOr(probeGaps, "")),
-			decided: decidedLines(readOr(decided, "")),
+			decided: decidedLines(readOr(decided, ""), head),
 		});
 	}
 
@@ -612,6 +658,7 @@ export class RoundComment {
 		const quoted = [
 			...decided,
 			`Verdict: ${statuses[verdict.status]}${verdict.blocking ? ", blocking" : ""}`,
+			...modelLines(verdict.fallbacks ?? []),
 			...[...caveats].map((note) => `Reach: ${note}.`),
 			...spent,
 		];
