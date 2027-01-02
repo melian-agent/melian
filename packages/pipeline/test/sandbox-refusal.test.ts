@@ -27,6 +27,8 @@ vi.mock("node:fs", async (importOriginal) => {
 
 // The sandbox's own words, as GitHub's two Ubuntu machines printed them in run 53211050412.
 const uidMap = "unshare: write failed /proc/self/uid_map: Operation not permitted";
+// util-linux translates its own words and the system's, and never the program's name or the path.
+const uidMapInGerman = "unshare: Schreiben fehlgeschlagen /proc/self/uid_map: Vorgang nicht zulässig";
 const setgroups =
 	"apply-seccomp: write /proc/self/setgroups (nested userns is capability-restricted; caller must provide CAP_SYS_ADMIN): Permission denied";
 
@@ -49,6 +51,7 @@ describe("neverStarted", () => {
 	it.each([
 		["24.04 as it comes", "1\n", false, uidMap, `${settingNote}. ${choice}`],
 		["26.04 as it comes", "1\n", true, uidMap, both],
+		["a machine that runs in German", "1\n", true, uidMapInGerman, both],
 		["26.04 with the kernel setting off", "0\n", true, setgroups, `${profileNote}. ${choice}`],
 		["the profile's words while the setting is on too", "1\n", true, setgroups, both],
 	])("names each defence in place, with its command, on %s", (_, value, present, text, note) => {
@@ -69,17 +72,19 @@ describe("neverStarted", () => {
 		expect(neverStarted("the command never started", text)).toBe(`the command never started: ${text}`);
 	});
 
-	it.each(["bwrap: No such file", "unshare: unshare failed: Operation not permitted", ""])(
-		"reads nothing of the machine, and adds nothing, for another refusal: %j",
-		(text) => {
-			machine.setting = "1\n";
-			machine.profile = true;
-			expect(neverStarted("the command never started", text)).toBe(
-				`the command never started${text === "" ? "" : `: ${text}`}`,
-			);
-			expect(machine.reads).toEqual([]);
-		},
-	);
+	it.each([
+		"bwrap: No such file",
+		"unshare: unshare failed: Operation not permitted",
+		"cat: /proc/self/uid_map: No such file or directory",
+		"",
+	])("reads nothing of the machine, and adds nothing, for another refusal: %j", (text) => {
+		machine.setting = "1\n";
+		machine.profile = true;
+		expect(neverStarted("the command never started", text)).toBe(
+			`the command never started${text === "" ? "" : `: ${text}`}`,
+		);
+		expect(machine.reads).toEqual([]);
+	});
 });
 
 describe("a probe's refusal", () => {

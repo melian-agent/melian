@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 const setting = "kernel.apparmor_restrict_unprivileged_userns";
 const profile = "/etc/apparmor.d/bwrap-userns-restrict";
 
-// What the sandbox prints when each of Ubuntu's defences stops it.
-const stoppedBySetting = "unshare: write failed /proc/self/uid_map: Operation not permitted";
+// What the sandbox prints when each of Ubuntu's defences stops it. util-linux translates all but the name and the path.
+const stoppedBySetting = /^unshare: .*\/proc\/self\/uid_map\b/m;
 const stoppedByProfile = "apply-seccomp: write /proc/self/setgroups (nested userns is capability-restricted;";
 
 function settingOn(): boolean {
@@ -17,8 +17,8 @@ function settingOn(): boolean {
 
 // The setting stops a sandbox before the profile can, so a refusal by one names the other too where it is in place. An
 // ordinary user cannot list the loaded profiles, so the note claims only that the profile's file is there.
-function ubuntuDefences(text: string): string {
-	const bySetting = text.includes(stoppedBySetting);
+function ubuntuDefenses(text: string): string {
+	const bySetting = stoppedBySetting.test(text);
 	if (!bySetting && !text.includes(stoppedByProfile)) return "";
 	const on = settingOn();
 	const present = existsSync(profile);
@@ -40,5 +40,5 @@ function ubuntuDefences(text: string): string {
 }
 
 export function neverStarted(what: string, text: string): string {
-	return text === "" ? what : `${what}: ${text}${ubuntuDefences(text)}`;
+	return text === "" ? what : `${what}: ${text}${ubuntuDefenses(text)}`;
 }
