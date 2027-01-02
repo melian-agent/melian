@@ -91,6 +91,7 @@ it.each([true, false])(
 			expect.anything(),
 		);
 		expect(vi.mocked(CallerContext.open).mock.calls[0]?.[0].policyCommit).toBe(checkedOut ? undefined : base);
+		if (checkedOut) expect(vi.mocked(CallerContext.open).mock.calls[0]?.[0]).not.toHaveProperty("policyCommit");
 		expect(vi.mocked(CallerContext.open).mock.calls[0]?.[0].environment).toBe(io.env);
 		expect(harness.mock.calls[0]?.[2]?.environment).toBe(io.env);
 		expect(systemPromptOf(requests["You are the correctness reviewer"]![0]!)).toContain("OutsideCaller");
@@ -110,6 +111,7 @@ it("queries callers for lens-selected files and drops callers in every changed f
 		"src/a.ts": "export const a = 1;\n",
 		"docs/b.md": "one\n",
 		"src/old.ts": body,
+		"docs/old.md": "unselected move\n",
 		"melian.yaml":
 			"tiers:\n  fast: [lens.correctness]\n  full: [fast]\nstatic:\n  enola: {enabled: true}\n" +
 			"lenses:\n  correctness: {paths: [src/a.ts, src/old.ts]}\n" +
@@ -119,6 +121,7 @@ it("queries callers for lens-selected files and drops callers in every changed f
 	});
 	gitIn(repo, "checkout", "-b", "feature");
 	gitIn(repo, "mv", "src/old.ts", "src/new.ts");
+	gitIn(repo, "mv", "docs/old.md", "docs/new.md");
 	commit(repo, { "src/a.ts": "export const a = 2;\n", "docs/b.md": "two\n" });
 	const fake = createFakeModels();
 	const ref = fake.ref();
@@ -157,7 +160,7 @@ it("queries callers for lens-selected files and drops callers in every changed f
 		["src/a.ts", undefined],
 		["src/new.ts", "src/old.ts"],
 	]);
-	expect([...call[3]!].sort()).toEqual(["docs/b.md", "src/a.ts", "src/new.ts"]);
+	expect([...call[3]!].sort()).toEqual(["docs/b.md", "docs/new.md", "src/a.ts", "src/new.ts"]);
 }, 60_000);
 
 it("skips caller context when the Enola check is disabled", async () => {
@@ -224,11 +227,16 @@ it("skips caller context when the Enola check is disabled", async () => {
 	expect(prompt).not.toContain("OutsideCaller");
 }, 60_000);
 
-async function openedFor(tiers: string, lenses: string): Promise<readonly string[] | undefined> {
+async function openedFor(
+	tiers: string,
+	lenses: string,
+	extra: Record<string, string> = {},
+): Promise<readonly string[] | undefined> {
 	repo = createRepository();
 	commit(repo, {
 		"src/a.ts": "export const a = 1;\n",
 		"docs/b.md": "one\n",
+		...extra,
 		"melian.yaml": `tiers:\n${tiers}\nstatic:\n  enola: {enabled: true}\nlenses:\n${lenses}`,
 	});
 	gitIn(repo, "checkout", "-b", "feature");
@@ -285,5 +293,13 @@ it("queries callers for no file when the tier names no lens", async () => {
 		"  fast: [static.enola]\n  full: [fast]",
 		`  correctness: {paths: [src/a.ts]}\n  contracts: {paths: [docs/b.md]}\n${others}`,
 	);
+	expect(files).toEqual([]);
+}, 60_000);
+
+it("does not mistake guardrails for a selected lens named rails", async () => {
+	const files = await openedFor("  fast: [guardrails]\n  full: [fast]", `  rails: {paths: [docs/b.md]}\n${others}`, {
+		".melian/lenses/rails/LENS.md":
+			"---\nname: rails\ndescription: Review docs.\ntier: medium\nrules:\n  - id: docs\n    description: Outdated example.\n---\nCheck examples.\n",
+	});
 	expect(files).toEqual([]);
 }, 60_000);

@@ -235,3 +235,27 @@ it("settles a disabled check without stamping an absent request", async () => {
 	await execute("static.mutation");
 	expect(commits.at(-1)).toEqual({ status: "terminal", outcome: { status: "aborted" } });
 });
+
+it("excludes a mutation record even if the tier lists it", async () => {
+	const { records, store, dir, changeset, config } = await setup();
+	const request = "b".repeat(64);
+	const clean = { name: "static.mutation", status: "ran" as const, findings: 0, notes: [] };
+	await store.add([records.check(request, clean, []).toJSON()]);
+	await expect(
+		transferred(
+			{ directory: dir, tier: "fast" },
+			{
+				check: clean.name,
+				request,
+				changeset,
+				config: { ...config, tiers: { fast: [clean.name] } },
+			},
+		),
+	).rejects.toMatchObject({ code: "notHeadCode" });
+});
+
+it("refuses an absent check result before constructing a shared record", async () => {
+	const { run } = await setup();
+	vi.spyOn(StaticProof.prototype, "recorded").mockReturnValue(undefined);
+	await expect(run(undefined, true)).rejects.toThrow("Static task did not record its result");
+}, 30000);

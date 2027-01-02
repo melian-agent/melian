@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
 	defaultConfig,
@@ -356,6 +357,8 @@ it("reads the caveats a record written before caveats carried only as notes", ()
 	expect(legacyCaveats([`${lightTriage}, said twice`])).toEqual([]);
 });
 
+vi.mock("node:fs/promises", { spy: true });
+
 it("restores caller answers and the head graph in another cache and refuses damaged transfers", async () => {
 	const repo = createRepository();
 	repos.push(repo);
@@ -404,6 +407,7 @@ it("restores caller answers and the head graph in another cache and refuses dama
 	const before = CallerContext.from(data, original.cache.root);
 	const dir = join(repo, "transfer");
 	await before.writeTo(dir);
+	expect(writeFile).toHaveBeenCalledWith(expect.stringContaining(".callers-"), expect.any(String), { flag: "wx" });
 	const read = () => CallerContext.readFrom(dir, { repoRoot: repo, commit: head, policyCommit: head, tools: second });
 	const after = await read();
 	expect(after.render(["main.ts"], "N")).toBe(before.render(["main.ts"], "N"));
