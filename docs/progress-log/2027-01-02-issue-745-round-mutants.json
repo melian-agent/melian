@@ -2,7 +2,7 @@
   "melianMutants": 2,
   "range": {
     "base": "9f8b7be9cbcf2c61a1fb0ad600060553bcf5786f",
-    "head": "d34a4663898a6bbbcebeed38de3b3463acb632ae"
+    "head": "06751f5d67b7dd3202e88a15f2fc426369e6c9a9"
   },
   "claimsIn": [
     "scripts/round.mjs"
@@ -1602,27 +1602,6 @@
       "column": 5,
       "endLine": 329,
       "endColumn": 17,
-      "mutatorName": "BooleanLiteral",
-      "replacement": "groups.size",
-      "status": "generated",
-      "id": "7dc009015cf097f800d8ef6ce02254709883d7bd83cdacdc46cb0beb18249748",
-      "survivorClasses": [],
-      "claim": "killed",
-      "evidence": {
-        "test": {
-          "file": "scripts/round-reviewers.test.mjs",
-          "path": [
-            "sums every paid stage once and discloses only known names and levels on both reads"
-          ]
-        }
-      }
-    },
-    {
-      "file": "scripts/round.mjs",
-      "line": 329,
-      "column": 5,
-      "endLine": 329,
-      "endColumn": 17,
       "mutatorName": "ConditionalExpression",
       "replacement": "true",
       "status": "generated",
@@ -1633,7 +1612,7 @@
         "test": {
           "file": "scripts/round-reviewers.test.mjs",
           "path": [
-            "sums every paid stage once and discloses only known names and levels on both reads"
+            "rejects a malformed part even when the total looks valid"
           ]
         }
       }
@@ -1654,7 +1633,62 @@
         "test": {
           "file": "scripts/round-reviewers.test.mjs",
           "path": [
-            "keeps incomplete other work on the second read and ignores work with no spend"
+            "sums every paid stage once and discloses only known names and levels on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 329,
+      "column": 19,
+      "endLine": 329,
+      "endColumn": 51,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "1fdd6aed414811fa6d82f161f4b6c683b68735e04dcdddd1be4ea7fb59ac93bf",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-reviewers.test.mjs",
+          "path": [
+            "sums every paid stage once and discloses only known names and levels on both reads"
+          ]
+        }
+      }
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 329,
+      "column": 30,
+      "endLine": 329,
+      "endColumn": 42,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "09581823b5ac651ef9faee5b73bdbb8235ac71e567bfa98b68b79a3912d5e2b2"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 330,
+      "column": 5,
+      "endLine": 330,
+      "endColumn": 17,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "groups.size",
+      "status": "generated",
+      "id": "55f7c920554d87dfa0dd8c9c405a2cc028fafb0cd287e4cb162d2a673abad5b0",
+      "survivorClasses": [],
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-reviewers.test.mjs",
+          "path": [
+            "sums every paid stage once and discloses only known names and levels on both reads"
           ]
         }
       }
@@ -1675,7 +1709,7 @@
         "test": {
           "file": "scripts/round-reviewers.test.mjs",
           "path": [
-            "rejects a malformed part even when the total looks valid"
+            "sums every paid stage once and discloses only known names and levels on both reads"
           ]
         }
       }
@@ -1696,44 +1730,10 @@
         "test": {
           "file": "scripts/round-reviewers.test.mjs",
           "path": [
-            "sums every paid stage once and discloses only known names and levels on both reads"
+            "keeps incomplete other work on the second read and ignores work with no spend"
           ]
         }
       }
-    },
-    {
-      "file": "scripts/round.mjs",
-      "line": 330,
-      "column": 19,
-      "endLine": 330,
-      "endColumn": 51,
-      "mutatorName": "CallExpression",
-      "replacement": ";",
-      "status": "generated",
-      "id": "e3da85bec8cb35681d9ff095bdb3698b61cd685106561d97ffeb853e81bbc2ed",
-      "survivorClasses": [],
-      "claim": "killed",
-      "evidence": {
-        "test": {
-          "file": "scripts/round-reviewers.test.mjs",
-          "path": [
-            "sums every paid stage once and discloses only known names and levels on both reads"
-          ]
-        }
-      }
-    },
-    {
-      "file": "scripts/round.mjs",
-      "line": 330,
-      "column": 30,
-      "endLine": 330,
-      "endColumn": 42,
-      "mutatorName": "StringLiteral",
-      "replacement": "\"\"",
-      "status": "ignored",
-      "ignoredBy": "config",
-      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
-      "id": "05f3008ee997805e3cde267f4c462600601e919bc93294717de7c6a0fbf1c1db"
     },
     {
       "file": "scripts/round.mjs",
@@ -2349,7 +2349,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2371,7 +2371,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2393,7 +2393,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2415,7 +2415,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2463,7 +2463,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2485,7 +2485,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2507,7 +2507,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2531,7 +2531,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2579,7 +2579,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2601,7 +2601,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "says not known for a malformed reviewer figure on the second read"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2623,7 +2623,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2671,7 +2671,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2693,7 +2693,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "says not known for a malformed reviewer figure on the second read"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
@@ -2715,7 +2715,7 @@
           "file": "scripts/round-public.test.mjs",
           "path": [
             "a round's spend in the public verdict",
-            "counts every stage once across folders, escalation and failure, with other work last"
+            "keeps other work alone and renders each measured figure independently"
           ]
         }
       }
