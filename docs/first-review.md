@@ -53,7 +53,7 @@ In a GitHub workflow, add this step before Melian runs:
     if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
       sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
     fi
-    if [ -e /etc/apparmor.d/bwrap-userns-restrict ]; then
+    if sudo grep -qs '^bwrap ' /sys/kernel/security/apparmor/profiles; then
       sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
     fi
 ```
