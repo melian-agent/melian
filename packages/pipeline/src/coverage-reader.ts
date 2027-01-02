@@ -1046,7 +1046,7 @@ class Sighting {
 		if (outcome.status === "done" && outcome.escalation !== null && outcome.escalation.to !== null) return false;
 		const settings = (paths: readonly string[]) =>
 			paths.flatMap(covering).flatMap((lens) => (lens.name === name ? (lens.levels[level] ?? []) : []));
-		const own = settings(this.paths(present));
+		const own = settings(this.homes(present));
 		if (own.length === 0 && level !== "quick") return false;
 		return ![...own, ...settings(present.keys)].some(({ verify }) => verify);
 	}
@@ -1090,16 +1090,22 @@ class Sighting {
 		return this.stands(present) ? cited : present.code(this.record.revision, cited).now();
 	}
 
-	// The paths whose policy says whether its lens still applies: a standing sighting's file is where it cites it, and a
-	// fallen one's is followed through renames. Where git cannot say, it is every changed file and none outside the change.
+	// Every path its code can be at now: a standing sighting's file is where it cites it, and a fallen one's is followed
+	// through renames and to each changed file that holds the code. Where git cannot say, it is every changed file and none
+	// outside the change.
 	paths(present: PresentChange): string[] {
 		const { path } = this.citation;
 		if (this.stands(present)) return [path];
-		const went = this.#went(present);
-		if (went.length > 0) return [...went];
 		const now = present.now(this.record.head, path);
-		const keys = present.keys.filter((key) => present.reaches(this.record.head, path, key));
+		const keys = present.keys.filter((key) => this.fallenAt(present, key));
 		return now === undefined ? keys : [...keys, now];
+	}
+
+	// The paths whose policy says whether its lens still applies: those of the files its code went to, once the files it
+	// cites were restored, and not the path it left.
+	homes(present: PresentChange): readonly string[] {
+		const went = this.#went(present);
+		return went.length > 0 ? went : this.paths(present);
 	}
 
 	// Whether the sighting has fallen and its file, followed through renames from the run's head, is `key` now.
@@ -1787,7 +1793,7 @@ export class CoverageReader {
 		const covering = (path: string) => (changed.has(path) ? lenses.lenses(path) : lenses.unchanged(path));
 		const left = (sighting: Sighting) =>
 			!sighting
-				.paths(present)
+				.homes(present)
 				.some((path) => covering(path).some(({ name }) => name === sighting.record.payload.name));
 		// A removed lens's report advises too, by the maintainer's ruling "Removed lens advises", unless it is an injection
 		// attempt, which waits for a person. A lens that only left the file never makes advice of a report a verifier judged,

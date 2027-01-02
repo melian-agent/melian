@@ -1247,6 +1247,18 @@ describe("what a second attack found in the built reader", slow, () => {
 			"not-reviewed",
 		);
 	});
+	it("holds a dismissal to the file the code went to, and lapses once that file changes", async () => {
+		const S = await sighted();
+		const moved = (more: Record<number, string> = {}) =>
+			commit(repo, { "a.ts": thirty("a"), "b.ts": `${thirty("b", { 5: "b five", ...more })}a five\n` });
+		moved();
+		const read = await round([await run([], { shown: ["b.ts"] })]);
+		const d = (await dismiss([...S, ...read], finding()))!;
+		expect(await status([...S, ...read], { naming: [d] })).toBe("success");
+		moved({ 20: "b twenty" });
+		const again = await round([await run([], { shown: ["b.ts"] })]);
+		expect(await status([...S, ...read, ...again], { naming: [d] })).toBe("not-reviewed");
+	});
 	it("closes nothing after an edit to any changed file, where no time was left to say where the report's file went", async () => {
 		const S = await sighted();
 		edit({ 20: "a twenty" });
