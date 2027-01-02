@@ -458,7 +458,9 @@ describe("the arms through a real review", { timeout: 120_000 }, () => {
 	const nameOf = (subject: string) => subject.split("@")[0]!;
 	const levelOf = (subject: string) => subject.split("@").at(-1)!;
 
-	it("runs every lens of the parity arm at high thinking, its share, the tool ceiling and probes, and never at quick", async () => {
+	it("runs every lens of the parity arm at high thinking, its share, the tool ceiling and probes, and never at quick", {
+		tags: ["needs-local-sockets"],
+	}, async () => {
 		const arm = new ParityArm(1_000_000);
 		const { given, stages } = await reviewThrough(arm, ["correctness", "tests", "trust-boundary"]);
 		const shares = arm.shares(given.config, given.lenses, given.files);

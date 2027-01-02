@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as pipeline from "@melian-agent/pipeline";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { gitIn, isolatedGitEnv } from "../../core/test/fixtures/repo.ts";
 import type { Io } from "../src/commands.ts";
 import { main, usageExitCode } from "../src/main.ts";
@@ -184,7 +185,7 @@ fs.writeFileSync(stop + ".count", String(count));
 		expect([...said].sort()).toEqual(["melian: fixture/data is neither a file nor a directory\n", "melian: stop\n"]);
 	});
 
-	it("refuses a socket without opening it", async () => {
+	it("refuses a socket without opening it", { tags: ["needs-local-sockets"] }, async () => {
 		writeFileSync(join(dir, "probe.mjs"), "");
 		// A socket's path has a short length limit, so it is bound in the temporary directory and moved into place.
 		const bound = join(tmpdir(), `mps-${process.pid}.sock`);
@@ -495,7 +496,8 @@ fs.writeFileSync(stop + ".count", String(count));
 		});
 	});
 
-	describe.skipIf(!availability.available && !required)("under the sandbox", () => {
+	const sandboxed = { tags: ["needs-sandbox"], meta: unmet("needs-sandbox", !availability.available && !required) };
+	describe("under the sandbox", sandboxed, () => {
 		it("runs the probe in the checkout with its files and prints how it ended", { timeout: 60_000 }, async () => {
 			writeFileSync(join(dir, "fixture", "name.txt"), "fixture\n");
 			writeFileSync(

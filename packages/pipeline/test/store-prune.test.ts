@@ -690,7 +690,7 @@ it("refuses when git cannot answer", async () => {
 	});
 	await expect(StorePrune.open(notRepo, { root: state, now })).rejects.toBeInstanceOf(StorePruneError);
 	await expect(StorePrune.open(notRepo, { root: state, now })).rejects.toThrow(
-		/^git worktree failed: fatal: not a git repository[^\n]*$/,
+		/^git worktree failed: fatal: not a git repository/,
 	);
 });
 

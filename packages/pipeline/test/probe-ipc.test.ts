@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { Probe } from "../src/probe.ts";
 
 // bubblewrap leaves the IPC namespace shared, so without Melian's own wrap a probe lists and removes the host's System V
@@ -11,8 +12,9 @@ const availability = await Probe.availability();
 const required = process.env.MELIAN_PROBE_SANDBOX === "1";
 const reason = availability.available ? "" : availability.reason;
 
-describe.runIf(process.platform === "linux" && (availability.available || required))(
+describe.runIf(process.platform === "linux")(
 	`a probe under bubblewrap${reason ? ` (${reason})` : ""}`,
+	{ tags: ["needs-sandbox"], meta: unmet("needs-sandbox", !availability.available && !required) },
 	() => {
 		it("cannot see or remove a System V shared memory segment the host holds", { timeout: 60_000 }, async () => {
 			const made = spawnSync("ipcmk", ["--shmem", "64"], { encoding: "utf8" });

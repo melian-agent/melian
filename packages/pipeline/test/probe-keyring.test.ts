@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { keylessBubblewrap, Probe, RuntimeSandbox } from "../src/probe.ts";
 import { hostSeam, SandboxAdapter, type SandboxProcess } from "../src/sandbox-workspace.ts";
 import { Workspace } from "../src/workspace.ts";
@@ -49,9 +50,9 @@ const required = process.env.MELIAN_PROBE_SANDBOX === "1";
 if (process.platform === "linux" && !availability.available && !required)
 	process.stderr.write(`skipped: no probe can run here: ${availability.reason}\n`);
 
-describe.runIf(process.platform === "linux" && (availability.available || required))(
+describe.runIf(process.platform === "linux")(
 	"the keyring of the process that starts a sandbox",
-	{ timeout: 60_000 },
+	{ timeout: 60_000, tags: ["needs-sandbox"], meta: unmet("needs-sandbox", !availability.available && !required) },
 	() => {
 		it("is read by a child with no sandbox, so the cases below can fail", () => {
 			const [command, ...args] = holding(["/bin/sh", "-c", reading]);
@@ -192,7 +193,10 @@ describe("the filter bubblewrap is given", () => {
 });
 
 // An installed package runs the script from where npm put it, and npm packs only what `files` names.
-it("packs the script that starts bubblewrap, still executable", { timeout: 60_000 }, () => {
+it("packs the script that starts bubblewrap, still executable", {
+	timeout: 60_000,
+	tags: ["needs-host-programs"],
+}, () => {
 	const pack = ["pack", "--dry-run", "--json", "--ignore-scripts"];
 	const listing = execFileSync("npm", pack, { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
 	const [packed] = Object.values(JSON.parse(listing)) as { files: { path: string; mode: number }[] }[];

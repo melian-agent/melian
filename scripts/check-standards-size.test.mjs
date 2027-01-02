@@ -46,7 +46,9 @@ describe("check-standards-size", () => {
 		).toHaveLength(1);
 	});
 
-	it("reads every part of the pipeline guideline as a standard of the pipeline package", async () => {
+	it("reads every part of the pipeline guideline as a standard of the pipeline package", {
+		tags: ["needs-git-checkout"],
+	}, async () => {
 		const chains = await readChains(root);
 		const pipeline = chains.find(({ directory }) => directory === "packages/pipeline");
 		expect(pipeline?.sections.map(({ path }) => path)).toEqual(

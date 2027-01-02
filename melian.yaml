@@ -75,9 +75,10 @@ lenses:
 guardrails:
   # A merge_group run uses the group commit's workflow files, so an edit to one changes the gate judging its own group.
   # check (macos, 26) judges a head by that head's own list and comparator, so a change to either needs a person's read.
-  # Only the maintainer changes the promises page, and every plan is checked against it.
+  # Only the maintainer changes the promises page, and every plan is checked against it. test-needs*.ts set which tests
+  # a run skips and the code it exits with.
   policy-change-review:
-    files: [".github/**", "scripts/macos-tests.json", "scripts/compare-platform-reports.mjs", "docs/promises.md"]
+    files: [".github/**", "scripts/macos-tests.json", "scripts/compare-platform-reports.mjs", "docs/promises.md", "test-needs*.ts"]
 
   forbidden-paths:
     rules:

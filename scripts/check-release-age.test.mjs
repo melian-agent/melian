@@ -1,5 +1,10 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { findTooYoung, parseLockfile, readWindowDays } from "./check-release-age.mjs";
+import { findTooYoung, parseLockfile, policyProblem, readWindowDays } from "./check-release-age.mjs";
 
 const now = Date.parse("2026-10-03T12:00:00Z");
 const hourAgo = new Date(now - 60 * 60 * 1000).toISOString();
@@ -59,5 +64,44 @@ describe("readWindowDays", () => {
 		expect(readWindowDays("save-exact=true\nmin-release-age=5\n")).toBe(5);
 		expect(readWindowDays("save-exact=true\n")).toBe(2);
 		expect(readWindowDays(undefined)).toBe(2);
+	});
+});
+
+describe("policyProblem", () => {
+	it("accepts the copy Melian ships only when it is .npmrc byte for byte", () => {
+		expect(policyProblem("min-release-age=2\n", "min-release-age=2\n")).toBeUndefined();
+		for (const copy of ["min-release-age=1\n", "min-release-age=2", "", undefined])
+			expect(policyProblem("min-release-age=2\n", copy)).toBe(
+				"packages/pipeline/release-policy.npmrc is not .npmrc, whose release window Melian's own tools follow: copy it over",
+			);
+		// Two files that are not there are equal, and no tool could then read its window.
+		expect(policyProblem(undefined, undefined)).toBe(policyProblem("a", "b"));
+	});
+});
+
+describe("the gate step", () => {
+	// A lockfile with no package asks the registry for nothing.
+	function checked(npmrc, shipped) {
+		const root = mkdtempSync(join(tmpdir(), "melian-release-age-"));
+		try {
+			mkdirSync(join(root, "packages/pipeline"), { recursive: true });
+			writeFileSync(join(root, "package-lock.json"), "{}");
+			if (npmrc !== undefined) writeFileSync(join(root, ".npmrc"), npmrc);
+			if (shipped !== undefined) writeFileSync(join(root, "packages/pipeline/release-policy.npmrc"), shipped);
+			const script = fileURLToPath(new URL("./check-release-age.mjs", import.meta.url));
+			const { status, stderr } = spawnSync(process.execPath, [script], { cwd: root, encoding: "utf8" });
+			return [status, stderr];
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	}
+
+	it("fails when the copy Melian ships is missing or is not .npmrc, and passes when it is", () => {
+		const differs = `${policyProblem("a", "b")}\n`;
+		expect(checked("min-release-age=2\n", "min-release-age=1\n")).toEqual([1, differs]);
+		expect(checked("min-release-age=2\n", undefined)).toEqual([1, differs]);
+		expect(checked(undefined, "min-release-age=2\n")).toEqual([1, differs]);
+		expect(checked(undefined, undefined)).toEqual([1, differs]);
+		expect(checked("min-release-age=2\n", "min-release-age=2\n")).toEqual([0, ""]);
 	});
 });

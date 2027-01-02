@@ -117,7 +117,7 @@ afterEach(() => {
 	removeRepository(repo);
 });
 
-describe("mutation enumeration", { timeout: 60_000 }, () => {
+describe("mutation enumeration", { timeout: 60_000, tags: ["needs-own-packages"] }, () => {
 	it.each([
 		["bun.lockb", "\0before", "\0after", "-\t-"],
 		["bun.lock", "before\n", "after\n", "1\t1"],
@@ -2173,7 +2173,9 @@ finally { chmodSync(${JSON.stringify(target)},0o755); }
 });
 
 describe("mutation enumeration with named files", { timeout: 60_000 }, () => {
-	it("records the files that owe claims and still lists the whole range", async () => {
+	it("records the files that owe claims and still lists the whole range", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const enumeration = await MutationEnumeration.open(repo, `${base}..${head}`);
 		const full = (await enumeration.list({ all: true })).toJSON();
 		const owing = (await enumeration.list({ all: true, claimsIn: ["src/value.ts"] })).toJSON();
@@ -2182,7 +2184,9 @@ describe("mutation enumeration with named files", { timeout: 60_000 }, () => {
 		expect("limitedTo" in full).toBe(false);
 	});
 
-	it("limits a listing to the named files, for reading, and records them", async () => {
+	it("limits a listing to the named files, for reading, and records them", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const enumeration = await MutationEnumeration.open(repo, `${base}..${head}`);
 		const full = (await enumeration.list({ all: true })).toJSON();
 		const limited = (await enumeration.list({ all: true, limitedTo: ["src/value.ts"] })).toJSON();
@@ -2220,7 +2224,9 @@ describe("mutation enumeration with named files", { timeout: 60_000 }, () => {
 		await expect(enumeration.list({ limitedTo: ["src/comment.ts"] })).rejects.toMatchObject({ code: "path" });
 	});
 
-	it("limits to a named file no adapter handles as unmutated, as the whole listing records it", async () => {
+	it("limits to a named file no adapter handles as unmutated, as the whole listing records it", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const mixed = commit(repo, { "src/other.scala": "source\n" });
 		const enumeration = await MutationEnumeration.open(repo, `${base}..${mixed}`);
 		const entry = { file: "src/other.scala", reason: "no mutation adapter handles this language" };

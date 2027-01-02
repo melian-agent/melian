@@ -67,6 +67,7 @@ A guard, branch, bound, or early return counts as tested only when a test fails 
 Two rules about where a test runs:
 
 - A test that needs something a host can lack, such as full history or a binary, skips with `context.skip(reason)` after writing `skipped: <reason>` to standard error. Vitest prints neither the skip nor a `console` line of a passing file.
+- A test that needs something a reviewer's sandbox lacks, such as this repository's `.git`, names it with a tag from `test-needs.ts`, such as `{ tags: ["needs-git-checkout"] }`. Where the thing is missing, Vitest skips the test, and a run asked for by file or name exits 125, which a reviewer reads as showing nothing, even when its other tests passed. To run one of those, name it with `-t`. [The decision](docs/decisions/2027-01-02-a-test-names-what-it-needs.md) says why.
 - A test whose behaviour can differ on macOS goes on `scripts/macos-tests.json`, since the macOS job runs only what that list names.
 
 Before writing tests, check these recurring survivors:

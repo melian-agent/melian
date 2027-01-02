@@ -20,10 +20,6 @@ const npm = (...args) => execFileSync("npm", args, { stdio: "inherit" });
 try {
 	npm("run", "build");
 	copyFileSync(new URL("../tools.yaml", import.meta.url), new URL("../packages/pipeline/tools.yaml", import.meta.url));
-	copyFileSync(
-		new URL("../.npmrc", import.meta.url),
-		new URL("../packages/pipeline/release-policy.npmrc", import.meta.url),
-	);
 	npm("pack", "--workspaces", "--ignore-scripts", "--pack-destination", aside);
 	const { version } = JSON.parse(readFileSync(new URL("../packages/pipeline/package.json", import.meta.url), "utf8"));
 	carrySandboxRuntime({

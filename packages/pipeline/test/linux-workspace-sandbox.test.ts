@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { finished } from "node:stream/promises";
 import { SandboxManager } from "@anthropic-ai/sandbox-runtime";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { WorkspaceTree } from "../src/workspace-files.ts";
 
 // The attacking review issue #779 asks for before the Linux workspace adapter is written. Each case builds a fake home,
@@ -103,9 +104,9 @@ function readings(out: string): Record<string, string> {
 	);
 }
 
-describe.runIf(process.platform === "linux" && (available || required))(
+describe.runIf(process.platform === "linux")(
 	`a workspace command under sandbox-runtime${available ? "" : ` (${problems.join("; ")})`}`,
-	{ timeout: 120_000 },
+	{ timeout: 120_000, tags: ["needs-sandbox"], meta: unmet("needs-sandbox", !available && !required) },
 	() => {
 		const canary = `canary-${randomBytes(8).toString("hex")}`;
 		let root: string;

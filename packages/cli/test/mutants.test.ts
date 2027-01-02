@@ -176,7 +176,9 @@ describe("mutants commands", { timeout: 60_000 }, () => {
 		expect(JSON.parse(child.stdout)).toEqual(expected);
 	});
 
-	it("fetches a pull request and uses its current base policy rather than its merge base", async () => {
+	it("fetches a pull request and uses its current base policy rather than its merge base", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const policy = commit(repo, {
 			"stryker.config.json": JSON.stringify({ mutator: { excludedMutations: ["BooleanLiteral"] } }),
 		});
@@ -211,7 +213,9 @@ describe("mutants commands", { timeout: 60_000 }, () => {
 		expect(data.mutants).toHaveLength(1);
 		expect(data.mutants[0]).toMatchObject({ status: "ignored", ignoredBy: "config" });
 	});
-	it("records the files that owe claims and samples only their mutants", async () => {
+	it("records the files that owe claims and samples only their mutants", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const next = commit(repo, {
 			"src/a.ts": "export const flag = true;\n",
 			"src/b.ts": "export const other = false;\n",
@@ -239,7 +243,9 @@ describe("mutants commands", { timeout: 60_000 }, () => {
 		]);
 	});
 
-	it("limits a listing to the named files, which then cannot be sampled", async () => {
+	it("limits a listing to the named files, which then cannot be sampled", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const next = commit(repo, {
 			"src/a.ts": "export const flag = true;\n",
 			"src/b.ts": "export const other = false;\n",
@@ -271,7 +277,9 @@ describe("mutants commands", { timeout: 60_000 }, () => {
 		expect(io.errors.join("")).toContain('"src/typo.ts" is not a file this range changes');
 	});
 
-	it("lists a versioned inventory and samples structural and legacy claims", async () => {
+	it("lists a versioned inventory and samples structural and legacy claims", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const io = output();
 		expect(await main(["mutants", "list", `${base}..${head}`, "--json", "--all"], io)).toBe(0);
 		expect(MutationInventory.parse(JSON.parse(io.lines.join(""))).toJSON().melianMutants).toBe(2);
@@ -357,7 +365,7 @@ describe("mutants commands", { timeout: 60_000 }, () => {
 		);
 	});
 
-	it("prints full identity coordinates and a truncation count in text", async () => {
+	it("prints full identity coordinates and a truncation count in text", { tags: ["needs-own-packages"] }, async () => {
 		const io = output();
 		expect(await main(["mutants", "list", `${base}..${head}`, "--limit", "0"], io)).toBe(0);
 		expect(io.lines.join("")).toContain("END_LINE\tEND_COLUMN");
@@ -398,7 +406,7 @@ describe("mutants commands", { timeout: 60_000 }, () => {
 		expect(await main(["mutants", "sample", "bad.json"], io)).toBe(1);
 		expect(await main(["mutants", "list", "not-a-ref"], io)).toBe(1);
 	});
-	it("allows multi-digit limits and scopes limit to enumeration", async () => {
+	it("allows multi-digit limits and scopes limit to enumeration", { tags: ["needs-own-packages"] }, async () => {
 		const io = output();
 		expect(await main(["mutants", "list", `${base}..${head}`, "--limit", "10"], io)).toBe(0);
 		expect(await main(["tools", "--limit", "1"], io)).toBe(64);

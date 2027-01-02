@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { parseLensFile } from "@melian-agent/core";
 import { describe, expect, it } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { Probe } from "../src/probe.ts";
 import { proberInstructions } from "../src/probing.ts";
 
@@ -64,62 +65,62 @@ describe("the prober's paragraph on the sandbox", () => {
 	});
 });
 
-describe.skipIf(!availability.available && !required)(
-	`a probe following the prober's paragraph on the sandbox${reason ? ` (${reason})` : ""}`,
-	{ timeout: 120_000 },
-	() => {
-		it("runs a check of the prober's own under TMPDIR that imports the checkout's source by absolute path", async () => {
-			expect(proberInstructions("trust-boundary", "POLICY", 60_000)).toContain(
-				"write a script under TMPDIR, run it with node, and import the repository's modules by absolute path under the checkout",
-			);
-			const script = [
-				'import { spawnSync } from "node:child_process";',
-				'import { writeFileSync } from "node:fs";',
-				'import { join } from "node:path";',
-				'const check = join(process.env.TMPDIR ?? "", "check.ts");',
-				'const source = join(process.cwd(), "packages/pipeline/src/probing.ts");',
-				"writeFileSync(check, 'import { proberInstructions } from ' + JSON.stringify(source) + '; console.log(typeof proberInstructions);');",
-				'const run = spawnSync(process.execPath, [check], { encoding: "utf8", env: { ...process.env } });',
-				"process.stdout.write(run.stdout + run.stderr);",
-				"process.exit(run.status ?? 1);",
-				"",
-			].join("\n");
-			const result = await probed(script);
-			expect(
-				{ exitCode: result.exitCode, answered: result.output.split("\n").includes("function") },
-				result.output,
-			).toEqual({ exitCode: 0, answered: true });
-		});
+describe(`a probe following the prober's paragraph on the sandbox${reason ? ` (${reason})` : ""}`, {
+	timeout: 120_000,
+	tags: ["needs-sandbox"],
+	meta: unmet("needs-sandbox", !availability.available && !required),
+}, () => {
+	it("runs a check of the prober's own under TMPDIR that imports the checkout's source by absolute path", async () => {
+		expect(proberInstructions("trust-boundary", "POLICY", 60_000)).toContain(
+			"write a script under TMPDIR, run it with node, and import the repository's modules by absolute path under the checkout",
+		);
+		const script = [
+			'import { spawnSync } from "node:child_process";',
+			'import { writeFileSync } from "node:fs";',
+			'import { join } from "node:path";',
+			'const check = join(process.env.TMPDIR ?? "", "check.ts");',
+			'const source = join(process.cwd(), "packages/pipeline/src/probing.ts");',
+			"writeFileSync(check, 'import { proberInstructions } from ' + JSON.stringify(source) + '; console.log(typeof proberInstructions);');",
+			'const run = spawnSync(process.execPath, [check], { encoding: "utf8", env: { ...process.env } });',
+			"process.stdout.write(run.stdout + run.stderr);",
+			"process.exit(run.status ?? 1);",
+			"",
+		].join("\n");
+		const result = await probed(script);
+		expect(
+			{ exitCode: result.exitCode, answered: result.output.split("\n").includes("function") },
+			result.output,
+		).toEqual({ exitCode: 0, answered: true });
+	});
 
-		it("runs Vitest by the command the tests lens file gives its prober", async () => {
-			const command = /`(node node_modules\/vitest\/vitest\.mjs [^`]*)<file>`/.exec(proberSection("tests"))?.[1];
-			expect(command).toBeDefined();
-			const [, ...args] = `${command}packages/core/test/pattern.test.ts`.split(" ");
-			const script = [
-				'import { spawnSync } from "node:child_process";',
-				`const run = spawnSync(process.execPath, ${JSON.stringify(args)}, { encoding: "utf8", env: { ...process.env } });`,
-				"process.stdout.write(run.stdout + run.stderr);",
-				"process.exit(run.status ?? 1);",
-				"",
-			].join("\n");
-			const result = await probed(script);
-			expect(
-				{ exitCode: result.exitCode, ran: /Tests\s+15 passed/.test(stripVTControlCharacters(result.output)) },
-				result.output,
-			).toEqual({
-				exitCode: 0,
-				ran: true,
-			});
+	it("runs Vitest by the command the tests lens file gives its prober", async () => {
+		const command = /`(node node_modules\/vitest\/vitest\.mjs [^`]*)<file>`/.exec(proberSection("tests"))?.[1];
+		expect(command).toBeDefined();
+		const [, ...args] = `${command}packages/core/test/pattern.test.ts`.split(" ");
+		const script = [
+			'import { spawnSync } from "node:child_process";',
+			`const run = spawnSync(process.execPath, ${JSON.stringify(args)}, { encoding: "utf8", env: { ...process.env } });`,
+			"process.stdout.write(run.stdout + run.stderr);",
+			"process.exit(run.status ?? 1);",
+			"",
+		].join("\n");
+		const result = await probed(script);
+		expect(
+			{ exitCode: result.exitCode, ran: /Tests\s+15 passed/.test(stripVTControlCharacters(result.output)) },
+			result.output,
+		).toEqual({
+			exitCode: 0,
+			ran: true,
 		});
+	});
 
-		it("runs the worked script the trust-boundary-probes lens file gives its prober, as written", async () => {
-			const script = /```js\n([\s\S]*?)```/.exec(proberSection("trust-boundary-probes"))?.[1];
-			expect(script).toBeDefined();
-			const result = await probed(script!);
-			expect({ exitCode: result.exitCode, output: result.output.trim() }).toEqual({
-				exitCode: 0,
-				output: "matchesGlobs(['**'], \".github/workflows/ci.yml\") is true",
-			});
+	it("runs the worked script the trust-boundary-probes lens file gives its prober, as written", async () => {
+		const script = /```js\n([\s\S]*?)```/.exec(proberSection("trust-boundary-probes"))?.[1];
+		expect(script).toBeDefined();
+		const result = await probed(script!);
+		expect({ exitCode: result.exitCode, output: result.output.trim() }).toEqual({
+			exitCode: 0,
+			output: "matchesGlobs(['**'], \".github/workflows/ci.yml\") is true",
 		});
-	},
-);
+	});
+});

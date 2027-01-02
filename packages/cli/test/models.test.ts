@@ -326,7 +326,7 @@ describe("the triage model", () => {
 	});
 });
 
-describe("Triage", () => {
+describe("Triage", { tags: ["needs-git-checkout"] }, () => {
 	const decider: Decider = { name: "fake", calibrated: false, decide: async () => ({ answers: [] }) };
 	let dir: string | undefined;
 	afterEach(() => {

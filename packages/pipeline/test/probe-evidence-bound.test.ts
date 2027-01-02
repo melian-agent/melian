@@ -302,7 +302,9 @@ describe("keepEnds", () => {
 describe("probeEvidenceBudget", () => {
 	// Coordinator's choice for issue #357: twice the budget in tokens leaves the verifier's instructions, the claims and
 	// its reads room beside the evidence, counting a byte of evidence as at most one token.
-	it("fits twice over in the context of every model the committed verifier route may answer from", async () => {
+	it("fits twice over in the context of every model the committed verifier route may answer from", {
+		tags: ["needs-git-checkout"],
+	}, async () => {
 		const repo = fileURLToPath(new URL("../../..", import.meta.url));
 		const { config } = await loadConfig(repo, { kind: "revision", commit: "HEAD" }, "");
 		const route = config.models.verifier!;

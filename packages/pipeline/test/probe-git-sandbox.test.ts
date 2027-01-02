@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { gitIn } from "../../core/test/fixtures/repo.ts";
 import { Probe, type ProbeInput, type ProbeOptions, type ProbeResult } from "../src/probe.ts";
 import { probeGit } from "../src/probe-git.ts";
@@ -76,31 +77,32 @@ export function twoCommits() {
 export { env };
 `;
 
-describe.skipIf(!availability.available && !required)(
-	`a probe's git and workspace imports under sandbox-runtime${reason ? ` (${reason})` : ""}`,
-	() => {
-		it("runs git init, and doctor's check says git runs", { timeout: 120_000 }, async () => {
-			const commit = committed(worktree);
-			const result = await probed(
-				{
-					script:
-						'import { git, twoCommits } from "./repository.mjs";\ntwoCommits();\nprocess.stdout.write(git("log", "--format=%s"));\n',
-					files: [{ path: "repository.mjs", text: repository }],
-				},
-				{ checkout: worktree, commit },
-			);
-			expect([result.exitCode, result.output]).toEqual([0, "head\nbase\n"]);
-			expect(await Probe.gitAvailability()).toEqual({ available: true });
-		});
+describe(`a probe's git and workspace imports under sandbox-runtime${reason ? ` (${reason})` : ""}`, {
+	tags: ["needs-sandbox"],
+	meta: unmet("needs-sandbox", !availability.available && !required),
+}, () => {
+	it("runs git init, and doctor's check says git runs", { timeout: 120_000 }, async () => {
+		const commit = committed(worktree);
+		const result = await probed(
+			{
+				script:
+					'import { git, twoCommits } from "./repository.mjs";\ntwoCommits();\nprocess.stdout.write(git("log", "--format=%s"));\n',
+				files: [{ path: "repository.mjs", text: repository }],
+			},
+			{ checkout: worktree, commit },
+		);
+		expect([result.exitCode, result.output]).toEqual([0, "head\nbase\n"]);
+		expect(await Probe.gitAvailability()).toEqual({ available: true });
+	});
 
-		// A fetch from a local path starts git-upload-pack as a program of its own, which git finds through its exec path, and a
-		// clone of an empty repository reads git's templates; a probe's git must find both whether or not its caller keeps
-		// git's variables, as core's withoutGitVariables does not.
-		it("fetches from, clones and pushes to a repository under its temporary directory", {
-			timeout: 120_000,
-		}, async () => {
-			const commit = committed(worktree);
-			const script = `import { spawnSync } from "node:child_process";
+	// A fetch from a local path starts git-upload-pack as a program of its own, which git finds through its exec path, and a
+	// clone of an empty repository reads git's templates; a probe's git must find both whether or not its caller keeps
+	// git's variables, as core's withoutGitVariables does not.
+	it("fetches from, clones and pushes to a repository under its temporary directory", {
+		timeout: 120_000,
+	}, async () => {
+		const commit = committed(worktree);
+		const script = `import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { env as stripped, git, twoCommits } from "./repository.mjs";
@@ -119,88 +121,87 @@ for (const [name, env] of [["inherited", process.env], ["stripped", stripped]]) 
 }
 console.log(JSON.stringify(steps));
 `;
-			const result = await probed(
-				{ script, files: [{ path: "repository.mjs", text: repository }] },
-				{ checkout: worktree, commit },
-			);
-			expect(result.exitCode, result.output).toBe(0);
-			// Each step's status and standard error, so a failure on a runner whose log a cloud session cannot read says why.
-			// macOS's sandbox denies /etc/gitattributes, which git and its upload-pack report as a warning and then skip, so
-			// standard error is checked for a failure rather than matched whole. A git that cannot find its exec path starts
-			// Apple's /usr/bin shim instead, which says xcode-select.
-			const clean = expect.not.stringMatching(/fatal:|error:|xcode-select|templates not found/);
-			expect(JSON.parse(result.output), result.output).toEqual(
-				["inherited", "stripped"].flatMap((name) =>
-					["init", "clone", "fetch", "push"].map((step) => [name, step, 0, clean]),
-				),
-			);
-		});
+		const result = await probed(
+			{ script, files: [{ path: "repository.mjs", text: repository }] },
+			{ checkout: worktree, commit },
+		);
+		expect(result.exitCode, result.output).toBe(0);
+		// Each step's status and standard error, so a failure on a runner whose log a cloud session cannot read says why.
+		// macOS's sandbox denies /etc/gitattributes, which git and its upload-pack report as a warning and then skip, so
+		// standard error is checked for a failure rather than matched whole. A git that cannot find its exec path starts
+		// Apple's /usr/bin shim instead, which says xcode-select.
+		const clean = expect.not.stringMatching(/fatal:|error:|xcode-select|templates not found/);
+		expect(JSON.parse(result.output), result.output).toEqual(
+			["inherited", "stripped"].flatMap((name) =>
+				["init", "clone", "fetch", "push"].map((step) => [name, step, 0, clean]),
+			),
+		);
+	});
 
-		it("runs git with the exec path the host's git names", { timeout: 120_000 }, async () => {
-			const commit = committed(worktree);
-			const host = await probeGit(process.platform === "darwin" ? "darwin" : "linux");
-			const exec =
-				"program" in host ? host.reads[1] : execFileSync("git", ["--exec-path"], { encoding: "utf8" }).trim();
-			const result = await probed(
-				{
-					script: `import { execFileSync } from "node:child_process";
+	it("runs git with the exec path the host's git names", { timeout: 120_000 }, async () => {
+		const commit = committed(worktree);
+		const host = await probeGit(process.platform === "darwin" ? "darwin" : "linux");
+		const exec =
+			"program" in host ? host.reads[1] : execFileSync("git", ["--exec-path"], { encoding: "utf8" }).trim();
+		const result = await probed(
+			{
+				script: `import { execFileSync } from "node:child_process";
 import { env } from "./repository.mjs";
 process.stdout.write(JSON.stringify([execFileSync("git", ["--exec-path"], { encoding: "utf8" }), execFileSync("git", ["--exec-path"], { env, encoding: "utf8" })]));
 `,
-					files: [{ path: "repository.mjs", text: repository }],
-				},
-				{ checkout: worktree, commit },
-			);
-			expect(result.exitCode, result.output).toBe(0);
-			expect(JSON.parse(result.output), result.output).toEqual([`${exec}\n`, `${exec}\n`]);
-		});
+				files: [{ path: "repository.mjs", text: repository }],
+			},
+			{ checkout: worktree, commit },
+		);
+		expect(result.exitCode, result.output).toBe(0);
+		expect(JSON.parse(result.output), result.output).toEqual([`${exec}\n`, `${exec}\n`]);
+	});
 
-		it("imports a workspace package by name, from its source under the policy's condition", {
-			timeout: 120_000,
-		}, async () => {
-			const pkg = join(worktree, "packages", "pkg");
-			mkdirSync(join(pkg, "src"), { recursive: true });
-			writeFileSync(join(worktree, ".gitignore"), "node_modules\n");
-			writeFileSync(
-				join(pkg, "package.json"),
-				JSON.stringify({
-					name: "@scope/pkg",
-					type: "module",
-					exports: { ".": { "@scope/source": "./src/index.js", default: "./dist/index.js" } },
-				}),
-			);
-			writeFileSync(join(pkg, "src", "index.js"), 'export const where = "source";\n');
-			mkdirSync(join(worktree, "node_modules", "@scope"), { recursive: true });
-			symlinkSync(join("..", "..", "packages", "pkg"), join(worktree, "node_modules", "@scope", "pkg"));
-			const commit = committed(worktree);
-			const result = await probed(
-				{ script: 'const { where } = await import("@scope/pkg");\nconsole.log(where);\n' },
-				{ checkout: worktree, commit },
-				{ conditions: ["@scope/source"] },
-			);
-			expect([result.exitCode, result.output]).toEqual([0, "source\n"]);
-		});
+	it("imports a workspace package by name, from its source under the policy's condition", {
+		timeout: 120_000,
+	}, async () => {
+		const pkg = join(worktree, "packages", "pkg");
+		mkdirSync(join(pkg, "src"), { recursive: true });
+		writeFileSync(join(worktree, ".gitignore"), "node_modules\n");
+		writeFileSync(
+			join(pkg, "package.json"),
+			JSON.stringify({
+				name: "@scope/pkg",
+				type: "module",
+				exports: { ".": { "@scope/source": "./src/index.js", default: "./dist/index.js" } },
+			}),
+		);
+		writeFileSync(join(pkg, "src", "index.js"), 'export const where = "source";\n');
+		mkdirSync(join(worktree, "node_modules", "@scope"), { recursive: true });
+		symlinkSync(join("..", "..", "packages", "pkg"), join(worktree, "node_modules", "@scope", "pkg"));
+		const commit = committed(worktree);
+		const result = await probed(
+			{ script: 'const { where } = await import("@scope/pkg");\nconsole.log(where);\n' },
+			{ checkout: worktree, commit },
+			{ conditions: ["@scope/source"] },
+		);
+		expect([result.exitCode, result.output]).toEqual([0, "source\n"]);
+	});
 
-		it("runs this checkout's melian review on a repository of the probe's own", { timeout: 300_000 }, async () => {
-			const checkout = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-			const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: checkout, encoding: "utf8" }).trim();
-			const review = `import { spawnSync } from "node:child_process";
+	it("runs this checkout's melian review on a repository of the probe's own", { timeout: 300_000 }, async () => {
+		const checkout = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+		const commit = execFileSync("git", ["rev-parse", "HEAD"], { cwd: checkout, encoding: "utf8" }).trim();
+		const review = `import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { env, scratch, twoCommits } from "./repository.mjs";
 twoCommits();
 const ran = spawnSync(process.execPath, [resolve("packages/cli/bin/melian.js"), "review", "HEAD~1...HEAD"], { cwd: scratch, env, encoding: "utf8" });
 console.log(JSON.stringify({ status: ran.status, output: ran.stdout + ran.stderr }));
 `;
-			const result = await probed(
-				{ script: review, files: [{ path: "repository.mjs", text: repository }] },
-				{ checkout, commit },
-				{ conditions: ["@melian-agent/source"] },
-			);
-			expect(result.exitCode, result.output).toBe(0);
-			const ran = JSON.parse(result.output) as { status: number; output: string };
-			// The probe holds no credential, so the review stops at its plan, which it reaches only once git has read the
-			// range.
-			expect(ran, result.output).toMatchObject({ status: 2, output: expect.stringContaining("Plan: no model for") });
-		});
-	},
-);
+		const result = await probed(
+			{ script: review, files: [{ path: "repository.mjs", text: repository }] },
+			{ checkout, commit },
+			{ conditions: ["@melian-agent/source"] },
+		);
+		expect(result.exitCode, result.output).toBe(0);
+		const ran = JSON.parse(result.output) as { status: number; output: string };
+		// The probe holds no credential, so the review stops at its plan, which it reaches only once git has read the
+		// range.
+		expect(ran, result.output).toMatchObject({ status: 2, output: expect.stringContaining("Plan: no model for") });
+	});
+});

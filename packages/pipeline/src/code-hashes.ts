@@ -310,7 +310,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/token-usage.ts": "8531ae32190f96c869eda095f1c0258e32dfbba1d6e90cc40cf3a46a3886e2fd",
 
-	"packages/pipeline/src/tool-cache.ts": "4312ab47bf334a1eeaf3dfea853989a70af47dde5501ed7a7d99d493e55df25f",
+	"packages/pipeline/src/tool-cache.ts": "ab671f7841366ae2867f1ffb83fcfda14e264050f5f74c55d2cb8f44f6d15817",
 
 	"packages/pipeline/src/tool-provisioning.ts": "c86abe61037146070a7c0167ac835665168d3240e436486dbce99802870850c5",
 

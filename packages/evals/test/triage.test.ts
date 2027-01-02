@@ -421,7 +421,9 @@ function recordProblems(
 }
 
 describe("the triage question set's version", () => {
-	it("stands for the questions across every commit that recorded their version", async ({ skip }) => {
+	it("stands for the questions across every commit that recorded their version", {
+		tags: ["needs-git-checkout"],
+	}, async ({ skip }) => {
 		const recorded = JSON.parse(
 			readFileSync(join(triageDirectory, "questions.json"), "utf8"),
 		) as RecordedFingerprints;

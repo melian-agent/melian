@@ -374,8 +374,7 @@ describe("pack.mjs", { timeout: 60_000 }, () => {
 		tarball = join(release, "melian-agent-pipeline-1.2.3.tgz");
 		expect(json(join(unpacked(), "package.json")).bundleDependencies).toEqual(["@anthropic-ai/sandbox-runtime"]);
 		expect(existsSync(join(directory, "built"))).toBe(true);
-		const copied = ["tools.yaml", "release-policy.npmrc"].map((name) => join(root, "packages/pipeline", name));
-		expect(copied.map((path) => readFileSync(path, "utf8"))).toEqual(["tools", ""]);
+		expect(readFileSync(join(root, "packages/pipeline/tools.yaml"), "utf8")).toBe("tools");
 	});
 
 	it("writes no tarball when the copy is refused", () => {

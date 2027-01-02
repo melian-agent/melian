@@ -197,7 +197,7 @@ describe("read", () => {
 		expect(read.truncated).toBe(true);
 	});
 
-	it("refuses a link, a link on the way, a directory and a socket", async () => {
+	it("refuses a link, a link on the way, a directory and a socket", { tags: ["needs-local-sockets"] }, async () => {
 		symlinkSync(join(outside, "secret.txt"), join(tree.path, "link"));
 		symlinkSync(outside, join(tree.path, "dir-link"));
 		mkdirSync(join(tree.path, "folder"));
@@ -217,7 +217,9 @@ describe("read", () => {
 
 describe("remove", () => {
 	// D11: the removal of a workspace holding every hostile entry at once, which must follow no link.
-	it("removes a workspace of hostile entries, and changes nothing a link points at", async () => {
+	it("removes a workspace of hostile entries, and changes nothing a link points at", {
+		tags: ["needs-local-sockets"],
+	}, async () => {
 		const at = (name: string) => join(tree.path, name);
 		symlinkSync(join(outside, "secret.txt"), at("abs"));
 		symlinkSync("../outside/secret.txt", at("rel"));

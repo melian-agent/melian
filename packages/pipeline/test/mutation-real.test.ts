@@ -44,7 +44,7 @@ const test = (name: string, weak = false) =>
 		"});",
 	);
 
-describe.skipIf(inMutationRun)("the real backend", { timeout: 180_000 }, () => {
+describe.skipIf(inMutationRun)("the real backend", { timeout: 180_000, tags: ["needs-host-files"] }, () => {
 	it("uses Vitest related selection and judges the changed line within a minute", async () => {
 		const project = {
 			"package.json": '{"type":"module"}\n',

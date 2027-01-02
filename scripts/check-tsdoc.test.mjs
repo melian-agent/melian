@@ -306,7 +306,7 @@ export function open(
 		expect(addedEntries(listed, undefined)).toEqual([]);
 	});
 
-	it("adds nothing to main's list", () => {
+	it("adds nothing to main's list", { tags: ["needs-git-checkout"] }, () => {
 		expect(addedEntries(JSON.parse(readFileSync(join(root, listName), "utf8")), onMain(listName))).toEqual([]);
 	});
 

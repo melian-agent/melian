@@ -274,7 +274,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(JSON.parse(result.stdout)).toMatchObject({ error: { message: expect.any(String) }, telemetry: null });
 	});
 
-	it("includes durable stage telemetry in review JSON", () => {
+	it("includes durable stage telemetry in review JSON", { tags: ["needs-own-packages"] }, () => {
 		const { repo, env } = goldenCheckout(goldens["clean-rename"]!);
 		const result = melian(repo, ["review", "main", "--json"], env);
 		expect(result.status).toBe(0);
@@ -655,7 +655,9 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(readdirSync(repo).sort()).toEqual(before);
 	});
 
-	it("decides a round from the records a review exported, as the review decided it", () => {
+	it("decides a round from the records a review exported, as the review decided it", {
+		tags: ["needs-own-packages"],
+	}, () => {
 		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
 		policyBase(repo, "trusting", trustingPolicy);
 		const store = join(scratch, "records");
@@ -680,7 +682,9 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 	});
 
 	// Issue #810: the reader checks a round's account against the tier of the policy it reads, as the relay does.
-	it("reads a round whose account allows a skip its tier does not give as not reviewed", async () => {
+	it("reads a round whose account allows a skip its tier does not give as not reviewed", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
 		policyBase(repo, "trusting", trustingPolicy);
 		const store = join(scratch, "records");
@@ -732,7 +736,9 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 
 	// Issue #810: the reader rebuilds each path's floor from the melian.yaml nearest it, so a skip a nested file allows
 	// still passes, though the root's floor would refuse it.
-	it("reads a round that triage skipped under a nested melian.yaml's skip floor as passed", async () => {
+	it("reads a round that triage skipped under a nested melian.yaml's skip floor as passed", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const repo = mkdtempSync(join(tmpdir(), "melian-cli-nested-"));
 		repos.push(repo);
 		git(repo, "init", "--quiet", "--initial-branch=main");
@@ -792,7 +798,9 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		).toEqual([["passed", undefined]]);
 	});
 
-	it("shows every round of the revision in ID order, and no round of another revision", async () => {
+	it("shows every round of the revision in ID order, and no round of another revision", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const { repo, env } = goldenCheckout(goldens["clean-rename"]!, undefined, null);
 		policyBase(repo, "trusting", trustingPolicy);
 		const store = join(scratch, "records");
@@ -834,7 +842,9 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(text.stdout).toBe(ids.map((id) => `Round ${id}\n${rendered}`).join("\n"));
 	});
 
-	it("renders a recorded round's silent findings under --all, and its notes under --notes", () => {
+	it("renders a recorded round's silent findings under --all, and its notes under --notes", {
+		tags: ["needs-own-packages"],
+	}, () => {
 		const { repo, env: script } = goldenCheckout(goldens["correctness-null-deref"]!, undefined, null);
 		const env = { ...script, MELIAN_STATE_DIR: join(scratch, "state") };
 		// A silent finding shows only under --all, and Enola's absence leaves a note on every lens for --notes.
@@ -1214,7 +1224,9 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(review.stderr).toContain("lenses did not finish: contracts");
 	});
 
-	it("runs a failed lens again with --rerun, and reports the stored failure without it", () => {
+	it("runs a failed lens again with --rerun, and reports the stored failure without it", {
+		tags: ["needs-own-packages"],
+	}, () => {
 		const golden = goldens["correctness-null-deref"]!;
 		const { repo, env } = goldenCheckout(golden, { correctness: golden.script.correctness });
 		expect(melian(repo, ["review", "main"], env).status).toBe(2);
@@ -1277,6 +1289,7 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 
 	it("runs a failed deterministic check again with --rerun, and reports the stored failure without it", {
 		timeout: 120_000,
+		tags: ["needs-own-packages"],
 	}, () => {
 		const { repo, env } = staticCheckout("export const b: number = 2;\n");
 		// The tool, its source and its version stay the same, so the request does too, and only --rerun runs it again.
@@ -1314,7 +1327,10 @@ describe("melian review and findings", { timeout: 60_000 }, () => {
 		expect(review.stdout).toContain("biome/suspicious/noDoubleEquals");
 	});
 
-	it("exports what Biome finds, from the run this review's checks made", { timeout: 120_000 }, async () => {
+	it("exports what Biome finds, from the run this review's checks made", {
+		timeout: 120_000,
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const { repo, env } = staticCheckout("export const b = (x: number) => x == 1;\n");
 		policyBase(repo, "trusting", "trust:\n  writers: true\n");
 		const store = join(scratch, "records");
@@ -1471,7 +1487,9 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		return written;
 	}
 
-	it("writes the dismissal to the store at once, and every reader of it then counts the finding out", async () => {
+	it("writes the dismissal to the store at once, and every reader of it then counts the finding out", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const { repo, env, id, store, directory, dismiss } = sharedNullDeref();
 
 		const dismissed = dismiss();
@@ -1488,7 +1506,9 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		expect(read.stdout).toContain("Verdict: passed");
 	});
 
-	it("dismisses the finding on a machine that never reviewed the change, and decides its verdict from the records", async () => {
+	it("dismisses the finding on a machine that never reviewed the change, and decides its verdict from the records", {
+		tags: ["needs-own-packages"],
+	}, async () => {
 		const { repo, env, id, store, directory, dismiss } = sharedNullDeref();
 		env.MELIAN_STATE_DIR = join(scratch, "another-machine");
 
@@ -1597,7 +1617,9 @@ describe("melian dismiss", { timeout: 60_000 }, () => {
 		expect(after.dismissed).toEqual([]);
 	});
 
-	it("records a dismissal from any worktree of the clone, and the verdict, findings, and a rerun count it out", () => {
+	it("records a dismissal from any worktree of the clone, and the verdict, findings, and a rerun count it out", {
+		tags: ["needs-own-packages"],
+	}, () => {
 		const { repo, env, id } = reviewedNullDeref();
 		// The storage sits in the git common directory, so a second worktree of the clone shares it.
 		const worktree = mkdtempSync(join(tmpdir(), "melian-cli-worktree-"));
@@ -1942,7 +1964,9 @@ describe("melian doctor", { timeout: 60_000 }, () => {
 		expect(line?.endsWith("; Melian needs 2.41 or later")).toBe(state === "fail");
 	});
 
-	it("checks the tools and names where credentials come from, never their values", async () => {
+	it("checks the tools and names where credentials come from, never their values", {
+		tags: ["needs-git-checkout"],
+	}, async () => {
 		const token = "test-token-never-printed";
 		const home = mkdtempSync(join(tmpdir(), "melian-doctor-"));
 		scratch = home;

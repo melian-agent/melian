@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { unmet } from "../../../test-needs.ts";
 import { DockerAdapter, dockerSettings } from "../src/docker-workspace.ts";
 import { Workspace } from "../src/workspace.ts";
 
@@ -109,9 +110,9 @@ async function until<T>(read: () => T | undefined, timeout = 30_000): Promise<T>
 	}
 }
 
-const real = describe.skipIf(!available && !required);
+const real = { tags: ["needs-sandbox"], meta: unmet("needs-sandbox", !available && !required) };
 
-real("a workspace in Docker on gVisor", { timeout: 180_000 }, () => {
+describe("a workspace in Docker on gVisor", { timeout: 180_000, ...real }, () => {
 	it("names runsc and its release in its kind, and runs on gVisor's kernel", async () => {
 		const adapter = await DockerAdapter.find({ name });
 		expect(adapter.kind).toMatch(
@@ -311,7 +312,7 @@ asRoot("a root Melian's copy in Docker on gVisor", { timeout: 180_000 }, () => {
 	});
 });
 
-real("a Melian killed mid-command", { timeout: 120_000 }, () => {
+describe("a Melian killed mid-command", { timeout: 120_000, ...real }, () => {
 	const fixture = fileURLToPath(new URL("fixtures/docker-workspace-crash.ts", import.meta.url));
 	const children: ChildProcess[] = [];
 
