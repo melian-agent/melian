@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, posix, sep } from "node:path";
 import {
@@ -11,10 +11,12 @@ import {
 	loadSecrets,
 	type MelianConfig,
 	melianPaths,
+	modelTiers,
 	nodeSupported,
 	openSource,
 	RecordError,
 	resolutionOverrides,
+	routeEntries,
 	Standards,
 	StandardsInventory,
 	type StaticTool,
@@ -32,8 +34,11 @@ import {
 	createReviewModels,
 	DockerAdapter,
 	type DockerRefusal,
+	isMutationProduction,
 	type LinuxRoute,
 	melianInstall,
+	missingTscProject,
+	namesProxy,
 	Probe,
 	piAuthPath,
 	providersWithCredentials,
@@ -137,6 +142,51 @@ async function secretsCheck(cwd: string, env: NodeJS.ProcessEnv): Promise<{ chec
 	}
 }
 
+async function setupChecks(root: string, config: MelianConfig): Promise<Check[]> {
+	const warnings: Check[] = [];
+	const warn = (detail: string) => warnings.push({ name: "setup", state: "warn", detail });
+	const routesSet = [...Object.values(config.models), ...Object.values(config.lenses).map((lens) => lens.route)];
+	if (!routesSet.some((route) => routeEntries(route).length > 0)) {
+		const routes = modelTiers.map((tier) => `  ${tier}: { model: openai-codex/gpt-6.1-sol }`);
+		warn(
+			[
+				"No model configured. For a Codex login, add these lines to melian.yaml, or choose another provider/model:",
+				"models:",
+				...routes,
+			].join("\n"),
+		);
+	}
+	const checks = checksOfTier(config, config.stages["pull-request"] ?? "full");
+
+	const { project, enabled } = config.static.tsc;
+	const tsc = checks.includes("static.tsc") && !config.checks.allowSkip.includes("static.tsc");
+	const missing = tsc && enabled && (await missingTscProject(root, project));
+	const mutation = checks.includes("static.mutation");
+	// A tracked name can outlive its file. Check the few candidates on disk before suggesting them.
+	const paths =
+		missing || mutation
+			? (await git(root, ["ls-files", "-z", "--format=%(objectmode) %(path)"]))
+					.split("\0")
+					.filter((entry) => entry.startsWith("100"))
+					.map((entry) => entry.slice(7))
+			: [];
+	const live = (path: string) => lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true;
+	if (tsc && (!enabled || missing)) {
+		const why = enabled ? `${visibleText(project)} is missing` : "it is disabled";
+		const nested = missing ? paths.find((path) => path.endsWith("/tsconfig.json") && live(path)) : undefined;
+		const hint =
+			nested === undefined
+				? ""
+				: ` To check that package, set static.tsc.project to ${visibleText(JSON.stringify(nested))}.`;
+		warn(
+			`static.tsc will skip because ${why}. The review will read not reviewed.${hint} To permit a skip, add static.tsc to checks.allowSkip (for example, checks: { allowSkip: [static.tsc] }) or remove static.tsc from the review tiers (replace static with static.biome).`,
+		);
+	}
+	if (mutation && !paths.some((path) => isMutationProduction(path) && live(path)))
+		warn("static.mutation has no production TypeScript to check. A review can pass without mutation evidence.");
+	return warnings;
+}
+
 // The review plan doctor would resolve now: each tier's model, credential, and file, each lens's levels, and every
 // warning, such as a tier a stage's lenses run on that no file routes, which would stop a review before that lens ran.
 // The plan reads the preference files, and a pull request's review never does, so each one doctor read is named.
@@ -164,6 +214,13 @@ async function planChecks(cwd: string, env: NodeJS.ProcessEnv, secrets: LoadedSe
 				),
 			},
 			...(refusal === undefined ? [] : [{ name: "decisions", state: "fail", detail: refusal } satisfies Check]),
+			...(await setupChecks(root, loaded.config).catch((error): Check[] => [
+				{
+					name: "setup",
+					state: "warn",
+					detail: visibleText(error instanceof Error ? error.message : String(error)),
+				},
+			])),
 			...plan.lines().map(({ state, text }): Check => ({ name: "plan", state, detail: text })),
 			...loaded.preferences.flatMap(({ file, keys }): Check[] => {
 				// Every review renders with `output` from the preference files, through `terminalEmoji` in commands.ts.
@@ -760,7 +817,7 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 	if (root === undefined) return { name, state: "warn", detail: "not inside a git repository; its policy is unknown" };
 	const policy = await committedPolicy(root);
 	if ("unknown" in policy) return { name, state: "warn", detail: policy.unknown };
-	const { image, prepare, read } = policy.config.workspace;
+	const { image, prepare, read, hosts } = policy.config.workspace;
 	// A recipe from local main or the branch's own HEAD is not settled base policy, so the line warns and says so.
 	const caveat = policy.caveat === undefined ? "" : `; ${policy.caveat}`;
 	const settled = policy.caveat === undefined ? "ok" : "warn";
@@ -769,7 +826,7 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 		return { name, state: settled, detail: `none opens: ${source} names no workspace.image${caveat}` };
 	const recipe = { image, prepare };
 	if (process.platform === "linux") {
-		const { state, detail } = await linuxWorkspace(root, recipe, read, source, named);
+		const { state, detail } = await linuxWorkspace(root, recipe, { read, hosts }, source, named);
 		return { name, state: state === "ok" ? settled : state, detail: `${detail}${caveat}` };
 	}
 	const availability = await Workspace.availability(recipe, container);
@@ -778,7 +835,7 @@ async function workspaceCheck(cwd: string, container: ContainerAdapter, named?: 
 	// By the maintainer's ruling of 2026-12-13, prepare may reach the host on macOS; the reviewer is told.
 	const reach =
 		prepare.length > 0 && container.reach === "internet-and-host"
-			? "; its prepare commands run with a network that can reach this Mac and its local network"
+			? `; its prepare commands run with a network that can reach this Mac and its local network${hosts.length === 0 ? "" : ", whatever workspace.hosts names, which holds on Linux alone"}`
 			: "";
 	return {
 		name,
@@ -803,12 +860,18 @@ function dockerUnavailable({ cause, reason, detail }: DockerRefusal, image: stri
 	return `${reason}${detail === undefined ? "" : ` (${detail})`}${next}`;
 }
 
+// What prepare reaches under sandbox-runtime, whose proxy refuses a name that leads to this machine or a cloud's metadata
+// address. Through a proxy of the host's own it never learns where a name leads, so it refuses none.
+function prepareReach(hosts: readonly string[]): string {
+	return `; its prepare commands alone reach ${hosts.join(", ")}${namesProxy() ? "; this machine names a proxy, and Melian cannot refuse a host reached through it that leads to this machine or to a cloud's metadata address" : ""}`;
+}
+
 // Which adapter a trusted head would open under, by the rule a workspace's own open will follow, and what an untrusted
 // head gets beside it.
 async function linuxWorkspace(
 	root: string,
 	recipe: WorkspaceRecipe,
-	read: readonly string[],
+	{ read, hosts }: Pick<MelianConfig["workspace"], "read" | "hosts">,
 	source: string,
 	named: LinuxRoute | undefined,
 ): Promise<Pick<Check, "state" | "detail">> {
@@ -827,7 +890,7 @@ async function linuxWorkspace(
 					},
 				);
 				// No workspace may read the checkout or its git directory, wherever the policy's opened directories lie.
-				return SandboxAdapter.find(read, { listed: [root, common], checkout: root });
+				return SandboxAdapter.find(read, { hosts, listed: [root, common], checkout: root });
 			},
 			...(named === undefined ? {} : { named }),
 		});
@@ -860,7 +923,7 @@ async function linuxWorkspace(
 	}
 	return {
 		state: "warn",
-		detail: `a trusted head opens under ${kind}${why === undefined ? "" : `, since ${why}`}, and its commands run this machine's programs, not ${image}, by ${source}; an untrusted head opens none`,
+		detail: `a trusted head opens under ${kind}${why === undefined ? "" : `, since ${why}`}, and its commands run this machine's programs, not ${image}, by ${source}${recipe.prepare.length === 0 ? "" : prepareReach(hosts)}; an untrusted head opens none`,
 	};
 }
 

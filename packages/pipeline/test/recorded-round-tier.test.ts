@@ -26,6 +26,7 @@ import { RecordedRound } from "../src/recorded-round.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { verifierVersion } from "../src/verification-instructions.ts";
 import { baseAndHead, isolatedGitEnv, lines } from "./fixtures/repo.ts";
+import { verifierFailed, verifierPassed, verifierResults } from "./fixtures/verifier-results.ts";
 
 // Issue #810: a reader that decides a round from its records allows only the skips its own tier account gives, and
 // answers as the relay does.
@@ -278,6 +279,50 @@ describe("RecordedRound.verdict checks the account against its tier", () => {
 			"otherChecks",
 		);
 		await expectPassed(accounted([leave], { allowSkip: ["static.mutation"] }), tier);
+	});
+
+	// Issue #845: a round verifies once, so with two verifier results whichever came last would decide.
+	describe("with verifier results", () => {
+		const verified = (...results: SharedRecord[]) =>
+			accounted([ran("static.biome"), ...results], { checks: ["static.biome", "verifier"] });
+		const tier = () => tierOf(["static.biome"]);
+
+		it("decides a round that holds one by it", async () => {
+			await expectPassed(verified(...verifierResults(records(), verifierPassed)), tier());
+			await expectPassed(verified(...verifierResults(records(), verifierFailed)), tier(), "not-reviewed");
+		});
+
+		it("reads a round that holds three as not reviewed", async () => {
+			const written = verified(...verifierResults(records(), verifierPassed, verifierPassed, verifierPassed));
+			expect(written.filter(({ kind }) => kind === "verification")).toHaveLength(3);
+			expect((await decide(written, tier())).status).toBe("not-reviewed");
+		});
+
+		it.each([
+			["the first failed", verifierFailed, verifierPassed],
+			["the second failed", verifierPassed, verifierFailed],
+			["neither failed", verifierPassed, verifierPassed],
+		])("reads a round that holds two as not reviewed when %s", async (_, first, second) => {
+			const results = verifierResults(records(), first, second);
+			const written = verified(...results);
+			const named = written
+				.at(-1)!
+				.manifest()!
+				.read.filter(({ kind }) => kind === "verification");
+			expect(named.map(({ id }) => id)).toEqual(results.map(({ id }) => id));
+			const verdict = await decide(written, tier());
+			// A policy can let a skipped check pass, whatever its name, and never a failed one.
+			expect([verdict.status, verdict.notRun.filter(({ name }) => name === "records")]).toEqual([
+				"not-reviewed",
+				[
+					{
+						name: "records",
+						status: "failed",
+						reason: `round ${roundOf(written)} names two verifier results, and a review verifies once a round`,
+					},
+				],
+			]);
+		});
 	});
 
 	// Case 7: triage may skip a lens only when its band's floor is skip.

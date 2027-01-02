@@ -6,6 +6,7 @@ import {
 	dismissalVersion,
 	Finding,
 	type FindingInput,
+	Rendering,
 	Revision,
 	Verdict,
 } from "@melian-agent/core";
@@ -531,4 +532,57 @@ describe("Verdict.reviewStatus", () => {
 			description: "Not reviewed: lens.correctness failed (the lens did not finish)",
 		});
 	});
+});
+
+it("folds only old advisory static notes outside both sides of a rename", () => {
+	const revision = Revision.from({
+		base: "a".repeat(40),
+		head: "b".repeat(40),
+		files: [changed("new.ts", [], { status: "renamed", oldPath: "old.ts" })],
+	});
+	const note = (file: string, check = "static.biome", extra: Partial<FindingInput> = {}) =>
+		finding({ file, source: { check }, severity: "P3", cause: "pre-existing", resolution: undefined, ...extra });
+	const verdict = verdictOf([
+		note("old.ts"),
+		note("new.ts"),
+		note("a.ts"),
+		note("b.ts"),
+		note("legacy.ts", "static.tsc"),
+		note("lens.ts", "lens.tests"),
+		note("important.ts", "static.tsc", { severity: "P0" }),
+		note("fresh.ts", "static.biome", { cause: "introduced" }),
+	]);
+	const json = verdict.renderJson();
+	const output = verdict.render(new Rendering({ changedPaths: revision.paths() }));
+	expect(output).toMatch(/2 static.biome.*1 static.tsc.*melian findings/);
+	expect(verdict.render(new Rendering({ changedPaths: revision.paths(), target: "team's-branch" }))).toContain(
+		"melian findings 'team'\\''s-branch'",
+	);
+	for (const file of ["old.ts", "new.ts", "lens.ts", "important.ts", "fresh.ts"]) expect(output).toContain(file);
+	for (const file of ["a.ts", "b.ts", "legacy.ts"]) {
+		expect(output).not.toContain(file);
+		expect(verdict.render()).toContain(file);
+		expect(json).toContain(file);
+	}
+	expect(verdict.renderJson()).toBe(json);
+});
+
+it("keeps old static notes with another reporter, a merged report or an acknowledgement", () => {
+	const source = { check: "static.biome" };
+	const old = finding({ severity: "P3", cause: "pre-existing", source, resolution: undefined });
+	const rendering = new Rendering({ changedPaths: [] });
+	const stored = verdictOf([old]).toJSON();
+	const report = stored.findings.advisory[0]!;
+	const lens = { check: "lens.tests" };
+	for (const properties of [
+		{ reportedBy: [source, lens] },
+		{ alsoReportedAs: [{ id: "a".repeat(16), ruleId: "other", check: lens.check }] },
+	]) {
+		const combined = { ...report, properties: { ...report.properties, ...properties } };
+		const verdict = Verdict.from({ ...stored, findings: { ...stored.findings, advisory: [combined] } });
+		expect(verdict.render(rendering)).toContain("src/run.ts");
+	}
+	const pending = { ...report, properties: { ...report.properties, resolution: "acknowledge" as const } };
+	const verdict = Verdict.from({ ...stored, findings: { ...stored.findings, advisory: [], acknowledge: [pending] } });
+	expect(verdict.render(rendering)).toContain("src/run.ts");
 });

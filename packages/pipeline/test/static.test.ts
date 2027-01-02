@@ -8,6 +8,7 @@ import { Changeset, CheckError, defaultConfig, type ToolLog } from "@melian-agen
 import {
 	backgroundContext as context,
 	createNodeExecutionEnv,
+	missingTscProject,
 	runStaticTool,
 	type StaticRunInput,
 } from "@melian-agent/pipeline";
@@ -940,4 +941,18 @@ it("the exported mutation runner refuses a head the caller gave no leave for, be
 	const result = await runStaticTool({ ...refusedInput, env }, context);
 	expect(result).toMatchObject({ status: "skipped", cause: "headNotAllowed" });
 	expect(execute).not.toHaveBeenCalled();
+});
+
+it("uses the runner's project lookup and cancellation context for the skip decision", async () => {
+	const env = createNodeExecutionEnv(repo);
+	const lookup = vi.spyOn(env, "exists");
+	const project = "tsconfig.json";
+	writeFileSync(join(repo, project), "{}");
+	expect(await missingTscProject(repo, "../other", env, context)).toBe(false);
+	expect(lookup).not.toHaveBeenCalled();
+	expect(await missingTscProject(repo, project, env, context)).toBe(false);
+	expect(lookup).toHaveBeenCalledWith(join(repo, project), context);
+	const cancelled = { abortSignal: AbortSignal.abort(), value: () => undefined, toString: () => "cancelled" };
+	expect(await missingTscProject(repo, project, env, cancelled)).toBe(true);
+	expect(lookup).toHaveBeenLastCalledWith(join(repo, project), cancelled);
 });
