@@ -40,7 +40,7 @@
 		"test": "vitest --run --root ../.. --passWithNoTests packages/core/"
 	},
 	"engines": {
-		"node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+		"node": ">=26.13.0"
 	},
 	"dependencies": {
 		"@types/mdast": "4.0.4",
