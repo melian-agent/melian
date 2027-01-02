@@ -10,3 +10,7 @@ For [issue #845](https://github.com/melian-agent/melian/issues/845).
 - A round names its records in ID order, and an ID changes with a test repository's commit times. So `verifierResults` in the test fixtures picks IDs that give each test the order it states.
 - `melian records relay` still takes such a round, by the coordinator's answer on the issue. It reads as not reviewed once it lands.
 - `packages/pipeline/src/recorded-round.ts` guards trust. [The inventory](2027-01-01-issue-845-two-verifier-results-mutants.json) holds 14 mutants: ten claimed and killed, each by its one named test, at 1b9389f4f, and four in text that the enumerator ignores.
+
+## The last rounds
+
+Two full rounds read 54d461c1e, one of them on the branch's own build. Each found one gap in the tests, and none in the code. No test held three results, so a guard on exactly two would have passed. No test saw that the added check is failed and not skipped, and a policy can let a skipped check pass. Both are held now, each shown by changing the code by hand. All ten claimed mutants were run again after that and failed.
