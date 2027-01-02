@@ -456,92 +456,93 @@ function checkTask(environment: NodeJS.ProcessEnv, incoming?: StaticInput) {
 					}, context);
 					return;
 				}
-				let findings: CheckReport["findings"] = [];
-				let record: CheckRunRecord;
+				const revision = Revision.key(changeset.revision);
+				const finish = (record: CheckRunRecord, findings: CheckReport["findings"]) =>
+					runtime.commit(async (tx) => {
+						const { runs, owners } = await tx.doc(ChecksDocument, runtime.conversationId);
+						// The run may have lost the revision while its tests ran; what it found then belongs to nobody.
+						await timing.end(tx);
+						if (!ownsMutation(task.input, owners)) return { status: "terminal", outcome: { status: "aborted" } };
+						const { request } = task.input;
+						const stamp = request === undefined ? undefined : { request, task: runtime.taskId };
+						await replaceCheckFindings(tx, runtime.conversationId, check, revision, findings, stamp);
+						runs[run] = { ...runs[run], [check]: record };
+						return { status: "terminal", outcome: { status: "completed", result: record } };
+					}, context);
 				if (incoming && check !== "guardrails") {
+					let taken;
 					try {
-						const taken = await transferred(incoming, task.input);
-						record = taken.record;
-						findings = taken.findings;
+						taken = await transferred(incoming, task.input);
 					} catch {
-						record = failure(
-							check,
-							new Error("The static job left no usable result. Rerun the workflow including the static job."),
+						const error = new Error(
+							"The static job left no usable result. Rerun the workflow including the static job.",
 						);
+						await finish(failure(check, error), []);
+						return;
 					}
-				} else
-					try {
-						const outcome = await runCheck(
-							task.input,
-							() => runtime.env(context),
-							context,
-							{
-								process: {
-									started: async (tree) => {
-										await runtime.commit(async (tx) => {
-											(await tx.doc(MutationProcesses, runtime.conversationId)).trees[
-												String(runtime.taskId)
-											] = tree;
-										}, context);
-									},
-									stopped: async () => {
-										await runtime.commit(async (tx) => {
-											delete (await tx.doc(MutationProcesses, runtime.conversationId)).trees[
-												String(runtime.taskId)
-											];
-										}, backgroundContext);
-									},
+					await finish(taken.record, taken.findings);
+					return;
+				}
+				let outcome: Outcome | undefined;
+				let record: CheckRunRecord;
+				try {
+					outcome = await runCheck(
+						task.input,
+						() => runtime.env(context),
+						context,
+						{
+							process: {
+								started: async (tree) => {
+									await runtime.commit(async (tx) => {
+										(await tx.doc(MutationProcesses, runtime.conversationId)).trees[String(runtime.taskId)] =
+											tree;
+									}, context);
 								},
-								holdsAuthority: async () =>
-									ownsMutation(
-										task.input,
-										(await runtime.snapshot(ChecksDocument, runtime.conversationId, context))?.owners,
-									),
+								stopped: async () => {
+									await runtime.commit(async (tx) => {
+										delete (await tx.doc(MutationProcesses, runtime.conversationId)).trees[
+											String(runtime.taskId)
+										];
+									}, backgroundContext);
+								},
 							},
-							environment,
-						);
-						findings = outcome.report?.findings ?? [];
-						record =
-							outcome.status === "skipped"
+							holdsAuthority: async () =>
+								ownsMutation(
+									task.input,
+									(await runtime.snapshot(ChecksDocument, runtime.conversationId, context))?.owners,
+								),
+						},
+						environment,
+					);
+					record =
+						outcome.status === "skipped"
+							? {
+									name: check,
+									status: "skipped",
+									reason: outcome.reason,
+									...(outcome.cause === undefined ? {} : { cause: outcome.cause }),
+								}
+							: outcome.provisional !== undefined
 								? {
 										name: check,
-										status: "skipped",
-										reason: outcome.reason,
-										...(outcome.cause === undefined ? {} : { cause: outcome.cause }),
+										status: "provisional",
+										version: outcome.version,
+										findings: outcome.report.findings.length,
+										notes: [...outcome.report.notes],
+										reason: outcome.provisional,
 									}
-								: outcome.provisional !== undefined
-									? {
-											name: check,
-											status: "provisional",
-											version: outcome.version,
-											findings: outcome.report.findings.length,
-											notes: [...outcome.report.notes],
-											reason: outcome.provisional,
-										}
-									: {
-											name: check,
-											status: "ran",
-											...(outcome.version === undefined ? {} : { version: outcome.version }),
-											findings: outcome.report.findings.length,
-											...(outcome.snapshots === undefined ? {} : { snapshots: outcome.snapshots }),
-											notes: [...outcome.report.notes],
-										};
-					} catch (error) {
-						record = failure(check, error);
-					}
-				const revision = Revision.key(changeset.revision);
-				await runtime.commit(async (tx) => {
-					const { runs, owners } = await tx.doc(ChecksDocument, runtime.conversationId);
-					// The run may have lost the revision while its tests ran; what it found then belongs to nobody.
-					await timing.end(tx);
-					if (!ownsMutation(task.input, owners)) return { status: "terminal", outcome: { status: "aborted" } };
-
-					const { request } = task.input;
-					const stamp = request === undefined ? undefined : { request, task: runtime.taskId };
-					await replaceCheckFindings(tx, runtime.conversationId, check, revision, findings, stamp);
-					runs[run] = { ...runs[run], [check]: record };
-					return { status: "terminal", outcome: { status: "completed", result: record } };
-				}, context);
+								: {
+										name: check,
+										status: "ran",
+										...(outcome.version === undefined ? {} : { version: outcome.version }),
+										findings: outcome.report.findings.length,
+										...(outcome.snapshots === undefined ? {} : { snapshots: outcome.snapshots }),
+										notes: [...outcome.report.notes],
+									};
+				} catch (error) {
+					record = failure(check, error);
+				}
+				await finish(record, outcome?.report?.findings ?? []);
 			},
 		},
 		abort: async (_task, runtime, context) => {

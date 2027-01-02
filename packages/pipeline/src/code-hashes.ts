@@ -170,7 +170,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/check-request.ts": "84f83b4cd46117352264b10e14cdf30cc020036977294d547a9743955c98b259",
 
-	"packages/pipeline/src/checks.ts": "83547ae00997fa522dd1b0fdcee9171f948fe19b7eb8e79337c6a67bb13a5cb6",
+	"packages/pipeline/src/checks.ts": "884e510cbd4a136b8f407cddf70df65789f8b13f2a8f0cd7765161f021588c83",
 
 	"packages/pipeline/src/code-version.ts": "92c97a25265ff4bf2a1f0037c3daee69164c77f708a816efe362620b882912c9",
 
