@@ -1,6 +1,17 @@
 import { execFileSync, spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -270,6 +281,76 @@ describe("runStaticTool with Melian's own tools", () => {
 		expect(tsc.runs[0].tool.driver).toEqual({ name: "tsc", version: "7.0.2" });
 		expect(results(tsc)).toEqual([["TS2322", "src/a.ts", 1]]);
 		expectCheckoutUntouched();
+	});
+
+	// tsc writes both of these under --noEmit, wherever the head's configuration says.
+	describe("a head whose configuration tells tsc to write", () => {
+		const at = (outside: string) => ({
+			"its build information": { incremental: true, tsBuildInfoFile: join(outside, "kept.txt") },
+			"its build information to an output folder": { incremental: true, outDir: join(outside, "new") },
+			"a trace": { generateTrace: join(outside, "new") },
+		});
+		const kinds = Object.keys(at("")) as (keyof ReturnType<typeof at>)[];
+
+		it.each(kinds.flatMap((kind) => [[kind, "itself"] as const, [kind, "through a project it references"] as const]))(
+			"writes nothing of %s, %s, and still reports its errors",
+			{ timeout: 60_000 },
+			async (kind, where) => {
+				const outside = mkdtempSync(join(tmpdir(), "melian-outside-"));
+				try {
+					writeFileSync(join(outside, "kept.txt"), "kept");
+					const project = JSON.stringify({
+						compilerOptions: { ...JSON.parse(tsconfig).compilerOptions, ...at(outside)[kind] },
+					});
+					const error = lines("export const n: number = 'x';");
+					const files: Record<string, string> =
+						where === "itself"
+							? { "tsconfig.json": project, "a.ts": error }
+							: {
+									"tsconfig.json": JSON.stringify({ files: [], references: [{ path: "p" }] }),
+									"p/tsconfig.json": project,
+									"p/a.ts": error,
+								};
+					const found = results(await log("tsc", commit(repo, files)));
+					expect(readdirSync(outside)).toEqual(["kept.txt"]);
+					expect(readFileSync(join(outside, "kept.txt"), "utf8")).toBe("kept");
+					expect(found).toEqual([["TS2322", where === "itself" ? "a.ts" : "p/a.ts", 1]]);
+				} finally {
+					rmSync(outside, { recursive: true, force: true });
+				}
+			},
+		);
+
+		// A real file there would meet the limit on what a tool may write, in a project large enough.
+		it("gives tsc a link to /dev/null for its build information", { timeout: 60_000 }, async () => {
+			const head = commit(repo, { "tsconfig.json": tsconfig, "a.ts": "export {};\n" });
+			fakeTool(
+				repo,
+				"tsc",
+				[
+					'if [ "$1" = "--version" ]; then echo 7.0.2; exit 0; fi',
+					answerShowConfig,
+					'while [ "$1" != "--tsBuildInfoFile" ]; do shift; done',
+					'[ "$(readlink "$2")" = /dev/null ] && exit 0',
+					'echo "a.ts(1,1): error TS1: $2"; exit 2',
+				].join("\n"),
+			);
+			expect(results(await log("tsc", head))).toEqual([]);
+		});
+
+		// TS6307, a file the project does not list, is an error only a composite project has.
+		it("still reports what only a composite project checks", { timeout: 60_000 }, async () => {
+			const { noEmit: _, ...options } = JSON.parse(tsconfig).compilerOptions;
+			const head = commit(repo, {
+				"tsconfig.json": JSON.stringify({ compilerOptions: { ...options, composite: true }, files: ["a.ts"] }),
+				"a.ts": lines('export { b } from "./b.js";', "export const n: number = 'x';"),
+				"b.ts": lines("export const b = 1;"),
+			});
+			expect(results(await log("tsc", head))).toEqual([
+				["TS6307", "a.ts", 1],
+				["TS2322", "a.ts", 2],
+			]);
+		});
 	});
 
 	it("resolves a workspace sibling to the revision's own sources, not the checkout's", {
