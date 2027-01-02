@@ -365,7 +365,16 @@ describe("recording restatement links", () => {
 			rule: "melian/other-defect:trust-boundary-probes",
 		},
 		{ name: "a tests catch-all claim", check: "lens.tests", rule: "melian/other-defect:tests" },
-	])("proposes, never inherits, for $name", async ({ check, rule }) => {
+		{ name: "an injection attempt a trust lens met", check: "lens.trust-boundary", rule: "melian/injection-attempt" },
+		// The adjudication's own floor holds such an attempt, whoever reported it.
+		{
+			name: "an injection attempt another lens met",
+			check: "lens.contracts",
+			rule: "melian/injection-attempt",
+			kind: "inherited",
+		},
+		{ name: "an ordinary test gap", check: "lens.tests", rule: "untested-behaviour", kind: "inherited" },
+	])("links a claim under the floor as proposed, and no other: $name", async ({ check, rule, kind = "proposed" }) => {
 		await seed();
 		await judge(first.id, correctness, { [oldRoot.id]: "same" });
 		await judge(second.id, contracts, { [oldRoot.id]: "same" });
@@ -396,7 +405,7 @@ describe("recording restatement links", () => {
 		await derive([oldRoot.id], "v1", floored);
 		expect((await links())?.[first.id]).toEqual({
 			from: oldRoot.id,
-			kind: "proposed",
+			kind,
 			dismissal: expect.stringMatching(/^[0-9a-f]{16}$/),
 		});
 	});
