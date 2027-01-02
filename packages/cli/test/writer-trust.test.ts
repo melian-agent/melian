@@ -558,15 +558,18 @@ describe("separate static job", { timeout: 60000 }, () => {
 		};
 	};
 	it("sends a check without opening a review, then decides a single round", async () => {
-		const { send, receive } = await split();
+		const { send, receive, io } = await split();
+		const reported = vi.spyOn(io, "stderr");
 		expect(await send()).toBe(0);
+		expect(reported).not.toHaveBeenCalledWith("melian: No verified caller data from the static job\n");
 		expect(sources).toEqual([]);
 		expect(writers).toEqual([]);
 		expect(await receive()).toBe(0);
 		expect(writers).toHaveLength(1);
 	});
 	it("uses the selected files on the producer and restores advisory callers without querying on the receiver", async () => {
-		const { send, receive, directory } = await split("static.enola, lens.correctness");
+		const { send, receive, directory, io } = await split("static.enola, lens.correctness");
+		const reported = vi.spyOn(io, "stderr");
 		const head = gitIn(repo, "rev-parse", "feature").trim();
 		const base = gitIn(repo, "rev-parse", "main").trim();
 		const callers = Pipeline.CallerContext.unavailable("advisory");
@@ -586,6 +589,7 @@ describe("separate static job", { timeout: 60000 }, () => {
 		expect(await send()).toBe(0);
 		expect(checks.mock.calls[0]?.[1]).toMatchObject({ tier: "full", writer: { trusted: true } });
 		expect(write).toHaveBeenCalledOnce();
+		expect(reported).toHaveBeenCalledWith("melian: No verified caller data from the static job\n");
 		expect(query.mock.calls[0]?.[0]).toMatchObject({
 			repoRoot: repo,
 			commit: head,
@@ -618,6 +622,7 @@ describe("separate static job", { timeout: 60000 }, () => {
 		});
 		await expect(send()).rejects.toThrow("interrupted");
 		expect(existsSync(directory)).toBe(false);
+		expect(readdirSync(repo).filter((name) => name.startsWith("static-results.tmp-"))).toEqual([]);
 		expect(await send()).toBe(0);
 		expect(await receive()).toBe(0);
 	});
@@ -653,13 +658,23 @@ describe("separate static job", { timeout: 60000 }, () => {
 		expect(await cli("--static-in", "out")).toBe(0);
 		expect(writers).toHaveLength(1);
 	});
+	it("still checks for a kept read on an ordinary owed review", async () => {
+		const { io } = await split();
+		gitIn(repo, "remote", "add", "origin", repo);
+		vi.spyOn(RecordSource, "owedBy").mockResolvedValue(await RecordSource.resolve("git:origin", repo, repo));
+		const resume = vi.spyOn(Pipeline.OwedRead, "kept");
+		expect(await review(io, "#7", { rerun: false, walkthrough: false, owedFrom: "git:origin" })).toBe(0);
+		expect(resume).toHaveBeenCalledOnce();
+	});
 	it("reads the owed git store on a fresh receiver and refuses reuse", async () => {
 		const { send, receive } = await split();
 		expect(await send()).toBe(0);
 		// Use a local remote in place of GitHub, preserving the real git store and resume lookup.
 		gitIn(repo, "remote", "add", "origin", repo);
 		vi.spyOn(RecordSource, "owedBy").mockResolvedValue(await RecordSource.resolve("git:origin", repo, repo));
+		const resume = vi.spyOn(Pipeline.OwedRead, "kept");
 		expect(await receive("git:origin")).toBe(0);
+		expect(resume).not.toHaveBeenCalled();
 		await expect(receive("git:origin")).rejects.toThrow("fresh MELIAN_STATE_DIR");
 	});
 	it.each(["static.tsc", "static.enola"])("does not replace a crashed static job by running %s here", async (tier) => {

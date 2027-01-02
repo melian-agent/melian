@@ -7,10 +7,12 @@ import {
 	createNodeExecutionEnv,
 	createReviewRegistry,
 	openHarness,
+	openReviewHarness,
 	runChecks,
 } from "@melian-agent/pipeline";
 import { createFakeModels } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import * as checks from "../src/checks.ts";
 import { checkSightings, FindingsDocument } from "../src/findings.ts";
 import { ReviewRecords } from "../src/review-records.ts";
 import { StaticProof } from "../src/static-proof.ts";
@@ -162,4 +164,21 @@ it("refuses a stale stamp during export", { timeout: 30000 }, async () => {
 	const { run } = await setup();
 	vi.spyOn(StaticProof.prototype, "proves").mockReturnValue(false);
 	await expect(run(undefined, true)).rejects.toThrow("Static task did not record its result");
+});
+
+it("installs both check tasks only for a checkout and preserves the download environment", async () => {
+	const factory = vi.spyOn(checks, "checksExtensionFor");
+	const models = createFakeModels().review;
+	const staticInput = { directory: join(repo, "input"), tier: "fast" };
+	await (await openReviewHarness(createMemoryStorage(), models, { staticInput })).close();
+	expect(factory).not.toHaveBeenCalled();
+	const environment = { GITHUB_TOKEN: "dummy-read-token" };
+	await (await openReviewHarness(createMemoryStorage(), models, { checkout: repo, staticInput, environment })).close();
+	expect(factory).toHaveBeenCalledExactlyOnceWith(environment, staticInput);
+	const extension = factory.mock.results[0]?.value;
+	expect(extension.name).toBe("melian.checks");
+	expect(extension.tasks.map((task: { definition: { name: string } }) => task.definition.name)).toEqual([
+		"melian.checks",
+		"melian.check",
+	]);
 });

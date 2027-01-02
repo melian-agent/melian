@@ -415,6 +415,16 @@ it("restores caller answers and the head graph in another cache and refuses dama
 	expect(after.notes(["main.ts"])).toEqual(["Callers unavailable for main.ts: no caller result"]);
 	writeFileSync(path, JSON.stringify({ ...data, parts: { ...parts, tree: "a".repeat(parts.tree.length) } }));
 	await expect(read()).rejects.toThrow("another graph");
+	for (const bad of [
+		{ ...data, unexpected: true },
+		{ ...data, issues: [{}] },
+		{ ...data, groups: [{}] },
+		{ ...data, groups: [{ ...data.groups[0], callers: [{}] }] },
+		{ ...data, groups: [{ ...data.groups[0], callers: [{ ...data.groups[0]?.callers[0], line: 0 }] }] },
+	]) {
+		writeFileSync(path, JSON.stringify(bad));
+		await expect(read()).rejects.toThrow("Invalid Enola caller data");
+	}
 	writeFileSync(path, JSON.stringify({ ...data, groups: Array(128).fill(data.groups[0]) }));
 	expect((await read()).callers(["main.ts"])).toHaveLength(128);
 	writeFileSync(path, JSON.stringify({ ...data, groups: Array(129).fill(data.groups[0]) }));
