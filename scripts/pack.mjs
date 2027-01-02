@@ -46,7 +46,6 @@ const run = (command, args, cwd = root) =>
 		cwd,
 		env,
 		encoding: "utf8",
-		stdio: ["ignore", "pipe", "inherit"],
 		maxBuffer: 2 ** 28,
 	});
 
@@ -90,11 +89,7 @@ function build() {
 function sandboxRuntime() {
 	const query = (selector) => JSON.parse(run("npm", ["query", selector]));
 	const [{ location, dependencies = {} }] = query(`[name="${runtime}"]`);
-	const needs = Object.fromEntries(
-		query(`[name="${runtime}"] > *`)
-			.filter(({ name }) => name in dependencies)
-			.map(({ name, version }) => [name, version]),
-	);
+	const needs = Object.fromEntries(query(`[name="${runtime}"] > *`).map(({ name, version }) => [name, version]));
 	if (validRange(dependencies.zod) === null) throw new Error(`${runtime} names no range for zod in its dependencies`);
 	if (satisfies(needs.zod, dependencies.zod))
 		throw new Error(`${runtime} now accepts zod ${needs.zod}, so Melian need not carry it: name it as a dependency`);
