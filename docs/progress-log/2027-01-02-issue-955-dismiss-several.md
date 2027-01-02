@@ -40,6 +40,15 @@ The owed round at 07da4650d passed, with seven findings to acknowledge. One was 
 - **`--head` without a store had a test for `removed` alone.** Another kind has one now.
 - **A round's comment that says why the round counts for nothing could pass GitHub's limit**, and so not post. It now leaves out what the shared records decided, and keeps the reason.
 
+## What the third round found
+
+The round at ce1093e7b passed, with five findings to acknowledge. Two were the sentence of `AGENTS.md` and the reason of several lines, both answered above.
+
+- **With no store named, a finding this machine's round took from the shared records was called dismissed**, and no later review here would read that. It did so for one finding before this change too. It is refused again, and the message names `--records`.
+- **Two options said that a store answers a finding, and each round found them at odds.** One is gone: the store's answer alone now says it, and the command gives one only where a later review reads it.
+- **No test had a verdict that shows one finding dismissed and the other still live.** One does now, in both orders.
+- **The command a round's comment prints named no commit**, so it could answer for a version nobody had read. It now carries `--head`.
+
 ## Proof
 
 [The inventory](2027-01-02-issue-955-dismiss-several-mutants.json) claims 419 mutants in the four files that guard trust or durability: `commands.ts`, `shared-dismissal.ts` and `main.ts` in the CLI, and `dismiss.ts` in the pipeline. Each ran against one named test, which passed first on the unchanged code. 416 were killed and 3 are equivalent. Most ran at 2d715c59c, and each line changed since ran again after its change. Merging `main` changed none of the four files.

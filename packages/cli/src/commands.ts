@@ -1610,10 +1610,7 @@ async function dismissHere(
 		return await recordDismissals({
 			harness: harness.harness,
 			revision: changeset.revision,
-			findings: ids.map((id) => {
-				const answers = read(id) ? shared?.each.get(id)?.answers : undefined;
-				return { id, ...(answers === undefined ? {} : { answers }) };
-			}),
+			findings: ids.map((id) => (read(id) ? { id, answers: shared!.each.get(id)!.answers } : { id })),
 			dismissal,
 			only,
 			repoRoot: changeset.repoRoot,
