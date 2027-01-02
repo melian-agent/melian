@@ -8,22 +8,18 @@ import {
 	type ToolResultMessage,
 } from "./harness.ts";
 
-/**
- * `result`, asking for its conversation to end. When any tool asks for the end, the conversation ends, whatever else was
- * in that turn: an extension whose tool returns one holds what {@link conversationEnding} defines.
- */
+// `result`, asking for its conversation to end. When any tool asks for the end, the conversation ends, whatever else was
+// in that turn: an extension whose tool returns one holds what `conversationEnding` defines.
 export function endsConversation<T extends { readonly output?: unknown; readonly details?: JsonObject }>(
 	result: T,
 ): T & { details: JsonObject & { endsConversation: true } } {
 	return { ...result, details: { ...result.details, endsConversation: true } };
 }
 
-/**
- * The hook and the task that end a conversation once a tool asked, for the extension `owner`. Pi honours a tool's own
- * `terminate` only if every call of the turn returns it, and a call it refuses itself, such as one with malformed
- * arguments, never does. So no tool asks Pi: the hook reads what each asked, once all have settled. Each extension has a
- * task of its own, since a registry takes a task's name once.
- */
+// The hook and the task that end a conversation once a tool asked, for the extension `owner`. Pi honours a tool's own
+// `terminate` only if every call of the turn returns it, and a call it refuses itself, such as one with malformed
+// arguments, never does. So no tool asks Pi: the hook reads what each asked, once all have settled. Each extension has a
+// task of its own, since a registry takes a task's name once.
 export function conversationEnding(owner: string) {
 	const task = defineTask<null, { phase: "end" }, { terminate: true }>({
 		name: `${owner}.end`,
