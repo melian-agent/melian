@@ -366,12 +366,13 @@ it("restores caller answers and the head graph in another cache and refuses dama
 	const head = commit(repo, { "main.ts": "export function a() {}\n" });
 	const bytes = toolArchive([{ name: "enola", text: "unused" }]);
 	const { name, ...pin } = testTool(bytes);
+	const download = vi.fn(async () => new Response(bytes));
 	const cache = (where: string) =>
 		ToolProvisioning.open(repo, {
 			root: join(repo, where),
 			platform: "darwin-arm64",
 			manifest: ToolManifest.parse(JSON.stringify({ format_version: 1, tools: { [name]: pin }, misses: [] })),
-			fetch: async () => new Response(bytes),
+			fetch: where === "second" ? download : async () => new Response(bytes),
 		});
 	const original = await cache("first");
 	const second = await cache("second");
@@ -416,7 +417,10 @@ it("restores caller answers and the head graph in another cache and refuses dama
 			policyCommit: head,
 			tools: second,
 		});
+	expect(await second.cache.readiness(second.tool("enola"), second.platform)).toBe("not-fetched");
 	const after = await read();
+	expect(download).not.toHaveBeenCalled();
+	expect(await second.cache.readiness(second.tool("enola"), second.platform)).toBe("not-fetched");
 	const coverage = await (await CoverageCache.open(second.cache.root)).read(parts, "test");
 	expect(coverage?.toJSON()).toEqual(TestCoverage.unavailable(parts.tree, parts.version).toJSON());
 	expect(after.render(["main.ts"], "N")).toBe(before.render(["main.ts"], "N"));
@@ -443,10 +447,13 @@ it("restores caller answers and the head graph in another cache and refuses dama
 			...files,
 			"receipt.json": JSON.stringify({ ...receipt, enola_version: other.version }),
 		});
+		writeFileSync(path, JSON.stringify({ ...data, parts: other }));
+		// A digest naming no transferred graph cannot borrow the graph of another binary.
+		if ("binary" in changed) await expect(read()).rejects.toThrow("Missing or damaged Enola graph");
 		await (await GraphCache.open(dir)).store(contrast);
 		expect((await GraphCache.openReadOnly(dir).read(other))?.key).toBe(contrast.key);
-		writeFileSync(path, JSON.stringify({ ...data, parts: other }));
-		await expect(read()).rejects.toThrow("another graph");
+		if ("binary" in changed) expect((await read()).coverageSource()?.parts).toEqual(other);
+		else await expect(read()).rejects.toThrow("another graph");
 	}
 	for (const bad of [
 		{ ...data, unexpected: true },

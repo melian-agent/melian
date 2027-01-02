@@ -32,6 +32,8 @@ describe("the melian round workflow", () => {
 			with: { path: `${actions("runner.temp")}/static`, "if-no-files-found": "error" },
 		});
 		uploads.shift();
+		expect(uploads.map((s) => s.id)).toEqual(["records-upload", "public-upload"]);
+		expect(uploads[1].with.name).toBe(actions("steps.artifact.outputs.name"));
 		expect(uploads.map((step) => [step.job, step.with.path, step.if])).toEqual([
 			["round", `${actions("runner.temp")}/checked-records`, "steps.records.outputs.name != ''"],
 			["round", `${actions("runner.temp")}/public`, "always()"],
@@ -651,30 +653,32 @@ describe("the melian round workflow", () => {
 	});
 
 	const gap = { check: "lens.trust-boundary", level: "deep", cause: "untrusted-writer" };
-	it.each([
+	it.each(
 		[
-			"a gap whose cause is a login",
-			JSON.stringify([{ ...gap, cause: "sk-probe-SECRET-123" }]),
-			[],
-			["melian: the round's probe gaps did not read as Melian writes them, so this log names no cause"],
-		],
-		[
-			"a gap beside a reason that quotes a login",
-			JSON.stringify([{ ...gap, reason: "sk-probe-SECRET-123" }]),
-			[],
-			["melian: the round's probe gaps did not read as Melian writes them, so this log names no cause"],
-		],
-		[
-			"a gap Melian writes",
-			JSON.stringify([gap]),
-			[gap],
 			[
-				"melian: lens.trust-boundary at deep could not probe here, untrusted-writer: the head's writer is not trusted to have its code run",
+				"a gap whose cause is a login",
+				JSON.stringify([{ ...gap, cause: "sk-probe-SECRET-123" }]),
+				[],
+				["melian: the round's probe gaps did not read as Melian writes them, so this log names no cause"],
 			],
-		],
-	])(
-		"uploads no file holding what a static tool printed, when Melian's output quotes a login, with %s",
-		(_, gaps, uploadedGaps, logged) => {
+			[
+				"a gap beside a reason that quotes a login",
+				JSON.stringify([{ ...gap, reason: "sk-probe-SECRET-123" }]),
+				[],
+				["melian: the round's probe gaps did not read as Melian writes them, so this log names no cause"],
+			],
+			[
+				"a gap Melian writes",
+				JSON.stringify([gap]),
+				[gap],
+				[
+					"melian: lens.trust-boundary at deep could not probe here, untrusted-writer: the head's writer is not trusted to have its code run",
+				],
+			],
+		].flatMap(([label, ...args]) => [false, true].map((present) => [label, present, ...args])),
+	)(
+		"uploads no file holding what a static tool printed, when Melian's output quotes a login, with %s and records present %s",
+		(_, present, gaps, uploadedGaps, logged) => {
 			const { run } = workflow.jobs.round.steps.find((step) => step.name === "Run the round");
 			const probe = fileURLToPath(new URL("./fixtures/round-probe-verdict.json", import.meta.url));
 			const token = "sk-probe-SECRET-123";
@@ -699,6 +703,7 @@ describe("the melian round workflow", () => {
 					].join("\n"),
 				);
 				chmodSync(join(dir, "node"), 0o755);
+				if (present) mkdirSync(join(dir, "static", "records"), { recursive: true });
 				const ran = spawnSync("bash", ["-e", "-c", run], {
 					cwd: fileURLToPath(new URL("..", import.meta.url)),
 					encoding: "utf8",
@@ -726,7 +731,7 @@ describe("the melian round workflow", () => {
 				).toEqual(uploadedGaps.length === 0 ? true : uploadedGaps);
 				const uploaded = readdirSync(join(dir, "public"));
 				expect(uploaded).toContain("verdict.json");
-				expect(uploaded).toContain("missing-static");
+				expect(uploaded.includes("missing-static")).toBe(!present);
 				expect(uploaded.filter((name) => readFileSync(join(dir, "public", name), "utf8").includes(token))).toEqual(
 					[],
 				);
@@ -1675,7 +1680,13 @@ describe("the melian round workflow", () => {
 
 describe("the static job holds no model login", () => {
 	it.each([0, 1])("runs the producer for the approved pair and handles exit %i", (code) => {
-		const { run } = workflow.jobs.static.steps.find((s) => s.id === "produce");
+		const { run, env } = workflow.jobs.static.steps.find((s) => s.id === "produce");
+		expect(env).toEqual({
+			GITHUB_TOKEN: actions("github.token"),
+			NUMBER: actions("inputs.pull_request"),
+			BASE: actions("needs.gate.outputs.base"),
+			HEAD: actions("needs.gate.outputs.head"),
+		});
 		const dir = mkdtempSync(join(tmpdir(), "round-producer-"));
 		try {
 			const stub = join(dir, "node");

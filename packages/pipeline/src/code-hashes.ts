@@ -160,7 +160,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/cache-scratch.ts": "ec352a49a72f4f172ba451f47cd82e9b8672096d248aca73d0ac84aae07b332d",
 
-	"packages/pipeline/src/callers.ts": "73e9c5b6d76e46dcc18303f358eaa868aabb36b9b65a7d0cc1b976e8720a0cf6",
+	"packages/pipeline/src/callers.ts": "affd93b59f1c5e458b9e1b21d1b8de4ef714270dfa65d28b3afbf5ba8e651b90",
 
 	"packages/pipeline/src/carried.ts": "b2c8155d05dbb4bcb938c1b165b358b5a4439ac710473946ec47d1258f455d77",
 

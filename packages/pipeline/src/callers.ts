@@ -125,7 +125,7 @@ export class CallerContext {
 		await writeFile(pending, JSON.stringify({ ...this.#data, issues }), { flag: "wx" });
 		await rename(pending, join(directory, "callers.json"));
 	}
-	/** Restore the graph under the consumer's tree, trusted policy and binary digest. */
+	/** Use the producing executable’s digest to locate the graph for our tree, version and policy. */
 	static async readFrom(
 		source: StaticInput,
 		input: { repoRoot: string; commit: string; policyCommit: string; tools: ToolProvisioning },
@@ -137,7 +137,7 @@ export class CallerContext {
 		const parts = {
 			tree: await revisionTree(repoRoot, commit),
 			version: tools.tool("enola").version,
-			binary: (await tools.member("enola")).digest,
+			binary: data.parts.binary,
 			config: (await EnolaPolicy.load(repoRoot, policyCommit)).hash,
 		};
 		if (GraphSnapshot.key(data.parts) !== GraphSnapshot.key(parts))
