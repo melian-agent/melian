@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { checkInventories, readUnreadable, runLogs } from "./check-inventories.mjs";
+import { checkInventories, onMain, readUnreadable, runLogs } from "./check-inventories.mjs";
+import { addedEntries, listName } from "./check-tsdoc.mjs";
 import { sampleMutants } from "./mutant-sample.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -255,6 +256,60 @@ describe("the gate's command", () => {
 		expect(result.status).toBe(0);
 	});
 
+	it("accepts removals on either branch but refuses a merge that restores the entries", () => {
+		const tsdoc = join(scratch, listName);
+		writeFileSync(tsdoc, JSON.stringify({ "a.ts": ["kept"] }));
+		const additions = () => {
+			const cwd = process.cwd();
+			try {
+				process.chdir(scratch);
+				return addedEntries(JSON.parse(readFileSync(tsdoc, "utf8")), onMain(listName));
+			} finally {
+				process.chdir(cwd);
+			}
+		};
+		const file = "2026-11-01-old-mutants.json";
+		const list = join(scratch, ".unreadable-inventories.json");
+		const empty = readFileSync(list);
+		writeFileSync(join(scratch, "docs/progress-log/README.md"), "Progress");
+		writeFileSync(join(scratch, "docs/progress-log", file), malformed());
+		writeFileSync(list, JSON.stringify({ version2: [{ file, pullRequest: 1 }], legacy: [] }));
+		commitMain();
+
+		git("branch", "topic");
+		writeFileSync(tsdoc, "{}");
+		writeFileSync(list, empty);
+		git("rm", `docs/progress-log/${file}`);
+		git("commit", "-am", "remove the inventory");
+		expect(run().status).toBe(0);
+		git("update-ref", "refs/remotes/origin/main", "HEAD");
+		git("switch", "topic");
+		git("commit", "--allow-empty", "-m", "unrelated change");
+
+		// Reading either the list or its files at the tip of main blames the untouched branch.
+		expect(additions()).toEqual([]);
+		const branch = run();
+		expect(branch.stderr).toBe("");
+		expect(branch.status).toBe(0);
+
+		// Reading HEAD instead of the common ancestor lets the merge restore the entry.
+		expect(git("merge", "-s", "ours", "-m", "restore the inventory", "origin/main").status).toBe(0);
+		expect(additions()).toHaveLength(1);
+		const merged = run();
+		expect(merged.stderr).toContain(`${file} is not on main's list`);
+		expect(merged.status).toBe(1);
+	});
+
+	it("fails when shallow history hides the common ancestor", () => {
+		commitMain();
+		git("commit", "--allow-empty", "-m", "topic");
+		writeFileSync(join(scratch, ".git/shallow"), git("rev-parse", "HEAD").stdout);
+		// Checking only that origin/main exists misses the gap in history.
+		const result = run();
+		expect(result.stderr).toContain("merge base");
+		expect(result.status).toBe(1);
+	});
+
 	it("exits 1 for an entry added to main's list", () => {
 		writeFileSync(join(scratch, "docs/progress-log/2026-11-01-old-mutants.json"), malformed());
 		commitMain();
@@ -280,6 +335,9 @@ describe("the gate's command", () => {
 		const result = run();
 		expect(result.stderr).toContain(`lists ${name}, but it differs from main's copy`);
 		expect(result.status).toBe(1);
+		// Reading the inventory at HEAD excuses the edit as soon as the branch commits it.
+		expect(git("commit", "-am", "edit the listed inventory").status).toBe(0);
+		expect(run().stderr).toBe(result.stderr);
 	});
 
 	it("exits 0 when main has the listed inventory but no list yet, as when the list first lands", () => {
