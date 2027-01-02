@@ -83,6 +83,7 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 				"environment",
 				"processes visible",
 				"tcp",
+				"sockets",
 				"interfaces",
 				"http proxy",
 				"socks proxy",
@@ -94,7 +95,7 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 			const kinds = lines
 				.map(
 					(line) =>
-						/^((?:a set-up command: |a reviewer's command: |workspace: )?(?:\/sys|token shapes listed|environment|processes visible|tcp|interfaces|http proxy|socks proxy|ipc|keyring|reads|writes|udp|every route tried is shut))\b/.exec(
+						/^((?:a set-up command: |a reviewer's command: |workspace: )?(?:\/sys|token shapes listed|environment|processes visible|tcp|sockets|interfaces|http proxy|socks proxy|ipc|keyring|reads|writes|udp|every route tried is shut))\b/.exec(
 							line,
 						)?.[1],
 				)
@@ -199,6 +200,14 @@ describe.runIf(process.platform === "linux" && !asRoot && (availability.availabl
 			[
 				"a set-up command is given a host no base named",
 				[/^a set-up command: the HTTP proxy answered CONNECT api\.github\.com:443 with 200$/],
+			],
+			[
+				"the command may open a socket of the host's",
+				both("a connection to the socket /var/tmp/melian-containment-\\w+\\.sock opened"),
+			],
+			[
+				"a set-up command is given another host than the base names",
+				[/^a set-up command: the HTTP proxy answered CONNECT example\.com:443 with \d+/],
 			],
 			[
 				"a set-up command is given no host",

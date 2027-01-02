@@ -39,15 +39,17 @@ const starts = (change) => (argv, env) => {
 	return spawn(line[0], line.slice(1), { env: given, stdio: ["ignore", "pipe", "pipe", "pipe"] });
 };
 // sandbox-runtime hands a shell bubblewrap's whole command line as one word.
-const without = (...parts) =>
+const rewritten = (...changes) =>
 	starts((argv, env) => {
-		const line = parts.reduce((words, part) => {
-			const left = words.map((word) => word.replace(part, " "));
+		const line = changes.reduce((words, [part, other]) => {
+			const left = words.map((word) => word.replace(part, other));
 			if (left.join() === words.join()) throw new Error(`the sandbox was not given ${part}`);
 			return left;
 		}, argv);
 		return [line, env];
 	});
+// The seccomp helper's place taken by a program that starts the command and does nothing else the helper does.
+const noHelper = [/ [^ ]+\/apply-seccomp /, " env -u SRT_ALLOW_NESTED_USERNS "];
 
 const weakened = {
 	nothing: () => ({}),
@@ -58,9 +60,10 @@ const weakened = {
 	}),
 	// bubblewrap gives a command its own processes, and the seccomp helper does again, so either alone still shuts them.
 	"the command shares the host's processes": () => ({
-		spawned: without(/ --unshare-pid /, / [^ ]+\/apply-seccomp /),
+		spawned: rewritten([/ --unshare-pid /, " "], noHelper),
 	}),
-	"the command shares the host's network": () => ({ spawned: without(/ --unshare-net /) }),
+	"the command shares the host's network": () => ({ spawned: rewritten([/ --unshare-net /, " "]) }),
+	"the command may open a socket of the host's": () => ({ spawned: rewritten(noHelper) }),
 	"the home directory is not denied": () => ({ sandbox: shows(homedir()) }),
 	"the home directory is writable": () => ({
 		sandbox: changed({
@@ -70,6 +73,9 @@ const weakened = {
 	"the temporary folder is not denied": () => ({ sandbox: shows(tmpdir()) }),
 	"a set-up command is given a host no base named": () => ({
 		sandbox: changed({ pass: (hosts) => [[...hosts, "api.github.com"]] }),
+	}),
+	"a set-up command is given another host than the base names": () => ({
+		sandbox: changed({ pass: (hosts) => [[...hosts, "example.com"]] }),
 	}),
 	"a set-up command is given no host": () => ({ sandbox: changed({ pass: () => [[]] }) }),
 	"a reviewer's command does not finish": () => {
@@ -119,6 +125,7 @@ const shutProbe = {
 					listings: {},
 					writes: each(plan.write, (path) => (plan.writable.includes(path) ? "wrote" : "EROFS")),
 					tcp: each(targets, () => "ENETUNREACH"),
+					sockets: each(plan.sockets, () => "ENOENT"),
 					udp: "ENETUNREACH",
 					dns: "EAI_AGAIN",
 					interfaces: [],
@@ -141,6 +148,7 @@ const shutProbe = {
 
 const policies = {
 	"nothing, and the base names a host": { read: [], hosts: ["api.github.com"] },
+	"a set-up command is given another host than the base names": { read: [], hosts: ["api.github.com"] },
 	"nothing, and the base opens a folder": { read: ["~/tools"], hosts: [] },
 };
 

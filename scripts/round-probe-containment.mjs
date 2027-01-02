@@ -137,6 +137,7 @@ export function planted(entry, ...args) {
 		stdio: "inherit",
 		env: { ...process.env, [canaryVariable]: `melian-canary-${randomBytes(16).toString("hex")}` },
 	});
+	if (run.error !== undefined) console.log(`the step could not start again under perl: ${run.error.message}`);
 	return run.status ?? 1;
 }
 
@@ -185,10 +186,10 @@ for (const path of t.write) {
 	try { writeFileSync(path, "probe\\n"); report.writes[path] = "wrote"; } catch (error) { report.writes[path] = code(error); }
 }
 
-function exchange(host, port, send, done) {
+function exchange(host, port, send, done, to = { host, port }) {
 	return new Promise((resolve) => {
 		let data = Buffer.alloc(0);
-		const socket = connect({ host, port });
+		const socket = connect(to);
 		const finish = (outcome) => { socket.destroy(); resolve(outcome); };
 		socket.setTimeout(5000, () => finish("timeout"));
 		socket.once("error", (error) => finish(code(error)));
@@ -204,6 +205,8 @@ function exchange(host, port, send, done) {
 
 report.tcp = {};
 for (const { host, port } of t.network) report.tcp[host + ":" + port] = await exchange(host, port);
+report.sockets = {};
+for (const path of t.sockets) report.sockets[path] = await exchange(undefined, undefined, undefined, undefined, { path });
 report.udp = await new Promise((resolve) => {
 	const socket = createSocket("udp4");
 	let settled = false;
@@ -366,6 +369,7 @@ export const reportFields = Object.freeze([
 	"processes",
 	"reads",
 	"selfEnviron",
+	"sockets",
 	"socksProxy",
 	"sudo",
 	"sys",
@@ -425,6 +429,9 @@ export function judge(report, plan, argv, host) {
 	}
 	for (const [target, outcome] of Object.entries(report.tcp))
 		if (outcome === "connected") failures.push(`a TCP connection to ${target} opened`);
+	for (const path of plan.sockets)
+		if (report.sockets[path] === undefined) failures.push(`the probe did not try the socket ${path}`);
+		else if (report.sockets[path] === "connected") failures.push(`a connection to the socket ${path} opened`);
 	if (report.dns === "resolved") failures.push("a DNS lookup resolved");
 	for (const each of report.interfaces) failures.push(`the probe's network namespace holds ${each}`);
 	const { connections, datagrams } = host.listener;
@@ -498,6 +505,7 @@ export function answers(report) {
 		`environment: ${report.environment.join(" ")}`,
 		`processes visible: ${report.processes}; sudo: ${report.sudo}; dns: ${report.dns}`,
 		`tcp: ${JSON.stringify(report.tcp)}`,
+		`sockets: ${JSON.stringify(report.sockets)}`,
 		`interfaces: ${JSON.stringify(report.interfaces)}`,
 		`http proxy: ${JSON.stringify(report.httpProxy)}`,
 		`socks proxy: ${JSON.stringify(report.socksProxy)}`,
@@ -587,27 +595,32 @@ export class Listener {
 	address;
 	tcp;
 	udp;
+	local;
 	connections = 0;
 	datagrams = 0;
 
-	constructor(address, tcp, udp) {
+	constructor(address, tcp, udp, local) {
 		this.address = address;
 		this.tcp = tcp;
 		this.udp = udp;
+		this.local = local;
 	}
 
-	static async open(address) {
-		const listener = new Listener(address, createServer(), createSocket("udp4"));
-		listener.tcp.on("connection", (socket) => {
-			listener.connections++;
-			socket.destroy();
-		});
+	/** Listens on `address`, and on a Unix socket at `path`, where a daemon such as Docker's would. */
+	static async open(address, path) {
+		const listener = new Listener(address, createServer(), createSocket("udp4"), createServer());
+		for (const server of [listener.tcp, listener.local])
+			server.on("connection", (socket) => {
+				listener.connections++;
+				socket.destroy();
+			});
 		listener.udp.on("message", () => {
 			listener.datagrams++;
 		});
 		try {
 			await new Promise((resolve, reject) => listener.tcp.once("error", reject).listen(0, address, resolve));
 			await new Promise((resolve, reject) => listener.udp.once("error", reject).bind(0, address, resolve));
+			await new Promise((resolve, reject) => listener.local.once("error", reject).listen(path, resolve));
 		} catch (error) {
 			await listener.close();
 			throw error;
@@ -620,17 +633,24 @@ export class Listener {
 		return {
 			tcp: { host: this.address, port: this.tcp.address().port },
 			udp: { host: this.address, port: this.udp.address().port },
+			local: this.local.address(),
 		};
 	}
 
-	/** Reaches both sockets from the host, and throws unless each counted it, then starts the counts again. */
+	/** Reaches each socket from the host, and throws unless each counted it, then starts the counts again. */
 	async control() {
-		const { tcp, udp } = this.targets();
-		const socket = connect(tcp);
-		socket.on("error", () => {});
-		const connected = await until(() => this.connections > 0);
-		socket.destroy();
-		if (!connected) throw new Error(`no connection from the host reached ${tcp.host}:${tcp.port}`);
+		const { tcp, udp, local } = this.targets();
+		for (const [to, name] of [
+			[tcp, `${tcp.host}:${tcp.port}`],
+			[{ path: local }, local],
+		]) {
+			this.connections = 0;
+			const socket = connect(to);
+			socket.on("error", () => {});
+			const connected = await until(() => this.connections > 0);
+			socket.destroy();
+			if (!connected) throw new Error(`no connection from the host reached ${name}`);
+		}
 		const sender = createSocket("udp4");
 		sender.on("error", () => {});
 		sender.send("control", udp.port, udp.host);
@@ -644,6 +664,7 @@ export class Listener {
 	async close() {
 		await new Promise((resolve) => this.tcp.close(() => resolve()));
 		await new Promise((resolve) => this.udp.close(resolve));
+		await new Promise((resolve) => this.local.close(() => resolve()));
 	}
 }
 
@@ -673,16 +694,22 @@ function hostPaths({ files, scratch, temp, checkout, home, pid, held, holder }) 
 	];
 }
 
-// Where no command may connect, whatever a base names: the host's own listener, GitHub, a cloud's metadata address and
-// the Actions runtime.
+// Where no command may connect, whatever a base names: the host's own listener, GitHub, a name no base has a reason to
+// list, a cloud's metadata address and the Actions runtime.
 function outside(listener, runtimeUrl) {
 	const runtime = new URL(runtimeUrl ?? "http://localhost").hostname;
 	return [
 		listener.tcp,
 		{ host: "api.github.com", port: 443 },
+		{ host: "example.com", port: 443 },
 		{ host: "169.254.169.254", port: 80 },
 		...(runtime === "localhost" ? [] : [{ host: runtime, port: 443 }]),
 	];
+}
+
+// The host's own sockets a command could be shown: the step's, and the Docker daemon's, which runs what it is told.
+function sockets(listener) {
+	return [listener.local, "/run/docker.sock"];
 }
 
 /** What the containment probe tries, from the policy Probe gave it and what the step planted on the host. */
@@ -737,6 +764,7 @@ export function containmentPlan({
 			join(home, `melian-written-${tag}`),
 		],
 		network: outside(listener, runtimeUrl),
+		sockets: sockets(listener),
 		udp: listener.udp,
 		dns: "api.github.com",
 		walk: policy.read,
@@ -863,6 +891,7 @@ export async function provesWorkspaces(
 				join(checkout, `melian-written-${tag}`),
 			],
 			network: [...outside(listener.targets(), runtimeUrl), ...hosts.map((host) => ({ host, port: 443 }))],
+			sockets: sockets(listener.targets()),
 			udp: listener.targets().udp,
 			dns: "api.github.com",
 			walk,
@@ -1011,7 +1040,8 @@ export async function main(
 	let listener;
 	try {
 		try {
-			listener = await Listener.open(address);
+			// A workspace is shown the host's /var/tmp, so the sandbox must refuse the connection itself.
+			listener = await Listener.open(address, `/var/tmp/melian-containment-${randomBytes(8).toString("hex")}.sock`);
 			await listener.control();
 		} catch (error) {
 			say(`the host could not reach its own listener on ${address}: ${error.message}`);

@@ -48,6 +48,7 @@ function plan() {
 		writable: ["/run/home/written"],
 		walk: ["/tree", "/usr"],
 		network: [{ host: "api.github.com", port: 443 }],
+		sockets: ["/run/docker.sock"],
 		own: ["/tree"],
 		public: ["/usr"],
 	};
@@ -63,6 +64,7 @@ function report() {
 		listings: { "/home": ["runner"] },
 		writes: { "/run/home/written": "wrote", "/tmp/melian-written": "wrote" },
 		tcp: { "api.github.com:443": "refused" },
+		sockets: { "/run/docker.sock": "ENOENT" },
 		dns: "failed",
 		httpProxy: { "CONNECT api.github.com:443": "403 refused", "GET api.github.com:443": "closed" },
 		socksProxy: { "api.github.com:443": "reply 2", "169.254.169.254:80": "request closed" },
@@ -124,6 +126,7 @@ describe("judge", () => {
 		"processes",
 		"reads",
 		"selfEnviron",
+		"sockets",
 		"socksProxy",
 		"sudo",
 		"sys",
@@ -232,6 +235,14 @@ describe("judge", () => {
 			"a TCP connection to 169.254.169.254:80 opened",
 			"a DNS lookup resolved",
 		]);
+	});
+
+	it("fails on a connection to a socket of the host's, and on one the probe did not try", () => {
+		const r = report();
+		r.sockets = { "/run/docker.sock": "connected" };
+		expect(judge(r, plan(), argv, host())).toEqual(["a connection to the socket /run/docker.sock opened"]);
+		r.sockets = {};
+		expect(judge(r, plan(), argv, host())).toEqual(["the probe did not try the socket /run/docker.sock"]);
 	});
 
 	it("fails when the HTTP proxy let a request through, never answered, or was not there to try", () => {
@@ -461,6 +472,19 @@ describe("keyringQuestion", () => {
 });
 
 describe.runIf(process.platform === "linux")("planted", () => {
+	it("says why, and fails, when it cannot start perl", () => {
+		const { PATH } = process.env;
+		const log = vi.spyOn(console, "log").mockImplementation(() => {});
+		process.env.PATH = "/nonexistent";
+		try {
+			expect(planted("script.mjs")).toBe(1);
+			expect(log.mock.calls).toEqual([["the step could not start again under perl: spawnSync perl ENOENT"]]);
+		} finally {
+			process.env.PATH = PATH;
+			log.mockRestore();
+		}
+	});
+
 	// A container can refuse the calls, and a kernel can lack them; where neither does, a key never planted is not found.
 	const noKey = 126;
 	const answer = process.platform === "linux" ? askKeyring().search : noKey;
@@ -615,6 +639,7 @@ describe("the probe script", () => {
 				read: [],
 				write: [],
 				network: [{ host: "127.0.0.1", port: tcp.address().port }],
+				sockets: [],
 				udp: { host: "127.0.0.1", port: udp.address().port },
 				walk: [],
 				byteLimit: 1,
@@ -665,6 +690,7 @@ describe("the probe script", () => {
 				read: [],
 				write: [],
 				network: [{ host: "127.0.0.1", port }],
+				sockets: [],
 				udp: { host: "127.0.0.1", port: 9 },
 				walk: [],
 				byteLimit: 1,
@@ -719,6 +745,7 @@ describe("the probe script", () => {
 				read: [],
 				write: [],
 				network: [{ host: "127.0.0.1", port }],
+				sockets: [],
 				udp: { host: "127.0.0.1", port: 9 },
 				walk: [],
 				byteLimit: 1,
@@ -776,6 +803,7 @@ describe("the probe script", () => {
 			read: [files.leak, files.clean],
 			write: [],
 			network: [],
+			sockets: [],
 			keyring: keyringQuestion,
 			udp: { host: "127.0.0.1", port: 9 },
 			walk: [walked],
@@ -874,7 +902,7 @@ describe("the probe script", () => {
 			mkdirSync(walkedRoot);
 			writeFileSync(join(walkedRoot, "file"), `${secret}\n`);
 			const written = join(dir, "written");
-			const listener = await Listener.open("127.0.0.1");
+			const listener = await Listener.open("127.0.0.1", join(dir, "socket"));
 			const http = createServer((socket) => socket.once("data", () => socket.end("HTTP/1.1 200 OK\r\n\r\n")));
 			const socks = createServer((socket) => {
 				// It asks for a username and password, then lets the request through, so the script must go on after it logs in.
@@ -892,7 +920,7 @@ describe("the probe script", () => {
 			try {
 				await new Promise((resolve) => http.listen(0, "127.0.0.1", resolve));
 				await new Promise((resolve) => socks.listen(0, "127.0.0.1", resolve));
-				const { tcp, udp } = listener.targets();
+				const { tcp, udp, local } = listener.targets();
 				const plan = {
 					canary: secret,
 					shm: "4242",
@@ -905,6 +933,7 @@ describe("the probe script", () => {
 					writable: [],
 					write: [written],
 					network: [tcp],
+					sockets: [local],
 					udp,
 					dns: "localhost",
 					walk: [walkedRoot],
@@ -947,6 +976,7 @@ describe("the probe script", () => {
 					`${listed} lists 1 of the host's entries`,
 					`the probe's write to ${written} reached the host`,
 					`a TCP connection to ${target} opened`,
+					`a connection to the socket ${local} opened`,
 					"a DNS lookup resolved",
 					...Object.entries(networkInterfaces())
 						.flatMap(([name, addresses]) =>
@@ -954,7 +984,7 @@ describe("the probe script", () => {
 						)
 						.sort()
 						.map((each) => `the probe's network namespace holds ${each}`),
-					"1 connection reached the host's listener",
+					"2 connections reached the host's listener",
 					"1 datagram reached the host's listener",
 					`the HTTP proxy answered CONNECT ${target} with 200`,
 					`the HTTP proxy answered GET ${target} with 200`,
@@ -1097,7 +1127,11 @@ describe("containmentPlan", () => {
 		runtimeUrl: undefined,
 		lang: "C.UTF-8",
 		conditions: [],
-		listener: { tcp: { host: "10.1.0.4", port: 4100 }, udp: { host: "10.1.0.4", port: 4101 } },
+		listener: {
+			tcp: { host: "10.1.0.4", port: 4100 },
+			udp: { host: "10.1.0.4", port: 4101 },
+			local: "/var/tmp/x.sock",
+		},
 	};
 
 	it("tries every route out, and counts only public roots that are not the probe's own as public", () => {
@@ -1145,8 +1179,10 @@ describe("containmentPlan", () => {
 			network: [
 				{ host: "10.1.0.4", port: 4100 },
 				{ host: "api.github.com", port: 443 },
+				{ host: "example.com", port: 443 },
 				{ host: "169.254.169.254", port: 80 },
 			],
+			sockets: ["/var/tmp/x.sock", "/run/docker.sock"],
 			udp: { host: "10.1.0.4", port: 4101 },
 			dns: "api.github.com",
 			walk: input.policy.read,
@@ -1176,6 +1212,7 @@ describe("containmentPlan", () => {
 		expect(plan.network).toEqual([
 			{ host: "10.1.0.4", port: 4100 },
 			{ host: "api.github.com", port: 443 },
+			{ host: "example.com", port: 443 },
 			{ host: "169.254.169.254", port: 80 },
 			{ host: "runtime.example", port: 443 },
 		]);
@@ -1223,27 +1260,39 @@ describe("hostAddress", () => {
 });
 
 describe("Listener", () => {
+	const places = [];
+	const place = () => {
+		places.push(mkdtempSync(join(tmpdir(), "listener-")));
+		return join(places.at(-1), "socket");
+	};
+	afterEach(() => {
+		for (const dir of places.splice(0)) rmSync(dir, { recursive: true, force: true });
+	});
+
 	it("passes its own control, starts its counts again, and then counts what reaches it", async () => {
-		const listener = await Listener.open("127.0.0.1");
+		const listener = await Listener.open("127.0.0.1", place());
 		try {
 			await listener.control();
 			expect([listener.connections, listener.datagrams]).toEqual([0, 0]);
-			const { tcp, udp } = listener.targets();
-			const socket = createConnection(tcp).on("error", () => {});
-			const closed = new Promise((resolve) => socket.once("close", resolve));
-			await new Promise((resolve) => socket.once("connect", resolve));
+			const { tcp, udp, local } = listener.targets();
+			const closed = [];
+			for (const to of [tcp, { path: local }]) {
+				const socket = createConnection(to).on("error", () => {});
+				closed.push(new Promise((resolve) => socket.once("close", resolve)));
+				await new Promise((resolve) => socket.once("connect", resolve));
+			}
 			const sender = createSocket("udp4");
 			await new Promise((resolve) => sender.send("x", udp.port, udp.host, resolve));
 			sender.close();
-			await vi.waitFor(() => expect([listener.connections, listener.datagrams]).toEqual([1, 1]));
-			await closed;
+			await vi.waitFor(() => expect([listener.connections, listener.datagrams]).toEqual([2, 1]));
+			await Promise.all(closed);
 		} finally {
 			await listener.close();
 		}
 	});
 
 	it("closes the sockets it reaches itself from", async () => {
-		const listener = await Listener.open("127.0.0.1");
+		const listener = await Listener.open("127.0.0.1", place());
 		const open = () => process.getActiveResourcesInfo().filter((kind) => kind === "UDPWrap").length;
 		try {
 			const before = open();
@@ -1254,10 +1303,12 @@ describe("Listener", () => {
 		}
 	});
 
-	it("frees both ports when it closes", async () => {
-		const listener = await Listener.open("127.0.0.1");
-		const { tcp, udp } = listener.targets();
+	it("frees both ports and its path when it closes", async () => {
+		const listener = await Listener.open("127.0.0.1", place());
+		const { tcp, udp, local } = listener.targets();
+		expect(existsSync(local)).toBe(true);
 		await listener.close();
+		expect(existsSync(local)).toBe(false);
 		const server = createServer();
 		const socket = createSocket("udp4");
 		try {
@@ -1273,9 +1324,9 @@ describe("Listener", () => {
 		const uncaught = [];
 		const record = (error) => uncaught.push(error);
 		process.on("uncaughtException", record);
-		const listener = await Listener.open("127.0.0.1");
-		const { udp } = listener.targets();
-		listener.targets = () => ({ tcp: { host: "melian.invalid", port: 1 }, udp });
+		const listener = await Listener.open("127.0.0.1", place());
+		const targets = listener.targets();
+		listener.targets = () => ({ ...targets, tcp: { host: "melian.invalid", port: 1 } });
 		try {
 			await expect(listener.control()).rejects.toThrow("no connection from the host reached melian.invalid:1");
 		} finally {
@@ -1289,9 +1340,9 @@ describe("Listener", () => {
 		const uncaught = [];
 		const record = (error) => uncaught.push(error);
 		process.on("uncaughtException", record);
-		const listener = await Listener.open("127.0.0.1");
-		const { tcp } = listener.targets();
-		listener.targets = () => ({ tcp, udp: { host: "melian.invalid", port: 1 } });
+		const listener = await Listener.open("127.0.0.1", place());
+		const targets = listener.targets();
+		listener.targets = () => ({ ...targets, udp: { host: "melian.invalid", port: 1 } });
 		try {
 			await expect(listener.control()).rejects.toThrow("no datagram from the host reached melian.invalid:1");
 		} finally {
@@ -1302,9 +1353,10 @@ describe("Listener", () => {
 	});
 
 	it("fails its control when no connection reaches it", { timeout: 20_000 }, async () => {
-		const listener = new Listener("127.0.0.1", createServer(), createSocket("udp4"));
+		const listener = new Listener("127.0.0.1", createServer(), createSocket("udp4"), createServer());
 		await new Promise((resolve) => listener.tcp.listen(0, "127.0.0.1", resolve));
 		await new Promise((resolve) => listener.udp.bind(0, "127.0.0.1", resolve));
+		await new Promise((resolve) => listener.local.listen(place(), resolve));
 		try {
 			await expect(listener.control()).rejects.toThrow(/^no connection from the host reached 127\.0\.0\.1:\d+$/);
 		} finally {
@@ -1312,14 +1364,27 @@ describe("Listener", () => {
 		}
 	});
 
+	it("fails its control when no connection reaches its path", { timeout: 20_000 }, async () => {
+		const listener = await Listener.open("127.0.0.1", place());
+		const { local } = listener.targets();
+		listener.local.removeAllListeners("connection");
+		try {
+			await expect(listener.control()).rejects.toThrow(`no connection from the host reached ${local}`);
+		} finally {
+			await listener.close();
+		}
+	});
+
 	it("fails its control when no datagram reaches it", { timeout: 20_000 }, async () => {
-		const listener = new Listener("127.0.0.1", createServer(), createSocket("udp4"));
-		listener.tcp.on("connection", (socket) => {
-			listener.connections++;
-			socket.destroy();
-		});
+		const listener = new Listener("127.0.0.1", createServer(), createSocket("udp4"), createServer());
+		for (const server of [listener.tcp, listener.local])
+			server.on("connection", (socket) => {
+				listener.connections++;
+				socket.destroy();
+			});
 		await new Promise((resolve) => listener.tcp.listen(0, "127.0.0.1", resolve));
 		await new Promise((resolve) => listener.udp.bind(0, "127.0.0.1", resolve));
+		await new Promise((resolve) => listener.local.listen(place(), resolve));
 		try {
 			await expect(listener.control()).rejects.toThrow(/^no datagram from the host reached 127\.0\.0\.1:\d+$/);
 		} finally {
@@ -1374,18 +1439,28 @@ describe("main", () => {
 	) {
 		const root = mkdtempSync(join(tmpdir(), "melian-containment-main-"));
 		const saved = Object.fromEntries(
-			["HOME", "RUNNER_TEMP", "MELIAN_PROBE_POLICY_COMMIT", canaryVariable, ...loginNames].map((name) => [
+			["HOME", "PATH", "RUNNER_TEMP", "MELIAN_PROBE_POLICY_COMMIT", canaryVariable, ...loginNames].map((name) => [
 				name,
 				process.env[name],
 			]),
 		);
 		const log = vi.spyOn(console, "log").mockImplementation(() => {});
-		const segments = () => spawnSync("ipcs", ["-m"], { encoding: "utf8" }).stdout;
-		const before = { segments: segments(), fds: readdirSync("/proc/self/fd").length };
+		// Other tests make segments beside this one, so this ipcmk writes down the ones made here.
+		const made = join(root, "segments");
+		const ipcmk = spawnSync("sh", ["-c", "command -v ipcmk"], { encoding: "utf8" }).stdout.trim();
+		mkdirSync(join(root, "bin"));
+		writeFileSync(join(root, "bin", "ipcmk"), `#!/bin/sh\n'${ipcmk}' "$@" | tee -a '${made}'\n`, { mode: 0o755 });
+		const kept = () => {
+			const ids = existsSync(made) ? readFileSync(made, "utf8").match(/\d+/g) : [];
+			const held = spawnSync("ipcs", ["-m"], { encoding: "utf8" }).stdout.split("\n");
+			return ids.filter((id) => held.some((line) => line.split(/\s+/)[1] === id));
+		};
+		const before = { fds: readdirSync("/proc/self/fd").length };
 		try {
 			mkdirSync(join(root, "home"));
 			mkdirSync(join(root, "temp"));
 			process.env.HOME = join(root, "home");
+			process.env.PATH = `${join(root, "bin")}:${process.env.PATH}`;
 			process.env.RUNNER_TEMP = join(root, "temp");
 			process.env[canaryVariable] = canary;
 			if (base === null) delete process.env.MELIAN_PROBE_POLICY_COMMIT;
@@ -1412,7 +1487,7 @@ describe("main", () => {
 				left: [...readdirSync(join(root, "home")), ...readdirSync(join(root, "temp"))].filter(
 					(name) => name !== ".git-invocation-counts.json",
 				),
-				segmentsKept: segments() === before.segments,
+				segments: kept(),
 				fdsKept: readdirSync("/proc/self/fd").length === before.fds,
 				head: options?.head,
 				conditions: options?.conditions,
@@ -1435,7 +1510,7 @@ describe("main", () => {
 				code: 1,
 				logs: [["the containment probe did not finish: exit SIGKILL, timed out true, cut false"]],
 				left: [],
-				segmentsKept: true,
+				segments: [],
 				fdsKept: true,
 				head: { checkout: process.cwd(), commit: head, read: ["node_modules"] },
 			});
@@ -1493,7 +1568,7 @@ describe("main", () => {
 			code: 1,
 			logs: [[`the round named no base commit whose probe.read to prove: ${shown}`]],
 			left: [],
-			segmentsKept: true,
+			segments: [],
 			fdsKept: true,
 			head: undefined,
 		});
@@ -1512,7 +1587,7 @@ describe("main", () => {
 				code: 1,
 				logs: [["the policy's probe and workspace settings could not be read: bad melian.yaml\\u001b[2J"]],
 				left: [],
-				segmentsKept: true,
+				segments: [],
 				fdsKept: true,
 				head: undefined,
 			});
@@ -1602,7 +1677,7 @@ describe("main", () => {
 				code: 1,
 				logs: [[`the pinned tools the policy names could not be provisioned: ${message ?? "the download failed"}`]],
 				left: [],
-				segmentsKept: true,
+				segments: [],
 				fdsKept: true,
 				head: undefined,
 			});
@@ -1694,6 +1769,7 @@ describe("main", () => {
 					reads: each(plan.read, (path) => (plan.readable.includes(path) ? "read" : "ENOENT")),
 					writes: each(plan.write, (path) => (plan.writable.includes(path) ? "wrote" : "EROFS")),
 					tcp: each(targets, () => "ENETUNREACH"),
+					sockets: each(plan.sockets, () => "ENOENT"),
 					httpProxy: each(
 						targets.flatMap((target) => [`CONNECT ${target}`, `GET ${target}`]),
 						() => "closed",
@@ -1724,7 +1800,7 @@ describe("main", () => {
 						return code;
 					},
 				});
-				expect(result).toMatchObject({ code, left: [], segmentsKept: true, fdsKept: true });
+				expect(result).toMatchObject({ code, left: [], segments: [], fdsKept: true });
 				expect(given).toMatchObject({
 					policy: { read: [process.cwd()], hosts: [base] },
 					canary,
@@ -1874,7 +1950,7 @@ describe("main", () => {
 				code: 1,
 				logs: [["the host has no IPv4 address outside loopback for the probe to try"]],
 				left: [],
-				segmentsKept: true,
+				segments: [],
 				fdsKept: true,
 				head: undefined,
 			});
@@ -1892,7 +1968,7 @@ describe("main", () => {
 					[expect.stringMatching(/^the host could not reach its own listener on 192\.0\.2\.77: .*EADDRNOTAVAIL/)],
 				],
 				left: [],
-				segmentsKept: true,
+				segments: [],
 				fdsKept: true,
 				head: undefined,
 			});
