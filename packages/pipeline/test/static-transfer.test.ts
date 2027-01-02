@@ -56,6 +56,7 @@ async function setup() {
 			const sightings = state ? checkSightings(state, revision, "static.tsc") : [];
 			return {
 				executed: exec.mock.calls.map(([cmd]) => cmd),
+				environments: exec.mock.calls.map(([, options]) => options),
 				result,
 				sightings,
 				proven: proof.proves(state, revision, "static.tsc", result.request),
@@ -106,7 +107,14 @@ it.each(["present", "wrong request", "duplicate", "wrong count"])(
 it("carries a real tsc finding from one harness into the next with its own stamp", { timeout: 30000 }, async () => {
 	commit(repo, { "src/file.ts": "export const answer: string = 42;\n" });
 	const { run, dir } = await setup();
+	for (const name of ["GH_TOKEN", "GITHUB_TOKEN", "CODEX_AUTH_B64", "CLAUDE_CODE_OAUTH_TOKEN"])
+		vi.stubEnv(name, "test-canary");
 	const first = await run(undefined, true);
+	expect(first.environments.length).toBeGreaterThan(0);
+	for (const settings of first.environments) {
+		expect(settings?.inheritEnv).toBe(false);
+		expect(JSON.stringify(settings?.env)).not.toContain("test-canary");
+	}
 	expect(first.sightings).toHaveLength(1);
 	const second = await run(dir);
 	expect(second.executed).toEqual([]);

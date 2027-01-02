@@ -41,17 +41,23 @@ import {
 	type Closing,
 	type CoverageAnswer,
 	CoverageReader,
+	checksExtension,
 	backgroundContext as context,
+	createMemoryStorage,
+	createModels,
 	createNodeExecutionEnv,
+	createReviewRegistry,
 	type Dismissal,
 	DismissError,
 	DismissHarness,
+	exportStatic,
 	FilePolicies,
 	interruptedVerdict,
 	JudgingFiles,
 	lensesByPath,
 	NpmSource,
 	OwedRead,
+	openHarness,
 	openPublishHarness,
 	openReviewHarness,
 	type PlantedReport,
@@ -81,6 +87,7 @@ import {
 	type StoredState,
 	summarizeReview,
 	TelemetryReader,
+	ToolProvisioning,
 	triageFloor,
 	type WriterTrust,
 } from "@melian-agent/pipeline";
@@ -249,6 +256,8 @@ export async function review(
 		// level and cause to `probeGaps` as JSON, where the reason's text, which can name a path in the head, never goes.
 		readonly requireProbes?: boolean;
 		readonly probeGaps?: string;
+		readonly staticOut?: string;
+		readonly staticIn?: string;
 		// The store whose records say which files each lens still owes a read, as `dir:<path>` or `git:<remote>`, kept
 		// apart from `records`, where the review writes.
 		readonly owedFrom?: string;
@@ -294,6 +303,23 @@ export async function review(
 	} else {
 		changeset = await Changeset.resolve(io.cwd, target.spec);
 		source = (await ReviewSource.ofRange(changeset, io.env)).source;
+	}
+	const split = options.staticIn !== undefined || options.staticOut !== undefined;
+	if (split) {
+		if (options.staticIn !== undefined && options.staticOut !== undefined)
+			throw new CliError("Choose only one of --static-in and --static-out");
+		if (
+			!options.expect ||
+			target.kind !== "pullRequest" ||
+			!writer.trusted ||
+			writer.by !== "writer" ||
+			options.trustHead
+		)
+			throw new CliError(
+				"Separate static checks require a writer’s pull request and --expect-base and --expect-head",
+			);
+		if (!(await ReviewSource.of(changeset, source).trustsWriters()))
+			throw new CliError("Separate static checks require explicit trust.writers: true in the base policy");
 	}
 	// The reviewer vouches for the head on the command line, never in a file the repository holds.
 	if (options.trustHead === true) writer = { trusted: true, by: "reviewer" };
@@ -387,6 +413,88 @@ export async function review(
 				}
 			: loaded;
 	const tier = loaded.stages["pull-request"] ?? "full";
+	const selectedChecks = checksOfTier(loaded, tier);
+	if (split && selectedChecks.includes("static.mutation"))
+		throw new CliError(
+			"Separate static checks cannot run static.mutation alongside other tools. Run the review locally with the head’s tests on a dedicated machine.",
+		);
+	const callerContext = async () => {
+		if (options.staticIn !== undefined) {
+			if (!loaded.static.enola.enabled || !selectedChecks.includes("static.enola")) return undefined;
+			return CallerContext.readFrom(resolve(io.cwd, options.staticIn), {
+				repoRoot,
+				commit: changeset.revision.head,
+				policyCommit: source.kind === "revision" ? source.commit : changeset.revision.base,
+				tools: await ToolProvisioning.open(repoRoot, { env: io.env }),
+			});
+		}
+		const callerLenses = new Set(
+			checksOfTier(loaded, tier)
+				.filter((name) => name.startsWith("lens."))
+				.map((name) => name.slice(5)),
+		);
+		const callerPaths = new Set(
+			Lens.select(
+				lenses.filter((lens) => callerLenses.has(lens.name)),
+				loaded,
+				paths,
+			).flatMap((selection) => selection.files),
+		);
+		return loaded.static.enola.enabled
+			? await CallerContext.open(
+					{
+						env: createNodeExecutionEnv(repoRoot),
+						repoRoot,
+						environment: split ? {} : io.env,
+						base: changeset.revision.base,
+						...(source.kind === "revision" ? { policyCommit: source.commit } : {}),
+						commit: changeset.revision.head,
+						tool: "enola",
+						settings: loaded.static.enola,
+					},
+					changeset.revision.files.filter(
+						(file) => callerPaths.has(file.path) || (file.oldPath !== undefined && callerPaths.has(file.oldPath)),
+					),
+					context,
+					changeset.revision.files.map((file) => file.path),
+					spans,
+				)
+			: undefined;
+	};
+	if (options.staticOut !== undefined) {
+		const out = resolve(io.cwd, options.staticOut);
+		const registry = createReviewRegistry();
+		registry.install(checksExtension);
+		const harness = await openHarness(createMemoryStorage(), {
+			models: createModels(),
+			registry,
+			env: () => createNodeExecutionEnv(repoRoot),
+		});
+		try {
+			const rootConversationId = (await harness.root(context)).id;
+			const run = await runChecks(
+				harness,
+				{
+					rootConversationId,
+					changeset,
+					config: checksConfig,
+					source,
+					tier,
+					writer,
+					...(options.cold ? { cold: true } : {}),
+				},
+				context,
+			);
+			await exportStatic(out, harness, rootConversationId, changeset.id, run, context);
+			if (loaded.static.enola.enabled && selectedChecks.includes("static.enola")) {
+				const callers = await callerContext();
+				await callers?.writeTo(out);
+			}
+			return 0;
+		} finally {
+			await harness.close(context);
+		}
+	}
 	// A record counts only from a writer the base trusts, so a store is opened only under that base's policy.
 	const trustsWriters =
 		options.records === undefined ? false : await ReviewSource.of(changeset, source).trustsWriters();
@@ -424,9 +532,14 @@ export async function review(
 	const path = await storagePath(repoRoot, changeset.id, io.env, isScripted(io.env));
 	// Without the publish extension, so a publication a crash interrupted waits for melian publish rather than posting
 	// from a review.
+	if (options.staticIn !== undefined && existsSync(path))
+		throw new CliError("Use a fresh MELIAN_STATE_DIR for the separate static job’s review");
 	const storage = await openStorage(path);
 	const reviewHarness = await openReviewHarness(storage, models, {
 		retry,
+		...(options.staticIn === undefined
+			? {}
+			: { staticInput: { directory: resolve(io.cwd, options.staticIn), tier } }),
 		checkout: repoRoot,
 		environment: io.env,
 		dependencySources: [new NpmSource(await stateDirectory(repoRoot, io.env), io.env)],
@@ -481,38 +594,7 @@ export async function review(
 			context,
 		);
 		spans.step("callers");
-		const callerLenses = new Set(
-			checksOfTier(loaded, tier)
-				.filter((name) => name.startsWith("lens."))
-				.map((name) => name.slice(5)),
-		);
-		const callerPaths = new Set(
-			Lens.select(
-				lenses.filter((lens) => callerLenses.has(lens.name)),
-				loaded,
-				paths,
-			).flatMap((selection) => selection.files),
-		);
-		const callers = loaded.static.enola.enabled
-			? await CallerContext.open(
-					{
-						env: createNodeExecutionEnv(repoRoot),
-						repoRoot,
-						environment: io.env,
-						base: changeset.revision.base,
-						...(source.kind === "revision" ? { policyCommit: source.commit } : {}),
-						commit: changeset.revision.head,
-						tool: "enola",
-						settings: loaded.static.enola,
-					},
-					changeset.revision.files.filter(
-						(file) => callerPaths.has(file.path) || (file.oldPath !== undefined && callerPaths.has(file.oldPath)),
-					),
-					context,
-					changeset.revision.files.map((file) => file.path),
-					spans,
-				)
-			: undefined;
+		const callers = await callerContext();
 		// The walkthrough needs the change, not the verdict, so it runs beside the lenses once their run is recorded. It
 		// names the request it asks before asking a model, and the verdict records that key.
 		let asked: (key: string | undefined) => void = () => {};

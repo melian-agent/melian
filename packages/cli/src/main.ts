@@ -185,6 +185,8 @@ Options:
                          checked-out work, such as a fork's; pass it only for code you have read (review).
                          For probe, run the probe in your checkout; pass it only for code you have read.
   --require-probes       Fail each level that probes and cannot probe here, rather than run it without probes (review).
+  --static-out <dir>     Write static results alone for a gated pull request (review).
+  --static-in <dir>      Read static results from the separate job without running its tools (review).
   --probe-gaps <file>    Write each level --require-probes failed, by check, level and cause, to <file> as JSON (review).
   --cold                 Run the mutation check without an earlier head's results; only a cold run can pass the
                          review, so run it before the queue (review).
@@ -315,6 +317,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 				"trust-head": { type: "boolean", default: false },
 				"require-probes": { type: "boolean", default: false },
 				"probe-gaps": { type: "string" },
+				"static-out": { type: "string" },
+				"static-in": { type: "string" },
 				records: { type: "string" },
 				plan: { type: "string" },
 				"owed-from": { type: "string" },
@@ -488,6 +492,8 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 							: { plan: { path: values.plan, sha256: expectPlan } }),
 						...(values.json ? { json: true } : {}),
 						...(values["require-probes"] ? { requireProbes: true } : {}),
+						...(values["static-out"] === undefined ? {} : { staticOut: values["static-out"] }),
+						...(values["static-in"] === undefined ? {} : { staticIn: values["static-in"] }),
 						...(values["probe-gaps"] === undefined ? {} : { probeGaps: values["probe-gaps"] }),
 					},
 				);

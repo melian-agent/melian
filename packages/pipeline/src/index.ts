@@ -176,6 +176,7 @@ export {
 	staticOutputLimit,
 	staticToolSource,
 } from "./static.ts";
+export { exportStatic, type StaticInput } from "./static-transfer.ts";
 export {
 	injectionAttemptRule,
 	quoteUntrusted,

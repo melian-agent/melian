@@ -1341,6 +1341,8 @@ function reviewRegistry(
 
 /** What {@link ReviewHarness.open} installs beside the lens extension. */
 export interface ReviewHarnessOptions {
+	/** In a fresh review, take static results only from this job's checked directory. */
+	readonly staticInput?: import("./static-transfer.ts").StaticInput;
 	readonly retry?: boolean;
 	readonly checkout?: string;
 	/** The host's environment, whose GitHub token the checks download pinned tools with. Without it, they send none. */
@@ -1422,7 +1424,7 @@ export class ReviewHarness {
 				? undefined
 				: { GITHUB_TOKEN: environment.GITHUB_TOKEN, GH_TOKEN: environment.GH_TOKEN };
 		const registry = reviewRegistry(probeSandbox, dependencySources, probeTools, toolEnvironment);
-		if (checkout !== undefined) registry.install(checksExtensionFor(options.environment ?? {}));
+		if (checkout !== undefined) registry.install(checksExtensionFor(options.environment ?? {}, options.staticInput));
 		if (decider !== undefined) registry.install(decisionExtension(decider));
 		const env = checkout === undefined ? {} : { env: () => createNodeExecutionEnv(checkout) };
 		const recorder = new ConversationUsageRecorder(storage);

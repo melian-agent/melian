@@ -218,7 +218,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/graph-memo.ts": "a5406d7a8eb458d756ea496c032a71fe524f0b712ad0320a1cd3e76192d5f6ac",
 
-	"packages/pipeline/src/harness.ts": "9bb8d907c19d3ca61b8c4a597057ddb1e0758217e6c303ae500676ff44d40711",
+	"packages/pipeline/src/harness.ts": "694fca49ac52e04fccbe7c5326a786e4e3c80530870f64cddd90500825e454d7",
 
 	"packages/pipeline/src/installed-packages.ts": "c627751005e2a66e48909f2b3de55ebc5a5ff9a3d183be44b58e7ff83e3698a5",
 
@@ -282,7 +282,7 @@ export const moduleHashes: Readonly<Record<string, string>> = {
 
 	"packages/pipeline/src/review-records.ts": "adb2b151bc12b9d4954e2bd91edeeefe0a99fd9eeb39a6ac86bf80c9e9f6567b",
 
-	"packages/pipeline/src/review.ts": "14c6888faacfbb835234c943edbf7b867b7a0bc3a9bff6c19ee48b030e4fd0b5",
+	"packages/pipeline/src/review.ts": "eb5cc536155eed8b1fa3c46fc8f3175d4690e711ccf3f2ae68f51d29012c2b27",
 
 	"packages/pipeline/src/round-account.ts": "e67f96a01e6810496934e4e28d11243b64a57d81f18716fe997808bf9035e3aa",
 

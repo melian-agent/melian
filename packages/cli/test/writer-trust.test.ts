@@ -501,3 +501,56 @@ describe("the head's package configuration and who vouches for the head", { time
 		expect(writers).toEqual([expect.objectContaining({ trusted: true, by: "reviewer" })]);
 	});
 });
+
+describe("separate static job", { timeout: 60000 }, () => {
+	const split = async (tier = "static.tsc", trusted = true, permission = "write") => {
+		const { io, output } = await open(
+			"octocat",
+			{ octocat: permission },
+			{},
+			tier,
+			{},
+			{
+				"melian.yaml": `trust: { writers: ${trusted} }\ntiers: { full: [${tier}] }\nstatic: { enola: { enabled: false } }\n`,
+				"tsconfig.json": "{}",
+			},
+		);
+		const expect = {
+			base: gitIn(repo, "rev-parse", "main").trim(),
+			head: gitIn(repo, "rev-parse", "feature").trim(),
+		};
+		const directory = join(repo, "static-results");
+		const opts = { rerun: false, walkthrough: false, expect };
+		return {
+			send: () => review(io, "#7", { ...opts, staticOut: directory }),
+			receive: () => review(io, "#7", { ...opts, staticIn: directory }),
+			output,
+		};
+	};
+	it("sends a check without opening a review, then decides a single round", async () => {
+		const { send, receive } = await split();
+		expect(await send()).toBe(0);
+		expect(sources).toEqual([]);
+		expect(writers).toEqual([]);
+		expect(await receive()).toBe(0);
+		expect(writers).toHaveLength(1);
+	});
+	it("does not replace a crashed static job by running its tools here", async () => {
+		const { receive, output } = await split();
+		expect(await receive()).toBe(notReviewed);
+		expect(output()).toContain("static job");
+	});
+	it.each([
+		["static.mutation", true, "write", "mutation"],
+		["static.tsc", false, "write", "trust.writers"],
+		["static.tsc", true, "read", "writer"],
+	] as const)(
+		"refuses %s on trust %s and permission %s before running a tool",
+		async (tier, trust, permission, reason) => {
+			const { send, receive } = await split(tier, trust, permission);
+			await expect(send()).rejects.toThrow(reason);
+			await expect(receive()).rejects.toThrow(reason);
+			expect(ran()).toBe(false);
+		},
+	);
+});
