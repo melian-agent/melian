@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { checkInventories, readUnreadable, runLogs } from "./check-inventories.mjs";
+import { checkInventories, onMain, readUnreadable, runLogs } from "./check-inventories.mjs";
+import { addedEntries, listName } from "./check-tsdoc.mjs";
 import { sampleMutants } from "./mutant-sample.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -255,7 +256,18 @@ describe("the gate's command", () => {
 		expect(result.status).toBe(0);
 	});
 
-	it("accepts a removal on either branch but refuses a merge that restores the entry", () => {
+	it("accepts removals on either branch but refuses a merge that restores the entries", () => {
+		const tsdoc = join(scratch, listName);
+		writeFileSync(tsdoc, JSON.stringify({ "a.ts": ["kept"] }));
+		const additions = () => {
+			const cwd = process.cwd();
+			try {
+				process.chdir(scratch);
+				return addedEntries(JSON.parse(readFileSync(tsdoc, "utf8")), onMain(listName));
+			} finally {
+				process.chdir(cwd);
+			}
+		};
 		const file = "2026-11-01-old-mutants.json";
 		const list = join(scratch, ".unreadable-inventories.json");
 		const empty = readFileSync(list);
@@ -265,6 +277,7 @@ describe("the gate's command", () => {
 		commitMain();
 
 		git("branch", "topic");
+		writeFileSync(tsdoc, "{}");
 		writeFileSync(list, empty);
 		git("rm", `docs/progress-log/${file}`);
 		git("commit", "-am", "remove the inventory");
@@ -274,12 +287,14 @@ describe("the gate's command", () => {
 		git("commit", "--allow-empty", "-m", "unrelated change");
 
 		// Reading either the list or its files at the tip of main blames the untouched branch.
+		expect(additions()).toEqual([]);
 		const branch = run();
 		expect(branch.stderr).toBe("");
 		expect(branch.status).toBe(0);
 
 		// Reading HEAD instead of the common ancestor lets the merge restore the entry.
 		expect(git("merge", "-s", "ours", "-m", "restore the inventory", "origin/main").status).toBe(0);
+		expect(additions()).toHaveLength(1);
 		const merged = run();
 		expect(merged.stderr).toContain(`${file} is not on main's list`);
 		expect(merged.status).toBe(1);
