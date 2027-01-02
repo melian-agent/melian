@@ -14,4 +14,4 @@ Reading whole files also says where the code went. So the finding's own lens rea
 
 Each rule was first counted on the shared records, over 65 honest undos. This one keeps two open, and at most one more for a cut text.
 
-The mutation proof is in [the inventory](2027-01-02-issue-1055-mutants.json): 72 mutants in `packages/core/src/findings.ts` and `packages/pipeline/src/coverage-reader.ts`, 67 killed and five equivalent, each run against its one named test.
+The mutation proof is in [the inventory](2027-01-02-issue-1055-mutants.json): 188 mutants in `packages/core/src/findings.ts` and `packages/pipeline/src/coverage-reader.ts`, 182 killed and six equivalent, each run against its one named test. An earlier pass over the same code left 28 alive, and most of those pointed at checks that did nothing. They were taken out, and not tested.
