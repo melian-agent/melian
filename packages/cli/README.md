@@ -5,7 +5,7 @@ Melian reviews a code change before it merges. It runs your static checks, then 
 Install it for your machine, outside any project:
 
 ```sh
-npm install --global melian
+npm install --global melian@next
 cd your-project
 melian doctor
 melian review main
@@ -17,4 +17,6 @@ Do not add it to the project's own dependencies, and do not run it there with `n
 
 Melian needs Node 26.13 or later, and git. It reviews on Linux and macOS.
 
-`npm install --global melian@next` gets a build of the latest work, made at most once a day, which may break. It has an MIT licence.
+`melian@next` is a build of the latest work, made at most once a day, which may break. From version 0.1.0 on, `npm install --global melian` gets the version meant for everyone. Before it, npm has only an empty placeholder under that name.
+
+Melian has an MIT licence.

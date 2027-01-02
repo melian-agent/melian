@@ -5,7 +5,9 @@ Melian is one npm package, `melian`, with two channels. [The decision](decisions
 | Channel | Who gets it | When it moves |
 | --- | --- | --- |
 | `next` | People who run `npm install --global melian@next` | Once a day by itself, when `main` has changed and its checks passed |
-| `latest` | Everyone else | When a person starts a promotion |
+| `latest` | People who run `npm install --global melian` | When a person starts a promotion |
+
+Until the first promotion, `latest` names `0.0.0`, an empty placeholder. So tell people to install `melian@next` until then.
 
 ## See what the daily run did
 
@@ -48,13 +50,13 @@ Both need the maintainer's own npm login. The fix then goes out as the next numb
 | npm gives another version for the channel | It was published, and npm was slow to hand it out. Run `npm view melian dist-tags` after a while. |
 | Anything else | Nothing was published. The next daily run tries again; start a promotion again once the cause is fixed. |
 
-## The maintainer's steps before the first release
+## The maintainer's one-time steps
 
-1. On GitHub, in Settings, Environments, make one called `npm`, with `main` as its only deployment branch and no reviewer.
-2. Let npm trust the workflow, with npm 11.15 or later. npm drops a trust that is not used within two days, so do this on the day:
+1. Done: the GitHub Environment `npm` takes `main` alone. The workflow reads that before each release.
+2. Done on 2 January 2027: npm trusts the workflow. `npm trust list melian` shows it. npm drops a trust that is not used within two days, so if the first release comes later and npm refuses it, give the trust again, with npm 11.15 or later:
 
 ```bash
 npm trust github melian --file release.yml --repo melian-agent/melian --env npm --allow-publish --yes
 ```
 
-3. Once a release has worked, set the package on npmjs.com to "Require two-factor authentication and disallow tokens". The workflow stores no token, so nothing else can then publish.
+3. Once a release has worked: set the package on npmjs.com to "Require two-factor authentication and disallow tokens". The workflow stores no token, so nothing else can then publish.

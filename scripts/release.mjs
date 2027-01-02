@@ -12,7 +12,7 @@ import { repack } from "./repack.mjs";
 
 const checkout = fileURLToPath(new URL("..", import.meta.url));
 const run = (command, args, cwd = checkout) =>
-	execFileSync(command, args, { cwd, encoding: "utf8", maxBuffer: 2 ** 28, stdio: ["ignore", "pipe", "inherit"] });
+	execFileSync(command, args, { cwd, encoding: "utf8", maxBuffer: 2 ** 28 });
 
 // npm keeps the time of a version it has taken down, whose number it never gives out again.
 async function published() {
