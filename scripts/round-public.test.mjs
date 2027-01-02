@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { blindCallers, lightTriage, noTriage } from "../packages/core/src/record-payloads.ts";
 import { StageTelemetry } from "../packages/pipeline/src/telemetry.ts";
-import { RoundComment } from "./round.mjs";
+import { publicVerdict, RoundComment } from "./round.mjs";
 
 const script = fileURLToPath(new URL("./round-comment.mjs", import.meta.url));
 const probe = fileURLToPath(new URL("./fixtures/round-probe-verdict.json", import.meta.url));
@@ -560,6 +560,7 @@ describe("a round's spend in the public verdict", () => {
 		const row = { name: "lens tests", level: "deep", tokens: 12, cost: 0.25 };
 		for (const [stages, expected] of [
 			[[], {}],
+			[[null, row], { tokens: 12, cost: 0.25 }],
 			[[row, { ...row, cost: undefined }], { tokens: 24 }],
 			[[{ ...row, tokens: 0.5 }], { cost: 0.25 }],
 			[[{ ...row, tokens: -1, cost: -1 }], {}],
@@ -576,6 +577,15 @@ describe("a round's spend in the public verdict", () => {
 			const copy = JSON.parse(published({ ...passed, ran, telemetry: { run: { stages } } }));
 			expect(copy.ran[0].reviewer).toEqual({ level: "deep", ...expected });
 		}
+		for (const telemetry of [undefined, {}]) {
+			expect(publicVerdict(JSON.stringify({ ...passed, ran, telemetry })).ran[0].reviewer).toStrictEqual({
+				level: "deep",
+			});
+		}
+		expect(
+			publicVerdict(JSON.stringify({ ...passed, ran, telemetry: { run: { stages: [{ ...row, cost: -1 }] } } }))
+				.ran[0].reviewer,
+		).toStrictEqual({ level: "deep", tokens: 12 });
 		const copy = JSON.parse(published({ ...passed, ran }));
 		copy.ran[0].reviewer = { level: "deep", tokens: token, cost: token };
 		expect(outcome(copy)).toContain("  tests / deep — tokens not known, cost not known\n");
