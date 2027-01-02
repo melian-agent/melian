@@ -240,6 +240,29 @@ describe("reviewChangeset with a plan", () => {
 		]);
 	});
 
+	it.each([true, false])("ignores an aborted submission before a fallback (model failure: %s)", async (failed) => {
+		await planned({ model: heavy, fallbacks: [backup] }, undefined, { fails: "heavy" });
+		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
+		const scan = storage.scanSubmissions.bind(storage);
+		vi.spyOn(storage, "scanSubmissions").mockImplementation(async (...args) => {
+			const page = await scan(...args);
+			const items: (typeof page.items)[number][] = [];
+			for (const item of page.items) {
+				if (item.type !== "input" || item.status !== "unanswered") {
+					items.push(item);
+					continue;
+				}
+				items.push({ ...item, reason: "aborted", detail: "503 overloaded_error" });
+				if (failed) items.push({ ...item, reason: "model_error", detail: "401 unauthorized" });
+			}
+			return { ...page, items };
+		});
+		const telemetry = await TelemetryReader.open(storage).read(revision);
+		expect(telemetry.modelLines()).toEqual(
+			failed ? [`Fallback for contracts, correctness. ${heavy} (login refused), finished on ${backup}.`] : [],
+		);
+	});
+
 	it("reads the model that answered even when compaction on the first model finishes last", async () => {
 		await planned({ model: heavy, fallbacks: [backup] }, undefined, { fails: "heavy" });
 		const revision = Revision.key((await Changeset.resolve(repo, "main...feature")).revision);
@@ -255,6 +278,10 @@ describe("reviewChangeset with a plan", () => {
 					null,
 				);
 				doc.requests!.push(structuredClone(usage!.requests![0]!));
+				await tx.appendEntry(conversation as Parameters<Harness["conversation"]>[0], {
+					kind: "pi.compaction",
+					model: [{ role: "user", content: "Late summary", timestamp: Date.now() }],
+				});
 			}
 		}, context);
 		const telemetry = await reader.read(revision);
