@@ -20,6 +20,7 @@ import {
 	createMemoryStorage,
 	createReviewRegistry,
 	type DismissalOptions,
+	type DismissError,
 	DismissHarness,
 	type Harness,
 	openHarness,
@@ -29,6 +30,7 @@ import {
 	type Review,
 	readVerdict,
 	recordDismissal,
+	recordDismissals,
 	reviewChangeset,
 	type Storage,
 	type TaskId,
@@ -41,7 +43,7 @@ import {
 	scriptConversations,
 } from "@melian-agent/pipeline/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AdjudicationTask, type AdjudicationTaskInput } from "../src/adjudication.ts";
+import { AdjudicationTask, type AdjudicationTaskInput, VerdictDocument } from "../src/adjudication.ts";
 import * as codeVersionModule from "../src/code-version.ts";
 import { ComparisonDocument } from "../src/compare.ts";
 import { configsFor } from "../src/configurations.ts";
@@ -941,6 +943,295 @@ describe("recording a dismissal", () => {
 		expect(recorded.verdict).toMatchObject({ status: "passed", blocking: false });
 		expect(recorded.verdict.dismissed.map((each) => each.properties.id)).toEqual([shown!.properties.id]);
 		expect(recorded.verdict.dismissed[0]!.properties.alsoReportedAs!.map((other) => other.id)).toEqual(others);
+	});
+
+	describe("several findings in one command", () => {
+		// A second defect of the file, which merges with nothing.
+		const wrongLabel = {
+			...nullDeref,
+			line: 7,
+			rule: "wrong-result",
+			severity: "P2",
+			evidence: [{ file: "src/user.ts", line: 7, role: "cause" }],
+		};
+		const two = async () => {
+			const harness = await reviewHarness(createMemoryStorage());
+			const replies = [report(nullDeref), report(wrongLabel), fauxAssistantMessage("Done.")];
+			scriptConversations(fake, [
+				{ match: correctness, replies },
+				{ match: contracts, replies: [fauxAssistantMessage("Done.")] },
+			]);
+			const { verdict } = await reviewed(harness);
+			const ids = verdict.counted().map(({ properties }) => properties.id);
+			expect(ids).toHaveLength(2);
+			return { harness, ids };
+		};
+		type Given = Partial<Parameters<typeof recordDismissals>[0]>;
+		const dismissAll = async (harness: Harness, ids: readonly string[], given: Given = {}) =>
+			recordDismissals({
+				...{ harness, revision: await revision(), findings: ids.map((id) => ({ id })), dismissal, repoRoot: repo },
+				...given,
+			});
+		const unknown = ["0123456789abcdef", "fedcba9876543210"];
+
+		it("dismisses them in one commit, and decides the verdict once", async () => {
+			const { harness, ids } = await two();
+			const waited = vi.spyOn(harness, "waitForTask");
+			const write = vi.fn(async () => {});
+
+			const recorded = await dismissAll(harness, ids, { write });
+
+			expect([...recorded.dismissed.keys()]).toEqual(ids);
+			for (const [id, { finding, also, live, ...rest }] of recorded.dismissed)
+				expect([finding.properties.id, finding.properties.status, also, live, rest]).toEqual([
+					id,
+					"dismissed",
+					[],
+					[],
+					{},
+				]);
+			expect(recorded).toMatchObject({ verdict: { status: "passed" }, decided: true });
+			expect(waited).toHaveBeenCalledOnce();
+			expect(write).toHaveBeenCalledOnce();
+		});
+
+		it("gives each finding the dismissal it replaced", async () => {
+			const { harness, ids } = await two();
+			await dismiss(harness, ids[1]!);
+
+			const { dismissed } = await dismissAll(harness, ids, { dismissal: { ...dismissal, reason: "Another." } });
+
+			expect(ids.map((id) => dismissed.get(id)!.replaced?.reason)).toEqual([undefined, dismissal.reason]);
+		});
+
+		it("dismisses none where one is unknown, names every such one, and writes nothing", async () => {
+			const { harness, ids } = await two();
+			const write = vi.fn(async () => {});
+
+			const refused = await dismissAll(harness, [ids[0]!, ...unknown, ids[1]!], { write }).catch((error) => error);
+
+			expect(refused).toMatchObject({ code: "noneDismissed", finding: ids[0] });
+			expect(refused.refusals.map((each: DismissError) => [each.code, each.finding])).toEqual(
+				unknown.map((id) => ["unknownFinding", id]),
+			);
+			expect(refused.message).toBe(refused.refusals.map(({ message }: DismissError) => message).join("; "));
+			expect(write).not.toHaveBeenCalled();
+			const root = (await harness.root(context)).id;
+			const stored = await readVerdict(harness, root, Revision.key(await revision()), context);
+			expect(stored!.dismissed).toEqual([]);
+		});
+
+		it("leaves to another store a finding it lacks, unless it lacks them all", async () => {
+			const { harness, ids } = await two();
+			const write = vi.fn(async () => {});
+			const elsewhere = { id: unknown[0]!, answers: [unknown[0]!] };
+
+			await expect(dismissAll(harness, [], { findings: [elsewhere], write })).rejects.toMatchObject({
+				code: "unknownFinding",
+				finding: unknown[0],
+			});
+			expect(write).not.toHaveBeenCalled();
+			await expect(
+				dismissAll(harness, [], { findings: [elsewhere, { id: unknown[1]! }], write }),
+			).rejects.toMatchObject({ code: "noneDismissed", refusals: [{ finding: unknown[1] }] });
+
+			const recorded = await dismissAll(harness, [], { findings: [elsewhere, { id: ids[0]! }], write });
+
+			expect([...recorded.dismissed.keys()]).toEqual([ids[0]]);
+			expect(write).toHaveBeenCalledOnce();
+		});
+
+		it.each([0, 1])("says the verdict was not decided again when only finding %i reads dismissed", async (done) => {
+			const { harness, ids } = await two();
+			await dismiss(harness, ids[done]!);
+			const root = await harness.root(context);
+			const at = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const { items } = await tx.doc(FindingsDocument, root.id);
+				for (const id of ids) items[id]!.sightings[at] = {};
+			}, context);
+			// The verdict of before the write is the one read back.
+			vi.spyOn(harness, "resume").mockImplementation(() => {});
+			vi.spyOn(harness, "waitForTask").mockResolvedValue({
+				state: { status: "terminal", outcome: { status: "completed", result: "recorded" } },
+			} as never);
+
+			await expect(dismissAll(harness, ids)).rejects.toMatchObject({ code: "adjudicationFailed" });
+		});
+
+		it("leaves live planted text merged into another finding, where one of two sightings calls it that", async () => {
+			const harness = await reviewHarness(createMemoryStorage());
+			const planted = { ...nullDeref, rule: "melian/injection-attempt", severity: "P1" };
+			scriptConversations(fake, [
+				{ match: correctness, replies: [report({ ...nullDeref, severity: "P0" }), fauxAssistantMessage("Done.")] },
+				{ match: contracts, replies: [report(planted), fauxAssistantMessage("Done.")] },
+			]);
+			const { verdict } = await reviewed(harness);
+			const [shown] = verdict.attention();
+			const [member] = shown!.properties.alsoReportedAs!;
+			expect(member!.ruleId).toBe(planted.rule);
+			const root = await harness.root(context);
+			const at = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const { items } = await tx.doc(FindingsDocument, root.id);
+				const [by] = Object.keys(items[shown!.properties.id]!.sightings[at]!);
+				const seen = items[member!.id]!.sightings[at]!;
+				const [only] = Object.values(seen);
+				seen[by!] = { ...JSON.parse(JSON.stringify(only)), ruleId: nullDeref.rule };
+			}, context);
+
+			const { dismissed } = await dismissAll(harness, [shown!.properties.id]);
+
+			const { also, live } = dismissed.get(shown!.properties.id)!;
+			expect([also, live.map(({ id }) => id)]).toEqual([[], [member!.id]]);
+		});
+
+		it("keeps nothing of either here when their store refuses them", async () => {
+			const { harness, ids } = await two();
+			const root = (await harness.root(context)).id;
+			const held = async () => [
+				await harness.snapshot(FindingsDocument, root, context),
+				await harness.snapshot(ReviewIndex, root, context),
+			];
+			const before = JSON.stringify(await held());
+			const write = vi.fn(async () => Promise.reject(new Error("The disk is full.")));
+
+			await expect(dismissAll(harness, ids, { write })).rejects.toMatchObject({ code: "storeFailed" });
+
+			expect(write).toHaveBeenCalledOnce();
+			expect(JSON.stringify(await held())).toBe(before);
+		});
+
+		it("refuses every one of several a verifier refuted, and writes nothing", async () => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const key = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[key]!;
+				stored.refuted = JSON.parse(JSON.stringify(Object.values(stored.findings).flat()));
+			}, context);
+			const write = vi.fn(async () => {});
+
+			await expect(dismissAll(harness, ids, { write })).rejects.toMatchObject({
+				code: "noneDismissed",
+				refusals: ids.map((finding) => ({ code: "refutedFinding", finding })),
+			});
+
+			expect(write).not.toHaveBeenCalled();
+		});
+
+		it("names the finding and the version in each refusal of one a verifier refuted", async () => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const key = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[key]!;
+				const all = Object.values(stored.findings).flat();
+				stored.refuted = [JSON.parse(JSON.stringify(all.find(({ properties }) => properties.id === ids[1])))];
+			}, context);
+
+			await expect(dismissAll(harness, [...ids, unknown[0]!])).rejects.toMatchObject({
+				code: "noneDismissed",
+				refusals: [
+					{ code: "unknownFinding", finding: unknown[0], revision: key },
+					{ code: "refutedFinding", finding: ids[1], revision: key },
+				],
+			});
+		});
+
+		it("takes what a store's own merge answers in place of the verdict's", async () => {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptFinding(true);
+			const [shown] = (await reviewed(harness)).verdict.findings.block;
+			const id = shown!.properties.id;
+			const member = shown!.properties.alsoReportedAs![0]!.id;
+
+			const { dismissed, verdict } = await dismissAll(harness, [], { findings: [{ id, answers: [member] }] });
+
+			expect(dismissed.get(id)).toMatchObject({ also: [], live: [{ id }] });
+			expect(verdict.counted().map(({ properties }) => properties.id)).toEqual([id]);
+		});
+
+		it("dismisses a report of this review that its verdict does not show, where a store answers it", async () => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const key = Revision.key(await revision());
+			await root.commit(async (tx) => {
+				const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[key]!;
+				for (const [name, each] of Object.entries(stored.findings))
+					(stored.findings as Record<string, typeof each>)[name] = each.filter(
+						({ properties }) => properties.id !== ids[1],
+					);
+			}, context);
+
+			const { verdict } = await dismissAll(harness, [], { findings: [{ id: ids[0]!, answers: ids }] });
+
+			expect(verdict.dismissed.map(({ properties }) => properties.id).sort()).toEqual(ids.toSorted());
+		});
+
+		it.each([
+			["neither", []],
+			["one of two", [0]],
+		] as const)("says the verdict was not decided again when it lacks %s of them by then", async (_, kept) => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const key = Revision.key(await revision());
+			const wait = harness.waitForTask.bind(harness);
+			vi.spyOn(harness, "waitForTask").mockImplementation(async (...given) => {
+				const done = await wait(...given);
+				await root.commit(async (tx) => {
+					const stored = (await tx.doc(VerdictDocument, root.id)).verdicts[key]!;
+					for (const [name, each] of Object.entries(stored.findings))
+						(stored.findings as Record<string, typeof each>)[name] = each.filter(({ properties }) =>
+							kept.some((index) => ids[index] === properties.id),
+						);
+				}, context);
+				return done;
+			});
+			const findings = ids.map((id) => ({ id, answers: [] }));
+
+			await expect(dismissAll(harness, [], { findings })).rejects.toMatchObject({ code: "adjudicationFailed" });
+		});
+
+		it.each([
+			["a store answers one", [[], undefined], 1],
+			["no store answers any", [undefined, undefined], 0],
+		] as const)("marks a verdict the store decided as out of date where %s", async (_, answers, bumped) => {
+			const { harness, ids } = await two();
+			const root = await harness.root(context);
+			const key = Revision.key(await revision());
+			await dismissAll(harness, ids);
+			await root.commit(async (tx) => {
+				const known = (await tx.doc(ReviewIndex, root.id)).reviews[key]!.adjudication!;
+				known.input = JSON.stringify({ ...JSON.parse(known.input), settled: [] });
+			}, context);
+			const version = async () => (await harness.snapshot(FindingsDocument, root.id, context))!.versions[key] ?? 0;
+			const before = await version();
+			const findings = ids.map((id, index) => {
+				const given = answers[index];
+				return { id, ...(given === undefined ? {} : { answers: given }) };
+			});
+
+			// The same words again, which change nothing of their own.
+			expect((await dismissAll(harness, [], { findings })).decided).toBe(false);
+
+			expect((await version()) - before).toBe(bumped);
+		});
+
+		it("lists no report as live that another finding of the command dismisses", async () => {
+			const harness = await reviewHarness(createMemoryStorage());
+			scriptFinding(true);
+			const [shown] = (await reviewed(harness)).verdict.findings.block;
+			const ids = [shown!.properties.id, shown!.properties.alsoReportedAs![0]!.id];
+
+			const { dismissed, verdict } = await dismissAll(harness, ids, { only: true });
+
+			expect([...dismissed.values()].map(({ also, live }) => [also, live])).toEqual([
+				[[], []],
+				[[], []],
+			]);
+			expect(verdict.status).toBe("passed");
+		});
 	});
 
 	it("dismisses only the report the ID names when asked, leaving the report merged with it live", async () => {

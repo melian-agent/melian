@@ -1,0 +1,4270 @@
+{
+  "melianMutants": 2,
+  "range": {
+    "base": "6519e9031b13681b454774c5868f3054ca0a0006",
+    "head": "67452948d0b1f519eb6b90ac9ac795ccc3ac7d53"
+  },
+  "claimsIn": [
+    "scripts/round.mjs"
+  ],
+  "adapters": [
+    {
+      "name": "typescript",
+      "version": "1",
+      "toolVersion": "10.0.0",
+      "source": "checkout"
+    }
+  ],
+  "installation": "391f773a5a47a6554291e1ac3e7e51e9b2582c535511f051c0979a6aa9adba12",
+  "mutants": [
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 615,
+      "column": 7,
+      "endLine": 615,
+      "endColumn": 32,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "3b73b2dba3eae8dd95abd65ebbb08c168cf4f1de85245186de622efc8fdeac87"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 654,
+      "column": 74,
+      "endLine": 654,
+      "endColumn": 79,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "true",
+      "status": "generated",
+      "id": "2bb79f3aee6f494a31baeef5a500b475940b70b8eaa1a75e400b7b897d34b6b9"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 654,
+      "column": 89,
+      "endLine": 658,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "b03d3611d2c2ca72edb565eacf6931a729765e8d93d4499a743901c7e72f5f2e"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 656,
+      "column": 5,
+      "endLine": 656,
+      "endColumn": 25,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "97d0fe8e18e31a61690e9c6198e46b950f7a19ae6da5b73e41edd6082c75743b"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 656,
+      "column": 5,
+      "endLine": 656,
+      "endColumn": 25,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "4fbeb5e044ac6c509174b21a13d7769aa8f12bb408c208439afc73d89b983485"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 656,
+      "column": 5,
+      "endLine": 656,
+      "endColumn": 25,
+      "mutatorName": "LogicalOperator",
+      "replacement": "open || lines.length",
+      "status": "generated",
+      "id": "744e20c3901904012ecc45e08d9a4dac7df4119cf2247c009f227b3616471deb"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 656,
+      "column": 34,
+      "endLine": 656,
+      "endColumn": 68,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4e6b1ca37c0109d605655988a050da9a2d8e56b9eac74060d4478178e7f9085b"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 656,
+      "column": 48,
+      "endLine": 656,
+      "endColumn": 52,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "158138ed8221ccab21d38cfb28de5687489cd4d8a58a55ed75c882fbc9231553"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 657,
+      "column": 38,
+      "endLine": 657,
+      "endColumn": 42,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3937a7dacf48b86268aa23554a6b1f99c484f973d71b3b902187b3e4f7c8d1ff"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 657,
+      "column": 44,
+      "endLine": 657,
+      "endColumn": 75,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "3ad1717bbe0b4c40a8029f3f85f33d042ecde18e16d38dbbd594b6e51568aeb4"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 657,
+      "column": 50,
+      "endLine": 657,
+      "endColumn": 75,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "17994409dc06cf60778ffbc923e6ef92646685778dacceea48b51ea924b4a741"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 657,
+      "column": 66,
+      "endLine": 657,
+      "endColumn": 70,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "0877ab31855659b263aab4f869138199a43b3cd37d58da447e98cc8be59cd235"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1154,
+      "column": 6,
+      "endLine": 1154,
+      "endColumn": 18,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "81ba8377047409c7c0a57dab1e39f556141e8b67a88f06634ce344175360879f"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1154,
+      "column": 6,
+      "endLine": 1154,
+      "endColumn": 18,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "a7a1e90f1ea346fa9773d96b411d86cd12956097d05868f6ef6ce1abbbceccfc"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1154,
+      "column": 20,
+      "endLine": 1154,
+      "endColumn": 50,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "f2317451c8e3ffe17fe5a03011e2d8d21c44eecf6993ec887dff346afdc3f067"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1157,
+      "column": 7,
+      "endLine": 1159,
+      "endColumn": 4,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "7d03bc6b3ecae900e03391cd6a4c49008d3583c324a3debde979864e90d9b3e8"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1159,
+      "column": 19,
+      "endLine": 1163,
+      "endColumn": 4,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "107ffe3e8e31d4d50a47435d71d09be6d964d77ff2e47889ed0ce61abd001b6d"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1160,
+      "column": 4,
+      "endLine": 1162,
+      "endColumn": 6,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "0fdfeace6ec25fb7a6d86014145c05b131124585d751ff5c4be1b0627a8cedb9"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1161,
+      "column": 5,
+      "endLine": 1161,
+      "endColumn": 114,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "6ca1eae9d339ea0c26748394b87a2d488198afcc591eea7324821f2f455b4686"
+    },
+    {
+      "file": "packages/cli/src/commands.ts",
+      "line": 1164,
+      "column": 13,
+      "endLine": 1164,
+      "endColumn": 49,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "text - verdict.agentPrompt(argument)",
+      "status": "generated",
+      "id": "0466d8aafec1e470b00157897be90f669639b7f5bb81adfbbcef8f7231cd90f5"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 912,
+      "column": 19,
+      "endLine": 912,
+      "endColumn": 81,
+      "mutatorName": "MethodExpression",
+      "replacement": "planned.unknown?.every(({\n  model\n}) => model === planned.wanted)",
+      "status": "generated",
+      "id": "4e421e90117d9a880ad38cd7a5aca90535feb831ad8988dabd5fc51a1c599948"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 912,
+      "column": 19,
+      "endLine": 912,
+      "endColumn": 40,
+      "mutatorName": "OptionalChaining",
+      "replacement": "planned.unknown.some",
+      "status": "generated",
+      "id": "85507da283e82fd5270e17d112a15563ef1bfdd996de8f1de4ed4e9ff68c63cd"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 912,
+      "column": 41,
+      "endLine": 912,
+      "endColumn": 80,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "345271834cf0b57912875fc75239008439e7ab5f94828c8f821576a96b26445f"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 912,
+      "column": 56,
+      "endLine": 912,
+      "endColumn": 80,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "420ba5c2436dc5a1c4c276f27ef39c0ac6851e045e333a1fa0c6ccf0c9fb702a"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 912,
+      "column": 56,
+      "endLine": 912,
+      "endColumn": 80,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "8d9d61a9bdfa9670fa96eefc6cf6542f6c3a4980a2c23c777076c2b196fa2a0d"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 912,
+      "column": 56,
+      "endLine": 912,
+      "endColumn": 80,
+      "mutatorName": "EqualityOperator",
+      "replacement": "model !== planned.wanted",
+      "status": "generated",
+      "id": "c96faebb97650d9fa04753c55d64a87024ecae65ead96153e3c883ce98f487bb"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 913,
+      "column": 6,
+      "endLine": 913,
+      "endColumn": 31,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3710946fa05d15f1570bf95e77964d615960327c96c45adcf98199d1fd7f5dc1"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 914,
+      "column": 6,
+      "endLine": 914,
+      "endColumn": 26,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "0cab589e6ae101a4419d9601c5eed71174695de20e75f4c54f78ecdc5b1310ef"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 915,
+      "column": 10,
+      "endLine": 915,
+      "endColumn": 106,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "402f954a7b4f62523e476a9025ae26f0db7be124b3004142fff10816b18e5528"
+    },
+    {
+      "file": "packages/core/src/plan.ts",
+      "line": 915,
+      "column": 11,
+      "endLine": 915,
+      "endColumn": 105,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f1deb3e54351c0b46f8408bd5a6c09b5ad9bb36cb3820f538c39497fe0656e06"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 292,
+      "column": 74,
+      "endLine": 306,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "4cd452d0d3a54a86d98552de0a70f54af293b7b11c8ec0c4cd7db19dccb85faa"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 294,
+      "column": 33,
+      "endLine": 300,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "636b124621daf92e9112e603a7234a13b0a32c4c91fa63539adfdd5155a73f90"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 296,
+      "column": 29,
+      "endLine": 296,
+      "endColumn": 54,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "7e8d921aec856ff15d3cf20c8863cb96a163b78bd2104bec84ba015e14b2cbb7"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 297,
+      "column": 16,
+      "endLine": 297,
+      "endColumn": 71,
+      "mutatorName": "LogicalOperator",
+      "replacement": "groups.get(key) && {\n  change,\n  names: new Set<string>()\n}",
+      "status": "generated",
+      "id": "e5010dc570b275baa152637454d05f8c24b409af728c5ca5ad82821dabdd6292"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 297,
+      "column": 35,
+      "endLine": 297,
+      "endColumn": 71,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "d74de7046ccefd2f72c245dd131053af000879f6a39f7e37155c0841a377d621"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 18,
+      "endLine": 298,
+      "endColumn": 108,
+      "mutatorName": "ArithmeticOperator",
+      "replacement": "check.replace(/^lens\\./, \"\") - (role === \"planner\" || role === \"prober\" ? ` ${role}` : \"\")",
+      "status": "generated",
+      "id": "cdc58956e27f5a8ec675697846ebee081ad98a1a160b033268d373b240c91983"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 32,
+      "endLine": 298,
+      "endColumn": 41,
+      "mutatorName": "Regex",
+      "replacement": "/lens\\./",
+      "status": "generated",
+      "id": "9d3b3427774333edc8347272727d908d8375662bf52ba8430a1ecee253c88995"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 43,
+      "endLine": 298,
+      "endColumn": 45,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d8d1fba1855dbcccc5b91907c1a7f32cecce1f0304e4e8dc56020ea7ffaa7a7c"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 50,
+      "endLine": 298,
+      "endColumn": 89,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "d466a4c28d288dd52ea46abbc11587cb3b581a595c6dfb946065694394aabdd6"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 50,
+      "endLine": 298,
+      "endColumn": 89,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "a3592873abd41c99aeee9aa08792bd334bda23a495b13bbf6ea934f40fdca127"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 50,
+      "endLine": 298,
+      "endColumn": 89,
+      "mutatorName": "LogicalOperator",
+      "replacement": "role === \"planner\" && role === \"prober\"",
+      "status": "generated",
+      "id": "d188ffc2b49794964024d8f6e6502d35eeaa5086cd3d59a98f1030d90c3f7aa8"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 50,
+      "endLine": 298,
+      "endColumn": 68,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "44af36954ccbffbb69e2195cd383545464c1785edb77014fe6277c1834065673"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 50,
+      "endLine": 298,
+      "endColumn": 68,
+      "mutatorName": "EqualityOperator",
+      "replacement": "role !== \"planner\"",
+      "status": "generated",
+      "id": "c564c555900317a95882b4db264e89bbf260fd3eeaf1fae2bec32b50c5cfc1de"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 59,
+      "endLine": 298,
+      "endColumn": 68,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8b0c0dae033e0e581821d4e176fae2af008dd49d1e2c35aef87aa2fe74677d60"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 72,
+      "endLine": 298,
+      "endColumn": 89,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "77422e31306a6b25f709e3ac623f2599b4671cea1e8cdcec60b829131fcc1eba"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 72,
+      "endLine": 298,
+      "endColumn": 89,
+      "mutatorName": "EqualityOperator",
+      "replacement": "role !== \"prober\"",
+      "status": "generated",
+      "id": "662d559d10f357074684ecc5f3d7a188e481c557b3a2e72eaab933a5f694fdb6"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 81,
+      "endLine": 298,
+      "endColumn": 89,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "10cb27b81a4af17c7ea8fa6d20ab344992f46aeab237b957ed73f2df1d0d63cf"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 92,
+      "endLine": 298,
+      "endColumn": 102,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "295d6207fd87c792d29a8d15b1a3bfc24079502312225102978e9e618efa408b"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 298,
+      "column": 105,
+      "endLine": 298,
+      "endColumn": 107,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "dda4274fb2e5511ec3befec67d80490f64d36f86f95e31c5ce653d396d8d8774"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 299,
+      "column": 2,
+      "endLine": 299,
+      "endColumn": 25,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "1ce5d1e3a63a45fff880fe0b07e2782e135f8b16170d41f3610f6d43e2d84d34"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 301,
+      "column": 8,
+      "endLine": 301,
+      "endColumn": 28,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "34f3f94fd23e0e37be7c52053d98025f42614cd06114622828ee51965abf972d"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 301,
+      "column": 85,
+      "endLine": 305,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "d97baaf8acbe392d2683be87b3ccd84387faa952121434dfdcf4d6edb779f18a"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 303,
+      "column": 3,
+      "endLine": 303,
+      "endColumn": 97,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "462331a6f4d7a503d51b6127985869cc5536131e495ec1d1d2130efb570294b3"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 303,
+      "column": 19,
+      "endLine": 303,
+      "endColumn": 36,
+      "mutatorName": "MethodExpression",
+      "replacement": "[...names]",
+      "status": "generated",
+      "id": "475ad9d681a5ebb97469af43d44dd8902a862affcb2ad51d793f854f5af80630"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 303,
+      "column": 19,
+      "endLine": 303,
+      "endColumn": 29,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "f2fdbc667876f8f4fbc2a00a60d0bb7fb03f13f4079c50d76eb3738072613d77"
+    },
+    {
+      "file": "packages/core/src/render.ts",
+      "line": 303,
+      "column": 42,
+      "endLine": 303,
+      "endColumn": 46,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "b754ab8ab64132b659b8a1060ae8dadcaad489b207665d27cad6135dc6cab0ee"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 65,
+      "column": 31,
+      "endLine": 65,
+      "endColumn": 97,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8778476b729363c99f09bcd352db895b4c0261f87627c1f33bb01c636e42f3d2"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 89,
+      "column": 30,
+      "endLine": 89,
+      "endColumn": 96,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "512ea710a1ba965f33ac9c8553b63c65df8899372b7f4e960a128a0c2fb7f92a"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 105,
+      "column": 32,
+      "endLine": 105,
+      "endColumn": 98,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "184f5908290de9f75bb8c673e1e729e73087ac80d6204e221fb13707a880218a"
+    },
+    {
+      "file": "packages/pipeline/src/code-hashes.ts",
+      "line": 223,
+      "column": 37,
+      "endLine": 223,
+      "endColumn": 103,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "02fa916bbdc56e47122960b9e1917ec639b8913640ba088d62539ccd8f0787a7"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 147,
+      "column": 8,
+      "endLine": 147,
+      "endColumn": 44,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "19a991b77dae12a3722200d9c840eeb80d16702dfb0183292d22305853dc5d59"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 147,
+      "column": 8,
+      "endLine": 147,
+      "endColumn": 44,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c97ad298468fca781e9020a99e563b95d0351331f0c37b243b40862737da32d1"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 147,
+      "column": 8,
+      "endLine": 147,
+      "endColumn": 44,
+      "mutatorName": "EqualityOperator",
+      "replacement": "failoverCause(message) === undefined",
+      "status": "generated",
+      "id": "ae8f73c3c97a409bc9fa99d3a5bbf7ba4496b971e500dde3969f555daa6fe4e5"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 151,
+      "column": 5,
+      "endLine": 151,
+      "endColumn": 33,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "38ce92047aecfa8be1e5531e651a8630427afcc7970ace5267b2dcd21fea346b"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 151,
+      "column": 5,
+      "endLine": 151,
+      "endColumn": 33,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "7fe59ec5bbf885c088ac9acd9e5b243b2b40fd641716a38eee97a19bff3a6765"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 152,
+      "column": 5,
+      "endLine": 152,
+      "endColumn": 30,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e00372f64f5c170d4d12a6e6cda42cabf8442055b31250eb30e4025b3043eeea"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 152,
+      "column": 5,
+      "endLine": 152,
+      "endColumn": 30,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d0f6320f6ad60d1a05a67580f70a6cab9e323a53146dec31a74fc52ccc29c1e3"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 153,
+      "column": 5,
+      "endLine": 153,
+      "endColumn": 29,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "151ceb4b9b1acf4f16cdc6985417571df390c5db3764b790e2dc2fd992bc238a"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 153,
+      "column": 5,
+      "endLine": 153,
+      "endColumn": 29,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "dc503bb528deffec361f071c71018e2dc8f23aef18b10bbbdaae362bf2c9d26f"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 154,
+      "column": 5,
+      "endLine": 154,
+      "endColumn": 40,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "2d884a7a51b9525584966ebf54a249515bcd9090e04ec667dbad335a9bdb3716"
+    },
+    {
+      "file": "packages/pipeline/src/harness.ts",
+      "line": 154,
+      "column": 5,
+      "endLine": 154,
+      "endColumn": 40,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "f880557b13be423908ccfaffd5c39d530d77574519631c3f24ef07021aadcb01"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 5,
+      "column": 43,
+      "endLine": 17,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "9879fda0124093efe68b76240ee78ec8130a20fa821d8163851cf329942eee72"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 11,
+      "endColumn": 77,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "bea21b6dff6cef96a8ddee083b2990c01927362c7f62245f8e476e3b8e72ff25"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 11,
+      "endColumn": 77,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d63fc1d47b3571fa7f96fed07bd07febd411a8255b3c6d59e1384bbe26481527"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 11,
+      "endColumn": 77,
+      "mutatorName": "LogicalOperator",
+      "replacement": "(route.by !== undefined || route.status !== \"routed\" || !route.wanted || route.models.some(m => m.model === route.wanted)) && route.acceptOverridden === false && !route.accept?.includes(route.wanted)",
+      "status": "generated",
+      "id": "680f1f35e3d572689e8cd2545f078eda0b5aa2cd44b8a4719b92726e764efd8a"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 10,
+      "endColumn": 52,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "2df4d25e3bc976f8b7103b2fca6a9a0fb0e482c78cdee2bee30e6d24fd74f995"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 10,
+      "endColumn": 52,
+      "mutatorName": "LogicalOperator",
+      "replacement": "(route.by !== undefined || route.status !== \"routed\" || !route.wanted) && route.models.some(m => m.model === route.wanted)",
+      "status": "generated",
+      "id": "0a860d7ba476f7c4aefd09b5954011e060a48f2e49b073b911af4590658f7bd3"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 9,
+      "endColumn": 15,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "9b071f6cdb27e13ffc08017d546a9d40904de0428a1057e35cbefb34b7b600d5"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 9,
+      "endColumn": 15,
+      "mutatorName": "LogicalOperator",
+      "replacement": "(route.by !== undefined || route.status !== \"routed\") && !route.wanted",
+      "status": "generated",
+      "id": "a1033dd0b6782068b7861221edbcaf2a6aff12376c5d99182e882fc8c9c48231"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 8,
+      "endColumn": 27,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "e62952dfd87e8db1d696834395e029999f3272a846b70402f00245591ada2781"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 8,
+      "endColumn": 27,
+      "mutatorName": "LogicalOperator",
+      "replacement": "route.by !== undefined && route.status !== \"routed\"",
+      "status": "generated",
+      "id": "b8942f0c9514e9fb091bfc2919b7fd5a45e3c1260cb7df052643b76cf01b337e"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 7,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "fa3949ce70b2ffd77c9239837a42528093cd4b9b8a78ae204519c79148f2ada8"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 7,
+      "column": 2,
+      "endLine": 7,
+      "endColumn": 24,
+      "mutatorName": "EqualityOperator",
+      "replacement": "route.by === undefined",
+      "status": "generated",
+      "id": "302e84b70a559eed0e2702f50d1c039cc2b7a3790ac09b7be541705959889bad"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 8,
+      "column": 2,
+      "endLine": 8,
+      "endColumn": 27,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "4a214a09a9e7753c4de03af34b5b413c9f02eaf9c4ab61c35d3a7d16db61c256"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 8,
+      "column": 2,
+      "endLine": 8,
+      "endColumn": 27,
+      "mutatorName": "EqualityOperator",
+      "replacement": "route.status === \"routed\"",
+      "status": "generated",
+      "id": "54312f3ec445fd2336c3707c3d0fa9d7f2d71cd950765a1e539e09e5729e4814"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 8,
+      "column": 19,
+      "endLine": 8,
+      "endColumn": 27,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "40f892786bb5bd3054564dddd099160bf87f558d4e9082cda9fc6c3896640948"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 9,
+      "column": 2,
+      "endLine": 9,
+      "endColumn": 15,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "route.wanted",
+      "status": "generated",
+      "id": "9b557942e14973847fddc7fc3005f47014388826f0553e84feca28435c012106"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 10,
+      "column": 2,
+      "endLine": 10,
+      "endColumn": 52,
+      "mutatorName": "MethodExpression",
+      "replacement": "route.models.every(m => m.model === route.wanted)",
+      "status": "generated",
+      "id": "546e13dac04bb612dabfe8abf77ea674bc9415364aec2f6e9d055adafc59419c"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 10,
+      "column": 20,
+      "endLine": 10,
+      "endColumn": 51,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "fbda0ac0b872c5d34ef7a3e082609938cc13b6c8c6099ab9484f3c77907becf1"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 10,
+      "column": 27,
+      "endLine": 10,
+      "endColumn": 51,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ff9189adad84cb01b8edcd53bad825afb661b72388dc477480b662bebf13228e"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 10,
+      "column": 27,
+      "endLine": 10,
+      "endColumn": 51,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "ddbe2a54cfcbee1ad83fc287a6a4925003b05dad545bfd8b5806867c40549339"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 10,
+      "column": 27,
+      "endLine": 10,
+      "endColumn": 51,
+      "mutatorName": "EqualityOperator",
+      "replacement": "m.model !== route.wanted",
+      "status": "generated",
+      "id": "552f68c2e625f170d807927b704a6f0bbc6b5e91f6807c1b7d779a6df5afb8a2"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 11,
+      "column": 3,
+      "endLine": 11,
+      "endColumn": 76,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "7148761f41cae45d47f7f4a63b23b32a231b3015f9354b647f6ae6e22625a56d"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 11,
+      "column": 3,
+      "endLine": 11,
+      "endColumn": 76,
+      "mutatorName": "LogicalOperator",
+      "replacement": "route.acceptOverridden === false || !route.accept?.includes(route.wanted)",
+      "status": "generated",
+      "id": "a80c45bfe9f2d4f3d4c104353fb6c9f6754d76c2a9c2774e882734bf90ce57bf"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 11,
+      "column": 3,
+      "endLine": 11,
+      "endColumn": 35,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ca5917cd85ee134a688b6ed46ce22ba859ae4f7211c5da71e692c2969ec13ccd"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 11,
+      "column": 3,
+      "endLine": 11,
+      "endColumn": 35,
+      "mutatorName": "EqualityOperator",
+      "replacement": "route.acceptOverridden !== false",
+      "status": "generated",
+      "id": "8df4ff7e83a780780a5dde0096faf4a5b016239ddb37827d96454c7270081b5a"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 11,
+      "column": 30,
+      "endLine": 11,
+      "endColumn": 35,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "true",
+      "status": "generated",
+      "id": "fe7f38b3e41222bab16c3a20083f197168bc7186af05f8263de0c60ca99de9b1"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 11,
+      "column": 39,
+      "endLine": 11,
+      "endColumn": 76,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "route.accept?.includes(route.wanted)",
+      "status": "generated",
+      "id": "6e2a8e79a3f41efde8fff3a4957996a05ec2fa4801d3fd7640271d620093e9cc"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 11,
+      "column": 40,
+      "endLine": 11,
+      "endColumn": 62,
+      "mutatorName": "OptionalChaining",
+      "replacement": "route.accept.includes",
+      "status": "generated",
+      "id": "e0ceded8c7be23fb3b8d9abe18f7af19fe69ed610f603fe61e392ee78a1f488f"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 14,
+      "column": 8,
+      "endLine": 14,
+      "endColumn": 60,
+      "mutatorName": "MethodExpression",
+      "replacement": "route.unknown?.every(m => m.model === route.wanted)",
+      "status": "generated",
+      "id": "9b77a10e812f96d3649d13447226ada5f6817aabf63ad0f7208be82bbb1df64f"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 14,
+      "column": 8,
+      "endLine": 14,
+      "endColumn": 27,
+      "mutatorName": "OptionalChaining",
+      "replacement": "route.unknown.some",
+      "status": "generated",
+      "id": "11992ef609f41666fd4459fed4147c7840041694cad257615ce2eabf6f4c14c1"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 14,
+      "column": 28,
+      "endLine": 14,
+      "endColumn": 59,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "da6f5a76a1ff76ae74a1a54d0e8e32e96c3b4a24b0cf944d9da11a0743302b51"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 14,
+      "column": 35,
+      "endLine": 14,
+      "endColumn": 59,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "2ed69523bba649b4dacaf0f950e8416ddac139010375a001bba6f7d47408a006"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 14,
+      "column": 35,
+      "endLine": 14,
+      "endColumn": 59,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "f055e5c9cc320ed6d046e3071577bdab1184a9e975e6844bbc5ebd113a9741ea"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 14,
+      "column": 35,
+      "endLine": 14,
+      "endColumn": 59,
+      "mutatorName": "EqualityOperator",
+      "replacement": "m.model !== route.wanted",
+      "status": "generated",
+      "id": "7987d1a6588045205e25fe5cd6c12d3a3eabc40ee2e282cde39151b4e9057626"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 24,
+      "column": 29,
+      "endLine": 69,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "3b5d893217350a7ac7150ebe81f2f6f70774fc445b11576cb62d55be380e250c"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 25,
+      "column": 5,
+      "endLine": 25,
+      "endColumn": 63,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "6d100ada005a6d392cd75c1747411f85f2bd991b90e06a7aafbd7344a3726b4b"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 25,
+      "column": 5,
+      "endLine": 25,
+      "endColumn": 63,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "817f665b59028d9fe30130de6aca4b6f0669005305460b6fed80f69e85ae043b"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 25,
+      "column": 5,
+      "endLine": 25,
+      "endColumn": 63,
+      "mutatorName": "LogicalOperator",
+      "replacement": "stage.outcome !== \"completed\" || stage.outcome !== \"ended\"",
+      "status": "generated",
+      "id": "28683396d1702ccf8efe0cf29bb203c927c49c975f0ea513402559a934ccbc60"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 25,
+      "column": 5,
+      "endLine": 25,
+      "endColumn": 34,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "c1cf73b95b47a30e413a0e54ace63f25747f1ce097b7f27175de93e7f832d844"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 25,
+      "column": 5,
+      "endLine": 25,
+      "endColumn": 34,
+      "mutatorName": "EqualityOperator",
+      "replacement": "stage.outcome === \"completed\"",
+      "status": "generated",
+      "id": "8f5320bfcb57cbe531152edd312dbfad7fbc5f1bbe20b5c29a283004401b4ab9"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 25,
+      "column": 23,
+      "endLine": 25,
+      "endColumn": 34,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8292aa1c35e01dc483db7dedd5bcff61662f932ab0a066c55eacfbfc33943e9d"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 25,
+      "column": 38,
+      "endLine": 25,
+      "endColumn": 63,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e12d4f0d629dccac0f017f30d31d12b593494bc51582c368e9f0ac2b4745891c"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 25,
+      "column": 38,
+      "endLine": 25,
+      "endColumn": 63,
+      "mutatorName": "EqualityOperator",
+      "replacement": "stage.outcome === \"ended\"",
+      "status": "generated",
+      "id": "ac07e3eb48851fcdd1d6a8cddd9f7af0fcbbdbb6d89cc741143bdba42bb4f8e0"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 25,
+      "column": 56,
+      "endLine": 25,
+      "endColumn": 63,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d3471ec08045434ca6ae11f2959162a098485da300210c58fdd1434d54126875"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 26,
+      "column": 18,
+      "endLine": 26,
+      "endColumn": 39,
+      "mutatorName": "OptionalChaining",
+      "replacement": "stage.usage.requests",
+      "status": "generated",
+      "id": "8c2f34bbf25fd06f6333a5eb06e1ece59bf85a967094e6b329dd4f16c1454fce"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 27,
+      "column": 17,
+      "endLine": 27,
+      "endColumn": 39,
+      "mutatorName": "OptionalChaining",
+      "replacement": "decision?.refused[0]",
+      "status": "generated",
+      "id": "de889d217af475af15d9262114f12095617e34adce402a39dbbae2c8b6698399"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 27,
+      "column": 17,
+      "endLine": 27,
+      "endColumn": 34,
+      "mutatorName": "OptionalChaining",
+      "replacement": "decision.refused",
+      "status": "generated",
+      "id": "32c3fb75c03554055f54ca7ad98c5fd8825023200421e3dd30e5a8a6c67742de"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 28,
+      "column": 15,
+      "endLine": 28,
+      "endColumn": 67,
+      "mutatorName": "LogicalOperator",
+      "replacement": "refused?.model.split(\" \")[0] && requests?.[0]?.model",
+      "status": "generated",
+      "id": "f1649c9337d9200522a972bdb0ac4959cf7e4e33d9d452ef3143192e2a15e30d"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 28,
+      "column": 15,
+      "endLine": 28,
+      "endColumn": 29,
+      "mutatorName": "OptionalChaining",
+      "replacement": "refused.model",
+      "status": "generated",
+      "id": "507a45d4ee505d03d489039373bc75b65100544cfe5c51f449b033db467b5ea8"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 28,
+      "column": 36,
+      "endLine": 28,
+      "endColumn": 39,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "124fcef5890e2a8a99690d01d5d625524184a26f42c4b0c74c9d347320318b95"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 28,
+      "column": 47,
+      "endLine": 28,
+      "endColumn": 67,
+      "mutatorName": "OptionalChaining",
+      "replacement": "requests?.[0].model",
+      "status": "generated",
+      "id": "7dce8f3fe88d9325ed7bf6912e5c8312ea3508f10dba5af3eb8ea89235bd7914"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 28,
+      "column": 47,
+      "endLine": 28,
+      "endColumn": 60,
+      "mutatorName": "OptionalChaining",
+      "replacement": "requests[0]",
+      "status": "generated",
+      "id": "4b85a673ab938a21c321eb7899a271bb7f3aef273e754dd1c82859bad5009a4d"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 29,
+      "column": 18,
+      "endLine": 29,
+      "endColumn": 75,
+      "mutatorName": "LogicalOperator",
+      "replacement": "decision?.model?.split(\" \")[0] && requests?.at(-1)?.model",
+      "status": "generated",
+      "id": "e0a17a7cb8c7ed28f6a81aff05045adc5c45b0f9c3206ce250dadd71219d7b97"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 29,
+      "column": 18,
+      "endLine": 29,
+      "endColumn": 40,
+      "mutatorName": "OptionalChaining",
+      "replacement": "decision?.model.split",
+      "status": "generated",
+      "id": "e6bc95ab704c505bb192dd01fc163983b231b9edaf49e1e28e9ab32ab7b62827"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 29,
+      "column": 18,
+      "endLine": 29,
+      "endColumn": 33,
+      "mutatorName": "OptionalChaining",
+      "replacement": "decision.model",
+      "status": "generated",
+      "id": "f3c67b02a5a2ffc3023e6fd0f024e70fd9cf68f3330d65fb5de3e96c372b332b"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 29,
+      "column": 41,
+      "endLine": 29,
+      "endColumn": 44,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "56c51556d03c1b2e824eaab0e01305993e7c4de2ecb2c176c5af4a7d5045b0a3"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 29,
+      "column": 52,
+      "endLine": 29,
+      "endColumn": 75,
+      "mutatorName": "OptionalChaining",
+      "replacement": "requests?.at(-1).model",
+      "status": "generated",
+      "id": "a4edf1a0a7c06b1f394b642dfd3cd52ddb0127c645c3ebd0279ecf2e81a6bb4b"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 29,
+      "column": 52,
+      "endLine": 29,
+      "endColumn": 64,
+      "mutatorName": "OptionalChaining",
+      "replacement": "requests.at",
+      "status": "generated",
+      "id": "f284261c90c2fc1ccff9a0380f0aa53f13d3baf367f3d18449e965271b4b9a96"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 29,
+      "column": 65,
+      "endLine": 29,
+      "endColumn": 67,
+      "mutatorName": "UnaryOperator",
+      "replacement": "+1",
+      "status": "generated",
+      "id": "1e25b8949ef569bde06d941a085a5b239b9e0192c28148916f08464e9d9297a8"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 30,
+      "column": 5,
+      "endLine": 30,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "959f41e6644aad8a7b7ef8a1cd41d8dc801d1d0b48984d48af19ec6e07e66e3e"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 30,
+      "column": 5,
+      "endLine": 30,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d828bcacaba297aa43bea3f9adfdff3cda7e98c27e6d30edb878c22a33d99eea"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 30,
+      "column": 5,
+      "endLine": 30,
+      "endColumn": 24,
+      "mutatorName": "LogicalOperator",
+      "replacement": "!first && !finished",
+      "status": "generated",
+      "id": "fdbb9cc4f0a611bf07665653feac9816c07034dda98dd065038b05b12fae91f5"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 30,
+      "column": 5,
+      "endLine": 30,
+      "endColumn": 11,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "first",
+      "status": "generated",
+      "id": "9f8c377e5e5df58b1054a3824b096707e14acc725c40503add3ad5cfaaa87d9e"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 30,
+      "column": 15,
+      "endLine": 30,
+      "endColumn": 24,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "finished",
+      "status": "generated",
+      "id": "4b428294fd25e0c0056c09ce2d192075a097455c55ea782273ab6b0bb1868c5d"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 35,
+      "column": 2,
+      "endLine": 38,
+      "endColumn": 9,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "case \"melian.verification.candidate\":",
+      "status": "generated",
+      "id": "416e4490243f4dfe0466db340251facb888aa423317284e6f20b2acce2f774c4"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 35,
+      "column": 7,
+      "endLine": 35,
+      "endColumn": 38,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "2e1122589ff05872fabe30f8e2950ccc327bb2c063ead135dc8c5fc1244dd496"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 37,
+      "column": 18,
+      "endLine": 37,
+      "endColumn": 28,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "004db5951681b37d153da39c85d6d5ff8e0dfe3ce748af773edfd1175a3e38f7"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 39,
+      "column": 2,
+      "endLine": 45,
+      "endColumn": 3,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "case \"melian.triage\":",
+      "status": "generated",
+      "id": "97c01c36f920e463a697f2caf2a655f9c43a0e5e7e3e8b9db460471929b8f344"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 39,
+      "column": 7,
+      "endLine": 39,
+      "endColumn": 22,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "bf8b1e7a0d4a679b50e82d0d8cc9f6cfd4b5d5e5d906c963bb6a7e7bd1fc2522"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 39,
+      "column": 24,
+      "endLine": 45,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "299b9661c67d7c6cf51417d96559919306fab88f003a264910260923e645de1d"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 40,
+      "column": 18,
+      "endLine": 40,
+      "endColumn": 26,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "fee19756e7ad9bc7080023f0c09d0667c9bf5bbf97c10793907c390215eda08e"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 41,
+      "column": 11,
+      "endLine": 41,
+      "endColumn": 39,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "f00ed11a1ebb59d46b9f5611d442549b4852a1f8ec85cf8c8d623f2ec383a4c0"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 41,
+      "column": 12,
+      "endLine": 41,
+      "endColumn": 19,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "29bfbdbbaa0a1a1894479ebd3efff0282202251617af555d8fdf7961ce4338c0"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 41,
+      "column": 21,
+      "endLine": 41,
+      "endColumn": 29,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "1028384224e387df5131e7220889d011125d6ab2ebd111125be4fe330420c14a"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 41,
+      "column": 31,
+      "endLine": 41,
+      "endColumn": 38,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "2d38d262da5fec3507d6de2281701a01dd9562948f1c748530ba29ea1b8910da"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 42,
+      "column": 9,
+      "endLine": 42,
+      "endColumn": 59,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "3a22fc180d74bd880c854125d7a9d7ca7ed0d9e4f089ab16184dc749d3b2bf62"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 42,
+      "column": 19,
+      "endLine": 42,
+      "endColumn": 30,
+      "mutatorName": "OptionalChaining",
+      "replacement": "plan.tiers",
+      "status": "generated",
+      "id": "0edf9239b0fd2acbb6d7a4634b15740cd89a4137c23fcd2d4b5296c838709bb2"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 42,
+      "column": 36,
+      "endLine": 42,
+      "endColumn": 58,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "327141ceb1f8ac26fac2fa130dc401779ff3e362a78f7f12e0437f85df10bfc9"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 42,
+      "column": 43,
+      "endLine": 42,
+      "endColumn": 58,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ea12ed651af2d548ae610ef9548bfb375554e71156a65b11654b29e920a228e5"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 42,
+      "column": 43,
+      "endLine": 42,
+      "endColumn": 58,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "cc64d8416ede711056a8988898b66d968b4918dcd4e45e6c7cccb683bd85e9d9"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 42,
+      "column": 43,
+      "endLine": 42,
+      "endColumn": 58,
+      "mutatorName": "EqualityOperator",
+      "replacement": "t.tier !== name",
+      "status": "generated",
+      "id": "408e4320e5723337bd69b5310ba97ea92c3ee97374d58d0eaca041b5eb1872c4"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 43,
+      "column": 10,
+      "endLine": 43,
+      "endColumn": 58,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "22889eb594322db7e3dc70a42428dda94af61d40a1f332069d30cabb4b0d8e2e"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 43,
+      "column": 17,
+      "endLine": 43,
+      "endColumn": 58,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "2c6b0ed34d77d3e2f51c41f270db1237b9b5ac7375ec78911f4ead73d25240ea"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 43,
+      "column": 17,
+      "endLine": 43,
+      "endColumn": 58,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "0caf1c2b9ba678fdb9dcfae566921dc544532899f3ff1fa80a498948bd1fd5f4"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 43,
+      "column": 17,
+      "endLine": 43,
+      "endColumn": 58,
+      "mutatorName": "LogicalOperator",
+      "replacement": "t?.status === \"routed\" || t.models.length",
+      "status": "generated",
+      "id": "ad04f17753f3c9fd8d121e5c3d43df7733ab718c70182b87642f83bb1338d6b2"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 43,
+      "column": 17,
+      "endLine": 43,
+      "endColumn": 39,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "0098463cdf54d01a3a2d30d112cfcf35f6f1fa88f08e63c2b1b7dbf539a84215"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 43,
+      "column": 17,
+      "endLine": 43,
+      "endColumn": 39,
+      "mutatorName": "EqualityOperator",
+      "replacement": "t?.status !== \"routed\"",
+      "status": "generated",
+      "id": "27ad33639d3750637b07bd8ab5b1c83bb17260faf04917cd4c79c73426f327fe"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 43,
+      "column": 17,
+      "endLine": 43,
+      "endColumn": 26,
+      "mutatorName": "OptionalChaining",
+      "replacement": "t.status",
+      "status": "generated",
+      "id": "4a3a4d2bcfa2b6c310a8e3891877f54f8e0ce76890775dec2e2eb6b2252a027a"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 43,
+      "column": 31,
+      "endLine": 43,
+      "endColumn": 39,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "a455f4f4ed08aa282d2bb2123c818585e9d3e3a652bdc72494d0d2e529b11140"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 46,
+      "column": 2,
+      "endLine": 59,
+      "endColumn": 3,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "case \"melian.lens\":",
+      "status": "generated",
+      "id": "2960ebfeeefa81b8772699f35e6c5911b4175993213e6b500e1dfc8fdb217ffb"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 46,
+      "column": 7,
+      "endLine": 46,
+      "endColumn": 20,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "474e5be9026cdb446b06a7310d007b3a20817470c4346082fb3957628a4f80a7"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 46,
+      "column": 22,
+      "endLine": 59,
+      "endColumn": 3,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "22bfe9ebee1908f7a84445d21f208c4008c322b4b5a8a9eefb782dff4dae06e2"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 47,
+      "column": 47,
+      "endLine": 47,
+      "endColumn": 50,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "777f33d544936db0eb8f6a6cbf1e614425b5f62b6cd659f93b448750ce002649"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 48,
+      "column": 17,
+      "endLine": 48,
+      "endColumn": 44,
+      "mutatorName": "LogicalOperator",
+      "replacement": "stage.coverage?.scope && \"\"",
+      "status": "generated",
+      "id": "ee474fc43cc2121dc95e2820a531f585e7ef60e91adcdb7b8f24cae2b33f3f53"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 48,
+      "column": 17,
+      "endLine": 48,
+      "endColumn": 38,
+      "mutatorName": "OptionalChaining",
+      "replacement": "stage.coverage.scope",
+      "status": "generated",
+      "id": "83c221ebda9da3f51fd37ec8ae982e8b50bb3febab580817ba6d0862c7e80dff"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 48,
+      "column": 42,
+      "endLine": 48,
+      "endColumn": 44,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "01c61614e2570436e7f9148ba9c3a63dd30a21e9f96069a4129dd31fbd617365"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 16,
+      "endLine": 49,
+      "endColumn": 28,
+      "mutatorName": "OptionalChaining",
+      "replacement": "plan.lenses",
+      "status": "generated",
+      "id": "dce67ec90de0fe48f1f3004da7cce36df97ecdac20ae304cfd0727fffc6cdaef"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 34,
+      "endLine": 49,
+      "endColumn": 85,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "254de574ba741cd75fbc300d3ec4844c818d15683882a7a157d7fa28e7cb555a"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 41,
+      "endLine": 49,
+      "endColumn": 85,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "87a22e3ecb0103a765f1cd4efa76dca6cc65084852829a377b82085e3f83fa21"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 41,
+      "endLine": 49,
+      "endColumn": 85,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c4074dfba3b722769ca976832f143be51da8331a64d2da422336c5e53a7705c1"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 41,
+      "endLine": 49,
+      "endColumn": 85,
+      "mutatorName": "LogicalOperator",
+      "replacement": "l.name === name || (l.scope ?? \"\") === scope",
+      "status": "generated",
+      "id": "0238cf68ea174f5ae0a0d355870a2fa485db48b772ea79a2020653d26a29dda9"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 41,
+      "endLine": 49,
+      "endColumn": 56,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "b48e9d60d07e9d15227a9069e0b5f37d0973e3ceb12090a927dcdad1d300e3ab"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 41,
+      "endLine": 49,
+      "endColumn": 56,
+      "mutatorName": "EqualityOperator",
+      "replacement": "l.name !== name",
+      "status": "generated",
+      "id": "0d82d9279844a10e80bc39a9f2d76dc7e4a4727d29dd6208087402439bc46c7b"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 60,
+      "endLine": 49,
+      "endColumn": 85,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "c34c063485583f94eb8622317e54c35db4e535a41476fda18618daf6893119a9"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 60,
+      "endLine": 49,
+      "endColumn": 85,
+      "mutatorName": "EqualityOperator",
+      "replacement": "(l.scope ?? \"\") !== scope",
+      "status": "generated",
+      "id": "a0fb361c029371c1160e7b17de081f0cbdbf799072ca1699ebb107aca55309b3"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 61,
+      "endLine": 49,
+      "endColumn": 74,
+      "mutatorName": "LogicalOperator",
+      "replacement": "l.scope && \"\"",
+      "status": "generated",
+      "id": "3bc238dc8105e37569566ffd6998b4b3ca0e93dc035236608a500ce5ab32ea3c"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 49,
+      "column": 72,
+      "endLine": 49,
+      "endColumn": 74,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f6cd439696dc9e3446f63d7ce99f4ce67411f7a6dea3dede66c58f677719caf4"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 50,
+      "column": 14,
+      "endLine": 50,
+      "endColumn": 26,
+      "mutatorName": "OptionalChaining",
+      "replacement": "lens.levels",
+      "status": "generated",
+      "id": "2f87f769bbe103475aa64093ea2c90afaff643d0ac88d47c55b69fade1b0ab5f"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 50,
+      "column": 32,
+      "endLine": 50,
+      "endColumn": 56,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "e6d9002bf52c7944ed5dfc0d017415c84ce466b4503659d0b8146318b15e4515"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 50,
+      "column": 39,
+      "endLine": 50,
+      "endColumn": 56,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "43b04ece1050ba15940cf902cfd28071f6bd013412422c048173368f127a883e"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 50,
+      "column": 39,
+      "endLine": 50,
+      "endColumn": 56,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "9debd22e106c04d6165e4555aaa2cfacc0bb3b1127943c66f99a2c3627952ea7"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 50,
+      "column": 39,
+      "endLine": 50,
+      "endColumn": 56,
+      "mutatorName": "EqualityOperator",
+      "replacement": "l.level !== level",
+      "status": "generated",
+      "id": "7cc723ebee8bfc583fb6423ba83c23be8686b7917d0fbc9a6a8db6b056a9d115"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 51,
+      "column": 10,
+      "endLine": 51,
+      "endColumn": 30,
+      "mutatorName": "LogicalOperator",
+      "replacement": "stage.role && \"lens\"",
+      "status": "generated",
+      "id": "a5ed1afdc680b13cfffd9b4d269516a8e85f6b892a75cb29e35230029a19a29b"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 51,
+      "column": 24,
+      "endLine": 51,
+      "endColumn": 30,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "86efd65619c2f369e1f7cbc35ec612933ce7d58bac0f69e5be85ca0eb67945ae"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 52,
+      "column": 11,
+      "endLine": 52,
+      "endColumn": 25,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "31510d308f3eeacc54b55d415ec84b1f802bbc3aef2622e1ba816ac7bbc9b4e4"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 54,
+      "column": 7,
+      "endLine": 54,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "091aaa0bb2f8ba47262a3e62405d152d1d68dc2853082d1a6a0193036748f2b8"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 54,
+      "column": 7,
+      "endLine": 54,
+      "endColumn": 24,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "77a529c65ac95f262358dd1bc2babc2673616ee92d4792cf8e7f2392ade5c9d9"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 54,
+      "column": 7,
+      "endLine": 54,
+      "endColumn": 24,
+      "mutatorName": "EqualityOperator",
+      "replacement": "role !== \"prober\"",
+      "status": "generated",
+      "id": "4116252d264dd7e748d6dea1b9b4cabcf940eada4b894c8846fc325d3fdfafc5"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 54,
+      "column": 16,
+      "endLine": 54,
+      "endColumn": 24,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "14c9850bad47b806d9bb106f57de0348aed5a961af04751ed1be8974690c49e4"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 55,
+      "column": 11,
+      "endLine": 55,
+      "endColumn": 20,
+      "mutatorName": "OptionalChaining",
+      "replacement": "at.route",
+      "status": "generated",
+      "id": "b61a556f3fc6db5d86c8103ab5e631720753f4eba660369f154e89b44c64961a"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 56,
+      "column": 6,
+      "endLine": 56,
+      "endColumn": 28,
+      "mutatorName": "OptionalChaining",
+      "replacement": "plan?.lensRoutes.find",
+      "status": "generated",
+      "id": "fa1fe4db8dbeaeae22b7965e8f245d997dd1eb844d0644a19b1bdaeb8e56f843"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 56,
+      "column": 6,
+      "endLine": 56,
+      "endColumn": 22,
+      "mutatorName": "OptionalChaining",
+      "replacement": "plan.lensRoutes",
+      "status": "generated",
+      "id": "1e51e861ed29d5f546fd6257c08a5884178ef8f535a24f58c604df43d3ad8496"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 56,
+      "column": 29,
+      "endLine": 56,
+      "endColumn": 72,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "8d541ef63b80397cb42c36643ba7627b802252b5ddaa9b1316993590564f6a3e"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 56,
+      "column": 36,
+      "endLine": 56,
+      "endColumn": 72,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "a0726bb814cca49a3d293a021d8b3e4101e6ce7c4051a87769c5bcbdbe8108a0"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 56,
+      "column": 36,
+      "endLine": 56,
+      "endColumn": 72,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "064701eec82d259eb0812750450f57b9211c4783d981e617cf41aa482bf8036c"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 56,
+      "column": 36,
+      "endLine": 56,
+      "endColumn": 72,
+      "mutatorName": "LogicalOperator",
+      "replacement": "l.lens === name || l.scope === scope",
+      "status": "generated",
+      "id": "f20cdc2cbba06248cab2e4550dcf08571657adc20195ec62535111e07e03f76d"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 56,
+      "column": 36,
+      "endLine": 56,
+      "endColumn": 51,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "4b6dfcdd3e547b9db1e4e9010a317149fb0a69a8d79be1f4670ff36dbe14615a"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 56,
+      "column": 36,
+      "endLine": 56,
+      "endColumn": 51,
+      "mutatorName": "EqualityOperator",
+      "replacement": "l.lens !== name",
+      "status": "generated",
+      "id": "c90d730a50ec1a97e905cc8cc4da20b23cf34fed4e25d51a299aee00d9ed0e37"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 56,
+      "column": 55,
+      "endLine": 56,
+      "endColumn": 72,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "3e6d7d8a2c24cc8dbe75264e11b5701d407642b586484608e2de69e61d63ad0b"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 56,
+      "column": 55,
+      "endLine": 56,
+      "endColumn": 72,
+      "mutatorName": "EqualityOperator",
+      "replacement": "l.scope !== scope",
+      "status": "generated",
+      "id": "e7eaba6b959a007f2288f47225fff25d99204fa881ee2886e9e10596f9db0b9b"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 57,
+      "column": 6,
+      "endLine": 57,
+      "endColumn": 17,
+      "mutatorName": "OptionalChaining",
+      "replacement": "plan.tiers",
+      "status": "generated",
+      "id": "911165da44788aac0bdfc65330693c24409de4d18cb08292669434497ee3c91e"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 57,
+      "column": 23,
+      "endLine": 57,
+      "endColumn": 49,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "1e6901897ee82f9d1586cac87be7718f4f97b5bf9a937d50b258a2ded10a9bdd"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 57,
+      "column": 30,
+      "endLine": 57,
+      "endColumn": 49,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "b1a032ae08fb7a3eeef4efcd9d5dc29d1d250ba4059fed84fabff704fb611266"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 57,
+      "column": 30,
+      "endLine": 57,
+      "endColumn": 49,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "7fd6d805e6f996cf7e28604d7fc3cf9a7c829664519cd94a90ae1a28db1d3132"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 57,
+      "column": 30,
+      "endLine": 57,
+      "endColumn": 49,
+      "mutatorName": "EqualityOperator",
+      "replacement": "t.tier !== at?.tier",
+      "status": "generated",
+      "id": "4b3ba929c31d1a41d2abc20e2d5b956a3e604acc5059257f27f9172203ac180d"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 57,
+      "column": 41,
+      "endLine": 57,
+      "endColumn": 49,
+      "mutatorName": "OptionalChaining",
+      "replacement": "at.tier",
+      "status": "generated",
+      "id": "855432b95c6437da82ddcb77499cb064e2c4887a118678325a40efd900c7c7b6"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 60,
+      "column": 2,
+      "endLine": 61,
+      "endColumn": 10,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "default:",
+      "status": "generated",
+      "id": "76fc1f5a92c1d1bb5f545a23779a28175833cbdb319cf35d13174961388e92d1"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 63,
+      "column": 15,
+      "endLine": 63,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "f1f5f0d37bd5de19e59382f3a9f65f1978bd3af5f4a1f0169a4a4d2a39fc0de4"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 63,
+      "column": 15,
+      "endLine": 63,
+      "endColumn": 43,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "d71d1e230dcc54570371b15a8bb2d5917023145e2c4500dcd3a36099e52fb8ab"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 63,
+      "column": 15,
+      "endLine": 63,
+      "endColumn": 43,
+      "mutatorName": "LogicalOperator",
+      "replacement": "route || missingCause(route)",
+      "status": "generated",
+      "id": "fac594d6fae68dafa654f620151580ed49025340def72358147e97b092761fd1"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 5,
+      "endLine": 64,
+      "endColumn": 92,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "f632935cb6630574e73568aa7852111f45dc362e865ab68468b54853c6489e82"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 5,
+      "endLine": 64,
+      "endColumn": 92,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "4b4ffb46f4ba26c61c16a9d30f4c53f26c408c8b742475f8ee5ae47f7011ac47"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 5,
+      "endLine": 64,
+      "endColumn": 92,
+      "mutatorName": "LogicalOperator",
+      "replacement": "cause && route?.wanted && route.wanted !== finished || route.models[0]?.model === first",
+      "status": "generated",
+      "id": "31ca9790b7f7b869924d2c16bdae3f0818c6e33ac08d00c8c85a235be6b81d1b"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 5,
+      "endLine": 64,
+      "endColumn": 56,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "61847b3c19d38ab6f286bf1f9bc24579ab94d42a4a5cc34eeaac6aba7169b784"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 5,
+      "endLine": 64,
+      "endColumn": 56,
+      "mutatorName": "LogicalOperator",
+      "replacement": "cause && route?.wanted || route.wanted !== finished",
+      "status": "generated",
+      "id": "75a0449087e22746faaddba0042fae992f81685a7b8d3693ef6b21609ef87168"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 5,
+      "endLine": 64,
+      "endColumn": 27,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "24e3e1e590a4adaeb505372d046065f0e7309f545ac249c9b761fdbc542daf93"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 5,
+      "endLine": 64,
+      "endColumn": 27,
+      "mutatorName": "LogicalOperator",
+      "replacement": "cause || route?.wanted",
+      "status": "generated",
+      "id": "b133ade24eca572fb252770be012ad39b5802ffa16f0b659b8d2a644780f76a3"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 14,
+      "endLine": 64,
+      "endColumn": 27,
+      "mutatorName": "OptionalChaining",
+      "replacement": "route.wanted",
+      "status": "generated",
+      "id": "59383a2de25086c18eedfa209fbc0e45e2e2de82966cf59a0ca10c3d069fe5df"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 31,
+      "endLine": 64,
+      "endColumn": 56,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "919e00aff3f9e9aee608c84b6d3cd6724a4fd6b7eb4bc005713c62fffbe6ff78"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 31,
+      "endLine": 64,
+      "endColumn": 56,
+      "mutatorName": "EqualityOperator",
+      "replacement": "route.wanted === finished",
+      "status": "generated",
+      "id": "aa1d272795f048328b86478830986ab622d1f0803d9652f050793cc929a0ae0e"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 60,
+      "endLine": 64,
+      "endColumn": 92,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "799a5e379bdaef87462472bbba338649c8c87e967091ad59c3d2dd23a87735b5"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 60,
+      "endLine": 64,
+      "endColumn": 92,
+      "mutatorName": "EqualityOperator",
+      "replacement": "route.models[0]?.model !== first",
+      "status": "generated",
+      "id": "6346a603f82bd427bd03582dbc4bef45f2a1b8c3caa2eb8732ed6ed8636563c4"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 64,
+      "column": 60,
+      "endLine": 64,
+      "endColumn": 82,
+      "mutatorName": "OptionalChaining",
+      "replacement": "route.models[0].model",
+      "status": "generated",
+      "id": "6fc4b0e33a195c50c25f79c8fd969a5fea85a2bf640911372e9233af98bc22cc"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 65,
+      "column": 9,
+      "endLine": 65,
+      "endColumn": 63,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "042fbe814fb16db30ce5b97997bfcf2ded32184ce91455fb75d897c5e20ea0f1"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 66,
+      "column": 16,
+      "endLine": 66,
+      "endColumn": 42,
+      "mutatorName": "LogicalOperator",
+      "replacement": "refused?.reason && failure",
+      "status": "generated",
+      "id": "62f2a8353e64202762a0f511e745469f270c62f3b8c483ae55b5759f32fdb272"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 66,
+      "column": 16,
+      "endLine": 66,
+      "endColumn": 31,
+      "mutatorName": "OptionalChaining",
+      "replacement": "refused.reason",
+      "status": "generated",
+      "id": "c0f7f13197758cca353631a1a82da60c49f0c03eb5d1019dfd55444244d4eede"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 67,
+      "column": 5,
+      "endLine": 67,
+      "endColumn": 47,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "d3d997fcebb427f8141e07d3a11e0d28468ee4344b8acba2e6ce50dd1dddd7bd"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 67,
+      "column": 5,
+      "endLine": 67,
+      "endColumn": 47,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "24ad8a5d87c6b7f0055d4a45b057259634d7907add7f6fee4fbb04e7ce1067af"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 67,
+      "column": 5,
+      "endLine": 67,
+      "endColumn": 47,
+      "mutatorName": "LogicalOperator",
+      "replacement": "first === finished && detail === undefined",
+      "status": "generated",
+      "id": "4943e58594be89198b89733020ab225e9df2dd0b8c9a77c6516ef68d5c6d97ef"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 67,
+      "column": 5,
+      "endLine": 67,
+      "endColumn": 23,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "669c0f38eb71c929682f7001df0e509559fe81f668b8c7c54ee96559711ed991"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 67,
+      "column": 5,
+      "endLine": 67,
+      "endColumn": 23,
+      "mutatorName": "EqualityOperator",
+      "replacement": "first !== finished",
+      "status": "generated",
+      "id": "75eac535dd296e020931ce6145365259d90aa13ed8e5710b05a652fc498e18cb"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 67,
+      "column": 27,
+      "endLine": 67,
+      "endColumn": 47,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "af28cff1167e41dc5fcae62c13f0a3cfec482d8e0ac011f6695477466c1f54c6"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 67,
+      "column": 27,
+      "endLine": 67,
+      "endColumn": 47,
+      "mutatorName": "EqualityOperator",
+      "replacement": "detail !== undefined",
+      "status": "generated",
+      "id": "722e28c21e16c4a195d23fe79c16e17e8684ad470d9b0f9fbb62c184a683e653"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 68,
+      "column": 8,
+      "endLine": 68,
+      "endColumn": 91,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "f715e5d83a810b40fcbc1c5e3ea55eef1ea7fa8ab83dcbb48f32c13cff60f1a6"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 68,
+      "column": 55,
+      "endLine": 68,
+      "endColumn": 89,
+      "mutatorName": "LogicalOperator",
+      "replacement": "failoverCause(detail) && \"unknown\"",
+      "status": "generated",
+      "id": "cdca3be0e147ed9e5cdc491ff4fdeebad2689e7cb1893485a5ad10b745da70e8"
+    },
+    {
+      "file": "packages/pipeline/src/model-fallback.ts",
+      "line": 68,
+      "column": 80,
+      "endLine": 68,
+      "endColumn": 89,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "7a491373b9e6322569b418adc4bd35588f119ff37ce30dcbcb8f88722b08e199"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 374,
+      "column": 24,
+      "endLine": 376,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "c6832bf61ebb36d8442445667535f0c179207c6f30cb3a6993eb68bfefaa4009"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 375,
+      "column": 40,
+      "endLine": 375,
+      "endColumn": 71,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "bece9813e824cd1029dac905921b43ac0e993f86a9b9aecf0f416edba99d6790"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 375,
+      "column": 51,
+      "endLine": 375,
+      "endColumn": 71,
+      "mutatorName": "LogicalOperator",
+      "replacement": "stage.fallback && []",
+      "status": "generated",
+      "id": "c352f73934f49f2e25f76ef943b971be3c6c90a31b7060659d068a32f284048b"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 375,
+      "column": 69,
+      "endLine": 375,
+      "endColumn": 71,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "756c57215b3243686f1ee4d183d78a5c84a0f53ab712ee49b8789a849b9600ce"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 646,
+      "column": 3,
+      "endLine": 646,
+      "endColumn": 39,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "12f74588eaa4375f1d380bc111a504f7daa47f277c0c83948a5db307c3598fa8"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 646,
+      "column": 3,
+      "endLine": 646,
+      "endColumn": 39,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "5238b3cf7caedf33e9b3c140acd34d869d14349ec8105a3900ae586e09090585"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 646,
+      "column": 3,
+      "endLine": 646,
+      "endColumn": 39,
+      "mutatorName": "EqualityOperator",
+      "replacement": "selected?.adjudication !== undefined",
+      "status": "generated",
+      "id": "2c1bb47db91b9e13795fb7100877c71ed580315dca14c0244a76db27cf2de8b7"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 646,
+      "column": 3,
+      "endLine": 646,
+      "endColumn": 25,
+      "mutatorName": "OptionalChaining",
+      "replacement": "selected.adjudication",
+      "status": "generated",
+      "id": "4beffdea8686170c3d041cf2110b3de4976145e78f4acc157d7df041f6a90d10"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 649,
+      "column": 15,
+      "endLine": 649,
+      "endColumn": 103,
+      "mutatorName": "OptionalChaining",
+      "replacement": "(adjudication?.input as {\n  provenance?: {\n    plan?: StoredPlan;\n  };\n} | null)?.provenance.plan",
+      "status": "generated",
+      "id": "d15453874cf5a23cec50f04d12586ae761ae055282db9eb10ca5e5201347226a"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 649,
+      "column": 15,
+      "endLine": 649,
+      "endColumn": 97,
+      "mutatorName": "OptionalChaining",
+      "replacement": "(adjudication?.input as {\n  provenance?: {\n    plan?: StoredPlan;\n  };\n} | null).provenance",
+      "status": "generated",
+      "id": "1181c2027e6806521ae5c0722e0b87f6819731d61ba62f73c2bf2f5d00e26ed5"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 665,
+      "column": 4,
+      "endLine": 665,
+      "endColumn": 19,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "53a51e5d2311288a0eb957db769b100759421fcf493509b8fe9f20b58e282b54"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 666,
+      "column": 4,
+      "endLine": 666,
+      "endColumn": 12,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "fd4fa9d126bb721069ff638e62e51a6cc276cf8b20f64dcb40ee97a757086844"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 668,
+      "column": 4,
+      "endLine": 668,
+      "endColumn": 9,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "true",
+      "status": "generated",
+      "id": "07f0da69287bf0e02553f660da7ed80fadd2db90b32d2cd1f8bb2a01a69df05c"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 670,
+      "column": 4,
+      "endLine": 670,
+      "endColumn": 31,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "48b5a62b20a9324cf1e1c86d120c557a5db6ba0d5e8b182b02cf294e35a59c08"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 670,
+      "column": 4,
+      "endLine": 670,
+      "endColumn": 31,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "c891ee8ad9413c1ea2e22856bebfc3ec5e7959509ca37a364504ea1193dc1734"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 670,
+      "column": 4,
+      "endLine": 670,
+      "endColumn": 31,
+      "mutatorName": "EqualityOperator",
+      "replacement": "entry.failure !== undefined",
+      "status": "generated",
+      "id": "db4fbb319d621230a94bc1b0c28c1e801dec5a78930b62a570fc49c44ac9afa0"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 670,
+      "column": 46,
+      "endLine": 670,
+      "endColumn": 89,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "8ab0caf8d81902f75eeed9051ea51791fce4a04bb258661bfdba4b228275dbe2"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 670,
+      "column": 57,
+      "endLine": 670,
+      "endColumn": 65,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "023b8eb3de90b01f6fcb880bfd9d43edc36b5ca00e772946b66a0c86820a39d6"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 672,
+      "column": 40,
+      "endLine": 672,
+      "endColumn": 68,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "349a942bea55ae2bfb559b9f4a2a44d0bd6f8985085c86302af65ab5971b0ea0"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 673,
+      "column": 7,
+      "endLine": 673,
+      "endColumn": 13,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e6ee7f60148bdaff609510172f04ad94bf51f35961039e0c6c31892e9b087443"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 673,
+      "column": 7,
+      "endLine": 673,
+      "endColumn": 13,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "3b9de69ea6f568023a9f79b340b9e5b9eb86cfeba842fad0a227c360351f4c5d"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 674,
+      "column": 3,
+      "endLine": 674,
+      "endColumn": 20,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "05b573d017cb446f7b3e7f5d61b59d60aeb56b13b9afd3d263797187d4a6c1ea"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 746,
+      "column": 5,
+      "endLine": 746,
+      "endColumn": 94,
+      "mutatorName": "CallExpression",
+      "replacement": ";",
+      "status": "generated",
+      "id": "6bd87a36e9a643b78e0f3be05216852f98174e551583282f3e91cb1328263758"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 766,
+      "column": 6,
+      "endLine": 766,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "fc6da615380b596bc578a60264b7710bcce2309e00e5546d5842e1293efac63a"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 766,
+      "column": 6,
+      "endLine": 766,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "7a8d48df4fa41934b46723bd03aba0906d5432c7279010ba245e404afe1b805d"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 766,
+      "column": 6,
+      "endLine": 766,
+      "endColumn": 32,
+      "mutatorName": "EqualityOperator",
+      "replacement": "adjudication === undefined",
+      "status": "generated",
+      "id": "f02a3293dfb0168aa55cbf525fd60e3f5e6ccaa566ca74d4bb4fc41e1db73426"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1010,
+      "column": 6,
+      "endLine": 1010,
+      "endColumn": 29,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "5f14630aff3fc5e8258baf4950fac80d07b7afbd7e81f5e3b1cdef6568df1a11"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1010,
+      "column": 6,
+      "endLine": 1010,
+      "endColumn": 29,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "08886622fac0592262d994c5a1768e5c3530ef8ada02482d6c3df38005ca8088"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1010,
+      "column": 6,
+      "endLine": 1010,
+      "endColumn": 29,
+      "mutatorName": "EqualityOperator",
+      "replacement": "last?.status === \"done\"",
+      "status": "generated",
+      "id": "abe21fbdf9e8d49c625750ff8b6cd20319d737bc0901bace8aa622a1ff3101bf"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1010,
+      "column": 6,
+      "endLine": 1010,
+      "endColumn": 18,
+      "mutatorName": "OptionalChaining",
+      "replacement": "last.status",
+      "status": "generated",
+      "id": "56e8887bf6d18ab19165a837846a691795135345962650e321929e7cf7f58846"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1010,
+      "column": 23,
+      "endLine": 1010,
+      "endColumn": 29,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "77addf3309e5a3f7753be697cd32f2e3429b69e6d5441a273079ac0d4a9ad12e"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 3,
+      "endLine": 1012,
+      "endColumn": 106,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "c0a9bcb0d484bf083ad046f5011702999f7447088acc4e6b90ca2f425841475e"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 13,
+      "endLine": 1012,
+      "endColumn": 106,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "1711b2984c5fbe1e5443c336b48e34abdff2703d9b1ea527687bd5f71567b5cd"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 13,
+      "endLine": 1012,
+      "endColumn": 106,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "b8bafbce8a8f695c6bf2d4e5d03258a2b71b84392be26eaf62c59ac1a24d3fac"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 13,
+      "endLine": 1012,
+      "endColumn": 106,
+      "mutatorName": "LogicalOperator",
+      "replacement": "item.status === \"unanswered\" || item.reason === \"model_error\" || item.reason === \"no_model\"",
+      "status": "generated",
+      "id": "33b9caca4941e46f230e14e81e45c0cd3b5c5d72a9e6154da7e756b6e65ab25a"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 13,
+      "endLine": 1012,
+      "endColumn": 41,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "ffc1b174ab5f796ebd72da28a0ea62fc62e31928506afefa8f117db767eb8aca"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 13,
+      "endLine": 1012,
+      "endColumn": 41,
+      "mutatorName": "EqualityOperator",
+      "replacement": "item.status !== \"unanswered\"",
+      "status": "generated",
+      "id": "8384caa1275aeb2115f2676da2d1921fa8f7a25f47e54c3b2ea9da92089dd963"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 29,
+      "endLine": 1012,
+      "endColumn": 41,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "52cfbe5ab215c8fbb0c2b0903f933011b27b4227fc8916e6707d4d4392d14609"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 46,
+      "endLine": 1012,
+      "endColumn": 105,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "a5835b8288130104405fffb2b2f0178504fe97118eea0528c0084e531732892e"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 46,
+      "endLine": 1012,
+      "endColumn": 105,
+      "mutatorName": "LogicalOperator",
+      "replacement": "item.reason === \"model_error\" && item.reason === \"no_model\"",
+      "status": "generated",
+      "id": "91e4230f5b3ad8639ffe761a383aaf5a36c5cac68fbc298ab0a97e1b1d40597f"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 46,
+      "endLine": 1012,
+      "endColumn": 75,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "79ca2a3822898b478afe9f42d4c44d53656f3305be8fba624c92f79bdf7fcd97"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 46,
+      "endLine": 1012,
+      "endColumn": 75,
+      "mutatorName": "EqualityOperator",
+      "replacement": "item.reason !== \"model_error\"",
+      "status": "generated",
+      "id": "a947095dcabf07bb008d71dd346670e75d194ae553bc72b44e280f755cb06ff3"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 62,
+      "endLine": 1012,
+      "endColumn": 75,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3089e438af9994f078c8d3683f081e09945b08e7995c175b0461c7bbc874689a"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 79,
+      "endLine": 1012,
+      "endColumn": 105,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "8f4ecb8d397d2d26c7dc2fbda9a8e9975356c799ace64efb2e05514a1d923d27"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 79,
+      "endLine": 1012,
+      "endColumn": 105,
+      "mutatorName": "EqualityOperator",
+      "replacement": "item.reason !== \"no_model\"",
+      "status": "generated",
+      "id": "878995d3c5827fd05703ff2cfa74c046e42fe955bb4f6833c974b76a10149a16"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1012,
+      "column": 95,
+      "endLine": 1012,
+      "endColumn": 105,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "4e3d70d452afbe381cf893b429f2f7504f30c8776b2652e78c8a9b40f395d8a9"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1014,
+      "column": 39,
+      "endLine": 1016,
+      "endColumn": 3,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "002bec2c104926d8368d35629234da3e8d3828dedbab92a70e8dfe3054ab3718"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1015,
+      "column": 12,
+      "endLine": 1015,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "385779eb9b5153d62f949c9a1de276fef35d2854bb8b71c478af957462d057e2"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1015,
+      "column": 12,
+      "endLine": 1015,
+      "endColumn": 32,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "ba80ddc4d64a4cf2a55a23656f7d2eb752f6e2eba7d1eb7fa78728b45a8f7f60"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1015,
+      "column": 12,
+      "endLine": 1015,
+      "endColumn": 32,
+      "mutatorName": "EqualityOperator",
+      "replacement": "failed !== undefined",
+      "status": "generated",
+      "id": "760491661e7b4ba10d20b539fc1e76f9217eebebd7a3269c4bb95585745f5c98"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1015,
+      "column": 47,
+      "endLine": 1015,
+      "endColumn": 80,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "474d87b0e3cca1cdb89b126595c57282dcc92018593fcec6385b54924c04b3ba"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1015,
+      "column": 47,
+      "endLine": 1015,
+      "endColumn": 80,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "00b03775858bc6bf8e2c506b917b8e28deddce36ea48ae0a4186ffde4060aa12"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1015,
+      "column": 47,
+      "endLine": 1015,
+      "endColumn": 80,
+      "mutatorName": "EqualityOperator",
+      "replacement": "typeof failed.detail !== \"string\"",
+      "status": "generated",
+      "id": "2890ee0b1cbe8d331976a5a808581221b363101d4e686b547600b25c6228970a"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1015,
+      "column": 72,
+      "endLine": 1015,
+      "endColumn": 80,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "f5e8bbc404f4a2cdeb3609f3ac2ef770510a0e6c71f5ea15bf091a4e6d30debb"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1015,
+      "column": 99,
+      "endLine": 1015,
+      "endColumn": 101,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"Stryker was here!\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "9203c8ffd08d41fda97ef0ad52abe2aa5077d64bf6e3fcc2f6f3a61f15a8265a"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1017,
+      "column": 6,
+      "endLine": 1017,
+      "endColumn": 12,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "54135a8003160e452a08e5113593fba2643eda169291d04259d57deae9d44d01"
+    },
+    {
+      "file": "packages/pipeline/src/telemetry.ts",
+      "line": 1017,
+      "column": 6,
+      "endLine": 1017,
+      "endColumn": 12,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "2c10c43287b81e274938a08e19a7ba455fab71554f6445b239602e351d450936"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 365,
+      "column": 28,
+      "endLine": 371,
+      "endColumn": 1,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "629e3910eafcd2bfc07a08673f561ded1c60f4a92bc13bbe18d9213281ad0bdf",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 366,
+      "column": 1,
+      "endLine": 366,
+      "endColumn": 29,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "d5c0b46ff267308fae62c924b803298f3c42e9f27567867bfbb599df6d6e9f90"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 367,
+      "column": 1,
+      "endLine": 367,
+      "endColumn": 27,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "3b1162bd6a3ab1b74598e4797dda3af74562467a2840ededec7e762a8a1a0a91"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 368,
+      "column": 1,
+      "endLine": 368,
+      "endColumn": 30,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "02ef1305a2619493a0db55f4d215c94f1c8274c23fda1eec6cc1118e70a2e5c9"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 369,
+      "column": 1,
+      "endLine": 369,
+      "endColumn": 28,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "61d900295d1e99dbef602a4ec2663f8467a090634cf71ea21332fcd251e2ba01"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 370,
+      "column": 1,
+      "endLine": 370,
+      "endColumn": 17,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "8c52c7a422d685e7062f126d3a0edb3df0c342b94c84ce7af9e5e4231d78bcf5"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 373,
+      "column": 32,
+      "endLine": 392,
+      "endColumn": 1,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "692eb4ff26f0b232fd477dcac9c817eca3c65d6a9983e4d3795735df22e755be",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 374,
+      "column": 16,
+      "endLine": 374,
+      "endColumn": 41,
+      "mutatorName": "OptionalChaining",
+      "replacement": "verdict.telemetry.stages",
+      "status": "generated",
+      "id": "43c843c15b7ea886c21aa717566bc054341651df20947896d6fdf33e1311f38f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 375,
+      "column": 48,
+      "endLine": 375,
+      "endColumn": 74,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "51614e2225d6cf0ec7097b86a5c28939212148df9b3ce8c4143fa66e4e67e2a2",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 375,
+      "column": 59,
+      "endLine": 375,
+      "endColumn": 74,
+      "mutatorName": "OptionalChaining",
+      "replacement": "stage.fallback",
+      "status": "generated",
+      "id": "dabd9f0e3ad1cda6f07dca59029b986dfd4b5ab7cf6ede849413321c86ddff42",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints no fallback for malformed, failed or missing rows"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "optional-chain"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 376,
+      "column": 44,
+      "endLine": 376,
+      "endColumn": 64,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "0166524c6f8e2c2a0c1e9af2202cd209dbb2d3ca01d2126d6eb7096bf62d3e4e"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 376,
+      "column": 88,
+      "endLine": 376,
+      "endColumn": 112,
+      "mutatorName": "ArrowFunction",
+      "replacement": "() => undefined",
+      "status": "generated",
+      "id": "354338069a0350dc011cde6d66ba1166a6233ee88a56bce8e99a7f5d8f45aa90",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 376,
+      "column": 98,
+      "endLine": 376,
+      "endColumn": 112,
+      "mutatorName": "StringLiteral",
+      "replacement": "``",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "31baf5d75f0111c36ec3fd309cd155f013360bdece1e7b5f8757513cd051ecf2"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 377,
+      "column": 19,
+      "endLine": 377,
+      "endColumn": 21,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "0619bc57f2e4b064235d62e4957dae92a6fcbd6810cdc8941b5b0d62186f9c29",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 378,
+      "column": 47,
+      "endLine": 378,
+      "endColumn": 49,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "c47857007e08b6a5d59a7056a25a1a70fae1cf2e69861057604a59dd68bade5c",
+      "claim": "equivalent",
+      "evidence": {
+        "reason": "With no array of choices the extra string has no check or role. The check filter discards it, so the public copy still has no fallbacks."
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 378,
+      "column": 51,
+      "endLine": 390,
+      "endColumn": 2,
+      "mutatorName": "BlockStatement",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "e5b9c6587b301bed0d7be5e4875dca45ad2498f50e1480a258778e697a787bac",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 379,
+      "column": 6,
+      "endLine": 379,
+      "endColumn": 11,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "item",
+      "status": "generated",
+      "id": "296e67b23eab1d2631723c69c196f2934c1411ae3ce5d4a3ad98d4c14ab61206",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 379,
+      "column": 6,
+      "endLine": 379,
+      "endColumn": 11,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "e91d70618bb12e7208ffaba628b100d81e004afeff2e9db6fe2a3852f2bdeeed",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 379,
+      "column": 6,
+      "endLine": 379,
+      "endColumn": 11,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "686b7a834fcf8a52d29104a3fd507b7ef607e01bc164f3f1fd39019e603d14d1",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 382,
+      "column": 3,
+      "endLine": 384,
+      "endColumn": 63,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "5d731033c31b8efeddef99be73c766c23cfb5a188ac034dd70625335bcdbdbae",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 382,
+      "column": 3,
+      "endLine": 384,
+      "endColumn": 63,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "39de9c924ae447dae3a7f7c092a177d8a7ca60f12d59f307ed60e00d6b2f8bd8",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "rejects every unknown field value on either read and drops walkthroughs"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 383,
+      "column": 6,
+      "endLine": 383,
+      "endColumn": 51,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "[\"lens\", \"planner\", \"prober\"].includes(role)",
+      "status": "generated",
+      "id": "8b97dd257b4d7688b047edc333f3a4ab491227184987a16e7253053e9cda4a14",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 383,
+      "column": 7,
+      "endLine": 383,
+      "endColumn": 36,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "aeca8cc51157cc9ed3f1e3e2af74af7b58a6adcba7c4480ae71be8ba70772396",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 383,
+      "column": 8,
+      "endLine": 383,
+      "endColumn": 14,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "c7c7aa0b7994caa9c8dfb4b7ea0043250cee6a04a45f7361ebfff301ad44ec4c"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 383,
+      "column": 16,
+      "endLine": 383,
+      "endColumn": 25,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "5d43d9596c03c821cba1a87f53923aad12fd616c761c05540e0f2e3dfe5e28d6"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 383,
+      "column": 27,
+      "endLine": 383,
+      "endColumn": 35,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "74e888e241460b988eae711ada1db6ee3ae6e35070a4809d7539d7e95c8310b6"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 384,
+      "column": 6,
+      "endLine": 384,
+      "endColumn": 63,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "864b10045cc619708c465296b6c1b247bc86da3325acde1c4c4ba34f6156f6f3",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "groups roles only when the models and cause match"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 384,
+      "column": 6,
+      "endLine": 384,
+      "endColumn": 63,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "1cfc414d6e46bd7d5ca0573fc3ce935ef56c0e2a1abe11dad3cc3c7023afd384",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "rejects every unknown field value on either read and drops walkthroughs"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 384,
+      "column": 6,
+      "endLine": 384,
+      "endColumn": 63,
+      "mutatorName": "LogicalOperator",
+      "replacement": "![\"triage\", \"verifier\"].includes(check) && check !== role",
+      "status": "generated",
+      "id": "056d5b15b534eb489f36ca3c4a4c906bb803dc8c69b13a714ccceb5cc9479161",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "rejects every unknown field value on either read and drops walkthroughs"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 384,
+      "column": 6,
+      "endLine": 384,
+      "endColumn": 45,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "[\"triage\", \"verifier\"].includes(check)",
+      "status": "generated",
+      "id": "d84ff63fb0e12e0fdbcd076e398800b034308d0c9043ec3e64f8817bd0531d29",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "rejects every unknown field value on either read and drops walkthroughs"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 384,
+      "column": 7,
+      "endLine": 384,
+      "endColumn": 29,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[]",
+      "status": "generated",
+      "id": "105592cb7c7afef5897970041448a708bcc921e03d7d9843c605c8aacfe8e42c",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "groups roles only when the models and cause match"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 384,
+      "column": 8,
+      "endLine": 384,
+      "endColumn": 16,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "62df03f2c8649980f618fc8e44edeed2ec6d4186bdcc37dd318ef4f72ecc36c5"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 384,
+      "column": 18,
+      "endLine": 384,
+      "endColumn": 28,
+      "mutatorName": "StringLiteral",
+      "replacement": "\"\"",
+      "status": "ignored",
+      "ignoredBy": "config",
+      "statusReason": "Ignored because of excluded mutation \"StringLiteral\"",
+      "id": "74361a43803cc9e6ad3d9714f6182cb919c4dde04446196c4a9d21bec3d1dd1c"
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 384,
+      "column": 49,
+      "endLine": 384,
+      "endColumn": 63,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "a616ded48565e508b21a69b2435d48bd565d8b52dc61ae1cd02077a09f7183da",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "rejects every unknown field value on either read and drops walkthroughs"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 384,
+      "column": 49,
+      "endLine": 384,
+      "endColumn": 63,
+      "mutatorName": "EqualityOperator",
+      "replacement": "check === role",
+      "status": "generated",
+      "id": "b9a7d254240e8c848f402c8aa56276d4e2ed128a8cba2aa44da96657c67d5929",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "rejects every unknown field value on either read and drops walkthroughs"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 387,
+      "column": 6,
+      "endLine": 387,
+      "endColumn": 37,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "fallbackCauses.includes(cause)",
+      "status": "generated",
+      "id": "4703557f4d053763d19bf9ccefe1932910b6e38576e62b67467803e871c538c0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 387,
+      "column": 6,
+      "endLine": 387,
+      "endColumn": 37,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "4e8af4ec4cd26fddee8779c42fd2e0499e42d1d35ce89ad71647c51ffb54cf65",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 387,
+      "column": 6,
+      "endLine": 387,
+      "endColumn": 37,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "3e93f9be2cb04073cb497822e2c6f63d5117d46746bd2c5dfa30d8422d89c644",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "rejects every unknown field value on either read and drops walkthroughs"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 388,
+      "column": 6,
+      "endLine": 388,
+      "endColumn": 60,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "status": "generated",
+      "id": "d45ab8b06ed0d685adfb21781d9430fb710ed29bea45ebcb0c24535ddebc3773",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 388,
+      "column": 6,
+      "endLine": 388,
+      "endColumn": 60,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "false",
+      "status": "generated",
+      "id": "35e25286aa2c17d9ffa7a959e2d65502aa52a439f9e73b70834b023f8251c0f7",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "rejects every unknown field value on either read and drops walkthroughs"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 388,
+      "column": 6,
+      "endLine": 388,
+      "endColumn": 60,
+      "mutatorName": "LogicalOperator",
+      "replacement": "!roundModels.has(wanted) && !roundModels.has(finished)",
+      "status": "generated",
+      "id": "98d35d0b6c8b5e4a7a026445d89f5a5b176d11f114c021e17e78f9493ca572fc",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "rejects every unknown field value on either read and drops walkthroughs"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 388,
+      "column": 6,
+      "endLine": 388,
+      "endColumn": 30,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "roundModels.has(wanted)",
+      "status": "generated",
+      "id": "caa329443525b30d7494e96c6a4bb01d7ed83fd38030e5405c0f7565b3b99df0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 388,
+      "column": 34,
+      "endLine": 388,
+      "endColumn": 60,
+      "mutatorName": "BooleanLiteral",
+      "replacement": "roundModels.has(finished)",
+      "status": "generated",
+      "id": "a11e95cf9daa97ad4d819dfdafbde52bdab547bcfae844babea10ca3616c4cc3",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": []
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 389,
+      "column": 17,
+      "endLine": 389,
+      "endColumn": 57,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "f9a7be9e66b7d00adfcd26e284a4409bc5c79e7e705bd35d9cf9cd9dbdb70d1f",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 391,
+      "column": 27,
+      "endLine": 391,
+      "endColumn": 40,
+      "mutatorName": "ObjectLiteral",
+      "replacement": "{}",
+      "status": "generated",
+      "id": "9731d2d8a200cd96a409948eeb9ee876a4bd130d822b04a56a58be79d81c9ce0",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "dropped-value"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 653,
+      "column": 17,
+      "endLine": 653,
+      "endColumn": 40,
+      "mutatorName": "LogicalOperator",
+      "replacement": "verdict.fallbacks && []",
+      "status": "generated",
+      "id": "b65a74bf165bef2f0c458e6c1a491524a1b06023226bb9351bb66704e8032436",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints a missing login near the verdict, naming only the reviewers that moved"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "compound-condition"
+      ]
+    },
+    {
+      "file": "scripts/round.mjs",
+      "line": 653,
+      "column": 38,
+      "endLine": 653,
+      "endColumn": 40,
+      "mutatorName": "ArrayDeclaration",
+      "replacement": "[\"Stryker was here\"]",
+      "status": "generated",
+      "id": "82fbe041690ad18e451df889407b1b4e1fc69c18248adf40f8fed5673b92eb18",
+      "claim": "killed",
+      "evidence": {
+        "test": {
+          "file": "scripts/round-choices.test.mjs",
+          "path": [
+            "prints no fallback for malformed, failed or missing rows"
+          ]
+        }
+      },
+      "survivorClasses": [
+        "seeded-default"
+      ]
+    }
+  ],
+  "total": 341,
+  "omitted": 0,
+  "unmutated": []
+}

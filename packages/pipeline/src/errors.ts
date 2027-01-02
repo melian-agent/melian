@@ -143,7 +143,8 @@ export type DismissErrorCode =
 	| "madeWithoutStore"
 	| "storeFailed"
 	| "reviewChanged"
-	| "notNewest";
+	| "notNewest"
+	| "noneDismissed";
 
 /** Why a dismissal has no shared record: one of the {@link DismissErrorCode} values an export reports and goes on. */
 export type UnsharedCode = "madeWithoutStore";
@@ -160,22 +161,27 @@ export type UnsharedCode = "madeWithoutStore";
  * --records` shares it. `storeFailed` means the record store given failed, so nothing was recorded, on the host or in
  * the store. `reviewChanged` means a review of the revision changed the finding's sightings while the dismissal read the
  * files they cite, so nothing was recorded. `notNewest` means a dismissal is taken only at the newest revision, and Melian has
- * reviewed a newer one, or its store records no order for this one beside others. `revision` is the revision's key and `finding` the ID.
+ * reviewed a newer one, or its store records no order for this one beside others.
+ * `noneDismissed` means one dismissal named several findings and some cannot be dismissed, so none was: `refusals` says
+ * why, one for each of those. `revision` is the revision's key and `finding` the ID.
  */
 export class DismissError extends Error {
 	readonly code: DismissErrorCode;
 	readonly revision: string;
 	readonly finding: string;
+	/** Why each finding that cannot be dismissed cannot be, for `noneDismissed`, and empty for any other code. */
+	readonly refusals: readonly DismissError[];
 
 	constructor(
 		code: DismissErrorCode,
 		message: string,
-		options: { revision: string; finding: string; cause?: unknown },
+		options: { revision: string; finding: string; cause?: unknown; refusals?: readonly DismissError[] },
 	) {
 		super(message, "cause" in options ? { cause: options.cause } : undefined);
 		this.name = "DismissError";
 		this.code = code;
 		this.revision = options.revision;
 		this.finding = options.finding;
+		this.refusals = options.refusals ?? [];
 	}
 }

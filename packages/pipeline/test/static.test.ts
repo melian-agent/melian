@@ -1,6 +1,17 @@
 import { execFileSync, spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -270,6 +281,194 @@ describe("runStaticTool with Melian's own tools", () => {
 		expect(tsc.runs[0].tool.driver).toEqual({ name: "tsc", version: "7.0.2" });
 		expect(results(tsc)).toEqual([["TS2322", "src/a.ts", 1]]);
 		expectCheckoutUntouched();
+	});
+
+	// tsc writes both of these under --noEmit, wherever the head's configuration says.
+	describe("a head whose configuration tells tsc to write", () => {
+		const at = (outside: string) => ({
+			"its build information": { incremental: true, tsBuildInfoFile: join(outside, "kept.txt") },
+			"its build information to an output folder": { incremental: true, outDir: join(outside, "new") },
+			"a trace": { generateTrace: join(outside, "new") },
+			"its output": { noEmit: false, outDir: join(outside, "new"), declaration: true, sourceMap: true },
+		});
+		const kinds = Object.keys(at("")) as (keyof ReturnType<typeof at>)[];
+
+		it.each(kinds.flatMap((kind) => [[kind, "itself"] as const, [kind, "through a project it references"] as const]))(
+			"writes nothing of %s, %s, and still reports its errors",
+			{ timeout: 60_000 },
+			async (kind, where) => {
+				const outside = mkdtempSync(join(tmpdir(), "melian-outside-"));
+				try {
+					writeFileSync(join(outside, "kept.txt"), "kept");
+					const project = JSON.stringify({
+						compilerOptions: { ...JSON.parse(tsconfig).compilerOptions, ...at(outside)[kind] },
+					});
+					const error = lines("export const n: number = 'x';");
+					const files: Record<string, string> =
+						where === "itself"
+							? { "tsconfig.json": project, "a.ts": error }
+							: {
+									"tsconfig.json": JSON.stringify({ files: [], references: [{ path: "p" }] }),
+									"p/tsconfig.json": project,
+									"p/a.ts": error,
+								};
+					const found = results(await log("tsc", commit(repo, files)));
+					expect(readdirSync(outside)).toEqual(["kept.txt"]);
+					expect(readFileSync(join(outside, "kept.txt"), "utf8")).toBe("kept");
+					expect(found).toEqual([["TS2322", where === "itself" ? "a.ts" : "p/a.ts", 1]]);
+				} finally {
+					rmSync(outside, { recursive: true, force: true });
+				}
+			},
+		);
+
+		const fakeTsc = (version: string, config: object, ...lines: string[]) =>
+			fakeTool(
+				repo,
+				"tsc",
+				[
+					`if [ "$1" = "--version" ]; then echo "Version ${version}"; exit 0; fi`,
+					`if [ "$1" = "--showConfig" ]; then echo '${JSON.stringify({ files: ["./a.ts"], ...config })}'; exit 0; fi`,
+					...lines,
+				].join("\n"),
+			);
+		const told = async (more: Record<string, string> = {}) => {
+			const ignored = lines("node_modules", "tsc.tsbuildinfo");
+			const files = { ".gitignore": ignored, "tsconfig.json": tsconfig, "a.ts": "export {};\n", ...more };
+			const head = commit(repo, files);
+			for (const path of Object.keys(more)) rmSync(join(repo, path));
+			const result = await runStaticTool(input("tsc", head), context);
+			return result.status === "ran" ? results(result.log) : result;
+		};
+
+		// A real file there would meet the limit on what a tool may write, in a project large enough.
+		it.each([
+			["incremental", { incremental: true }],
+			["composite", { composite: true }],
+			["composite with incremental off", { composite: true, incremental: false }],
+		])(
+			"gives tsc a link to /dev/null in its scratch folder for build information where a project is %s",
+			{
+				timeout: 60_000,
+			},
+			async (_, compilerOptions) => {
+				writeFileSync(join(repo, "tsc.tsbuildinfo"), "the reviewer's own");
+				fakeTsc(
+					"7.0.1",
+					{ compilerOptions },
+					'case " $* " in *" --noEmit --generateTrace null --tsBuildInfoFile "*) ;; *) echo "a.ts(1,1): error TS2: $*"; exit 2;; esac',
+					'while [ "$1" != "--tsBuildInfoFile" ]; do shift; done',
+					'case "$2" in */melian-static-*/tsc.tsbuildinfo) [ "$(readlink "$2")" = /dev/null ] && exit 0;; esac',
+					'echo "a.ts(1,1): error TS1: $2"; exit 2',
+				);
+				expect(await told()).toEqual([]);
+				expect(readFileSync(join(repo, "tsc.tsbuildinfo"), "utf8")).toBe("the reviewer's own");
+			},
+		);
+
+		// tsc before 5.6 refuses --tsBuildInfoFile there and then checks no types, and --incremental would hide an error in
+		// the project's own settings.
+		it.each([
+			["says nothing of it", {}],
+			["turns it off", { composite: false, incremental: false }],
+		])(
+			"gives tsc no setting for build information where a project %s",
+			{ timeout: 60_000 },
+			async (_, compilerOptions) => {
+				fakeTsc(
+					"5.5.4",
+					{ compilerOptions },
+					'case "$*" in "--noEmit --generateTrace null --pretty false -p tsconfig.json") echo "a.ts(1,1): error TS2322: x";; esac; exit 2',
+				);
+				expect(await told()).toEqual([["TS2322", "a.ts", 1]]);
+			},
+		);
+
+		it.each(["4.1.0", "5.0.0-dev.20221108", "7.0.2"])("runs tsc %s", { timeout: 60_000 }, async (version) => {
+			fakeTsc(version, {}, 'echo "a.ts(1,1): error TS2322: x"; exit 2');
+			expect(await told()).toEqual([["TS2322", "a.ts", 1]]);
+		});
+
+		// It knows no --generateTrace, and a tsc that refuses an option reports that alone, at the base as at the head.
+		it.each(["4.0.8", "3.9.10", "of some kind"])("fails for tsc %s, which would check no types", async (version) => {
+			fakeTsc(version, {}, "exit 0");
+			await expect(told()).rejects.toMatchObject({
+				code: "toolFailed",
+				message: expect.stringContaining("4.1.0 or later"),
+			});
+		});
+
+		it("fails and runs no tsc where the link cannot be made", async () => {
+			const head = commit(repo, {
+				".gitignore": "node_modules\n",
+				"tsconfig.json": tsconfig,
+				"a.ts": "export {};\n",
+			});
+			const ran = join(repo, ".git", "ran");
+			fakeTsc("7.0.1", {}, `touch '${ran}'`);
+			const given = input("tsc", head);
+			const exec = given.env.exec.bind(given.env);
+			vi.spyOn(given.env, "exec").mockImplementation((command, ...rest) =>
+				exec(command.includes("ln -s /dev/null") ? "exit 1" : command, ...rest),
+			);
+			await expect(runStaticTool(given, context)).rejects.toMatchObject({
+				code: "toolFailed",
+				message: expect.stringContaining("/dev/null"),
+			});
+			expect(existsSync(ran)).toBe(false);
+		});
+
+		it.each([".", "tree", "tree/bin", "bin"])(
+			"takes no `ln` from the head where PATH starts with %s",
+			async (entry) => {
+				const mark = join(repo, ".git", "head-ran");
+				const own = `#!/bin/sh\ntouch '${mark}'\nexit 1\n`;
+				for (const path of ["ln", "bin/ln"]) {
+					writeFiles(repo, { [path]: own });
+					gitIn(repo, "config", "core.fileMode", "false");
+					gitIn(repo, "add", "--chmod=+x", path);
+				}
+				fakeTsc("7.0.1", {}, "exit 0");
+				vi.stubEnv("PATH", `${entry}:${process.env.PATH}`);
+				try {
+					expect(await told({ ln: own, "bin/ln": own })).toEqual([]);
+					expect(existsSync(mark)).toBe(false);
+				} finally {
+					vi.unstubAllEnvs();
+				}
+			},
+		);
+
+		// An inherited file can turn it off, and a change to that file draws no policy notice.
+		it("still reports a composite project that turns incremental off, in a file it extends", {
+			timeout: 60_000,
+		}, async () => {
+			const { noEmit: _, ...options } = JSON.parse(tsconfig).compilerOptions;
+			const head = commit(repo, {
+				"options.json": JSON.stringify({ compilerOptions: { incremental: false } }),
+				"tsconfig.json": JSON.stringify({
+					extends: "./options.json",
+					compilerOptions: { ...options, composite: true },
+					files: ["a.ts"],
+				}),
+				"a.ts": lines("export const n = 1;"),
+			});
+			expect(results(await log("tsc", head))).toEqual([["TS6379", "tsconfig.json", 1]]);
+		});
+
+		// TS6307, a file the project does not list, is an error only a composite project has.
+		it("still reports what only a composite project checks", { timeout: 60_000 }, async () => {
+			const { noEmit: _, ...options } = JSON.parse(tsconfig).compilerOptions;
+			const head = commit(repo, {
+				"tsconfig.json": JSON.stringify({ compilerOptions: { ...options, composite: true }, files: ["a.ts"] }),
+				"a.ts": lines('export { b } from "./b.js";', "export const n: number = 'x';"),
+				"b.ts": lines("export const b = 1;"),
+			});
+			expect(results(await log("tsc", head))).toEqual([
+				["TS6307", "a.ts", 1],
+				["TS2322", "a.ts", 2],
+			]);
+		});
 	});
 
 	it("resolves a workspace sibling to the revision's own sources, not the checkout's", {
@@ -610,7 +809,7 @@ echo '{"files":{}}' > reports/mutation/mutation.json`,
 			fakeTool(
 				repo,
 				"tsc",
-				`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\nif [ "$1" = "--showConfig" ]; then echo ${answer}; exit ${code}; fi`,
+				`if [ "$1" = "--version" ]; then echo "Version 7.0.1"; exit 0; fi\nif [ "$1" = "--showConfig" ]; then echo ${answer}; exit ${code}; fi`,
 			);
 			await expect(runStaticTool(input("tsc", head), context)).rejects.toMatchObject({
 				code: "toolFailed",
@@ -624,7 +823,7 @@ echo '{"files":{}}' > reports/mutation/mutation.json`,
 		fakeTool(
 			repo,
 			"tsc",
-			`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\nif [ "$1" = "--showConfig" ]; then echo '{"files":["../nowhere.ts"]}'; exit 0; fi`,
+			`if [ "$1" = "--version" ]; then echo "Version 7.0.1"; exit 0; fi\nif [ "$1" = "--showConfig" ]; then echo '{"files":["../nowhere.ts"]}'; exit 0; fi`,
 		);
 		await expect(runStaticTool(input("tsc", head), context)).rejects.toMatchObject({
 			code: "toolFailed",
@@ -642,7 +841,7 @@ echo '{"files":{}}' > reports/mutation/mutation.json`,
 		fakeTool(
 			repo,
 			"tsc",
-			`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\n${answerShowConfig}\nenv > '${seen}'`,
+			`if [ "$1" = "--version" ]; then echo "Version 7.0.1"; exit 0; fi\n${answerShowConfig}\nenv > '${seen}'`,
 		);
 		await log("tsc", head);
 		const names = readFileSync(seen, "utf8")
@@ -663,7 +862,7 @@ echo '{"files":{}}' > reports/mutation/mutation.json`,
 		fakeTool(
 			repo,
 			"tsc",
-			`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\n${answerShowConfig}\nsleep 30`,
+			`if [ "$1" = "--version" ]; then echo "Version 7.0.1"; exit 0; fi\n${answerShowConfig}\nsleep 30`,
 		);
 		const started = Date.now();
 		const error = await runStaticTool(input("tsc", head, 1), context).then(
@@ -683,7 +882,7 @@ echo '{"files":{}}' > reports/mutation/mutation.json`,
 			repo,
 			"tsc",
 			[
-				`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\n${answerShowConfig}`,
+				`if [ "$1" = "--version" ]; then echo "Version 7.0.1"; exit 0; fi\n${answerShowConfig}`,
 				"echo \"node_modules/x/index.d.ts(1,1): error TS1005: ';' expected.\"",
 				"echo \"../elsewhere.ts(2,1): error TS1005: ';' expected.\"",
 				"exit 2",
@@ -704,7 +903,7 @@ echo '{"files":{}}' > reports/mutation/mutation.json`,
 		fakeTool(
 			repo,
 			"tsc",
-			`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\n${answerShowConfig}\necho "out of memory"\nexit 134`,
+			`if [ "$1" = "--version" ]; then echo "Version 7.0.1"; exit 0; fi\n${answerShowConfig}\necho "out of memory"\nexit 134`,
 		);
 		const error = await runStaticTool(input("tsc", head), context).then(
 			() => undefined,
@@ -724,7 +923,7 @@ echo '{"files":{}}' > reports/mutation/mutation.json`,
 		fakeTool(
 			repo,
 			"tsc",
-			`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\n${answerShowConfig}\nrm -f ../tsc-0.out\nmkfifo ../tsc-0.out`,
+			`if [ "$1" = "--version" ]; then echo "Version 7.0.1"; exit 0; fi\n${answerShowConfig}\nrm -f ../tsc-0.out\nmkfifo ../tsc-0.out`,
 		);
 		const error = await runStaticTool(input("tsc", head), context).then(
 			() => undefined,
@@ -739,7 +938,7 @@ echo '{"files":{}}' > reports/mutation/mutation.json`,
 		fakeTool(
 			repo,
 			"tsc",
-			`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\n${answerShowConfig}\necho "out of memory"\nexit 134`,
+			`if [ "$1" = "--version" ]; then echo "Version 7.0.1"; exit 0; fi\n${answerShowConfig}\necho "out of memory"\nexit 134`,
 		);
 		const env = createNodeExecutionEnv(repo);
 		const execute = env.exec.bind(env);
@@ -882,7 +1081,7 @@ describe("runStaticTool after a cancellation", () => {
 		fakeTool(
 			repo,
 			"tsc",
-			`if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\n${answerShowConfig}\nsleep 30`,
+			`if [ "$1" = "--version" ]; then echo "Version 7.0.1"; exit 0; fi\n${answerShowConfig}\nsleep 30`,
 		);
 		const controller = new AbortController();
 		const cancellable = { abortSignal: controller.signal, value: () => undefined, toString: () => "cancellable" };

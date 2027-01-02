@@ -39,6 +39,7 @@ import {
 	melianInstall,
 	missingTscProject,
 	namesProxy,
+	PiCredentialStore,
 	Probe,
 	piAuthPath,
 	providersWithCredentials,
@@ -80,14 +81,38 @@ async function gitCheck(cwd: string): Promise<Check> {
 	const output = await run("git", ["--version"], cwd);
 	const version = /git version (\d+\.\d+(?:\.\d+)?)/.exec(output ?? "")?.[1];
 	if (version === undefined) return { name: "git", state: "fail", detail: "not found on PATH" };
-	// git before 2.41 rejects the option outright; Melian needs it to keep .gitattributes from changing a diff.
+	// Changeset.resolve enforces the version floor independently of this build’s option support.
 	const attrSource = (await run("git", ["--attr-source=HEAD", "version"], cwd)) !== undefined;
-	const ok = atLeast(version, [2, 41]) && attrSource;
+	const supported = atLeast(version, [2, 41]);
+	const hint = !supported
+		? "; Melian needs 2.41 or later"
+		: attrSource
+			? ""
+			: "; install a git build with --attr-source";
 	return {
 		name: "git",
-		state: ok ? "ok" : "fail",
-		detail: `${version}, --attr-source ${attrSource ? "supported" : "unsupported"}${ok ? "" : "; Melian needs 2.41 or later"}`,
+		state: supported && attrSource ? "ok" : "fail",
+		detail: `${version}, --attr-source ${attrSource ? "supported" : "unsupported"}${hint}`,
 	};
+}
+
+async function codexChecks(path: string, secrets: LoadedSecrets, env: NodeJS.ProcessEnv): Promise<Check[]> {
+	const logins = await new PiCredentialStore(path).codexExpiries(secrets.credentials, env);
+	const now = Date.now();
+	return logins.map(({ source, expiry }): Check => {
+		const name = "Codex login";
+		if (typeof expiry === "string") return { name, state: "warn", detail: `${source} expiry unknown (${expiry})` };
+		const left = expiry - now;
+		const minutes = Math.floor(Math.abs(left) / 60_000);
+		const duration = `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+		const date = new Date(expiry).toISOString().replace(".000Z", "Z");
+		return {
+			name,
+			state: left < 48 * 3600_000 ? "warn" : "ok",
+			detail:
+				left > 0 ? `${source} expires ${date} (${duration} left)` : `${source} expired ${date} (${duration} ago)`,
+		};
+	});
 }
 
 async function credentialsCheck(secrets: LoadedSecrets): Promise<Check> {
@@ -1000,6 +1025,7 @@ export async function doctor(
 			: { name: "pi login", state: "warn", detail: `${authPath} not found; environment variables still apply` },
 		...secretChecks,
 		await credentialsCheck(secrets),
+		...(await codexChecks(authPath, secrets, io.env)),
 		token === undefined
 			? { name: "github", state: "warn", detail: "no token; set GITHUB_TOKEN or GH_TOKEN, or run gh auth login" }
 			: { name: "github", state: "ok", detail: `token from ${token.source}` },

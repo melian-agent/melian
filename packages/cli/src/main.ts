@@ -93,12 +93,14 @@ Commands:
                          the head shares no history.
                          It runs nothing. --json prints JSON. Exits 0, or 2 when the head shares no history with
                          its base.
-  dismiss <range|#pr> <id> --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
+  dismiss <range|#pr> <id>... --kind <kind> --reason <text> [--mitigated-by <path>]... [--only]
           [--records dir:<path>|git:<remote>] [--head <sha>]
-                         Dismiss a finding of the stored review, with a reason, and decide its verdict again. The
+                         Dismiss findings of the stored review for one reason, and decide its verdict again once.
+                         If one cannot be dismissed, none is, and it says which. With --head, it refuses a head
+                         other than the commit you read. The
                          kind says why: false-positive, wont-fix, or mitigated-elsewhere, which names each file
-                         that handles it with --mitigated-by. A fourth, removed, is for planted text alone, with
-                         --head: it was real, and is gone at that commit, so reviews count from
+                         that handles it with --mitigated-by. A fourth, removed, is for planted text alone, and
+                         needs --head: it was real, and is gone at that commit, so reviews count from
                          there on. The dismissal keeps the tree entries of the files
                          the finding cites and of those, at the review's base and head. It
                          dismisses the reports merged into the finding by snippet unless --only names one report
@@ -108,7 +110,7 @@ Commands:
                          dismissal answers, when the base's policy sets trust.writers: true. Every review that reads
                          the store then counts it. A git: store is the pull request's own repository; without
                          --records the dismissal counts on this machine alone.
-                         Exits 0 when recorded, 1 when the review or the finding is not found, or when the
+                         Exits 0 when recorded, 1 when the review or a finding is not found, or when the
                          dismissal was recorded but the verdict could not be decided again.
   compare <range|#pr> [--from <source>]... [--round <id|unattributed>]
                          Import other reviewers' findings and match them against the stored review of the head,
@@ -162,8 +164,8 @@ Commands:
                          which adapter a workspace would open under for a trusted head and for an untrusted one.
 
 Options:
-  --head, --base <sha>   Confirm the merge_group event SHAs (status merge-group). With --kind removed, --head is the
-                         full ID of the commit you read, which you vouch for (dismiss).
+  --head, --base <sha>   Confirm the merge_group event SHAs (status merge-group). For dismiss, --head is the full
+                         ID of the commit you read, and --kind removed needs it, since you vouch for that commit.
   --expect-base, --expect-head <sha>
                          Review the pull request only at this base and head, as the pull request reports them;
                          refuse before reading a model credential if it moved (review).
@@ -566,11 +568,14 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 					...(values.plan === undefined ? {} : { plan: values.plan }),
 				});
 			case "dismiss": {
-				if (rest.length !== 2) throw new UsageError("dismiss takes a range or pull request and a finding ID");
-				const [target, id] = rest as [string, string];
-				if (!/^[0-9a-f]{16}$/.test(id)) {
-					throw new UsageError(`${id} is not a finding ID; an ID is 16 hex digits, as melian findings prints it`);
-				}
+				const [target = "", ...named] = rest;
+				if (named.length === 0)
+					throw new UsageError("dismiss takes a range or pull request and one finding ID or more");
+				for (const id of named)
+					if (!/^[0-9a-f]{16}$/.test(id))
+						throw new UsageError(
+							`${id} is not a finding ID; an ID is 16 hex digits, as melian findings prints it`,
+						);
 				const reason = single(values.reason, "dismiss");
 				if (reason === undefined) throw new UsageError("dismiss needs --reason <text>");
 				const kind = dismissalKind(values.kind);
@@ -580,11 +585,11 @@ export async function main(args: readonly string[], io: Io): Promise<number> {
 						"dismiss takes --mitigated-by <path> with --kind mitigated-elsewhere, and only then",
 					);
 				// A short ID would do for an author, who can make a commit that shares it.
-				if (kind === "removed" ? !isCommitId(values.head ?? "") : values.head !== undefined)
+				if (values.head === undefined ? kind === "removed" : !isCommitId(values.head))
 					throw new UsageError(
-						"dismiss takes --kind removed with --head <full commit ID>, the commit you read, and only then",
+						"dismiss takes --head <full commit ID>, the commit you read, and --kind removed needs it",
 					);
-				return await dismiss(scoped, target, id, readableReason(reason), {
+				return await dismiss(scoped, target, [...new Set(named)], readableReason(reason), {
 					kind,
 					...(mitigatedBy.length === 0 ? {} : { mitigatedBy }),
 					only: values.only,

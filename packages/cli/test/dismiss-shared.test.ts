@@ -416,10 +416,10 @@ async function plantedRange(gone: boolean, cut = false) {
 describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () => {
 	const counts = "Only reviews from this head on count now, on your word that the text is gone.";
 	const others =
-		"This report is closed, and no review counts yet: other reports of planted text still wait for an answer. melian coverage lists them.";
+		". No review counts yet: other reports of planted text still wait for an answer. melian coverage lists them.";
 	const waits =
 		"No review counts yet, since the text was real. Push a commit that removes it, and read that commit. If the text is gone at this one, say so with this command, by which you vouch for this commit:\n  ";
-	const stays = "This report stays closed: a person said the text was removed, and that still stands.";
+	const stays = ". A person said the text was removed, and that stands. melian coverage says which reviews count.";
 	const only = (out: string, said: string) => {
 		expect(out).toContain(said);
 		for (const line of [counts, others, waits, stays]) if (line !== said) expect(out).not.toContain(line);
@@ -441,7 +441,7 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		expect(said.out).toContain(`${waits}${paste()}`);
 		said.out = "";
 		expect(await dismiss("false-positive"), said.err).toBe(0);
-		for (const line of [waits, counts, others]) expect(said.out).not.toContain(line);
+		for (const line of [waits, counts, others, stays]) expect(said.out).not.toContain(line);
 	});
 
 	it("says that a report already said to be removed stays closed, when a person then only calls it real", async () => {
@@ -452,6 +452,7 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 		said.out = "";
 		expect(await dismiss("wont-fix"), said.err).toBe(0);
 		only(said.out, stays);
+		expect(said.out).toContain(`${stays}\nThis machine holds no verdict`);
 	});
 
 	it("refuses to call removed what the change still shows, says where, and writes nothing", async () => {
@@ -476,14 +477,14 @@ describe("melian dismiss on a report of planted text", { timeout: 60_000 }, () =
 			`the head is now ${at()}, not ${read}, the commit you read. Read it. If the text is gone there too, say so with this command, by which you vouch for that commit: ${paste()}`,
 		);
 		expect(await held()).toEqual(before);
-		const needs = "dismiss takes --kind removed with --head <full commit ID>, the commit you read, and only then";
+		const needs = "dismiss takes --head <full commit ID>, the commit you read, and --kind removed needs it";
 		for (const short of [[], ["--head", read.slice(0, 12)]]) {
 			said.err = "";
 			expect(await dismiss("removed", undefined, undefined, short)).toBe(64);
 			expect(said.err).toContain(needs);
 		}
 		said.err = "";
-		expect(await dismiss("wont-fix", undefined, undefined, ["--head", at()])).toBe(64);
+		expect(await dismiss("wont-fix", undefined, undefined, ["--head", at().slice(0, 12)])).toBe(64);
 		expect(said.err).toContain(needs);
 		expect(await dismiss("removed"), said.err).toBe(0);
 	});
@@ -554,6 +555,51 @@ describe("melian dismiss on a pull request's own store", { timeout: 60_000 }, ()
 			}),
 		]);
 		expect(await decided()).toEqual({ repository: "melian-agent/example", rounds: [[round.id, "success"]] });
+	});
+
+	it("writes several dismissals in one commit, and sets the status once", async () => {
+		const others = [ofRule("biome/two", "static.biome", "P1", 2), ofRule("biome/three", "static.biome", "P1", 3)];
+		const { said, github, dismissals, dismiss } = await reviewedElsewhere(false, [reported, ...others]);
+		const ids = [id, ...others.map(({ properties }) => properties.id)];
+		const add = vi.spyOn(GitRecordStore.prototype, "add");
+
+		expect(await dismiss([...ids.slice(1), "--records", "git:origin"]), said.err).toBe(0);
+
+		expect((await dismissals()).map(({ key }) => key).sort()).toEqual(ids.toSorted());
+		expect(add).toHaveBeenCalledOnce();
+		expect(said.out.match(/^Dismissed/gm)).toHaveLength(3);
+		expect(said.out.match(/^melian\/review is now success: Passed\.$/gm)).toHaveLength(1);
+		expect(github.statuses.map(({ state }) => state)).toEqual(["success"]);
+	});
+
+	it("answers for the version it read, though another command fetches a later one meanwhile", async () => {
+		const { said, repo, changeset, dismissals, dismiss } = await reviewedElsewhere();
+		const fetched = vi.mocked(targets.fetchedPullRequest).getMockImplementation()!;
+		vi.mocked(targets.fetchedPullRequest).mockImplementationOnce(async (...given) => {
+			const read = await fetched(...given);
+			gitIn(repo, "checkout", "--quiet", "feature");
+			commit(repo, { "a.ts": "3\n" });
+			gitIn(repo, "update-ref", "refs/melian/pull/7/head", "HEAD");
+			return read;
+		});
+		const { head } = changeset.revision;
+
+		expect(await dismiss(["--head", head, "--records", "git:origin"]), said.err).toBe(0);
+
+		const [made] = await dismissals();
+		expect((made!.payload as unknown as DismissalPayloadV3).revision).toBe(Revision.key(changeset.revision));
+	});
+
+	it("makes one record of a report named beside the finding it was merged into", async () => {
+		const { said, dismissals, dismiss } = await reviewedElsewhere(false, [reported, beside]);
+
+		expect(await dismiss(["--only", beside.properties.id, "--records", "git:origin"]), said.err).toBe(0);
+
+		expect((await dismissals()).map(({ key }) => key)).toEqual([id, beside.properties.id].sort());
+		expect(said.out).not.toContain("Still live");
+		const whole = await reviewedElsewhere(false, [reported, beside]);
+		expect(await whole.dismiss([beside.properties.id, "--records", "git:origin"])).toBe(0);
+		expect((await whole.dismissals()).map(({ key }) => key)).toEqual([id, beside.properties.id].sort());
 	});
 
 	it("decides failure from the records until the dismissal lands", async () => {

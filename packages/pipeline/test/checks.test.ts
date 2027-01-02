@@ -411,7 +411,7 @@ describe("runChecks", () => {
 		fakeTool(
 			repo,
 			"tsc",
-			'if [ "$1" = "--version" ]; then echo "Version 0.0.1"; exit 0; fi\necho "segfault"\nexit 139',
+			'if [ "$1" = "--version" ]; then echo "Version 7.0.1"; exit 0; fi\necho "segfault"\nexit 139',
 		);
 		fakeTool(repo, "biome", 'if [ "$1" = "--version" ]; then echo "Version: 0.0.1"; exit 0; fi\nsleep 30');
 		const { harness, root, input, records } = await checks(base, head);
